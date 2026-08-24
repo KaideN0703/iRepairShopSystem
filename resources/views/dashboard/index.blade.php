@@ -5,6 +5,33 @@
 @section('content')
 <div style="display:flex; flex-direction:column; gap:1.25rem;">
 
+    {{-- Welcome Hero Header --}}
+    <div class="ir-card" style="padding: 1.25rem 1.5rem; background: linear-gradient(135deg, #17181A 0%, #0B0B0C 100%); border-left: 4px solid #F5A623;">
+        <div style="display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1rem;">
+            <div>
+                <div style="display:inline-flex; align-items:center; gap:0.4rem; font-family:'JetBrains Mono',monospace; font-size:0.7rem; color:#F5A623; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:0.25rem;">
+                    <i class="fa-solid fa-bolt"></i> Staff Operations Center
+                </div>
+                <h2 style="font-family:'Oswald',sans-serif; font-size:1.4rem; font-weight:700; color:#EDE6D6; text-transform:uppercase; margin:0; line-height:1.2;">
+                    Welcome back, {{ Auth::user()->name ?? 'Team Member' }}
+                </h2>
+                <p style="font-family:'Inter',sans-serif; font-size:0.8rem; color:#9a8f7e; margin:0.25rem 0 0;">
+                    You have <strong style="color:#F5A623;">{{ $ongoingCount }} active repairs</strong> in progress today.
+                </p>
+            </div>
+            <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+                @can('jobs.create')
+                <a href="{{ route('job_orders.create') }}" class="btn-primary" style="padding:0.55rem 1.1rem; font-size:0.82rem;">
+                    <i class="fa-solid fa-plus"></i> New Ticket Intake
+                </a>
+                @endcan
+                <a href="{{ route('status.index') }}" target="_blank" class="btn-secondary" style="padding:0.55rem 1rem; font-size:0.82rem;">
+                    <i class="fa-solid fa-magnifying-glass"></i> Customer Lookup
+                </a>
+            </div>
+        </div>
+    </div>
+
     {{-- ================================================================
          STAT CARDS
          ================================================================ --}}

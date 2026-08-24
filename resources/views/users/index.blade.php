@@ -51,9 +51,20 @@
                                 </span>
                             </td>
                             <td class="px-6 py-4 text-center">
-                                <a href="{{ route('users.edit', $user) }}" class="p-2 rounded-lg bg-ir-carbon hover:bg-ir-carbon text-ir-bone hover:text-ir-bone" title="Edit User">
-                                    <i class="fa-solid fa-pen-to-square"></i>
-                                </a>
+                                <div class="flex items-center justify-center gap-2">
+                                    <a href="{{ route('users.edit', $user) }}" class="p-2 rounded-lg bg-ir-void border border-ir-copper/50 text-ir-bone/70 hover:bg-amber-500/10 hover:text-amber-400 hover:border-amber-500/40 transition-colors" title="Edit User">
+                                        <i class="fa-solid fa-pen-to-square"></i>
+                                    </a>
+                                    @if(auth()->id() !== $user->id)
+                                        <form action="{{ route('users.destroy', $user) }}" method="POST" class="inline" onsubmit="return confirm('Are you sure you want to delete user account \'{{ addslashes($user->name) }}\'? This action cannot be undone.')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="p-2 rounded-lg bg-ir-void border border-ir-copper/50 text-ir-bone/70 hover:bg-red-500/10 hover:text-red-400 hover:border-red-500/40 transition-colors" title="Delete User">
+                                                <i class="fa-solid fa-trash-can"></i>
+                                            </button>
+                                        </form>
+                                    @endif
+                                </div>
                             </td>
                         </tr>
                     @endforeach

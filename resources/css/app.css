@@ -216,21 +216,29 @@ body {
     background-color: #F5A623;
     color: #0B0B0C;
     font-family: 'Inter', sans-serif;
-    font-weight: 600;
+    font-weight: 700;
     font-size: 0.85rem;
-    padding: 0.5rem 1rem;
-    border-radius: 5px;
-    border: 1px solid transparent;
+    padding: 0.55rem 1.1rem;
+    border-radius: 6px;
+    border: 1px solid #F5A623;
     cursor: pointer;
     text-decoration: none;
-    transition: background-color 150ms, color 150ms;
+    transition: background-color 150ms ease, border-color 150ms ease, transform 100ms ease, box-shadow 150ms ease;
     line-height: 1;
     white-space: nowrap;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 }
 
 .btn-primary:hover {
-    background-color: #B97A1A;
-    color: #EDE6D6;
+    background-color: #E09310;
+    border-color: #E09310;
+    color: #0B0B0C;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(245, 166, 35, 0.2);
+}
+
+.btn-primary:active {
+    transform: translateY(0);
 }
 
 .btn-secondary {

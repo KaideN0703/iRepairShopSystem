@@ -53,11 +53,25 @@
             </label>
         </div>
 
-        <div class="pt-4 border-t border-ir-copper flex justify-end">
+        <div class="pt-4 border-t border-ir-copper flex items-center justify-between">
+            @if(auth()->id() !== $user->id)
+                <button type="submit" form="delete-user-form" class="px-4 py-2.5 rounded-md bg-red-500/20 border border-red-500/40 text-red-400 hover:bg-red-500/30 font-semibold text-sm flex items-center gap-2 transition-colors">
+                    <i class="fa-solid fa-trash-can"></i> Delete User Account
+                </button>
+            @else
+                <div></div>
+            @endif
             <button type="submit" class="px-6 py-3 rounded-md bg-ir-gold hover:bg-ir-amber-deep text-ir-bone font-semibold text-sm transition-colors">
                 Update User Account
             </button>
         </div>
     </form>
+
+    @if(auth()->id() !== $user->id)
+        <form id="delete-user-form" action="{{ route('users.destroy', $user) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete user account \'{{ addslashes($user->name) }}\'? This action cannot be undone.')" class="hidden">
+            @csrf
+            @method('DELETE')
+        </form>
+    @endif
 </div>
 @endsection

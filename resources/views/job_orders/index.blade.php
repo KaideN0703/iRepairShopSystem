@@ -3,7 +3,21 @@
 @section('title', 'Repair Tickets (Job Orders)')
 
 @section('content')
-<div class="space-y-6">
+<div class="space-y-4">
+
+    <!-- Quick Pipeline Stage Filter Tabs -->
+    <div class="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-thin">
+        <a href="{{ route('job_orders.index') }}"
+           class="px-3.5 py-1.5 rounded-full text-xs font-mono font-semibold transition-colors shrink-0 {{ empty($status) ? 'bg-ir-gold text-ir-void border border-ir-gold' : 'bg-ir-carbon text-ir-bone/70 border border-ir-copper hover:border-ir-gold hover:text-ir-bone' }}">
+            All Tickets
+        </a>
+        @foreach($stages as $stg)
+            <a href="{{ route('job_orders.index', ['status' => $stg]) }}"
+               class="px-3.5 py-1.5 rounded-full text-xs font-mono font-semibold transition-colors shrink-0 {{ $status === $stg ? 'bg-ir-gold text-ir-void border border-ir-gold' : 'bg-ir-carbon text-ir-bone/70 border border-ir-copper hover:border-ir-gold hover:text-ir-bone' }}">
+                {{ $stg }}
+            </a>
+        @endforeach
+    </div>
 
     <!-- Header Actions & Search Filters -->
     <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-ir-carbon border border-ir-copper p-5 rounded-md">

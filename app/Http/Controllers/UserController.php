@@ -134,4 +134,34 @@ class UserController extends Controller
 
         return redirect()->route('users.index')->with('success', "User '{$user->name}' updated successfully!");
     }
+
+    public function destroy(Request $request, User $user)
+    {
+        abort_unless(auth()->user()->canAny(['users.manage.full', 'users.manage.limited']), 403);
+
+        if (auth()->id() === $user->id) {
+            return redirect()->route('users.index')->with('error', 'You cannot delete your own account.');
+        }
+
+        if (! auth()->user()->can('users.manage.full') && $user->hasAnyRole(['admin', 'shop_manager'])) {
+            abort(403, 'You are not allowed to delete this user.');
+        }
+
+        $userName = $user->name;
+        $userEmail = $user->email;
+
+        AuditLog::create([
+            'user_id' => Auth::id(),
+            'user_name' => Auth::user()?->name,
+            'action' => 'delete',
+            'module' => 'Users',
+            'description' => "Deleted user account {$userEmail} ({$userName})",
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+        ]);
+
+        $user->delete();
+
+        return redirect()->route('users.index')->with('success', "User '{$userName}' deleted successfully!");
+    }
 }
