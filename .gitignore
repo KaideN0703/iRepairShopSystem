@@ -21,6 +21,11 @@
 /storage/*.key
 /storage/pail
 /vendor
+/database/*.sqlite
+/database/*.sql
+/database/exports/
+/public/repair-photos/*
+!/public/repair-photos/.gitignore
 _ide_helper.php
 Homestead.json
 Homestead.yaml

@@ -17,7 +17,32 @@ return [
     |
     */
 
-    'default' => env('DB_CONNECTION', 'mysql'),
+    'default' => (function (): string {
+        $desired = env('DB_CONNECTION', 'mysql');
+        if ($desired === 'mysql' && env('APP_ENV', 'production') === 'local') {
+            try {
+                $socket = env('DB_SOCKET');
+                $database = env('DB_DATABASE', 'irepairshopsystem');
+                $username = env('DB_USERNAME', 'root');
+                $password = env('DB_PASSWORD', '');
+
+                $dsn = $socket && file_exists($socket)
+                    ? "mysql:unix_socket={$socket};dbname={$database}"
+                    : 'mysql:host='.env('DB_HOST', '127.0.0.1').';port='.env('DB_PORT', 3306).";dbname={$database}";
+
+                new PDO($dsn, $username, $password, [
+                    PDO::ATTR_TIMEOUT => 1,
+                    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                ]);
+
+                return 'mysql';
+            } catch (Throwable) {
+                return 'sqlite';
+            }
+        }
+
+        return $desired;
+    })(),
 
     /*
     |--------------------------------------------------------------------------
@@ -35,7 +60,9 @@ return [
         'sqlite' => [
             'driver' => 'sqlite',
             'url' => env('DB_URL'),
-            'database' => env('DB_DATABASE', database_path('database.sqlite')),
+            'database' => env('DB_DATABASE') === ':memory:' || (file_exists(env('DB_DATABASE', '')) && ! is_dir(env('DB_DATABASE', '')))
+                ? env('DB_DATABASE')
+                : database_path('database.sqlite'),
             'prefix' => '',
             'foreign_key_constraints' => env('DB_FOREIGN_KEYS', true),
             'busy_timeout' => null,
@@ -49,7 +76,7 @@ return [
             'url' => env('DB_URL'),
             'host' => env('DB_HOST', '127.0.0.1'),
             'port' => env('DB_PORT', '3306'),
-            'database' => env('DB_DATABASE', 'laravel'),
+            'database' => env('DB_DATABASE', 'irepairshopsystem'),
             'username' => env('DB_USERNAME', 'root'),
             'password' => env('DB_PASSWORD', ''),
             'unix_socket' => env('DB_SOCKET', ''),

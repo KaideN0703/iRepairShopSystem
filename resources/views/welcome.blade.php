@@ -1,223 +1,4145 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
-    <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('landing-color-scheme');
+        document.querySelector('meta[name="color-scheme"]').content = saved === 'dark' ? 'dark' : 'light';
+      } catch (e) {}
+    })();
+  </script>
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>iRepairLink — iRepair Gadget Service Center</title>
+  <meta name="description" content="Phone, tablet, and laptop repair at iRepair Gadget Service Center in Cotabato City. Lock removal, hardware replacement, and board repair.">
+  <link rel="icon" href="/images/irepair-logo.jpg" type="image/jpeg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@600;700&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ground-light: #f8f9fb;
+      --ground-dark: #17191d;
+      --surface-light: #ffffff;
+      --surface-dark: #1f2228;
+      --tray-light: #f1f3f6;
+      --tray-dark: #121417;
+      --ink-light: #16181c;
+      --ink-dark: #f3f4f6;
+      /* avoid-ai-design-ignore: C9 -- pairs #4a505a on #f8f9fb (7.72:1) and #b4bac4 on #17191d (9.02:1) */
+      --muted-light: #4a505a;
+      --muted-dark: #b4bac4;
+      --rule-light: #e2e6ec;
+      --rule-dark: #2d3139;
 
-        <title>{{ config('app.name', 'Laravel') }}</title>
+      /* Logo-aligned Amber-Gold primary action + Microscope Teal secondary signal */
+      --action-light: #f5a614;
+      --action-dark: #f5a614;
+      --action-ink-light: #16181c;
+      --action-ink-dark: #16181c;
+      --action-text-light: #9a5400;
+      --action-text-dark: #f5a614;
+      --action-tint-light: rgba(245, 166, 20, 0.14);
+      --action-tint-dark: rgba(245, 166, 20, 0.14);
 
-        @fonts
+      --status-light: #0f7688;
+      --status-dark: #4cc9d8;
+      --status-tint-light: rgba(15, 118, 136, 0.1);
+      --status-tint-dark: rgba(76, 201, 216, 0.14);
 
-        <!-- Styles / Scripts -->
-        @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
-            @vite(['resources/css/app.css', 'resources/js/app.js'])
-        @else
-            <style>
-                /*! tailwindcss v4.0.7 | MIT License | https://tailwindcss.com */ @layer properties{@supports (((-webkit-hyphens:none)) and (not (margin-trim:inline))) or ((-moz-orient:inline) and (not (color:rgb(from red r g b)))){*,:before,:after,::backdrop{--tw-translate-x:0;--tw-translate-y:0;--tw-translate-z:0;--tw-rotate-x:initial;--tw-rotate-y:initial;--tw-rotate-z:initial;--tw-skew-x:initial;--tw-skew-y:initial;--tw-space-x-reverse:0;--tw-border-style:solid;--tw-leading:initial;--tw-font-weight:initial;--tw-tracking:initial;--tw-shadow:0 0 #0000;--tw-shadow-color:initial;--tw-shadow-alpha:100%;--tw-inset-shadow:0 0 #0000;--tw-inset-shadow-color:initial;--tw-inset-shadow-alpha:100%;--tw-ring-color:initial;--tw-ring-shadow:0 0 #0000;--tw-inset-ring-color:initial;--tw-inset-ring-shadow:0 0 #0000;--tw-ring-inset:initial;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-offset-shadow:0 0 #0000;--tw-blur:initial;--tw-brightness:initial;--tw-contrast:initial;--tw-grayscale:initial;--tw-hue-rotate:initial;--tw-invert:initial;--tw-opacity:initial;--tw-saturate:initial;--tw-sepia:initial;--tw-drop-shadow:initial;--tw-drop-shadow-color:initial;--tw-drop-shadow-alpha:100%;--tw-drop-shadow-size:initial;--tw-duration:initial;--tw-ease:initial;--tw-content:""}}}@layer theme{:root,:host{--font-sans:"Instrument Sans", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";--font-serif:ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;--font-mono:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;--color-red-50:oklch(97.1% .013 17.38);--color-red-100:oklch(93.6% .032 17.717);--color-red-200:oklch(88.5% .062 18.334);--color-red-300:oklch(80.8% .114 19.571);--color-red-400:oklch(70.4% .191 22.216);--color-red-500:oklch(63.7% .237 25.331);--color-red-600:oklch(57.7% .245 27.325);--color-red-700:oklch(50.5% .213 27.518);--color-red-800:oklch(44.4% .177 26.899);--color-red-900:oklch(39.6% .141 25.723);--color-red-950:oklch(25.8% .092 26.042);--color-orange-50:oklch(98% .016 73.684);--color-orange-100:oklch(95.4% .038 75.164);--color-orange-200:oklch(90.1% .076 70.697);--color-orange-300:oklch(83.7% .128 66.29);--color-orange-400:oklch(75% .183 55.934);--color-orange-500:oklch(70.5% .213 47.604);--color-orange-600:oklch(64.6% .222 41.116);--color-orange-700:oklch(55.3% .195 38.402);--color-orange-800:oklch(47% .157 37.304);--color-orange-900:oklch(40.8% .123 38.172);--color-orange-950:oklch(26.6% .079 36.259);--color-amber-50:oklch(98.7% .022 95.277);--color-amber-100:oklch(96.2% .059 95.617);--color-amber-200:oklch(92.4% .12 95.746);--color-amber-300:oklch(87.9% .169 91.605);--color-amber-400:oklch(82.8% .189 84.429);--color-amber-500:oklch(76.9% .188 70.08);--color-amber-600:oklch(66.6% .179 58.318);--color-amber-700:oklch(55.5% .163 48.998);--color-amber-800:oklch(47.3% .137 46.201);--color-amber-900:oklch(41.4% .112 45.904);--color-amber-950:oklch(27.9% .077 45.635);--color-yellow-50:oklch(98.7% .026 102.212);--color-yellow-100:oklch(97.3% .071 103.193);--color-yellow-200:oklch(94.5% .129 101.54);--color-yellow-300:oklch(90.5% .182 98.111);--color-yellow-400:oklch(85.2% .199 91.936);--color-yellow-500:oklch(79.5% .184 86.047);--color-yellow-600:oklch(68.1% .162 75.834);--color-yellow-700:oklch(55.4% .135 66.442);--color-yellow-800:oklch(47.6% .114 61.907);--color-yellow-900:oklch(42.1% .095 57.708);--color-yellow-950:oklch(28.6% .066 53.813);--color-lime-50:oklch(98.6% .031 120.757);--color-lime-100:oklch(96.7% .067 122.328);--color-lime-200:oklch(93.8% .127 124.321);--color-lime-300:oklch(89.7% .196 126.665);--color-lime-400:oklch(84.1% .238 128.85);--color-lime-500:oklch(76.8% .233 130.85);--color-lime-600:oklch(64.8% .2 131.684);--color-lime-700:oklch(53.2% .157 131.589);--color-lime-800:oklch(45.3% .124 130.933);--color-lime-900:oklch(40.5% .101 131.063);--color-lime-950:oklch(27.4% .072 132.109);--color-green-50:oklch(98.2% .018 155.826);--color-green-100:oklch(96.2% .044 156.743);--color-green-200:oklch(92.5% .084 155.995);--color-green-300:oklch(87.1% .15 154.449);--color-green-400:oklch(79.2% .209 151.711);--color-green-500:oklch(72.3% .219 149.579);--color-green-600:oklch(62.7% .194 149.214);--color-green-700:oklch(52.7% .154 150.069);--color-green-800:oklch(44.8% .119 151.328);--color-green-900:oklch(39.3% .095 152.535);--color-green-950:oklch(26.6% .065 152.934);--color-emerald-50:oklch(97.9% .021 166.113);--color-emerald-100:oklch(95% .052 163.051);--color-emerald-200:oklch(90.5% .093 164.15);--color-emerald-300:oklch(84.5% .143 164.978);--color-emerald-400:oklch(76.5% .177 163.223);--color-emerald-500:oklch(69.6% .17 162.48);--color-emerald-600:oklch(59.6% .145 163.225);--color-emerald-700:oklch(50.8% .118 165.612);--color-emerald-800:oklch(43.2% .095 166.913);--color-emerald-900:oklch(37.8% .077 168.94);--color-emerald-950:oklch(26.2% .051 172.552);--color-teal-50:oklch(98.4% .014 180.72);--color-teal-100:oklch(95.3% .051 180.801);--color-teal-200:oklch(91% .096 180.426);--color-teal-300:oklch(85.5% .138 181.071);--color-teal-400:oklch(77.7% .152 181.912);--color-teal-500:oklch(70.4% .14 182.503);--color-teal-600:oklch(60% .118 184.704);--color-teal-700:oklch(51.1% .096 186.391);--color-teal-800:oklch(43.7% .078 188.216);--color-teal-900:oklch(38.6% .063 188.416);--color-teal-950:oklch(27.7% .046 192.524);--color-cyan-50:oklch(98.4% .019 200.873);--color-cyan-100:oklch(95.6% .045 203.388);--color-cyan-200:oklch(91.7% .08 205.041);--color-cyan-300:oklch(86.5% .127 207.078);--color-cyan-400:oklch(78.9% .154 211.53);--color-cyan-500:oklch(71.5% .143 215.221);--color-cyan-600:oklch(60.9% .126 221.723);--color-cyan-700:oklch(52% .105 223.128);--color-cyan-800:oklch(45% .085 224.283);--color-cyan-900:oklch(39.8% .07 227.392);--color-cyan-950:oklch(30.2% .056 229.695);--color-sky-50:oklch(97.7% .013 236.62);--color-sky-100:oklch(95.1% .026 236.824);--color-sky-200:oklch(90.1% .058 230.902);--color-sky-300:oklch(82.8% .111 230.318);--color-sky-400:oklch(74.6% .16 232.661);--color-sky-500:oklch(68.5% .169 237.323);--color-sky-600:oklch(58.8% .158 241.966);--color-sky-700:oklch(50% .134 242.749);--color-sky-800:oklch(44.3% .11 240.79);--color-sky-900:oklch(39.1% .09 240.876);--color-sky-950:oklch(29.3% .066 243.157);--color-blue-50:oklch(97% .014 254.604);--color-blue-100:oklch(93.2% .032 255.585);--color-blue-200:oklch(88.2% .059 254.128);--color-blue-300:oklch(80.9% .105 251.813);--color-blue-400:oklch(70.7% .165 254.624);--color-blue-500:oklch(62.3% .214 259.815);--color-blue-600:oklch(54.6% .245 262.881);--color-blue-700:oklch(48.8% .243 264.376);--color-blue-800:oklch(42.4% .199 265.638);--color-blue-900:oklch(37.9% .146 265.522);--color-blue-950:oklch(28.2% .091 267.935);--color-indigo-50:oklch(96.2% .018 272.314);--color-indigo-100:oklch(93% .034 272.788);--color-indigo-200:oklch(87% .065 274.039);--color-indigo-300:oklch(78.5% .115 274.713);--color-indigo-400:oklch(67.3% .182 276.935);--color-indigo-500:oklch(58.5% .233 277.117);--color-indigo-600:oklch(51.1% .262 276.966);--color-indigo-700:oklch(45.7% .24 277.023);--color-indigo-800:oklch(39.8% .195 277.366);--color-indigo-900:oklch(35.9% .144 278.697);--color-indigo-950:oklch(25.7% .09 281.288);--color-violet-50:oklch(96.9% .016 293.756);--color-violet-100:oklch(94.3% .029 294.588);--color-violet-200:oklch(89.4% .057 293.283);--color-violet-300:oklch(81.1% .111 293.571);--color-violet-400:oklch(70.2% .183 293.541);--color-violet-500:oklch(60.6% .25 292.717);--color-violet-600:oklch(54.1% .281 293.009);--color-violet-700:oklch(49.1% .27 292.581);--color-violet-800:oklch(43.2% .232 292.759);--color-violet-900:oklch(38% .189 293.745);--color-violet-950:oklch(28.3% .141 291.089);--color-purple-50:oklch(97.7% .014 308.299);--color-purple-100:oklch(94.6% .033 307.174);--color-purple-200:oklch(90.2% .063 306.703);--color-purple-300:oklch(82.7% .119 306.383);--color-purple-400:oklch(71.4% .203 305.504);--color-purple-500:oklch(62.7% .265 303.9);--color-purple-600:oklch(55.8% .288 302.321);--color-purple-700:oklch(49.6% .265 301.924);--color-purple-800:oklch(43.8% .218 303.724);--color-purple-900:oklch(38.1% .176 304.987);--color-purple-950:oklch(29.1% .149 302.717);--color-fuchsia-50:oklch(97.7% .017 320.058);--color-fuchsia-100:oklch(95.2% .037 318.852);--color-fuchsia-200:oklch(90.3% .076 319.62);--color-fuchsia-300:oklch(83.3% .145 321.434);--color-fuchsia-400:oklch(74% .238 322.16);--color-fuchsia-500:oklch(66.7% .295 322.15);--color-fuchsia-600:oklch(59.1% .293 322.896);--color-fuchsia-700:oklch(51.8% .253 323.949);--color-fuchsia-800:oklch(45.2% .211 324.591);--color-fuchsia-900:oklch(40.1% .17 325.612);--color-fuchsia-950:oklch(29.3% .136 325.661);--color-pink-50:oklch(97.1% .014 343.198);--color-pink-100:oklch(94.8% .028 342.258);--color-pink-200:oklch(89.9% .061 343.231);--color-pink-300:oklch(82.3% .12 346.018);--color-pink-400:oklch(71.8% .202 349.761);--color-pink-500:oklch(65.6% .241 354.308);--color-pink-600:oklch(59.2% .249 .584);--color-pink-700:oklch(52.5% .223 3.958);--color-pink-800:oklch(45.9% .187 3.815);--color-pink-900:oklch(40.8% .153 2.432);--color-pink-950:oklch(28.4% .109 3.907);--color-rose-50:oklch(96.9% .015 12.422);--color-rose-100:oklch(94.1% .03 12.58);--color-rose-200:oklch(89.2% .058 10.001);--color-rose-300:oklch(81% .117 11.638);--color-rose-400:oklch(71.2% .194 13.428);--color-rose-500:oklch(64.5% .246 16.439);--color-rose-600:oklch(58.6% .253 17.585);--color-rose-700:oklch(51.4% .222 16.935);--color-rose-800:oklch(45.5% .188 13.697);--color-rose-900:oklch(41% .159 10.272);--color-rose-950:oklch(27.1% .105 12.094);--color-slate-50:oklch(98.4% .003 247.858);--color-slate-100:oklch(96.8% .007 247.896);--color-slate-200:oklch(92.9% .013 255.508);--color-slate-300:oklch(86.9% .022 252.894);--color-slate-400:oklch(70.4% .04 256.788);--color-slate-500:oklch(55.4% .046 257.417);--color-slate-600:oklch(44.6% .043 257.281);--color-slate-700:oklch(37.2% .044 257.287);--color-slate-800:oklch(27.9% .041 260.031);--color-slate-900:oklch(20.8% .042 265.755);--color-slate-950:oklch(12.9% .042 264.695);--color-gray-50:oklch(98.5% .002 247.839);--color-gray-100:oklch(96.7% .003 264.542);--color-gray-200:oklch(92.8% .006 264.531);--color-gray-300:oklch(87.2% .01 258.338);--color-gray-400:oklch(70.7% .022 261.325);--color-gray-500:oklch(55.1% .027 264.364);--color-gray-600:oklch(44.6% .03 256.802);--color-gray-700:oklch(37.3% .034 259.733);--color-gray-800:oklch(27.8% .033 256.848);--color-gray-900:oklch(21% .034 264.665);--color-gray-950:oklch(13% .028 261.692);--color-zinc-50:oklch(98.5% 0 0);--color-zinc-100:oklch(96.7% .001 286.375);--color-zinc-200:oklch(92% .004 286.32);--color-zinc-300:oklch(87.1% .006 286.286);--color-zinc-400:oklch(70.5% .015 286.067);--color-zinc-500:oklch(55.2% .016 285.938);--color-zinc-600:oklch(44.2% .017 285.786);--color-zinc-700:oklch(37% .013 285.805);--color-zinc-800:oklch(27.4% .006 286.033);--color-zinc-900:oklch(21% .006 285.885);--color-zinc-950:oklch(14.1% .005 285.823);--color-neutral-50:oklch(98.5% 0 0);--color-neutral-100:oklch(97% 0 0);--color-neutral-200:oklch(92.2% 0 0);--color-neutral-300:oklch(87% 0 0);--color-neutral-400:oklch(70.8% 0 0);--color-neutral-500:oklch(55.6% 0 0);--color-neutral-600:oklch(43.9% 0 0);--color-neutral-700:oklch(37.1% 0 0);--color-neutral-800:oklch(26.9% 0 0);--color-neutral-900:oklch(20.5% 0 0);--color-neutral-950:oklch(14.5% 0 0);--color-stone-50:oklch(98.5% .001 106.423);--color-stone-100:oklch(97% .001 106.424);--color-stone-200:oklch(92.3% .003 48.717);--color-stone-300:oklch(86.9% .005 56.366);--color-stone-400:oklch(70.9% .01 56.259);--color-stone-500:oklch(55.3% .013 58.071);--color-stone-600:oklch(44.4% .011 73.639);--color-stone-700:oklch(37.4% .01 67.558);--color-stone-800:oklch(26.8% .007 34.298);--color-stone-900:oklch(21.6% .006 56.043);--color-stone-950:oklch(14.7% .004 49.25);--color-black:#000;--color-white:#fff;--spacing:.25rem;--breakpoint-sm:40rem;--breakpoint-md:48rem;--breakpoint-lg:64rem;--breakpoint-xl:80rem;--breakpoint-2xl:96rem;--container-3xs:16rem;--container-2xs:18rem;--container-xs:20rem;--container-sm:24rem;--container-md:28rem;--container-lg:32rem;--container-xl:36rem;--container-2xl:42rem;--container-3xl:48rem;--container-4xl:56rem;--container-5xl:64rem;--container-6xl:72rem;--container-7xl:80rem;--text-xs:.75rem;--text-xs--line-height:calc(1 / .75);--text-sm:.875rem;--text-sm--line-height:calc(1.25 / .875);--text-base:1rem;--text-base--line-height: 1.5 ;--text-lg:1.125rem;--text-lg--line-height:calc(1.75 / 1.125);--text-xl:1.25rem;--text-xl--line-height:calc(1.75 / 1.25);--text-2xl:1.5rem;--text-2xl--line-height:calc(2 / 1.5);--text-3xl:1.875rem;--text-3xl--line-height: 1.2 ;--text-4xl:2.25rem;--text-4xl--line-height:calc(2.5 / 2.25);--text-5xl:3rem;--text-5xl--line-height:1;--text-6xl:3.75rem;--text-6xl--line-height:1;--text-7xl:4.5rem;--text-7xl--line-height:1;--text-8xl:6rem;--text-8xl--line-height:1;--text-9xl:8rem;--text-9xl--line-height:1;--font-weight-thin:100;--font-weight-extralight:200;--font-weight-light:300;--font-weight-normal:400;--font-weight-medium:500;--font-weight-semibold:600;--font-weight-bold:700;--font-weight-extrabold:800;--font-weight-black:900;--tracking-tighter:-.05em;--tracking-tight:-.025em;--tracking-normal:0em;--tracking-wide:.025em;--tracking-wider:.05em;--tracking-widest:.1em;--leading-tight:1.25;--leading-snug:1.375;--leading-normal:1.5;--leading-relaxed:1.625;--leading-loose:2;--radius-xs:.125rem;--radius-sm:.25rem;--radius-md:.375rem;--radius-lg:.5rem;--radius-xl:.75rem;--radius-2xl:1rem;--radius-3xl:1.5rem;--radius-4xl:2rem;--shadow-2xs:0 1px #0000000d;--shadow-xs:0 1px 2px 0 #0000000d;--shadow-sm:0 1px 3px 0 #0000001a, 0 1px 2px -1px #0000001a;--shadow-md:0 4px 6px -1px #0000001a, 0 2px 4px -2px #0000001a;--shadow-lg:0 10px 15px -3px #0000001a, 0 4px 6px -4px #0000001a;--shadow-xl:0 20px 25px -5px #0000001a, 0 8px 10px -6px #0000001a;--shadow-2xl:0 25px 50px -12px #00000040;--inset-shadow-2xs:inset 0 1px #0000000d;--inset-shadow-xs:inset 0 1px 1px #0000000d;--inset-shadow-sm:inset 0 2px 4px #0000000d;--drop-shadow-xs:0 1px 1px #0000000d;--drop-shadow-sm:0 1px 2px #00000026;--drop-shadow-md:0 3px 3px #0000001f;--drop-shadow-lg:0 4px 4px #00000026;--drop-shadow-xl:0 9px 7px #0000001a;--drop-shadow-2xl:0 25px 25px #00000026;--ease-in:cubic-bezier(.4, 0, 1, 1);--ease-out:cubic-bezier(0, 0, .2, 1);--ease-in-out:cubic-bezier(.4, 0, .2, 1);--animate-spin:spin 1s linear infinite;--animate-ping:ping 1s cubic-bezier(0, 0, .2, 1) infinite;--animate-pulse:pulse 2s cubic-bezier(.4, 0, .6, 1) infinite;--animate-bounce:bounce 1s infinite;--blur-xs:4px;--blur-sm:8px;--blur-md:12px;--blur-lg:16px;--blur-xl:24px;--blur-2xl:40px;--blur-3xl:64px;--perspective-dramatic:100px;--perspective-near:300px;--perspective-normal:500px;--perspective-midrange:800px;--perspective-distant:1200px;--aspect-video:16 / 9;--default-transition-duration:.15s;--default-transition-timing-function:cubic-bezier(.4, 0, .2, 1);--default-font-family:var(--font-sans);--default-mono-font-family:var(--font-mono)}}@layer base{*,:after,:before,::backdrop{box-sizing:border-box;border:0 solid;margin:0;padding:0}::file-selector-button{box-sizing:border-box;border:0 solid;margin:0;padding:0}html,:host{-webkit-text-size-adjust:100%;tab-size:4;line-height:1.5;font-family:var(--default-font-family,ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji");font-feature-settings:var(--default-font-feature-settings,normal);font-variation-settings:var(--default-font-variation-settings,normal);-webkit-tap-highlight-color:transparent}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;-webkit-text-decoration:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,samp,pre{font-family:var(--default-mono-font-family,ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace);font-feature-settings:var(--default-mono-font-feature-settings,normal);font-variation-settings:var(--default-mono-font-variation-settings,normal);font-size:1em}small{font-size:80%}sub,sup{vertical-align:baseline;font-size:75%;line-height:0;position:relative}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}:-moz-focusring{outline:auto}progress{vertical-align:baseline}summary{display:list-item}ol,ul,menu{list-style:none}img,svg,video,canvas,audio,iframe,embed,object{vertical-align:middle;display:block}img,video{max-width:100%;height:auto}button,input,select,optgroup,textarea{font:inherit;font-feature-settings:inherit;font-variation-settings:inherit;letter-spacing:inherit;color:inherit;opacity:1;background-color:#0000;border-radius:0}::file-selector-button{font:inherit;font-feature-settings:inherit;font-variation-settings:inherit;letter-spacing:inherit;color:inherit;opacity:1;background-color:#0000;border-radius:0}:where(select:is([multiple],[size])) optgroup{font-weight:bolder}:where(select:is([multiple],[size])) optgroup option{padding-inline-start:20px}::file-selector-button{margin-inline-end:4px}::placeholder{opacity:1}@supports (not ((-webkit-appearance:-apple-pay-button))) or (contain-intrinsic-size:1px){::placeholder{color:currentColor}@supports (color:color-mix(in lab,red,red)){::placeholder{color:color-mix(in oklab,currentcolor 50%,transparent)}}}textarea{resize:vertical}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-date-and-time-value{min-height:1lh;text-align:inherit}::-webkit-datetime-edit{display:inline-flex}::-webkit-datetime-edit-fields-wrapper{padding:0}::-webkit-datetime-edit{padding-block:0}::-webkit-datetime-edit-year-field{padding-block:0}::-webkit-datetime-edit-month-field{padding-block:0}::-webkit-datetime-edit-day-field{padding-block:0}::-webkit-datetime-edit-hour-field{padding-block:0}::-webkit-datetime-edit-minute-field{padding-block:0}::-webkit-datetime-edit-second-field{padding-block:0}::-webkit-datetime-edit-millisecond-field{padding-block:0}::-webkit-datetime-edit-meridiem-field{padding-block:0}::-webkit-calendar-picker-indicator{line-height:1}:-moz-ui-invalid{box-shadow:none}button,input:where([type=button],[type=reset],[type=submit]){appearance:button}::file-selector-button{appearance:button}::-webkit-inner-spin-button{height:auto}::-webkit-outer-spin-button{height:auto}[hidden]:where(:not([hidden=until-found])){display:none!important}}@layer components;@layer utilities{.absolute{position:absolute}.fixed{position:fixed}.relative{position:relative}.static{position:static}.inset-0{inset:calc(var(--spacing) * 0)}.start{inset-inline-start:var(--spacing)}.top-0{top:calc(var(--spacing) * 0)}.right-0{right:calc(var(--spacing) * 0)}.container{width:100%}@media(min-width:40rem){.container{max-width:40rem}}@media(min-width:48rem){.container{max-width:48rem}}@media(min-width:64rem){.container{max-width:64rem}}@media(min-width:80rem){.container{max-width:80rem}}@media(min-width:96rem){.container{max-width:96rem}}.mx-auto{margin-inline:auto}.-mt-\[6\.6rem\]{margin-top:-6.6rem}.-mt-px{margin-top:-1px}.mt-2{margin-top:calc(var(--spacing) * 2)}.mt-4{margin-top:calc(var(--spacing) * 4)}.mt-6{margin-top:calc(var(--spacing) * 6)}.mt-8{margin-top:calc(var(--spacing) * 8)}.mr-2{margin-right:calc(var(--spacing) * 2)}.-mb-px{margin-bottom:-1px}.mb-1{margin-bottom:calc(var(--spacing) * 1)}.mb-2{margin-bottom:calc(var(--spacing) * 2)}.mb-4{margin-bottom:calc(var(--spacing) * 4)}.mb-6{margin-bottom:calc(var(--spacing) * 6)}.-ml-8{margin-left:calc(var(--spacing) * -8)}.-ml-px{margin-left:-1px}.ml-1{margin-left:calc(var(--spacing) * 1)}.ml-2{margin-left:calc(var(--spacing) * 2)}.ml-4{margin-left:calc(var(--spacing) * 4)}.ml-12{margin-left:calc(var(--spacing) * 12)}.contents{display:contents}.flex{display:flex}.grid{display:grid}.hidden{display:none}.inline-block{display:inline-block}.inline-flex{display:inline-flex}.table{display:table}.aspect-\[335\/364\]{aspect-ratio:335/364}.h-1{height:calc(var(--spacing) * 1)}.h-1\.5{height:calc(var(--spacing) * 1.5)}.h-2{height:calc(var(--spacing) * 2)}.h-2\.5{height:calc(var(--spacing) * 2.5)}.h-3{height:calc(var(--spacing) * 3)}.h-3\.5{height:calc(var(--spacing) * 3.5)}.h-5{height:calc(var(--spacing) * 5)}.h-8{height:calc(var(--spacing) * 8)}.h-14{height:calc(var(--spacing) * 14)}.h-14\.5{height:calc(var(--spacing) * 14.5)}.h-16{height:calc(var(--spacing) * 16)}.min-h-screen{min-height:100vh}.w-1{width:calc(var(--spacing) * 1)}.w-1\.5{width:calc(var(--spacing) * 1.5)}.w-2{width:calc(var(--spacing) * 2)}.w-2\.5{width:calc(var(--spacing) * 2.5)}.w-3{width:calc(var(--spacing) * 3)}.w-3\.5{width:calc(var(--spacing) * 3.5)}.w-5{width:calc(var(--spacing) * 5)}.w-8{width:calc(var(--spacing) * 8)}.w-\[438px\]{width:438px}.w-auto{width:auto}.w-full{width:100%}.max-w-6xl{max-width:var(--container-6xl)}.max-w-\[335px\]{max-width:335px}.max-w-none{max-width:none}.max-w-xl{max-width:var(--container-xl)}.flex-1{flex:1}.shrink-0{flex-shrink:0}.translate-y-0{--tw-translate-y:calc(var(--spacing) * 0);translate:var(--tw-translate-x) var(--tw-translate-y)}.transform{transform:var(--tw-rotate-x,) var(--tw-rotate-y,) var(--tw-rotate-z,) var(--tw-skew-x,) var(--tw-skew-y,)}.cursor-default{cursor:default}.cursor-not-allowed{cursor:not-allowed}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-col-reverse{flex-direction:column-reverse}.items-center{align-items:center}.justify-between{justify-content:space-between}.justify-center{justify-content:center}.justify-end{justify-content:flex-end}.justify-items-center{justify-items:center}.gap-2{gap:calc(var(--spacing) * 2)}.gap-3{gap:calc(var(--spacing) * 3)}.gap-4{gap:calc(var(--spacing) * 4)}:where(.space-x-1>:not(:last-child)){--tw-space-x-reverse:0;margin-inline-start:calc(calc(var(--spacing) * 1) * var(--tw-space-x-reverse));margin-inline-end:calc(calc(var(--spacing) * 1) * calc(1 - var(--tw-space-x-reverse)))}.overflow-hidden{overflow:hidden}.rounded-full{border-radius:3.40282e38px}.rounded-md{border-radius:var(--radius-md)}.rounded-sm{border-radius:var(--radius-sm)}.rounded-t-lg{border-top-left-radius:var(--radius-lg);border-top-right-radius:var(--radius-lg)}.rounded-l-md{border-top-left-radius:var(--radius-md);border-bottom-left-radius:var(--radius-md)}.rounded-r-md{border-top-right-radius:var(--radius-md);border-bottom-right-radius:var(--radius-md)}.rounded-br-lg{border-bottom-right-radius:var(--radius-lg)}.rounded-bl-lg{border-bottom-left-radius:var(--radius-lg)}.border{border-style:var(--tw-border-style);border-width:1px}.border-t{border-top-style:var(--tw-border-style);border-top-width:1px}.border-r{border-right-style:var(--tw-border-style);border-right-width:1px}.border-\[\#19140035\]{border-color:#19140035}.border-\[\#e3e3e0\]{border-color:#e3e3e0}.border-black{border-color:var(--color-black)}.border-gray-200{border-color:var(--color-gray-200)}.border-gray-300{border-color:var(--color-gray-300)}.border-gray-400{border-color:var(--color-gray-400)}.border-transparent{border-color:#0000}.bg-\[\#1b1b18\]{background-color:#1b1b18}.bg-\[\#FDFDFC\]{background-color:#fdfdfc}.bg-\[\#dbdbd7\]{background-color:#dbdbd7}.bg-\[\#fff2f2\]{background-color:#fff2f2}.bg-gray-100{background-color:var(--color-gray-100)}.bg-gray-200{background-color:var(--color-gray-200)}.bg-white{background-color:var(--color-white)}.p-6{padding:calc(var(--spacing) * 6)}.px-2{padding-inline:calc(var(--spacing) * 2)}.px-4{padding-inline:calc(var(--spacing) * 4)}.px-5{padding-inline:calc(var(--spacing) * 5)}.px-6{padding-inline:calc(var(--spacing) * 6)}.py-1{padding-block:calc(var(--spacing) * 1)}.py-1\.5{padding-block:calc(var(--spacing) * 1.5)}.py-2{padding-block:calc(var(--spacing) * 2)}.py-4{padding-block:calc(var(--spacing) * 4)}.pt-8{padding-top:calc(var(--spacing) * 8)}.pb-6{padding-bottom:calc(var(--spacing) * 6)}.pb-12{padding-bottom:calc(var(--spacing) * 12)}.text-center{text-align:center}.text-lg{font-size:var(--text-lg);line-height:var(--tw-leading,var(--text-lg--line-height))}.text-sm{font-size:var(--text-sm);line-height:var(--tw-leading,var(--text-sm--line-height))}.text-\[13px\]{font-size:13px}.leading-5{--tw-leading:calc(var(--spacing) * 5);line-height:calc(var(--spacing) * 5)}.leading-7{--tw-leading:calc(var(--spacing) * 7);line-height:calc(var(--spacing) * 7)}.leading-\[20px\]{--tw-leading:20px;line-height:20px}.leading-normal{--tw-leading:var(--leading-normal);line-height:var(--leading-normal)}.font-medium{--tw-font-weight:var(--font-weight-medium);font-weight:var(--font-weight-medium)}.font-semibold{--tw-font-weight:var(--font-weight-semibold);font-weight:var(--font-weight-semibold)}.tracking-wider{--tw-tracking:var(--tracking-wider);letter-spacing:var(--tracking-wider)}.text-\[\#1B1B18\],.text-\[\#1b1b18\]{color:#1b1b18}.text-\[\#706f6c\]{color:#706f6c}.text-\[\#F3BEC7\]{color:#f3bec7}.text-\[\#F8B803\]{color:#f8b803}.text-\[\#F53003\],.text-\[\#f53003\]{color:#f53003}.text-gray-200{color:var(--color-gray-200)}.text-gray-300{color:var(--color-gray-300)}.text-gray-400{color:var(--color-gray-400)}.text-gray-500{color:var(--color-gray-500)}.text-gray-600{color:var(--color-gray-600)}.text-gray-700{color:var(--color-gray-700)}.text-gray-800{color:var(--color-gray-800)}.text-gray-900{color:var(--color-gray-900)}.text-ir-bone{color:var(--color-white)}.uppercase{text-transform:uppercase}.underline{text-decoration-line:underline}.underline-offset-4{text-underline-offset:4px}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.opacity-100{opacity:1}.mix-blend-color{mix-blend-mode:color}.mix-blend-darken{mix-blend-mode:darken}.mix-blend-hard-light{mix-blend-mode:hard-light}.mix-blend-multiply{mix-blend-mode:multiply}.shadow{--tw-shadow:0 1px 3px 0 var(--tw-shadow-color,#0000001a), 0 1px 2px -1px var(--tw-shadow-color,#0000001a);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}.shadow-\[0px_0px_1px_0px_rgba\(0\,0\,0\,0\.03\)\,0px_1px_2px_0px_rgba\(0\,0\,0\,0\.06\)\]{--tw-shadow:0px 0px 1px 0px var(--tw-shadow-color,#00000008), 0px 1px 2px 0px var(--tw-shadow-color,#0000000f);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}.shadow-\[inset_0px_0px_0px_1px_rgba\(26\,26\,0\,0\.16\)\]{--tw-shadow:inset 0px 0px 0px 1px var(--tw-shadow-color,#1a1a0029);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 3px 0 var(--tw-shadow-color,#0000001a), 0 1px 2px -1px var(--tw-shadow-color,#0000001a);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}.ring-gray-300{--tw-ring-color:var(--color-gray-300)}.filter{filter:var(--tw-blur,) var(--tw-brightness,) var(--tw-contrast,) var(--tw-grayscale,) var(--tw-hue-rotate,) var(--tw-invert,) var(--tw-saturate,) var(--tw-sepia,) var(--tw-drop-shadow,)}.transition{transition-property:color,background-color,border-color,outline-color,text-decoration-color,fill,stroke,--tw-gradient-from,--tw-gradient-via,--tw-gradient-to,opacity,box-shadow,transform,translate,scale,rotate,filter,-webkit-backdrop-filter,backdrop-filter,display,content-visibility,overlay,pointer-events;transition-timing-function:var(--tw-ease,var(--default-transition-timing-function));transition-duration:var(--tw-duration,var(--default-transition-duration))}.transition-all{transition-property:all;transition-timing-function:var(--tw-ease,var(--default-transition-timing-function));transition-duration:var(--tw-duration,var(--default-transition-duration))}.transition-opacity{transition-property:opacity;transition-timing-function:var(--tw-ease,var(--default-transition-timing-function));transition-duration:var(--tw-duration,var(--default-transition-duration))}.delay-200{transition-delay:.2s}.delay-300{transition-delay:.3s}.delay-400{transition-delay:.4s}.duration-150{--tw-duration:.15s;transition-duration:.15s}.duration-750{--tw-duration:.75s;transition-duration:.75s}.ease-in-out{--tw-ease:var(--ease-in-out);transition-timing-function:var(--ease-in-out)}.\[--stroke-color\:\#1B1B18\]{--stroke-color:#1b1b18}.not-has-\[nav\]\:hidden:not(:has(:is(nav))){display:none}.before\:absolute:before{content:var(--tw-content);position:absolute}.before\:top-0:before{content:var(--tw-content);top:calc(var(--spacing) * 0)}.before\:top-1\/2:before{content:var(--tw-content);top:50%}.before\:bottom-0:before{content:var(--tw-content);bottom:calc(var(--spacing) * 0)}.before\:bottom-1\/2:before{content:var(--tw-content);bottom:50%}.before\:left-\[0\.4rem\]:before{content:var(--tw-content);left:.4rem}.before\:border-l:before{content:var(--tw-content);border-left-style:var(--tw-border-style);border-left-width:1px}.before\:border-\[\#e3e3e0\]:before{content:var(--tw-content);border-color:#e3e3e0}@media(hover:hover){.hover\:border-\[\#1915014a\]:hover{border-color:#1915014a}.hover\:border-\[\#19140035\]:hover{border-color:#19140035}.hover\:border-black:hover{border-color:var(--color-black)}.hover\:bg-black:hover{background-color:var(--color-black)}.hover\:bg-gray-100:hover{background-color:var(--color-gray-100)}.hover\:text-gray-400:hover{color:var(--color-gray-400)}.hover\:text-gray-700:hover{color:var(--color-gray-700)}}.focus\:border-blue-300:focus{border-color:var(--color-blue-300)}.focus\:ring:focus{--tw-ring-shadow:var(--tw-ring-inset,) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color,currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}.focus\:outline-none:focus{--tw-outline-style:none;outline-style:none}.active\:bg-gray-100:active{background-color:var(--color-gray-100)}.active\:text-gray-500:active{color:var(--color-gray-500)}.active\:text-gray-700:active{color:var(--color-gray-700)}.active\:text-gray-800:active{color:var(--color-gray-800)}@media(min-width:40rem){.sm\:flex{display:flex}.sm\:hidden{display:none}.sm\:flex-1{flex:1}.sm\:items-center{align-items:center}.sm\:justify-between{justify-content:space-between}.sm\:justify-start{justify-content:flex-start}.sm\:gap-2{gap:calc(var(--spacing) * 2)}.sm\:px-6{padding-inline:calc(var(--spacing) * 6)}.sm\:pt-0{padding-top:calc(var(--spacing) * 0)}}@media(min-width:64rem){.lg\:mt-10{margin-top:calc(var(--spacing) * 10)}.lg\:mb-0{margin-bottom:calc(var(--spacing) * 0)}.lg\:mb-6{margin-bottom:calc(var(--spacing) * 6)}.lg\:-ml-px{margin-left:-1px}.lg\:ml-0{margin-left:calc(var(--spacing) * 0)}.lg\:block{display:block}.lg\:aspect-auto{aspect-ratio:auto}.lg\:w-\[438px\]{width:438px}.lg\:max-w-4xl{max-width:var(--container-4xl)}.lg\:grow{flex-grow:1}.lg\:flex-row{flex-direction:row}.lg\:justify-center{justify-content:center}.lg\:rounded-t-none{border-top-left-radius:0;border-top-right-radius:0}.lg\:rounded-tl-lg{border-top-left-radius:var(--radius-lg)}.lg\:rounded-r-lg{border-top-right-radius:var(--radius-lg);border-bottom-right-radius:var(--radius-lg)}.lg\:rounded-br-none{border-bottom-right-radius:0}.lg\:p-8{padding:calc(var(--spacing) * 8)}.lg\:p-20{padding:calc(var(--spacing) * 20)}.lg\:px-8{padding-inline:calc(var(--spacing) * 8)}.lg\:pb-10{padding-bottom:calc(var(--spacing) * 10)}}.rtl\:flex-row-reverse:where(:dir(rtl),[dir=rtl],[dir=rtl] *){flex-direction:row-reverse}@media(prefers-color-scheme:dark){.dark\:border-\[\#3E3E3A\]{border-color:#3e3e3a}.dark\:border-\[\#eeeeec\]{border-color:#eeeeec}.dark\:border-gray-600{border-color:var(--color-gray-600)}.dark\:bg-\[\#0a0a0a\]{background-color:#0a0a0a}.dark\:bg-\[\#1D0002\]{background-color:#1d0002}.dark\:bg-\[\#3E3E3A\]{background-color:#3e3e3a}.dark\:bg-\[\#161615\]{background-color:#161615}.dark\:bg-\[\#eeeeec\]{background-color:#eeeeec}.dark\:bg-gray-700{background-color:var(--color-gray-700)}.dark\:bg-gray-800{background-color:var(--color-gray-800)}.dark\:bg-gray-900{background-color:var(--color-gray-900)}.dark\:text-\[\#1C1C1A\]{color:#1c1c1a}.dark\:text-\[\#4B0600\]{color:#4b0600}.dark\:text-\[\#391800\]{color:#391800}.dark\:text-\[\#733000\]{color:#733000}.dark\:text-\[\#A1A09A\]{color:#a1a09a}.dark\:text-\[\#EDEDEC\]{color:#ededec}.dark\:text-\[\#F61500\]{color:#f61500}.dark\:text-\[\#FF4433\]{color:#f43}.dark\:text-black{color:var(--color-black)}.dark\:text-gray-200{color:var(--color-gray-200)}.dark\:text-gray-300{color:var(--color-gray-300)}.dark\:text-gray-400{color:var(--color-gray-400)}.dark\:text-gray-600{color:var(--color-gray-600)}.dark\:mix-blend-hard-light{mix-blend-mode:hard-light}.dark\:mix-blend-normal{mix-blend-mode:normal}.dark\:shadow-\[inset_0px_0px_0px_1px_\#fffaed2d\]{--tw-shadow:inset 0px 0px 0px 1px var(--tw-shadow-color,#fffaed2d);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}.dark\:\[--stroke-color\:\#FF750F\]{--stroke-color:#ff750f}.dark\:before\:border-\[\#3E3E3A\]:before{content:var(--tw-content);border-color:#3e3e3a}@media(hover:hover){.dark\:hover\:border-\[\#3E3E3A\]:hover{border-color:#3e3e3a}.dark\:hover\:border-\[\#62605b\]:hover{border-color:#62605b}.dark\:hover\:border-white:hover{border-color:var(--color-white)}.dark\:hover\:bg-gray-900:hover{background-color:var(--color-gray-900)}.dark\:hover\:bg-white:hover{background-color:var(--color-white)}.dark\:hover\:text-gray-200:hover{color:var(--color-gray-200)}.dark\:hover\:text-gray-300:hover{color:var(--color-gray-300)}}.dark\:focus\:border-blue-700:focus{border-color:var(--color-blue-700)}.dark\:focus\:border-blue-800:focus{border-color:var(--color-blue-800)}.dark\:active\:bg-gray-700:active{background-color:var(--color-gray-700)}.dark\:active\:text-gray-300:active{color:var(--color-gray-300)}}@starting-style{.starting\:opacity-0{opacity:0}}@media(prefers-reduced-motion:no-preference){@starting-style{.motion-safe\:starting\:-translate-x-\[26px\]{--tw-translate-x: -26px ;translate:var(--tw-translate-x) var(--tw-translate-y)}}@starting-style{.motion-safe\:starting\:-translate-x-\[51px\]{--tw-translate-x: -51px ;translate:var(--tw-translate-x) var(--tw-translate-y)}}@starting-style{.motion-safe\:starting\:-translate-x-\[78px\]{--tw-translate-x: -78px ;translate:var(--tw-translate-x) var(--tw-translate-y)}}@starting-style{.motion-safe\:starting\:-translate-x-\[102px\]{--tw-translate-x: -102px ;translate:var(--tw-translate-x) var(--tw-translate-y)}}@starting-style{.motion-safe\:starting\:translate-y-6{--tw-translate-y:calc(var(--spacing) * 6);translate:var(--tw-translate-x) var(--tw-translate-y)}}}}@property --tw-translate-x{syntax:"*";inherits:false;initial-value:0}@property --tw-translate-y{syntax:"*";inherits:false;initial-value:0}@property --tw-translate-z{syntax:"*";inherits:false;initial-value:0}@property --tw-rotate-x{syntax:"*";inherits:false}@property --tw-rotate-y{syntax:"*";inherits:false}@property --tw-rotate-z{syntax:"*";inherits:false}@property --tw-skew-x{syntax:"*";inherits:false}@property --tw-skew-y{syntax:"*";inherits:false}@property --tw-space-x-reverse{syntax:"*";inherits:false;initial-value:0}@property --tw-border-style{syntax:"*";inherits:false;initial-value:solid}@property --tw-leading{syntax:"*";inherits:false}@property --tw-font-weight{syntax:"*";inherits:false}@property --tw-tracking{syntax:"*";inherits:false}@property --tw-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000}@property --tw-shadow-color{syntax:"*";inherits:false}@property --tw-shadow-alpha{syntax:"<percentage>";inherits:false;initial-value:100%}@property --tw-inset-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000}@property --tw-inset-shadow-color{syntax:"*";inherits:false}@property --tw-inset-shadow-alpha{syntax:"<percentage>";inherits:false;initial-value:100%}@property --tw-ring-color{syntax:"*";inherits:false}@property --tw-ring-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000}@property --tw-inset-ring-color{syntax:"*";inherits:false}@property --tw-inset-ring-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000}@property --tw-ring-inset{syntax:"*";inherits:false}@property --tw-ring-offset-width{syntax:"<length>";inherits:false;initial-value:0}@property --tw-ring-offset-color{syntax:"*";inherits:false;initial-value:#fff}@property --tw-ring-offset-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000}@property --tw-blur{syntax:"*";inherits:false}@property --tw-brightness{syntax:"*";inherits:false}@property --tw-contrast{syntax:"*";inherits:false}@property --tw-grayscale{syntax:"*";inherits:false}@property --tw-hue-rotate{syntax:"*";inherits:false}@property --tw-invert{syntax:"*";inherits:false}@property --tw-opacity{syntax:"*";inherits:false}@property --tw-saturate{syntax:"*";inherits:false}@property --tw-sepia{syntax:"*";inherits:false}@property --tw-drop-shadow{syntax:"*";inherits:false}@property --tw-drop-shadow-color{syntax:"*";inherits:false}@property --tw-drop-shadow-alpha{syntax:"<percentage>";inherits:false;initial-value:100%}@property --tw-drop-shadow-size{syntax:"*";inherits:false}@property --tw-duration{syntax:"*";inherits:false}@property --tw-ease{syntax:"*";inherits:false}@property --tw-content{syntax:"*";inherits:false;initial-value:""}@keyframes spin{to{transform:rotate(360deg)}}@keyframes ping{75%,to{opacity:0;transform:scale(2)}}@keyframes pulse{50%{opacity:.5}}@keyframes bounce{0%,to{animation-timing-function:cubic-bezier(.8,0,1,1);transform:translateY(-25%)}50%{animation-timing-function:cubic-bezier(0,0,.2,1);transform:none}}
-            </style>
-        @endif
-    </head>
-    <body class="bg-[#FDFDFC] dark:bg-[#0a0a0a] text-[#1b1b18] flex p-6 lg:p-8 items-center lg:justify-center min-h-screen flex-col">
-        <header class="w-full lg:max-w-4xl max-w-[335px] text-sm mb-6 not-has-[nav]:hidden">
-            @if (Route::has('login'))
-                <nav class="flex items-center justify-end gap-4">
-                    @auth
-                        <a
-                            href="{{ url('/dashboard') }}"
-                            class="inline-block px-5 py-1.5 dark:text-[#EDEDEC] border-[#19140035] hover:border-[#1915014a] border text-[#1b1b18] dark:border-[#3E3E3A] dark:hover:border-[#62605b] rounded-sm text-sm leading-normal"
-                        >
-                            Dashboard
-                        </a>
-                    @else
-                        <a
-                            href="{{ route('login') }}"
-                            class="inline-block px-5 py-1.5 dark:text-[#EDEDEC] text-[#1b1b18] border border-transparent hover:border-[#19140035] dark:hover:border-[#3E3E3A] rounded-sm text-sm leading-normal"
-                        >
-                            Log in
-                        </a>
+      --ok-light: #157347;
+      --ok-dark: #4ade80;
+      --ok-bg-light: #edf9f2;
+      --ok-bg-dark: #12291c;
 
-                        @if (Route::has('register'))
-                            <a
-                                href="{{ route('register') }}"
-                                class="inline-block px-5 py-1.5 dark:text-[#EDEDEC] border-[#19140035] hover:border-[#1915014a] border text-[#1b1b18] dark:border-[#3E3E3A] dark:hover:border-[#62605b] rounded-sm text-sm leading-normal">
-                                Register
-                            </a>
-                        @endif
-                    @endauth
-                </nav>
-            @endif
-        </header>
-        <div class="flex items-center justify-center w-full transition-opacity opacity-100 duration-750 lg:grow starting:opacity-0">
-            <main class="flex max-w-[335px] w-full flex-col-reverse lg:max-w-4xl lg:flex-row">
-                <div class="text-[13px] leading-[20px] flex-1 p-6 pb-6 lg:p-20 lg:pb-10 bg-white dark:bg-[#161615] dark:text-[#EDEDEC] shadow-[inset_0px_0px_0px_1px_rgba(26,26,0,0.16)] dark:shadow-[inset_0px_0px_0px_1px_#fffaed2d] rounded-bl-lg rounded-br-lg lg:rounded-tl-lg lg:rounded-br-none">
-                    <h1 class="mb-1 font-medium">Let's get started</h1>
-                    <p class="mb-2 text-[#706f6c] dark:text-[#A1A09A]">With so many options available to you,<br /> we suggest you start with the following:</p>
-                    <ul class="flex flex-col mb-4 lg:mb-6">
-                        <li class="flex items-center gap-4 py-2 relative before:border-l before:border-[#e3e3e0] dark:before:border-[#3E3E3A] before:top-1/2 before:bottom-0 before:left-[0.4rem] before:absolute">
-                            <span class="relative py-1 bg-white dark:bg-[#161615]">
-                                <span class="flex items-center justify-center rounded-full bg-[#FDFDFC] dark:bg-[#161615] shadow-[0px_0px_1px_0px_rgba(0,0,0,0.03),0px_1px_2px_0px_rgba(0,0,0,0.06)] w-3.5 h-3.5 border dark:border-[#3E3E3A] border-[#e3e3e0]">
-                                    <span class="rounded-full bg-[#dbdbd7] dark:bg-[#3E3E3A] w-1.5 h-1.5"></span>
-                                </span>
-                            </span>
-                            <span>
-                                Read the
-                                <a href="https://laravel.com/docs" target="_blank" class="inline-flex items-center space-x-1 font-medium underline underline-offset-4 text-[#f53003] dark:text-[#FF4433] ml-1">
-                                    <span>Documentation</span>
-                                    <svg
-                                        width="10"
-                                        height="11"
-                                        viewBox="0 0 10 11"
-                                        fill="none"
-                                        xmlns="http://www.w3.org/2000/svg"
-                                        class="w-2.5 h-2.5"
-                                    >
-                                        <path
-                                            d="M7.70833 6.95834V2.79167H3.54167M2.5 8L7.5 3.00001"
-                                            stroke="currentColor"
-                                            stroke-linecap="square"
-                                        />
-                                    </svg>
-                                </a>
-                            </span>
-                        </li>
-                        <li class="flex items-center gap-4 py-2 relative before:border-l before:border-[#e3e3e0] dark:before:border-[#3E3E3A] before:bottom-1/2 before:top-0 before:left-[0.4rem] before:absolute">
-                            <span class="relative py-1 bg-white dark:bg-[#161615]">
-                                <span class="flex items-center justify-center rounded-full bg-[#FDFDFC] dark:bg-[#161615] shadow-[0px_0px_1px_0px_rgba(0,0,0,0.03),0px_1px_2px_0px_rgba(0,0,0,0.06)] w-3.5 h-3.5 border dark:border-[#3E3E3A] border-[#e3e3e0]">
-                                    <span class="rounded-full bg-[#dbdbd7] dark:bg-[#3E3E3A] w-1.5 h-1.5"></span>
-                                </span>
-                            </span>
-                            <span>
-                                Watch video tutorials at
-                                <a href="https://laracasts.com" target="_blank" class="inline-flex items-center space-x-1 font-medium underline underline-offset-4 text-[#f53003] dark:text-[#FF4433] ml-1">
-                                    <span>Laracasts</span>
-                                    <svg
-                                        width="10"
-                                        height="11"
-                                        viewBox="0 0 10 11"
-                                        fill="none"
-                                        xmlns="http://www.w3.org/2000/svg"
-                                        class="w-2.5 h-2.5"
-                                    >
-                                        <path
-                                            d="M7.70833 6.95834V2.79167H3.54167M2.5 8L7.5 3.00001"
-                                            stroke="currentColor"
-                                            stroke-linecap="square"
-                                        />
-                                    </svg>
-                                </a>
-                            </span>
-                        </li>
-                    </ul>
-                    <ul class="flex gap-3 text-sm leading-normal">
-                        <li>
-                            <a href="https://cloud.laravel.com" target="_blank" class="inline-block dark:bg-[#eeeeec] dark:border-[#eeeeec] dark:text-[#1C1C1A] dark:hover:bg-white dark:hover:border-white hover:bg-black hover:border-black px-5 py-1.5 bg-[#1b1b18] rounded-sm border border-black text-ir-bone text-sm leading-normal">
-                                Deploy now
-                            </a>
-                        </li>
-                    </ul>
+      --danger-light: #b42318;
+      --danger-dark: #f97066;
+      --danger-bg-light: #fef3f2;
+      --danger-bg-dark: #2d1617;
 
-                    <p class="mt-6 lg:mt-10 text-[#706f6c] dark:text-[#A1A09A]">
-                        v{{ app()->version() }}
-                        <a href="https://github.com/laravel/framework/blob/13.x/CHANGELOG.md" target="_blank" class="inline-flex items-center space-x-1 font-medium underline underline-offset-4 text-[#f53003] dark:text-[#FF4433] ml-1">
-                            <span>View changelog</span>
-                            <svg
-                                width="10"
-                                height="11"
-                                viewBox="0 0 10 11"
-                                fill="none"
-                                xmlns="http://www.w3.org/2000/svg"
-                                class="w-2.5 h-2.5"
-                            >
-                                <path
-                                    d="M7.70833 6.95834V2.79167H3.54167M2.5 8L7.5 3.00001"
-                                    stroke="currentColor"
-                                    stroke-linecap="square"
-                                />
-                            </svg>
-                        </a>
-                    </p>
-                </div>
-                <div class="bg-[#fff2f2] dark:bg-[#1D0002] relative lg:-ml-px -mb-px lg:mb-0 rounded-t-lg lg:rounded-t-none lg:rounded-r-lg aspect-[335/364] lg:aspect-auto w-full lg:w-[438px] shrink-0 overflow-hidden">
-                    {{-- Laravel Logo --}}
-                    <svg class="w-full text-[#F53003] dark:text-[#F61500] transition-all translate-y-0 opacity-100 max-w-none duration-750 starting:opacity-0 motion-safe:starting:translate-y-6" viewBox="0 0 438 104" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M17.2036 -3H0V102.197H49.5189V86.7187H17.2036V-3Z" fill="currentColor" />
-                        <path d="M110.256 41.6337C108.061 38.1275 104.945 35.3731 100.905 33.3681C96.8667 31.3647 92.8016 30.3618 88.7131 30.3618C83.4247 30.3618 78.5885 31.3389 74.201 33.2923C69.8111 35.2456 66.0474 37.928 62.9059 41.3333C59.7643 44.7401 57.3198 48.6726 55.5754 53.1293C53.8287 57.589 52.9572 62.274 52.9572 67.1813C52.9572 72.1925 53.8287 76.8995 55.5754 81.3069C57.3191 85.7173 59.7636 89.6241 62.9059 93.0293C66.0474 96.4361 69.8119 99.1155 74.201 101.069C78.5885 103.022 83.4247 103.999 88.7131 103.999C92.8016 103.999 96.8667 102.997 100.905 100.994C104.945 98.9911 108.061 96.2359 110.256 92.7282V102.195H126.563V32.1642H110.256V41.6337ZM108.76 75.7472C107.762 78.4531 106.366 80.8078 104.572 82.8112C102.776 84.8161 100.606 86.4183 98.0637 87.6206C95.5202 88.823 92.7004 89.4238 89.6103 89.4238C86.5178 89.4238 83.7252 88.823 81.2324 87.6206C78.7388 86.4183 76.5949 84.8161 74.7998 82.8112C73.004 80.8078 71.6319 78.4531 70.6856 75.7472C69.7356 73.0421 69.2644 70.1868 69.2644 67.1821C69.2644 64.1758 69.7356 61.3205 70.6856 58.6154C71.6319 55.9102 73.004 53.5571 74.7998 51.5522C76.5949 49.5495 78.738 47.9451 81.2324 46.7427C83.7252 45.5404 86.5178 44.9396 89.6103 44.9396C92.7012 44.9396 95.5202 45.5404 98.0637 46.7427C100.606 47.9451 102.776 49.5487 104.572 51.5522C106.367 53.5571 107.762 55.9102 108.76 58.6154C109.756 61.3205 110.256 64.1758 110.256 67.1821C110.256 70.1868 109.756 73.0421 108.76 75.7472Z" fill="currentColor" />
-                        <path d="M242.805 41.6337C240.611 38.1275 237.494 35.3731 233.455 33.3681C229.416 31.3647 225.351 30.3618 221.262 30.3618C215.974 30.3618 211.138 31.3389 206.75 33.2923C202.36 35.2456 198.597 37.928 195.455 41.3333C192.314 44.7401 189.869 48.6726 188.125 53.1293C186.378 57.589 185.507 62.274 185.507 67.1813C185.507 72.1925 186.378 76.8995 188.125 81.3069C189.868 85.7173 192.313 89.6241 195.455 93.0293C198.597 96.4361 202.361 99.1155 206.75 101.069C211.138 103.022 215.974 103.999 221.262 103.999C225.351 103.999 229.416 102.997 233.455 100.994C237.494 98.9911 240.611 96.2359 242.805 92.7282V102.195H259.112V32.1642H242.805V41.6337ZM241.31 75.7472C240.312 78.4531 238.916 80.8078 237.122 82.8112C235.326 84.8161 233.156 86.4183 230.614 87.6206C228.07 88.823 225.251 89.4238 222.16 89.4238C219.068 89.4238 216.275 88.823 213.782 87.6206C211.289 86.4183 209.145 84.8161 207.35 82.8112C205.554 80.8078 204.182 78.4531 203.236 75.7472C202.286 73.0421 201.814 70.1868 201.814 67.1821C201.814 64.1758 202.286 61.3205 203.236 58.6154C204.182 55.9102 205.554 53.5571 207.35 51.5522C209.145 49.5495 211.288 47.9451 213.782 46.7427C216.275 45.5404 219.068 44.9396 222.16 44.9396C225.251 44.9396 228.07 45.5404 230.614 46.7427C233.156 47.9451 235.326 49.5487 237.122 51.5522C238.917 53.5571 240.312 55.9102 241.31 58.6154C242.306 61.3205 242.806 64.1758 242.806 67.1821C242.805 70.1868 242.305 73.0421 241.31 75.7472Z" fill="currentColor" />
-                        <path d="M438 -3H421.694V102.197H438V-3Z" fill="currentColor" />
-                        <path d="M139.43 102.197H155.735V48.2834H183.712V32.1665H139.43V102.197Z" fill="currentColor" />
-                        <path d="M324.49 32.1665L303.995 85.794L283.498 32.1665H266.983L293.748 102.197H314.242L341.006 32.1665H324.49Z" fill="currentColor" />
-                        <path d="M376.571 30.3656C356.603 30.3656 340.797 46.8497 340.797 67.1828C340.797 89.6597 356.094 104 378.661 104C391.29 104 399.354 99.1488 409.206 88.5848L398.189 80.0226C398.183 80.031 389.874 90.9895 377.468 90.9895C363.048 90.9895 356.977 79.3111 356.977 73.269H411.075C413.917 50.1328 398.775 30.3656 376.571 30.3656ZM357.02 61.0967C357.145 59.7487 359.023 43.3761 376.442 43.3761C393.861 43.3761 395.978 59.7464 396.099 61.0967H357.02Z" fill="currentColor" />
-                    </svg>
+      --bg: var(--ground-light);
+      --surface: var(--surface-light);
+      --tray: var(--tray-light);
+      --ink: var(--ink-light);
+      --muted: var(--muted-light);
+      --rule: var(--rule-light);
+      --action: var(--action-light);
+      --action-ink: var(--action-ink-light);
+      --action-text: var(--action-text-light);
+      --action-tint: var(--action-tint-light);
+      --status: var(--status-light);
+      --status-tint: var(--status-tint-light);
+      --ok: var(--ok-light);
+      --ok-bg: var(--ok-bg-light);
+      --danger: var(--danger-light);
+      --danger-bg: var(--danger-bg-light);
 
-                    {{-- 13 --}}
-                    <svg class="w-[438px] max-w-none relative -mt-[6.6rem] -ml-8 lg:ml-0 [--stroke-color:#1B1B18] dark:[--stroke-color:#FF750F]" viewBox="0 0 440 392" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <g class="mix-blend-darken dark:mix-blend-normal transition-all delay-300 opacity-100 duration-750 starting:opacity-0 text-[#1B1B18] dark:text-black">
-                            <mask id="path-1-mask" maskUnits="userSpaceOnUse" x="-0.328613" y="103" width="338" height="299" fill="black">
-                                <rect fill="white" x="-0.328613" y="103" width="338" height="299"/>
-                                <path d="M234.936 400.8C204.136 400.8 178.936 392.4 159.336 375.6C140.136 358.8 130.536 337 130.536 310.2H200.736C200.736 318.2 203.736 324.8 209.736 330C215.736 335.2 223.736 337.8 233.736 337.8C243.336 337.8 251.136 335 257.136 329.4C263.536 323.8 266.736 316.6 266.736 307.8C266.736 299.8 263.936 293.2 258.336 288C252.736 282.8 245.536 280.2 236.736 280.2H199.536V218.4H236.736C243.536 218.4 249.336 216 254.136 211.2C258.936 206.4 261.336 200.4 261.336 193.2C261.336 184.8 258.736 178.2 253.536 173.4C248.336 168.6 241.736 166.2 233.736 166.2C226.536 166.2 220.336 168.4 215.136 172.8C210.336 177.2 207.936 182.8 207.936 189.6H141.336C141.336 164.8 150.136 144.6 167.736 129C185.336 113 207.936 105 235.536 105C263.136 105 285.536 112.2 302.736 126.6C320.336 141 329.136 160 329.136 183.6C329.136 200.8 324.536 214.8 315.336 225.6C306.136 236 294.336 243.2 279.936 247.2C297.136 252 310.736 260.2 320.736 271.8C331.136 283.4 336.336 298 336.336 315.6C336.336 340.4 326.936 360.8 308.136 376.8C289.336 392.8 264.936 400.8 234.936 400.8Z"/>
-                                <path d="M26.8714 167.6H1.67139V105.2H94.6714V400.2H26.8714V167.6Z"/>
-                            </mask>
-                            <path d="M234.936 400.8C204.136 400.8 178.936 392.4 159.336 375.6C140.136 358.8 130.536 337 130.536 310.2H200.736C200.736 318.2 203.736 324.8 209.736 330C215.736 335.2 223.736 337.8 233.736 337.8C243.336 337.8 251.136 335 257.136 329.4C263.536 323.8 266.736 316.6 266.736 307.8C266.736 299.8 263.936 293.2 258.336 288C252.736 282.8 245.536 280.2 236.736 280.2H199.536V218.4H236.736C243.536 218.4 249.336 216 254.136 211.2C258.936 206.4 261.336 200.4 261.336 193.2C261.336 184.8 258.736 178.2 253.536 173.4C248.336 168.6 241.736 166.2 233.736 166.2C226.536 166.2 220.336 168.4 215.136 172.8C210.336 177.2 207.936 182.8 207.936 189.6H141.336C141.336 164.8 150.136 144.6 167.736 129C185.336 113 207.936 105 235.536 105C263.136 105 285.536 112.2 302.736 126.6C320.336 141 329.136 160 329.136 183.6C329.136 200.8 324.536 214.8 315.336 225.6C306.136 236 294.336 243.2 279.936 247.2C297.136 252 310.736 260.2 320.736 271.8C331.136 283.4 336.336 298 336.336 315.6C336.336 340.4 326.936 360.8 308.136 376.8C289.336 392.8 264.936 400.8 234.936 400.8Z" fill="currentColor"/>
-                            <path d="M26.8714 167.6H1.67139V105.2H94.6714V400.2H26.8714V167.6Z" fill="currentColor"/>
-                            <path d="M234.936 400.8C204.136 400.8 178.936 392.4 159.336 375.6C140.136 358.8 130.536 337 130.536 310.2H200.736C200.736 318.2 203.736 324.8 209.736 330C215.736 335.2 223.736 337.8 233.736 337.8C243.336 337.8 251.136 335 257.136 329.4C263.536 323.8 266.736 316.6 266.736 307.8C266.736 299.8 263.936 293.2 258.336 288C252.736 282.8 245.536 280.2 236.736 280.2H199.536V218.4H236.736C243.536 218.4 249.336 216 254.136 211.2C258.936 206.4 261.336 200.4 261.336 193.2C261.336 184.8 258.736 178.2 253.536 173.4C248.336 168.6 241.736 166.2 233.736 166.2C226.536 166.2 220.336 168.4 215.136 172.8C210.336 177.2 207.936 182.8 207.936 189.6H141.336C141.336 164.8 150.136 144.6 167.736 129C185.336 113 207.936 105 235.536 105C263.136 105 285.536 112.2 302.736 126.6C320.336 141 329.136 160 329.136 183.6C329.136 200.8 324.536 214.8 315.336 225.6C306.136 236 294.336 243.2 279.936 247.2C297.136 252 310.736 260.2 320.736 271.8C331.136 283.4 336.336 298 336.336 315.6C336.336 340.4 326.936 360.8 308.136 376.8C289.336 392.8 264.936 400.8 234.936 400.8Z" stroke="var(--stroke-color)" stroke-width="2.4" mask="url(#path-1-mask)"/>
-                            <path d="M26.8714 167.6H1.67139V105.2H94.6714V400.2H26.8714V167.6Z" stroke="var(--stroke-color)" stroke-width="2.4" mask="url(#path-1-mask)"/>
-                        </g>
+      --font-display: "Barlow", "IBM Plex Sans", system-ui, sans-serif;
+      --font-body: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 
-                        <g class="transition-all delay-400 opacity-100 duration-750 starting:opacity-0 motion-safe:starting:-translate-x-[26px] text-[#F3BEC7] dark:text-[#4B0600]">
-                            <mask id="path-2-mask" maskUnits="userSpaceOnUse" x="25.3357" y="103" width="338" height="299" fill="black">
-                                <rect fill="white" x="25.3357" y="103" width="338" height="299"/>
-                                <path d="M260.6 400.8C229.8 400.8 204.6 392.4 185 375.6C165.8 358.8 156.2 337 156.2 310.2H226.4C226.4 318.2 229.4 324.8 235.4 330C241.4 335.2 249.4 337.8 259.4 337.8C269 337.8 276.8 335 282.8 329.4C289.2 323.8 292.4 316.6 292.4 307.8C292.4 299.8 289.6 293.2 284 288C278.4 282.8 271.2 280.2 262.4 280.2H225.2V218.4H262.4C269.2 218.4 275 216 279.8 211.2C284.6 206.4 287 200.4 287 193.2C287 184.8 284.4 178.2 279.2 173.4C274 168.6 267.4 166.2 259.4 166.2C252.2 166.2 246 168.4 240.8 172.8C236 177.2 233.6 182.8 233.6 189.6H167C167 164.8 175.8 144.6 193.4 129C211 113 233.6 105 261.2 105C288.8 105 311.2 112.2 328.4 126.6C346 141 354.8 160 354.8 183.6C354.8 200.8 350.2 214.8 341 225.6C331.8 236 320 243.2 305.6 247.2C322.8 252 336.4 260.2 346.4 271.8C356.8 283.4 362 298 362 315.6C362 340.4 352.6 360.8 333.8 376.8C315 392.8 290.6 400.8 260.6 400.8Z"/>
-                                <path d="M52.5357 167.6H27.3357V105.2H120.336V400.2H52.5357V167.6Z"/>
-                            </mask>
-                            <path d="M260.6 400.8C229.8 400.8 204.6 392.4 185 375.6C165.8 358.8 156.2 337 156.2 310.2H226.4C226.4 318.2 229.4 324.8 235.4 330C241.4 335.2 249.4 337.8 259.4 337.8C269 337.8 276.8 335 282.8 329.4C289.2 323.8 292.4 316.6 292.4 307.8C292.4 299.8 289.6 293.2 284 288C278.4 282.8 271.2 280.2 262.4 280.2H225.2V218.4H262.4C269.2 218.4 275 216 279.8 211.2C284.6 206.4 287 200.4 287 193.2C287 184.8 284.4 178.2 279.2 173.4C274 168.6 267.4 166.2 259.4 166.2C252.2 166.2 246 168.4 240.8 172.8C236 177.2 233.6 182.8 233.6 189.6H167C167 164.8 175.8 144.6 193.4 129C211 113 233.6 105 261.2 105C288.8 105 311.2 112.2 328.4 126.6C346 141 354.8 160 354.8 183.6C354.8 200.8 350.2 214.8 341 225.6C331.8 236 320 243.2 305.6 247.2C322.8 252 336.4 260.2 346.4 271.8C356.8 283.4 362 298 362 315.6C362 340.4 352.6 360.8 333.8 376.8C315 392.8 290.6 400.8 260.6 400.8Z" fill="currentColor"/>
-                            <path d="M52.5357 167.6H27.3357V105.2H120.336V400.2H52.5357V167.6Z" fill="currentColor"/>
-                            <path d="M260.6 400.8C229.8 400.8 204.6 392.4 185 375.6C165.8 358.8 156.2 337 156.2 310.2H226.4C226.4 318.2 229.4 324.8 235.4 330C241.4 335.2 249.4 337.8 259.4 337.8C269 337.8 276.8 335 282.8 329.4C289.2 323.8 292.4 316.6 292.4 307.8C292.4 299.8 289.6 293.2 284 288C278.4 282.8 271.2 280.2 262.4 280.2H225.2V218.4H262.4C269.2 218.4 275 216 279.8 211.2C284.6 206.4 287 200.4 287 193.2C287 184.8 284.4 178.2 279.2 173.4C274 168.6 267.4 166.2 259.4 166.2C252.2 166.2 246 168.4 240.8 172.8C236 177.2 233.6 182.8 233.6 189.6H167C167 164.8 175.8 144.6 193.4 129C211 113 233.6 105 261.2 105C288.8 105 311.2 112.2 328.4 126.6C346 141 354.8 160 354.8 183.6C354.8 200.8 350.2 214.8 341 225.6C331.8 236 320 243.2 305.6 247.2C322.8 252 336.4 260.2 346.4 271.8C356.8 283.4 362 298 362 315.6C362 340.4 352.6 360.8 333.8 376.8C315 392.8 290.6 400.8 260.6 400.8Z" stroke="var(--stroke-color)" stroke-width="2.4" mask="url(#path-2-mask)"/>
-                            <path d="M52.5357 167.6H27.3357V105.2H120.336V400.2H52.5357V167.6Z" stroke="var(--stroke-color)" stroke-width="2.4" mask="url(#path-2-mask)"/>
-                        </g>
-                        
-                        <g class="mix-blend-color dark:mix-blend-hard-light transition-all delay-400 opacity-100 duration-750 starting:opacity-0 motion-safe:starting:-translate-x-[51px] text-[#F8B803] dark:text-[#391800]">
-                            <mask id="path-3-mask" maskUnits="userSpaceOnUse" x="51" y="103" width="338" height="299" fill="black">
-                                <rect fill="white" x="51" y="103" width="338" height="299"/>
-                                <path d="M286.264 400.8C255.464 400.8 230.264 392.4 210.664 375.6C191.464 358.8 181.864 337 181.864 310.2H252.064C252.064 318.2 255.064 324.8 261.064 330C267.064 335.2 275.064 337.8 285.064 337.8C294.664 337.8 302.464 335 308.464 329.4C314.864 323.8 318.064 316.6 318.064 307.8C318.064 299.8 315.264 293.2 309.664 288C304.064 282.8 296.864 280.2 288.064 280.2H250.864V218.4H288.064C294.864 218.4 300.664 216 305.464 211.2C310.264 206.4 312.664 200.4 312.664 193.2C312.664 184.8 310.064 178.2 304.864 173.4C299.664 168.6 293.064 166.2 285.064 166.2C277.864 166.2 271.664 168.4 266.464 172.8C261.664 177.2 259.264 182.8 259.264 189.6H192.664C192.664 164.8 201.464 144.6 219.064 129C236.664 113 259.264 105 286.864 105C314.464 105 336.864 112.2 354.064 126.6C371.664 141 380.464 160 380.464 183.6C380.464 200.8 375.864 214.8 366.664 225.6C357.464 236 345.664 243.2 331.264 247.2C348.464 252 362.064 260.2 372.064 271.8C382.464 283.4 387.664 298 387.664 315.6C387.664 340.4 378.264 360.8 359.464 376.8C340.664 392.8 316.264 400.8 286.264 400.8Z"/>
-                                <path d="M78.2 167.6H53V105.2H146V400.2H78.2V167.6Z"/>
-                            </mask>
-                            <path d="M286.264 400.8C255.464 400.8 230.264 392.4 210.664 375.6C191.464 358.8 181.864 337 181.864 310.2H252.064C252.064 318.2 255.064 324.8 261.064 330C267.064 335.2 275.064 337.8 285.064 337.8C294.664 337.8 302.464 335 308.464 329.4C314.864 323.8 318.064 316.6 318.064 307.8C318.064 299.8 315.264 293.2 309.664 288C304.064 282.8 296.864 280.2 288.064 280.2H250.864V218.4H288.064C294.864 218.4 300.664 216 305.464 211.2C310.264 206.4 312.664 200.4 312.664 193.2C312.664 184.8 310.064 178.2 304.864 173.4C299.664 168.6 293.064 166.2 285.064 166.2C277.864 166.2 271.664 168.4 266.464 172.8C261.664 177.2 259.264 182.8 259.264 189.6H192.664C192.664 164.8 201.464 144.6 219.064 129C236.664 113 259.264 105 286.864 105C314.464 105 336.864 112.2 354.064 126.6C371.664 141 380.464 160 380.464 183.6C380.464 200.8 375.864 214.8 366.664 225.6C357.464 236 345.664 243.2 331.264 247.2C348.464 252 362.064 260.2 372.064 271.8C382.464 283.4 387.664 298 387.664 315.6C387.664 340.4 378.264 360.8 359.464 376.8C340.664 392.8 316.264 400.8 286.264 400.8Z" fill="currentColor"/>
-                            <path d="M78.2 167.6H53V105.2H146V400.2H78.2V167.6Z" fill="currentColor"/>
-                            <path d="M286.264 400.8C255.464 400.8 230.264 392.4 210.664 375.6C191.464 358.8 181.864 337 181.864 310.2H252.064C252.064 318.2 255.064 324.8 261.064 330C267.064 335.2 275.064 337.8 285.064 337.8C294.664 337.8 302.464 335 308.464 329.4C314.864 323.8 318.064 316.6 318.064 307.8C318.064 299.8 315.264 293.2 309.664 288C304.064 282.8 296.864 280.2 288.064 280.2H250.864V218.4H288.064C294.864 218.4 300.664 216 305.464 211.2C310.264 206.4 312.664 200.4 312.664 193.2C312.664 184.8 310.064 178.2 304.864 173.4C299.664 168.6 293.064 166.2 285.064 166.2C277.864 166.2 271.664 168.4 266.464 172.8C261.664 177.2 259.264 182.8 259.264 189.6H192.664C192.664 164.8 201.464 144.6 219.064 129C236.664 113 259.264 105 286.864 105C314.464 105 336.864 112.2 354.064 126.6C371.664 141 380.464 160 380.464 183.6C380.464 200.8 375.864 214.8 366.664 225.6C357.464 236 345.664 243.2 331.264 247.2C348.464 252 362.064 260.2 372.064 271.8C382.464 283.4 387.664 298 387.664 315.6C387.664 340.4 378.264 360.8 359.464 376.8C340.664 392.8 316.264 400.8 286.264 400.8Z" stroke="var(--stroke-color)" stroke-width="2.4" mask="url(#path-3-mask)"/>
-                            <path d="M78.2 167.6H53V105.2H146V400.2H78.2V167.6Z" stroke="var(--stroke-color)" stroke-width="2.4" mask="url(#path-3-mask)"/>
-                        </g>
-                        
-                        <g class="mix-blend-multiply dark:mix-blend-normal transition-all delay-400 opacity-100 duration-750 starting:opacity-0 motion-safe:starting:-translate-x-[78px] text-[#F3BEC7] dark:text-[#733000]">
-                            <mask id="path-4-mask" maskUnits="userSpaceOnUse" x="76.6643" y="103" width="338" height="299" fill="black">
-                                <rect fill="white" x="76.6643" y="103" width="338" height="299"/>
-                                <path d="M311.929 400.8C281.129 400.8 255.929 392.4 236.329 375.6C217.129 358.8 207.529 337 207.529 310.2H277.729C277.729 318.2 280.729 324.8 286.729 330C292.729 335.2 300.729 337.8 310.729 337.8C320.329 337.8 328.129 335 334.129 329.4C340.529 323.8 343.729 316.6 343.729 307.8C343.729 299.8 340.929 293.2 335.329 288C329.729 282.8 322.529 280.2 313.729 280.2H276.529V218.4H313.729C320.529 218.4 326.329 216 331.129 211.2C335.929 206.4 338.329 200.4 338.329 193.2C338.329 184.8 335.729 178.2 330.529 173.4C325.329 168.6 318.729 166.2 310.729 166.2C303.529 166.2 297.329 168.4 292.129 172.8C287.329 177.2 284.929 182.8 284.929 189.6H218.329C218.329 164.8 227.129 144.6 244.729 129C262.329 113 284.929 105 312.529 105C340.129 105 362.529 112.2 379.729 126.6C397.329 141 406.129 160 406.129 183.6C406.129 200.8 401.529 214.8 392.329 225.6C383.129 236 371.329 243.2 356.929 247.2C374.129 252 387.729 260.2 397.729 271.8C408.129 283.4 413.329 298 413.329 315.6C413.329 340.4 403.929 360.8 385.129 376.8C366.329 392.8 341.929 400.8 311.929 400.8Z"/>
-                                <path d="M103.864 167.6H78.6643V105.2H171.664V400.2H103.864V167.6Z"/>
-                            </mask>
-                            <path d="M311.929 400.8C281.129 400.8 255.929 392.4 236.329 375.6C217.129 358.8 207.529 337 207.529 310.2H277.729C277.729 318.2 280.729 324.8 286.729 330C292.729 335.2 300.729 337.8 310.729 337.8C320.329 337.8 328.129 335 334.129 329.4C340.529 323.8 343.729 316.6 343.729 307.8C343.729 299.8 340.929 293.2 335.329 288C329.729 282.8 322.529 280.2 313.729 280.2H276.529V218.4H313.729C320.529 218.4 326.329 216 331.129 211.2C335.929 206.4 338.329 200.4 338.329 193.2C338.329 184.8 335.729 178.2 330.529 173.4C325.329 168.6 318.729 166.2 310.729 166.2C303.529 166.2 297.329 168.4 292.129 172.8C287.329 177.2 284.929 182.8 284.929 189.6H218.329C218.329 164.8 227.129 144.6 244.729 129C262.329 113 284.929 105 312.529 105C340.129 105 362.529 112.2 379.729 126.6C397.329 141 406.129 160 406.129 183.6C406.129 200.8 401.529 214.8 392.329 225.6C383.129 236 371.329 243.2 356.929 247.2C374.129 252 387.729 260.2 397.729 271.8C408.129 283.4 413.329 298 413.329 315.6C413.329 340.4 403.929 360.8 385.129 376.8C366.329 392.8 341.929 400.8 311.929 400.8Z" fill="currentColor"/>
-                            <path d="M103.864 167.6H78.6643V105.2H171.664V400.2H103.864V167.6Z" fill="currentColor"/>
-                            <path d="M311.929 400.8C281.129 400.8 255.929 392.4 236.329 375.6C217.129 358.8 207.529 337 207.529 310.2H277.729C277.729 318.2 280.729 324.8 286.729 330C292.729 335.2 300.729 337.8 310.729 337.8C320.329 337.8 328.129 335 334.129 329.4C340.529 323.8 343.729 316.6 343.729 307.8C343.729 299.8 340.929 293.2 335.329 288C329.729 282.8 322.529 280.2 313.729 280.2H276.529V218.4H313.729C320.529 218.4 326.329 216 331.129 211.2C335.929 206.4 338.329 200.4 338.329 193.2C338.329 184.8 335.729 178.2 330.529 173.4C325.329 168.6 318.729 166.2 310.729 166.2C303.529 166.2 297.329 168.4 292.129 172.8C287.329 177.2 284.929 182.8 284.929 189.6H218.329C218.329 164.8 227.129 144.6 244.729 129C262.329 113 284.929 105 312.529 105C340.129 105 362.529 112.2 379.729 126.6C397.329 141 406.129 160 406.129 183.6C406.129 200.8 401.529 214.8 392.329 225.6C383.129 236 371.329 243.2 356.929 247.2C374.129 252 387.729 260.2 397.729 271.8C408.129 283.4 413.329 298 413.329 315.6C413.329 340.4 403.929 360.8 385.129 376.8C366.329 392.8 341.929 400.8 311.929 400.8Z" stroke="var(--stroke-color)" stroke-width="2.4" mask="url(#path-4-mask)"/>
-                            <path d="M103.864 167.6H78.6643V105.2H171.664V400.2H103.864V167.6Z" stroke="var(--stroke-color)" stroke-width="2.4" mask="url(#path-4-mask)"/>
-                        </g>
-                        
-                        <g class="mix-blend-hard-light transition-all delay-400 opacity-100 duration-750 starting:opacity-0 motion-safe:starting:-translate-x-[102px] text-[#F3BEC7] dark:text-[#4B0600]">
-                            <mask id="path-5-mask" maskUnits="userSpaceOnUse" x="102.329" y="103" width="338" height="299" fill="black">
-                                <rect fill="white" x="102.329" y="103" width="338" height="299"/>
-                                <path d="M337.593 400.8C306.793 400.8 281.593 392.4 261.993 375.6C242.793 358.8 233.193 337 233.193 310.2H303.393C303.393 318.2 306.393 324.8 312.393 330C318.393 335.2 326.393 337.8 336.393 337.8C345.993 337.8 353.793 335 359.793 329.4C366.193 323.8 369.393 316.6 369.393 307.8C369.393 299.8 366.593 293.2 360.993 288C355.393 282.8 348.193 280.2 339.393 280.2H302.193V218.4H339.393C346.193 218.4 351.993 216 356.793 211.2C361.593 206.4 363.993 200.4 363.993 193.2C363.993 184.8 361.393 178.2 356.193 173.4C350.993 168.6 344.393 166.2 336.393 166.2C329.193 166.2 322.993 168.4 317.793 172.8C312.993 177.2 310.593 182.8 310.593 189.6H243.993C243.993 164.8 252.793 144.6 270.393 129C287.993 113 310.593 105 338.193 105C365.793 105 388.193 112.2 405.393 126.6C422.993 141 431.793 160 431.793 183.6C431.793 200.8 427.193 214.8 417.993 225.6C408.793 236 396.993 243.2 382.593 247.2C399.793 252 413.393 260.2 423.393 271.8C433.793 283.4 438.993 298 438.993 315.6C438.993 340.4 429.593 360.8 410.793 376.8C391.993 392.8 367.593 400.8 337.593 400.8Z"/>
-                                <path d="M129.529 167.6H104.329V105.2H197.329V400.2H129.529V167.6Z"/>
-                            </mask>
-                            <path d="M337.593 400.8C306.793 400.8 281.593 392.4 261.993 375.6C242.793 358.8 233.193 337 233.193 310.2H303.393C303.393 318.2 306.393 324.8 312.393 330C318.393 335.2 326.393 337.8 336.393 337.8C345.993 337.8 353.793 335 359.793 329.4C366.193 323.8 369.393 316.6 369.393 307.8C369.393 299.8 366.593 293.2 360.993 288C355.393 282.8 348.193 280.2 339.393 280.2H302.193V218.4H339.393C346.193 218.4 351.993 216 356.793 211.2C361.593 206.4 363.993 200.4 363.993 193.2C363.993 184.8 361.393 178.2 356.193 173.4C350.993 168.6 344.393 166.2 336.393 166.2C329.193 166.2 322.993 168.4 317.793 172.8C312.993 177.2 310.593 182.8 310.593 189.6H243.993C243.993 164.8 252.793 144.6 270.393 129C287.993 113 310.593 105 338.193 105C365.793 105 388.193 112.2 405.393 126.6C422.993 141 431.793 160 431.793 183.6C431.793 200.8 427.193 214.8 417.993 225.6C408.793 236 396.993 243.2 382.593 247.2C399.793 252 413.393 260.2 423.393 271.8C433.793 283.4 438.993 298 438.993 315.6C438.993 340.4 429.593 360.8 410.793 376.8C391.993 392.8 367.593 400.8 337.593 400.8Z" fill="currentColor"/>
-                            <path d="M129.529 167.6H104.329V105.2H197.329V400.2H129.529V167.6Z" fill="currentColor"/>
-                            <path d="M337.593 400.8C306.793 400.8 281.593 392.4 261.993 375.6C242.793 358.8 233.193 337 233.193 310.2H303.393C303.393 318.2 306.393 324.8 312.393 330C318.393 335.2 326.393 337.8 336.393 337.8C345.993 337.8 353.793 335 359.793 329.4C366.193 323.8 369.393 316.6 369.393 307.8C369.393 299.8 366.593 293.2 360.993 288C355.393 282.8 348.193 280.2 339.393 280.2H302.193V218.4H339.393C346.193 218.4 351.993 216 356.793 211.2C361.593 206.4 363.993 200.4 363.993 193.2C363.993 184.8 361.393 178.2 356.193 173.4C350.993 168.6 344.393 166.2 336.393 166.2C329.193 166.2 322.993 168.4 317.793 172.8C312.993 177.2 310.593 182.8 310.593 189.6H243.993C243.993 164.8 252.793 144.6 270.393 129C287.993 113 310.593 105 338.193 105C365.793 105 388.193 112.2 405.393 126.6C422.993 141 431.793 160 431.793 183.6C431.793 200.8 427.193 214.8 417.993 225.6C408.793 236 396.993 243.2 382.593 247.2C399.793 252 413.393 260.2 423.393 271.8C433.793 283.4 438.993 298 438.993 315.6C438.993 340.4 429.593 360.8 410.793 376.8C391.993 392.8 367.593 400.8 337.593 400.8Z" stroke="var(--stroke-color)" stroke-width="2.4" mask="url(#path-5-mask)"/>
-                            <path d="M129.529 167.6H104.329V105.2H197.329V400.2H129.529V167.6Z" stroke="var(--stroke-color)" stroke-width="2.4" mask="url(#path-5-mask)"/>
-                        </g>
-                    </svg>
-                    <div class="absolute inset-0 rounded-t-lg lg:rounded-t-none lg:rounded-r-lg shadow-[inset_0px_0px_0px_1px_rgba(26,26,0,0.16)] dark:shadow-[inset_0px_0px_0px_1px_#fffaed2d]"></div>
-                </div>
-            </main>
+      --wrap: 100%;
+      --r-slip: 5px;
+      --r-panel: 10px;
+      --r-pill: 999px;
+
+      color-scheme: light;
+      font-family: var(--font-body);
+      accent-color: var(--action-text);
+      scrollbar-color: var(--muted) var(--tray);
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+      color-scheme: dark;
+      --bg: var(--ground-dark);
+      --surface: var(--surface-dark);
+      --tray: var(--tray-dark);
+      --ink: var(--ink-dark);
+      --muted: var(--muted-dark);
+      --rule: var(--rule-dark);
+      --action: var(--action-dark);
+      --action-ink: var(--action-ink-dark);
+      --action-text: var(--action-text-dark);
+      --action-tint: var(--action-tint-dark);
+      --status: var(--status-dark);
+      --status-tint: var(--status-tint-dark);
+      --ok: var(--ok-dark);
+      --ok-bg: var(--ok-bg-dark);
+      --danger: var(--danger-dark);
+      --danger-bg: var(--danger-bg-dark);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      ::view-transition-old(root),
+      ::view-transition-new(root) {
+        animation-duration: 260ms;
+        animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+      }
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 5rem;
+      container-type: scroll-state;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-body);
+      font-size: clamp(1rem, 0.96rem + 0.2vw, 1.0625rem);
+      line-height: 1.55;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      text-align: start;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    html {
+      font-size: 100%;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    .reviews-summary-score,
+    .step-badge {
+      font-variant-numeric: tabular-nums;
+    }
+
+    :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+      outline: 2px solid var(--action-text);
+      outline-offset: 3px;
+    }
+
+    .skip-link {
+      position: absolute;
+      inset-inline-start: -9999px;
+      inset-block-start: 0.5rem;
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--rule);
+      padding: 0.5rem 0.875rem;
+      border-radius: var(--r-slip);
+      z-index: 200;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .skip-link:focus {
+      inset-inline-start: 0.75rem;
+    }
+
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      inline-size: 1px !important;
+      block-size: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+
+    .wrap {
+      max-inline-size: var(--wrap);
+      margin-inline: auto;
+      padding-inline: clamp(1.25rem, 3.5vw, 3.5rem);
+    }
+
+    .wrap-wide {
+      max-inline-size: 100%;
+      margin-inline: auto;
+      padding-inline: clamp(1.25rem, 3.5vw, 3.5rem);
+    }
+
+    h1, h2, h3 {
+      font-family: var(--font-display);
+      margin: 0 0 0.45em;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      text-wrap: balance;
+    }
+
+    h1 {
+      font-size: clamp(2.1rem, 1.4rem + 2.6vw, 3.45rem);
+    }
+
+    h2 {
+      font-size: clamp(1.6rem, 1.2rem + 1.5vw, 2.35rem);
+    }
+
+    h3 {
+      font-size: 1.125rem;
+      font-weight: 600;
+    }
+
+    p {
+      margin: 0 0 1em;
+      text-wrap: pretty;
+      max-inline-size: 62ch;
+    }
+
+    .lead {
+      color: var(--muted);
+      font-size: clamp(1rem, 0.95rem + 0.35vw, 1.125rem);
+      max-inline-size: 54ch;
+    }
+
+    .section-label {
+      display: inline-block;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--action-text);
+      margin: 0 0 0.5rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      min-block-size: 2.75rem;
+      padding-block: 0.5rem;
+      padding-inline: 1.25rem;
+      border-radius: var(--r-slip);
+      font: inherit;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out, scale 150ms ease-out;
+    }
+
+    .btn:active {
+      scale: 0.98;
+    }
+
+    .btn-primary {
+      background: var(--action);
+      color: var(--action-ink);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.06);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      border-color: var(--rule);
+      color: var(--ink);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--action-text);
+      background: var(--tray);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    .site-header {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 50;
+      background: var(--bg);
+      border-block-end: 1px solid var(--rule);
+      padding-block-start: env(safe-area-inset-top, 0px);
+      transition: transform 0.22s ease-out;
+    }
+
+    @container scroll-state((scrolled: bottom) and (scrollable: top)) {
+      .site-header {
+        transform: translateY(-100%);
+      }
+    }
+
+    .site-header.is-hidden:not(:focus-within) {
+      transform: translateY(-100%);
+    }
+
+    .site-header.is-measuring * {
+      transition: none !important;
+    }
+
+    .site-header:focus-within {
+      transform: none;
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.5rem;
+      min-block-size: 4rem;
+    }
+
+    .header-inner > * {
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    .site-logo {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1.2rem;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      text-decoration: none;
+    }
+
+    .menu-button {
+      anchor-name: --menu-button;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      min-block-size: 2.5rem;
+      padding-inline: 0.875rem;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-slip);
+      color: var(--ink);
+      font: inherit;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 150ms ease-out, scale 150ms ease-out;
+    }
+
+    .menu-button:hover {
+      border-color: var(--ink);
+    }
+
+    .menu-button:active {
+      scale: 0.97;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .theme-toggle-btn {
+      inline-size: 2.5rem;
+      block-size: 2.5rem;
+      border-radius: var(--r-slip);
+      border: 1px solid var(--rule);
+      background: var(--surface);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 150ms ease, border-color 150ms ease, scale 150ms ease;
+    }
+
+    .theme-toggle-btn:hover {
+      background: var(--tray);
+      border-color: var(--ink);
+    }
+
+    .theme-toggle-btn:active {
+      scale: 0.96;
+    }
+
+    .theme-toggle-btn .theme-icon-sun {
+      display: none;
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-toggle-btn .theme-icon-sun {
+      display: block;
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-toggle-btn .theme-icon-moon {
+      display: none;
+    }
+
+    .site-menu {
+      position: fixed;
+      inset: auto;
+      inset-block-start: 4.5rem;
+      inset-block-start: anchor(--menu-button bottom);
+      inset-inline-end: clamp(1.25rem, 4vw, 2.5rem);
+      inline-size: min(82dvw, 18rem);
+      max-inline-size: calc(100dvw - 2rem);
+      block-size: fit-content;
+      max-block-size: calc(100dvh - 6rem);
+      margin: 0.5rem 0 0;
+      padding: 0.5rem;
+      list-style: none;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-panel);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.14);
+      overflow: auto;
+      transform-origin: top right;
+      opacity: 0;
+      transition-property: opacity, transform, display, overlay;
+      transition-duration: 0.2s;
+      transition-timing-function: ease-out;
+      transition-behavior: allow-discrete;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .site-menu {
+        transform: scale(0.95) translateY(-6px);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .site-menu {
+        transition-duration: 0.1s;
+      }
+    }
+
+    .site-menu:not(:is(:popover-open, .\:popover-open)) {
+      display: none;
+    }
+
+    .site-menu:is(:popover-open, .\:popover-open) {
+      display: grid;
+      gap: 0.125rem;
+      opacity: 1;
+      transform: scale(1) translateY(0);
+
+      @starting-style {
+        opacity: 0;
+        transform: scale(0.95) translateY(-6px);
+      }
+    }
+
+    .site-menu a {
+      display: block;
+      padding: 0.625rem 0.875rem;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.9375rem;
+      border-radius: var(--r-slip);
+      border-inline-start: 3px solid transparent;
+      transition: color 150ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out;
+    }
+
+    .site-menu a:hover,
+    .site-menu a[aria-current="true"] {
+      color: var(--ink);
+      background: var(--tray);
+    }
+
+    .site-menu a[aria-current="true"] {
+      font-weight: 600;
+      border-inline-start-color: var(--action);
+    }
+
+    .site-menu .nav-cta {
+      margin-block-start: 0.375rem;
+      background: var(--action);
+      color: var(--action-ink);
+      text-align: center;
+      font-weight: 600;
+      border-inline-start: 0;
+    }
+
+    .site-menu .nav-cta:hover {
+      filter: brightness(1.06);
+      background: var(--action);
+      color: var(--action-ink);
+    }
+
+    .site-header.is-wide .menu-button {
+      display: none;
+    }
+
+    .site-header.is-wide .site-menu {
+      position: static;
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      inline-size: auto;
+      max-inline-size: none;
+      block-size: auto;
+      max-block-size: none;
+      overflow: visible;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+      opacity: 1;
+      transform: none;
+      transition: none;
+    }
+
+    .site-header.is-wide .site-menu::backdrop {
+      display: none;
+    }
+
+    .site-header.is-wide .site-menu a {
+      padding: 0.5rem 0.75rem;
+      font-size: 0.9rem;
+      border-radius: 0;
+      border-inline-start: 0;
+      border-block-end: 2px solid transparent;
+    }
+
+    .site-header.is-wide .site-menu a:hover,
+    .site-header.is-wide .site-menu a[aria-current="true"] {
+      background: transparent;
+      border-block-end-color: var(--action);
+    }
+
+    .site-header.is-wide .site-menu .nav-cta {
+      margin: 0 0 0 0.75rem;
+      padding: 0.5rem 1rem;
+      border-radius: var(--r-slip);
+      border-block-end: 0;
+    }
+
+    @media (forced-colors: active) {
+      :root {
+        --action: Highlight;
+        --action-ink: HighlightText;
+        --action-text: Highlight;
+        --status: LinkText;
+      }
+
+      .site-menu a[aria-current="true"],
+      .site-header.is-wide .site-menu a[aria-current="true"],
+      .tablist button[role="tab"][aria-selected="true"]::after {
+        border-color: Highlight;
+      }
+    }
+
+    .hero {
+      padding-block: clamp(2.75rem, 5.5vw, 4.5rem) clamp(3rem, 6vw, 5rem);
+      border-block-end: 1px solid var(--rule);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.04fr 0.96fr;
+      gap: clamp(2rem, 5vw, 4rem);
+      align-items: center;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      @keyframes hero-reveal {
+        from {
+          opacity: 0;
+          clip-path: inset(0 0 12% 0);
+          translate: 0 14px;
+        }
+      }
+
+      @keyframes frame-settle {
+        from {
+          opacity: 0;
+          clip-path: inset(6% 0 0 0 round var(--r-panel));
+        }
+      }
+
+      @keyframes img-settle {
+        from {
+          scale: 1.06;
+        }
+      }
+
+      .hero-copy > * {
+        animation: hero-reveal 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+      }
+
+      .hero-copy > :nth-child(1) { animation-delay: 0.04s; }
+      .hero-copy > :nth-child(2) { animation-delay: 0.1s; }
+      .hero-copy > :nth-child(3) { animation-delay: 0.16s; }
+      .hero-copy > :nth-child(4) { animation-delay: 0.22s; }
+      .hero-copy > :nth-child(5) { animation-delay: 0.28s; }
+
+      .hero-photo {
+        animation: frame-settle 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.12s backwards;
+      }
+
+      .hero-photo img {
+        animation: img-settle 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.12s backwards;
+      }
+    }
+
+    .hero-location {
+      margin-block-start: 1.5rem;
+      padding-block-start: 1rem;
+      border-block-start: 1px solid var(--rule);
+      font-size: 0.9rem;
+      color: var(--muted);
+      max-inline-size: 50ch;
+    }
+
+    .hero-photo {
+      margin: 0;
+      aspect-ratio: 4 / 3;
+      background: var(--tray);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-panel);
+      overflow: hidden;
+    }
+
+    .hero-photo img {
+      inline-size: 100%;
+      block-size: 100%;
+      object-fit: cover;
+      object-position: 50% 56%;
+      display: block;
+    }
+
+    @media (max-width: 900px) {
+      .hero-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .slip-state {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--status);
+      background: var(--status-tint);
+      padding: 0.2rem 0.65rem;
+      border-radius: var(--r-pill);
+    }
+
+    /* Compact Services Section with View More Toggle */
+    .services-band {
+      background: var(--tray);
+      padding-block: clamp(3.25rem, 6vw, 5rem);
+      border-block-end: 1px solid var(--rule);
+    }
+
+    .services-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 1.5rem;
+      margin-block-end: 2rem;
+    }
+
+    .services-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+    }
+
+    .tablist {
+      display: flex;
+      gap: 0.25rem;
+      overflow-x: auto;
+      border-block-end: 1px solid var(--rule);
+      max-inline-size: 100%;
+    }
+
+    .tablist button[role="tab"] {
+      position: relative;
+      flex: none;
+      background: transparent;
+      border: 0;
+      padding: 0.55rem 0.9rem;
+      font: inherit;
+      font-size: 0.9375rem;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 150ms ease-out;
+    }
+
+    .tablist button[role="tab"]:hover {
+      color: var(--ink);
+    }
+
+    .tablist button[role="tab"][aria-selected="true"] {
+      color: var(--action-text);
+      font-weight: 600;
+    }
+
+    .tablist button[role="tab"][aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      border-block-end: 2px solid var(--action);
+    }
+
+    .service-search {
+      min-inline-size: 15.5rem;
+      min-block-size: 2.5rem;
+      padding: 0.45rem 0.75rem;
+      font: inherit;
+      font-size: 0.9rem;
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-slip);
+    }
+
+    .tab-panels {
+      display: grid;
+    }
+
+    .tab-panel {
+      grid-area: 1 / 1;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      ::view-transition-old(service-panel),
+      ::view-transition-new(service-panel) {
+        animation-duration: 220ms;
+        animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .tab-panels {
+        view-transition-name: service-panel;
+      }
+    }
+
+    .service-sections {
+      display: grid;
+      gap: 2rem;
+    }
+
+    .service-group[hidden] {
+      display: none;
+    }
+
+    .service-group-layout {
+      display: grid;
+      grid-template-columns: 230px 1fr;
+      gap: 1.25rem 2.25rem;
+      align-items: start;
+      padding-block-start: 1.5rem;
+      border-block-start: 1px solid var(--rule);
+    }
+
+    .service-group:first-child .service-group-layout {
+      padding-block-start: 0;
+      border-block-start: 0;
+    }
+
+    .service-group-meta h3 {
+      margin: 0 0 0.3rem;
+      font-size: 1.3rem;
+    }
+
+    .service-count {
+      display: inline-block;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--status);
+      margin-block-end: 0.4rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .service-group-desc {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .service-grid {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 0.75rem;
+    }
+
+    .service-grid li[hidden] {
+      display: none;
+    }
+
+    .service-tile {
+      width: 100%;
+      block-size: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.95rem 1rem;
+      text-align: start;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-slip);
+      color: var(--ink);
+      font: inherit;
+      cursor: pointer;
+      transition: border-color 150ms ease-out, background-color 150ms ease-out, box-shadow 150ms ease-out, scale 150ms ease-out;
+    }
+
+    .service-tile:hover {
+      border-color: var(--action);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+    }
+
+    .service-tile:active {
+      scale: 0.985;
+    }
+
+    .service-tile[aria-pressed="true"] {
+      border-color: var(--action);
+      background: var(--action-tint);
+    }
+
+    .service-tile-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.5rem;
+    }
+
+    .service-tile-name {
+      font-weight: 600;
+      font-size: 0.95rem;
+      line-height: 1.3;
+    }
+
+    .service-tile svg {
+      flex-shrink: 0;
+      margin-block-start: 0.15rem;
+      color: var(--muted);
+      transition: translate 150ms ease-out, color 150ms ease-out;
+    }
+
+    .service-tile:hover svg {
+      color: var(--action-text);
+      translate: 3px 0;
+    }
+
+    .service-tile-hint {
+      font-size: 0.8125rem;
+      line-height: 1.4;
+      color: var(--muted);
+    }
+
+    .services-more-wrap {
+      margin-block-start: 1.75rem;
+      display: flex;
+      justify-content: center;
+    }
+
+    .services-more-wrap[hidden] {
+      display: none;
+    }
+
+    @media (max-width: 820px) {
+      .service-group-layout {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+      }
+    }
+
+    .no-results {
+      margin-block-start: 1.5rem;
+      padding: 1rem 1.25rem;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-slip);
+      color: var(--muted);
+    }
+
+    .no-results[hidden] {
+      display: none;
+    }
+
+    /* Opposing Dual-Row Live-Sliding Recent Repairs Gallery */
+    .showcase-band {
+      padding-block: clamp(3.25rem, 6vw, 4.75rem);
+      border-block-end: 1px solid var(--rule);
+      overflow-x: clip;
+    }
+
+    .showcase-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 1.25rem;
+      margin-block-end: 1.75rem;
+    }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 1rem;
+    }
+
+    @keyframes photo-bump {
+      0% { transform: scale(1); }
+      35% { transform: scale(0.94); }
+      70% { transform: scale(1.045); }
+      100% { transform: scale(1); }
+    }
+
+    .repair-chip {
+      margin: 0;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-panel);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 150ms ease-out, transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 180ms ease-out;
+    }
+
+    .repair-chip:hover {
+      border-color: var(--action);
+    }
+
+    .repair-chip.is-bumping {
+      animation: photo-bump 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .repair-thumb-btn {
+      display: block;
+      width: 100%;
+      padding: 0;
+      border: 0;
+      background: var(--tray);
+      aspect-ratio: 4 / 3;
+      overflow: hidden;
+      cursor: zoom-in;
+    }
+
+    .repair-thumb-btn img {
+      inline-size: 100%;
+      block-size: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .repair-chip-meta {
+      padding: 0.7rem 0.8rem 0.8rem;
+      display: grid;
+      gap: 0.3rem;
+      border-block-start: 1px solid var(--rule);
+      flex: 1;
+    }
+
+    .repair-chip-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .repair-chip-tag {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--status);
+    }
+
+    .repair-chip-platform {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 0.12rem 0.48rem;
+      border-radius: var(--r-pill);
+      background: var(--tray);
+      border: 1px solid var(--rule);
+      color: var(--muted);
+    }
+
+    .repair-chip-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.25;
+    }
+
+    .repair-chip-stars {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.15rem;
+      color: #d98200;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .repair-chip-stars svg {
+      inline-size: 0.85rem;
+      block-size: 0.85rem;
+    }
+
+    .repair-chip-star-empty {
+      color: var(--rule);
+    }
+
+    .repair-chip-quote {
+      margin: 0.1rem 0 0;
+      font-size: 0.8rem;
+      line-height: 1.4;
+      color: var(--muted);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .repair-chip-author {
+      margin-top: auto;
+      padding-top: 0.3rem;
+      font-size: 0.74rem;
+      color: var(--ink);
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.4rem;
+    }
+
+    .showcase-rating-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.42rem 0.85rem;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .dialog-social-box {
+      padding: 0.75rem 0.9rem;
+      border-radius: var(--r-slip);
+      background: var(--tray);
+      border: 1px solid var(--rule);
+      display: grid;
+      gap: 0.35rem;
+    }
+
+    .service-tile-price {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 500;
+      color: var(--action-text);
+      margin-top: 0.2rem;
+    }
+
+    /* Native Top-Layer Lightbox Dialog with Bump Pop & Interactive Zoom */
+    dialog.photo-dialog {
+      margin: auto;
+      padding: 0;
+      max-inline-size: min(94dvw, 880px);
+      max-block-size: 92dvh;
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-panel);
+      overflow: hidden;
+      opacity: 0;
+      transition-property: opacity, transform, display, overlay;
+      transition-duration: 0.3s;
+      transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+      transition-behavior: allow-discrete;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      dialog.photo-dialog {
+        transform: scale(0.86);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      dialog.photo-dialog {
+        transition-duration: 0.1s;
+        transition-timing-function: ease-out;
+      }
+    }
+
+    dialog.photo-dialog::backdrop {
+      background-color: rgba(15, 18, 24, 0);
+      transition-property: background-color, display, overlay;
+      transition-duration: 0.24s;
+      transition-timing-function: ease-out;
+      transition-behavior: allow-discrete;
+    }
+
+    dialog.photo-dialog[open]:where(:not([data-closing])) {
+      opacity: 1;
+      transform: scale(1);
+
+      @starting-style {
+        opacity: 0;
+        transform: scale(0.86);
+      }
+    }
+
+    dialog.photo-dialog[open]:where(:not([data-closing]))::backdrop {
+      background-color: rgba(15, 18, 24, 0.78);
+
+      @starting-style {
+        background-color: rgba(15, 18, 24, 0);
+      }
+    }
+
+    .dialog-shell {
+      display: grid;
+      grid-template-columns: 1fr 280px;
+      max-block-size: 92dvh;
+    }
+
+    .dialog-media {
+      position: relative;
+      background: var(--tray);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .dialog-media img {
+      max-inline-size: 100%;
+      max-block-size: 82dvh;
+      inline-size: auto;
+      block-size: auto;
+      object-fit: contain;
+      display: block;
+      cursor: zoom-in;
+      transform-origin: center center;
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+
+    .dialog-media.is-zoomed img {
+      cursor: grab;
+    }
+
+    .dialog-media.is-dragging img {
+      cursor: grabbing;
+      transition: none;
+    }
+
+    .dialog-zoom-bar {
+      position: absolute;
+      inset-block-end: 0.85rem;
+      inset-inline-start: 50%;
+      transform: translateX(-50%);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.3rem 0.45rem;
+      border-radius: 999px;
+      background: rgba(15, 18, 24, 0.78);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      z-index: 2;
+    }
+
+    .dialog-zoom-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-inline-size: 32px;
+      min-block-size: 32px;
+      padding: 0 0.5rem;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: #ffffff;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 140ms ease;
+    }
+
+    .dialog-zoom-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .dialog-zoom-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .dialog-zoom-level {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      min-inline-size: 3.1rem;
+      text-align: center;
+      color: rgba(255, 255, 255, 0.92);
+    }
+
+    .dialog-info {
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      border-inline-start: 1px solid var(--rule);
+    }
+
+    .dialog-info .actions {
+      margin-block-start: auto;
+    }
+
+    /* Inquiry Confirmation Greeting Popup Dialog */
+    dialog.inquiry-success-dialog {
+      margin: auto;
+      padding: 0;
+      inline-size: min(92dvw, 480px);
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--rule);
+      border-block-start: 4px solid var(--action);
+      border-radius: var(--r-panel);
+      overflow: hidden;
+      opacity: 0;
+      box-shadow: 0 24px 60px -16px rgba(15, 18, 24, 0.38);
+      transition-property: opacity, transform, display, overlay;
+      transition-duration: 0.28s;
+      transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+      transition-behavior: allow-discrete;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      dialog.inquiry-success-dialog {
+        transform: translateY(10px) scale(0.92);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      dialog.inquiry-success-dialog {
+        transition-duration: 0.1s;
+        transition-timing-function: ease-out;
+      }
+    }
+
+    dialog.inquiry-success-dialog::backdrop {
+      background-color: rgba(15, 18, 24, 0);
+      backdrop-filter: blur(0px);
+      transition-property: background-color, backdrop-filter, display, overlay;
+      transition-duration: 0.24s;
+      transition-timing-function: ease-out;
+      transition-behavior: allow-discrete;
+    }
+
+    dialog.inquiry-success-dialog[open]:where(:not([data-closing])) {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+
+      @starting-style {
+        opacity: 0;
+        transform: translateY(10px) scale(0.92);
+      }
+    }
+
+    dialog.inquiry-success-dialog[open]:where(:not([data-closing]))::backdrop {
+      background-color: rgba(15, 18, 24, 0.66);
+      backdrop-filter: blur(4px);
+
+      @starting-style {
+        background-color: rgba(15, 18, 24, 0);
+        backdrop-filter: blur(0px);
+      }
+    }
+
+    .inquiry-modal-body {
+      padding: 1.75rem 1.75rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 0.9rem;
+    }
+
+    .inquiry-modal-badge {
+      inline-size: 56px;
+      block-size: 56px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: light-dark(#dcfce7, #0c3524);
+      color: light-dark(#15803d, #86efac);
+      border: 1.5px solid light-dark(#bbf7d0, #166534);
+    }
+
+    .inquiry-modal-badge svg {
+      inline-size: 28px;
+      block-size: 28px;
+    }
+
+    .inquiry-modal-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--status);
+      margin: 0;
+    }
+
+    .inquiry-modal-title {
+      font-family: var(--font-display);
+      font-size: 1.5rem;
+      line-height: 1.2;
+      margin: 0;
+      color: var(--ink);
+    }
+
+    .inquiry-modal-greeting {
+      margin: 0;
+      font-size: 0.95rem;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+
+    .inquiry-modal-ref {
+      inline-size: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.75rem 1rem;
+      border-radius: var(--r-control);
+      background: var(--tray);
+      border: 1px solid var(--rule);
+      text-align: left;
+    }
+
+    .inquiry-modal-ref-label {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .inquiry-modal-ref-code {
+      font-family: var(--font-mono);
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: 0.03em;
+    }
+
+    .inquiry-modal-actions {
+      inline-size: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.65rem;
+      margin-block-start: 0.35rem;
+    }
+
+    .inquiry-modal-actions .btn {
+      flex: 1 1 160px;
+      justify-content: center;
+    }
+
+    @media (max-width: 720px) {
+      .dialog-shell {
+        grid-template-columns: 1fr;
+      }
+
+      .dialog-media img {
+        max-block-size: 52dvh;
+      }
+
+      .dialog-info {
+        border-inline-start: 0;
+        border-block-start: 1px solid var(--rule);
+      }
+    }
+
+    /* Workflow Rail */
+    .workflow-band {
+      padding-block: clamp(3rem, 5.5vw, 4.75rem);
+      border-block-end: 1px solid var(--rule);
+    }
+
+    .rail-wrap {
+      position: relative;
+      margin-block-start: 2rem;
+    }
+
+    .rail-line {
+      display: none;
+    }
+
+    @media (min-width: 860px) {
+      .rail-line {
+        display: block;
+        position: absolute;
+        inset-block-start: 1rem;
+        inset-inline: 0;
+        block-size: 2px;
+        background: var(--rule);
+      }
+
+      .rail-progress {
+        block-size: 100%;
+        background: var(--action);
+        transform-origin: 0 50%;
+        transform: scaleX(1);
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        @supports ((animation-timeline: view()) and (animation-range: entry)) {
+          @keyframes draw-rail {
+            entry 0% { transform: scaleX(0); }
+            entry 100% { transform: scaleX(1); }
+          }
+
+          .rail-progress {
+            animation: draw-rail auto cubic-bezier(0.22, 1, 0.36, 1) both;
+            animation-timeline: view();
+            animation-range: entry 10% entry 55%;
+          }
+        }
+      }
+    }
+
+    .workflow-steps {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 1.75rem;
+      position: relative;
+    }
+
+    .workflow-step {
+      display: grid;
+      gap: 0.4rem;
+      align-content: start;
+    }
+
+    .step-badge {
+      inline-size: 2rem;
+      block-size: 2rem;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      border: 2px solid var(--action);
+      color: var(--action-text);
+      font-family: var(--font-mono);
+      font-size: 0.875rem;
+      font-weight: 500;
+      display: grid;
+      place-items: center;
+    }
+
+    .workflow-step h3 {
+      margin: 0.35rem 0 0;
+    }
+
+    .workflow-step p {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    /* Track Repair Section */
+    .track-band {
+      padding-block: clamp(3.5rem, 6vw, 5.25rem);
+      border-block-end: 1px solid var(--rule);
+    }
+
+    .track-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: clamp(2rem, 3.5vw, 2.75rem);
+    }
+
+    .track-search-wrap {
+      inline-size: 100%;
+      max-inline-size: 680px;
+    }
+
+    .track-search-form {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .track-search-row {
+      display: flex;
+      gap: 0.65rem;
+      align-items: stretch;
+    }
+
+    .track-input-wrap {
+      position: relative;
+      flex: 1 1 auto;
+      min-inline-size: 0;
+    }
+
+    .track-search-icon {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: 0.95rem;
+      display: inline-flex;
+      align-items: center;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .track-input-wrap input {
+      inline-size: 100%;
+      min-block-size: 3rem;
+      padding-block: 0.65rem;
+      padding-inline: 2.75rem 1rem;
+      font: inherit;
+      font-size: max(1rem, 0.95rem);
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-panel);
+      box-sizing: border-box;
+    }
+
+    .track-input-wrap input:focus-visible {
+      outline: 2px solid var(--action-text);
+      outline-offset: 2px;
+      border-color: var(--action-text);
+    }
+
+    .track-input-wrap input:is(:user-invalid, .user-invalid-fallback, [aria-invalid="true"]) {
+      border-color: var(--danger);
+      background-color: var(--danger-bg);
+    }
+
+    .track-search-form:has(#track-not-found[hidden]):has(input:is(:user-invalid, .user-invalid-fallback, [aria-invalid="true"])) #err-track {
+      display: block;
+    }
+
+    .track-search-btn {
+      min-block-size: 3rem;
+      padding-inline: 1.75rem;
+      border-radius: var(--r-panel);
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 560px) {
+      .track-search-row {
+        flex-direction: column;
+      }
+
+      .track-search-btn {
+        inline-size: 100%;
+      }
+    }
+
+    .track-hero {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      max-inline-size: 540px;
+    }
+
+    .track-icon-badge {
+      inline-size: 3.5rem;
+      block-size: 3.5rem;
+      border-radius: 14px;
+      background: var(--action-tint);
+      border: 1px solid color-mix(in srgb, var(--action) 35%, transparent);
+      color: var(--action-text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-block-end: 1.1rem;
+    }
+
+    .track-hero h2 {
+      font-size: clamp(1.95rem, 1.4rem + 2vw, 2.75rem);
+      margin: 0;
+    }
+
+    .track-hero-lead {
+      margin: 0.75rem 0 0;
+      color: var(--muted);
+      font-size: clamp(0.95rem, 0.9rem + 0.25vw, 1.05rem);
+      line-height: 1.55;
+      max-inline-size: 46ch;
+    }
+
+    .track-hero-lead strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .track-hero-note {
+      margin: 0.65rem 0 0;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .track-highlights {
+      inline-size: 100%;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    @media (max-width: 900px) {
+      .track-highlights {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 520px) {
+      .track-highlights {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .track-card {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-panel);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .track-card-icon {
+      inline-size: 2.25rem;
+      block-size: 2.25rem;
+      border-radius: 8px;
+      background: var(--action-tint);
+      color: var(--action-text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .track-card h3 {
+      margin: 0.2rem 0 0;
+      font-size: 0.98rem;
+      line-height: 1.3;
+    }
+
+    .track-card p {
+      margin: 0;
+      font-size: 0.86rem;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    /* Visit & Shop Info */
+    .visit-band {
+      padding-block: clamp(3.5rem, 6.5vw, 5.25rem);
+      border-block-end: 1px solid var(--rule);
+    }
+
+    .visit-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: clamp(2rem, 5vw, 4.5rem);
+      align-items: start;
+    }
+
+    .commitments {
+      list-style: none;
+      margin: 1.5rem 0 0;
+      padding: 0;
+      border-block-start: 1px solid var(--rule);
+    }
+
+    .commitments li {
+      padding-block: 1rem;
+      border-block-end: 1px solid var(--rule);
+      display: grid;
+      gap: 0.25rem;
+    }
+
+    .commitments strong {
+      font-size: 1rem;
+    }
+
+    .commitments span {
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .shop-card {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-panel);
+      overflow: hidden;
+    }
+
+    .shop-photo {
+      margin: 0;
+      aspect-ratio: 5 / 4;
+      background: var(--tray);
+      border-block-end: 1px solid var(--rule);
+      overflow: hidden;
+    }
+
+    .shop-photo img {
+      inline-size: 100%;
+      block-size: 100%;
+      object-fit: cover;
+      object-position: 50% 50%;
+      display: block;
+    }
+
+    .shop-card-body {
+      padding: clamp(1.35rem, 3vw, 2rem);
+    }
+
+    .facts {
+      display: grid;
+      gap: 1rem;
+      margin: 1.25rem 0 1.75rem;
+    }
+
+    .facts div {
+      display: grid;
+      gap: 0.2rem;
+      padding-block-end: 0.85rem;
+      border-block-end: 1px solid var(--rule);
+    }
+
+    .facts dt {
+      font-size: 0.875rem;
+      color: var(--muted);
+    }
+
+    .facts dd {
+      margin: 0;
+      font-weight: 500;
+    }
+
+    .facts a {
+      color: var(--ink);
+      text-decoration: none;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .facts a:hover {
+      color: var(--action-text);
+      border-bottom-color: var(--action-text);
+    }
+
+    @media (max-width: 860px) {
+      .visit-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Customer Ratings & Reviews Band */
+    .reviews-band {
+      padding-block: clamp(3rem, 5.5vw, 4.5rem);
+      border-block-end: 1px solid var(--rule);
+    }
+
+    .reviews-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 1.25rem 2rem;
+      margin-block-end: 2rem;
+    }
+
+    .reviews-head h2 {
+      margin: 0;
+    }
+
+    .reviews-summary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.65rem 1rem;
+      border: 1px solid var(--rule);
+      border-radius: 999px;
+      background: var(--surface);
+      font-size: 0.9375rem;
+    }
+
+    .reviews-summary-score {
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--ink);
+    }
+
+    .reviews-summary-count {
+      color: var(--muted);
+      font-size: 0.875rem;
+    }
+
+    .review-stars {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.15rem;
+      color: light-dark(#b45309, #f5a614);
+    }
+
+    .review-stars svg {
+      width: 1rem;
+      height: 1rem;
+      flex-shrink: 0;
+    }
+
+    .review-star-empty {
+      color: var(--rule);
+    }
+
+    .reviews-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .reviews-marquee {
+      overflow: hidden;
+      padding-block: 0.5rem;
+      margin-block: -0.5rem;
+      mask-image: linear-gradient(to right, transparent, black 4%, black 96%, transparent);
+    }
+
+    .reviews-track {
+      display: flex;
+      align-items: stretch;
+      gap: 1.25rem;
+      width: max-content;
+    }
+
+    .reviews-marquee .review-card {
+      flex: 0 0 clamp(290px, 31vw, 370px);
+    }
+
+    /* avoid-ai-design-ignore: M9 -- user requested animated sliding customer ratings with hover-pause */
+    @keyframes reviews-slide-left {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .reviews-track {
+        animation: reviews-slide-left 44s linear infinite;
+      }
+
+      .reviews-marquee:hover .reviews-track,
+      .reviews-marquee:focus-within .reviews-track {
+        animation-play-state: paused;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .reviews-marquee {
+        overflow-x: auto;
+        mask-image: none;
+      }
+
+      .reviews-track [data-clone="true"] {
+        display: none;
+      }
+    }
+
+    .review-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 1.35rem;
+      border: 1px solid var(--rule);
+      border-radius: var(--r-panel);
+      background: var(--surface);
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease-out, box-shadow 220ms ease-out;
+    }
+
+    .review-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--action);
+      box-shadow: 0 12px 26px -14px rgba(15, 18, 24, 0.28);
+    }
+
+    .review-quote {
+      margin: 0;
+      color: var(--ink);
+      font-size: 0.96rem;
+      line-height: 1.6;
+    }
+
+    .review-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      padding-block-start: 0.85rem;
+      border-block-start: 1px solid var(--rule);
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .review-author-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      min-width: 0;
+    }
+
+    .review-avatar {
+      flex: 0 0 38px;
+      inline-size: 38px;
+      block-size: 38px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      border: 1.5px solid transparent;
+      user-select: none;
+    }
+
+    .review-avatar.av-0 { background: light-dark(#fef3c7, #422b09); color: light-dark(#92400e, #fcd34d); border-color: light-dark(#fde68a, #78480f); }
+    .review-avatar.av-1 { background: light-dark(#dcfce7, #0c3524); color: light-dark(#166534, #86efac); border-color: light-dark(#bbf7d0, #165e3d); }
+    .review-avatar.av-2 { background: light-dark(#e0f2fe, #0c2d48); color: light-dark(#075985, #7dd3fc); border-color: light-dark(#bae6fd, #164e78); }
+    .review-avatar.av-3 { background: light-dark(#ffedd5, #431c0a); color: light-dark(#9a3412, #fdba74); border-color: light-dark(#fed7aa, #7c3513); }
+    .review-avatar.av-4 { background: light-dark(#f3e8ff, #2f184b); color: light-dark(#6b21a8, #d8b4fe); border-color: light-dark(#e9d5ff, #532a82); }
+    .review-avatar.av-5 { background: light-dark(#fce7f3, #4a122c); color: light-dark(#9d174d, #f9a8d4); border-color: light-dark(#fbcfe8, #7e1f4d); }
+
+    .review-author-info {
+      display: flex;
+      flex-direction: column;
+      gap: 0.1rem;
+      min-width: 0;
+    }
+
+    .review-author {
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+
+    .review-device {
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .review-date {
+      flex-shrink: 0;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .reviews-empty {
+      padding: 1.35rem 1.5rem;
+      border: 1px dashed var(--rule);
+      border-radius: var(--r-panel);
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .hero-rating-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      margin-block-start: 0.9rem;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--ink);
+      text-decoration: none;
+    }
+
+    .hero-rating-link:hover {
+      color: var(--action-text);
+    }
+
+    /* FAQ Band */
+    .faq-band {
+      padding-block: clamp(3rem, 5.5vw, 4.5rem);
+      border-block-end: 1px solid var(--rule);
+    }
+
+    .faq-grid {
+      display: grid;
+      grid-template-columns: 0.78fr 1.22fr;
+      gap: clamp(2rem, 4.5vw, 4rem);
+      align-items: start;
+    }
+
+    @media (max-width: 919px) {
+      .faq-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Closing Split: Send an Inquiry + Find Our Shop */
+    .closing-band {
+      padding-block: clamp(3.5rem, 6.5vw, 5.25rem);
+      border-block-end: 1px solid var(--rule);
+    }
+
+    .closing-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: clamp(1.5rem, 3vw, 2.25rem);
+      align-items: stretch;
+    }
+
+    @media (max-width: 919px) {
+      .closing-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .faq-list {
+      margin-block-start: 1.5rem;
+      border-block-start: 1px solid var(--rule);
+    }
+
+    .faq-list details {
+      border-block-end: 1px solid var(--rule);
+    }
+
+    .faq-list summary {
+      list-style: none;
+      cursor: pointer;
+      padding-block: 1.1rem;
+      font-weight: 600;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .faq-list summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .faq-list summary::before {
+      content: "";
+      inline-size: 0.95rem;
+      block-size: 0.95rem;
+      flex-shrink: 0;
+      background-color: var(--action-text);
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E") no-repeat center / contain;
+      rotate: -90deg;
+    }
+
+    .faq-list summary:dir(rtl)::before {
+      rotate: 90deg;
+    }
+
+    .faq-list details[open] > summary::before {
+      rotate: 0deg;
+    }
+
+    .faq-list details::details-content {
+      interpolate-size: allow-keywords;
+      overflow: clip;
+      contain: layout;
+    }
+
+    .faq-list details:not([open])::details-content {
+      block-size: 0;
+    }
+
+    .faq-list .faq-body {
+      padding: 0 0 1.15rem 1.7rem;
+      color: var(--muted);
+      font-size: 0.9375rem;
+    }
+
+    .faq-list .faq-body p {
+      margin: 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .faq-list summary::before {
+        transition: rotate 0.2s ease;
+      }
+
+      .faq-list details::details-content {
+        transition: block-size, content-visibility, display;
+        transition-duration: 0.24s;
+        transition-timing-function: ease-in-out;
+        transition-behavior: allow-discrete;
+      }
+    }
+
+    .inquiry-panel {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-panel);
+      padding: clamp(1.75rem, 3.2vw, 2.5rem);
+      display: flex;
+      flex-direction: column;
+      gap: 1.35rem;
+    }
+
+    .inquiry-panel-head h2 {
+      margin: 0 0 0.45rem;
+      font-size: clamp(1.65rem, 2.6vw, 2.1rem);
+      line-height: 1.15;
+    }
+
+    .inquiry-panel-head p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+
+    .inquiry-form-grid {
+      display: grid;
+      gap: 0.95rem;
+    }
+
+    .inquiry-form-actions {
+      display: flex;
+      justify-content: flex-end;
+      padding-block-start: 0.35rem;
+    }
+
+    .map-card {
+      position: relative;
+      background: var(--tray);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-panel);
+      min-block-size: 560px;
+      overflow: clip;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .map-frame {
+      position: relative;
+      flex: 1 1 auto;
+      min-block-size: 320px;
+    }
+
+    .map-frame iframe {
+      position: absolute;
+      inset: 0;
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+      border: 0;
+    }
+
+    .map-view-switch {
+      position: absolute;
+      inset-block-start: 1rem;
+      inset-inline-start: 1rem;
+      z-index: 2;
+      display: inline-flex;
+      background: var(--surface);
+      background: color-mix(in srgb, var(--surface) 92%, transparent);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-panel);
+      padding: 3px;
+      gap: 2px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+    }
+
+    .map-view-btn {
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      background: transparent;
+      border: 0;
+      border-radius: var(--r-slip);
+      min-block-size: 2.25rem;
+      padding: 0.35rem 0.8rem;
+      cursor: pointer;
+    }
+
+    .map-view-btn[aria-pressed="true"] {
+      background: var(--action);
+      color: var(--action-ink);
+    }
+
+    .map-pin-badge {
+      position: absolute;
+      inset-block-start: 1rem;
+      inset-inline-end: 1rem;
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.45rem 0.85rem;
+      border-radius: var(--r-panel);
+      background: var(--surface);
+      background: color-mix(in srgb, var(--surface) 92%, transparent);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--rule);
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--ink);
+      pointer-events: none;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+    }
+
+    .map-pin-dot {
+      inline-size: 8px;
+      block-size: 8px;
+      border-radius: 50%;
+      background: var(--ok);
+      flex-shrink: 0;
+    }
+
+    .map-floating-bar {
+      position: absolute;
+      inset-block-end: 1rem;
+      inset-inline-start: 1rem;
+      inset-inline-end: 5rem;
+      z-index: 2;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem 1rem;
+      padding: 0.75rem 1rem;
+      border-radius: var(--r-panel);
+      background: var(--surface);
+      background: color-mix(in srgb, var(--surface) 94%, transparent);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--rule);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
+      font-size: 0.85rem;
+    }
+
+    .map-floating-address {
+      color: var(--ink);
+      font-weight: 500;
+      line-height: 1.35;
+    }
+
+    .map-floating-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .map-floating-actions .btn {
+      padding: 0.45rem 0.85rem;
+      min-block-size: 2.35rem;
+      font-size: 0.82rem;
+    }
+
+    .map-zoom-controls {
+      position: absolute;
+      inset-block-end: 1rem;
+      inset-inline-end: 1rem;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      background: color-mix(in srgb, var(--surface) 94%, transparent);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-panel);
+      overflow: clip;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+    }
+
+    .map-zoom-btn {
+      inline-size: 2.75rem;
+      block-size: 2.75rem;
+      display: grid;
+      place-items: center;
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      font-size: 1.2rem;
+      font-weight: 600;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .map-zoom-btn + .map-zoom-btn {
+      border-block-start: 1px solid var(--rule);
+    }
+
+    .map-zoom-btn:hover {
+      background: var(--tray);
+    }
+
+    @media (pointer: coarse) {
+      .map-view-btn,
+      .map-floating-actions .btn {
+        min-block-size: 2.75rem;
+      }
+    }
+
+    @media (max-width: 919px) {
+      .map-card {
+        min-block-size: 420px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .map-pin-badge {
+        display: none;
+      }
+
+      .map-zoom-controls {
+        inset-block-start: 1rem;
+        inset-block-end: auto;
+      }
+
+      .map-floating-bar {
+        position: static;
+        inset: auto;
+        border-radius: 0;
+        border-inline: 0;
+        border-block-end: 0;
+        box-shadow: none;
+      }
+    }
+
+    .btn-full {
+      width: 100%;
+      justify-content: center;
+    }
+
+    .form-stack {
+      display: grid;
+      gap: 1.25rem;
+      margin-block-start: 1.15rem;
+    }
+
+    .form-section {
+      border: 0;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 0.9rem;
+    }
+
+    .form-section + .form-section {
+      border-block-start: 1px solid var(--rule);
+      padding-block-start: 1.15rem;
+    }
+
+    .form-section legend {
+      padding: 0;
+      margin-block-end: 0.65rem;
+      font-size: 0.85rem;
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 600;
+      color: var(--action-text);
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.9rem;
+    }
+
+    @media (max-width: 600px) {
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.15rem;
+      margin-block-start: 1.5rem;
+    }
+
+    .form-grid .full {
+      grid-column: 1 / -1;
+    }
+
+    @media (max-width: 600px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 600;
+      margin-block-end: 0.4rem;
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      min-block-size: 2.75rem;
+      padding: 0.55rem 0.75rem;
+      font: inherit;
+      font-size: 0.9375rem;
+      color: var(--ink);
+      background: var(--bg);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-slip);
+      transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
+    }
+
+    .field :is(input, textarea)::placeholder {
+      color: var(--muted);
+      opacity: 0.68;
+    }
+
+    .field textarea {
+      min-block-size: 6.25rem;
+      resize: vertical;
+    }
+
+    .field select.is-highlighted {
+      border-color: var(--action);
+      box-shadow: 0 0 0 3px var(--action-tint);
+    }
+
+    .error-msg {
+      display: none;
+      color: var(--danger);
+      font-size: 0.8125rem;
+      margin-block-start: 0.35rem;
+    }
+
+    .field :is(input, select, textarea):is(:user-invalid, .user-invalid-fallback) {
+      border-color: var(--danger);
+      background-color: var(--danger-bg);
+    }
+
+    .field :is(input, select, textarea):is(:user-invalid, .user-invalid-fallback) + .error-msg {
+      display: block;
+    }
+
+    .field :is(input, select, textarea):is(:user-valid, .user-valid-fallback) {
+      border-color: var(--ok);
+    }
+
+    .success-box {
+      margin-block-start: 1.5rem;
+      padding: 1.35rem;
+      border: 1px solid var(--ok);
+      background: var(--ok-bg);
+      border-radius: var(--r-slip);
+    }
+
+    .success-box p:last-child {
+      margin-block-end: 0;
+    }
+
+    /* avoid-ai-design-ignore: user requested dark statement + 4-column footer layout */
+    .site-footer {
+      background: #0e1116;
+      color: #f3f4f6;
+      border-block-start: 2px solid var(--action);
+      padding-block: clamp(4rem, 7vw, 5.75rem) 2.5rem;
+    }
+
+    .footer-statement {
+      text-align: center;
+      padding-block-end: clamp(3rem, 5.5vw, 4.5rem);
+      border-block-end: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .footer-statement-title {
+      font-family: var(--font-display);
+      font-size: clamp(2.25rem, 1.5rem + 3.4vw, 4.25rem);
+      font-weight: 700;
+      line-height: 1.04;
+      letter-spacing: -0.025em;
+      margin: 0 auto;
+      color: #ffffff;
+      max-inline-size: 16ch;
+      text-wrap: balance;
+    }
+
+    .footer-statement-accent {
+      display: block;
+      color: var(--action);
+    }
+
+    .footer-statement-sub {
+      margin: 1rem auto 0;
+      font-size: 0.95rem;
+      color: #b4bac4;
+      max-inline-size: 46ch;
+    }
+
+    .footer-grid {
+      display: grid;
+      grid-template-columns: minmax(240px, 1.45fr) repeat(3, minmax(140px, 1fr));
+      gap: 2.25rem clamp(1.5rem, 3.5vw, 3rem);
+      padding-block: clamp(2.5rem, 4.5vw, 3.5rem) 2.25rem;
+    }
+
+    @media (max-width: 900px) {
+      .footer-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .footer-brand-col {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .footer-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .footer-brand-name {
+      display: inline-block;
+      font-family: var(--font-display);
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      text-decoration: none;
+    }
+
+    .footer-brand-name:hover {
+      color: var(--action);
+    }
+
+    .footer-brand-desc {
+      margin: 0.75rem 0 1.25rem;
+      font-size: 0.92rem;
+      line-height: 1.55;
+      color: #c7ccd4;
+      max-inline-size: 32ch;
+    }
+
+    .footer-address {
+      margin: 0;
+      font-style: normal;
+      font-size: 0.84rem;
+      line-height: 1.6;
+      color: #9aa3b2;
+    }
+
+    .footer-address strong {
+      display: block;
+      color: #cbd2dc;
+      font-weight: 600;
+      margin-block-end: 0.15rem;
+    }
+
+    .footer-col-title {
+      margin: 0 0 0.9rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: #9aa3b2;
+    }
+
+    .footer-col-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .footer-col-list a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 1.85rem;
+      color: #d6dbe3;
+      text-decoration: none;
+      font-size: 0.92rem;
+      transition: color 150ms ease;
+    }
+
+    .footer-col-list a:hover {
+      color: var(--action);
+    }
+
+    .site-footer a:focus-visible {
+      outline: 2px solid var(--action);
+      outline-offset: 3px;
+      border-radius: 3px;
+    }
+
+    .footer-meta {
+      padding-block-start: 1.35rem;
+      border-block-start: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.84rem;
+      color: #9aa3b2;
+    }
+
+    .footer-meta a {
+      color: #d6dbe3;
+      text-decoration: none;
+    }
+
+    .footer-meta a:hover {
+      color: var(--action);
+      text-decoration: underline;
+    }
+
+    .toasts {
+      position: fixed;
+      inset-inline-end: 1.25rem;
+      inset-block-end: 1.25rem;
+      z-index: 90;
+      display: grid;
+      gap: 0.5rem;
+      max-inline-size: min(22rem, calc(100dvw - 2.5rem));
+    }
+
+    .toast {
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--rule);
+      padding: 0.75rem 1rem;
+      border-radius: var(--r-slip);
+      font-size: 0.875rem;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      @keyframes toast-in {
+        from {
+          opacity: 0;
+          translate: 0 10px;
+        }
+      }
+
+      .toast {
+        animation: toast-in 0.2s ease-out both;
+      }
+    }
+
+    .toast-ok {
+      border-color: var(--ok);
+    }
+
+    .toast-error {
+      border-color: var(--danger);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      @keyframes showcase-unwrap {
+        from {
+          opacity: 0.35;
+          clip-path: inset(0 3% 0 3%);
+        }
+        to {
+          opacity: 1;
+          clip-path: inset(0 0 0 0);
+        }
+      }
+
+      @keyframes photo-zoom-settle {
+        from { scale: 1.08; }
+        to { scale: 1; }
+      }
+
+      @keyframes panel-settle {
+        from {
+          opacity: 0.25;
+          translate: 0 14px;
+        }
+        to {
+          opacity: 1;
+          translate: 0 0;
+        }
+      }
+
+      @supports ((animation-timeline: view()) and (animation-range: entry)) {
+        .shop-photo img {
+          animation: photo-zoom-settle linear both;
+          animation-timeline: view();
+          animation-range: entry 0% cover 45%;
+        }
+
+        .inquiry-panel {
+          animation: panel-settle linear both;
+          animation-timeline: view();
+          animation-range: entry 0% entry 55%;
+        }
+      }
+
+      html.has-scroll-anim .scroll-anim {
+        opacity: 0;
+        translate: 0 12px;
+        transition:
+          opacity 360ms cubic-bezier(0.22, 1, 0.36, 1) var(--stagger, 0ms),
+          translate 360ms cubic-bezier(0.22, 1, 0.36, 1) var(--stagger, 0ms);
+      }
+
+      html.has-scroll-anim .scroll-anim-x {
+        opacity: 0;
+        translate: -12px 0;
+        transition:
+          opacity 360ms cubic-bezier(0.22, 1, 0.36, 1) var(--stagger, 0ms),
+          translate 360ms cubic-bezier(0.22, 1, 0.36, 1) var(--stagger, 0ms);
+      }
+
+      html.has-scroll-anim .scroll-anim.in-view,
+      html.has-scroll-anim .scroll-anim-x.in-view {
+        opacity: 1;
+        translate: 0 0;
+      }
+
+      html.has-scroll-anim .service-tile.scroll-anim {
+        --stagger: calc(min(var(--i, 0), 7) * 38ms);
+      }
+
+      html.has-scroll-anim .workflow-step.scroll-anim {
+        --stagger: calc(var(--i, 0) * 60ms);
+      }
+
+      html.has-scroll-anim .commitments li.scroll-anim-x {
+        --stagger: calc(var(--i, 0) * 50ms);
+      }
+
+      html.has-scroll-anim .faq-list details.scroll-anim {
+        --stagger: calc(var(--i, 0) * 45ms);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+  @include('partials.satisfaction-styles')
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header" id="site-header">
+    <div class="wrap-wide header-inner" id="header-inner">
+      <a class="site-logo" href="#home">iRepairLink</a>
+
+      <div class="header-actions">
+        <nav class="site-nav" aria-label="Primary">
+          <button
+            class="menu-button"
+            type="button"
+            popovertarget="site-menu"
+            popovertargetaction="toggle"
+            aria-controls="site-menu"
+          >
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+              <path d="M3 6h14M3 10h14M3 14h14"/>
+            </svg>
+            <span>Menu</span>
+          </button>
+
+          <ul id="site-menu" class="site-menu" popover="auto">
+            <li><a href="#services">Services</a></li>
+            <li><a href="#visit">Why choose us</a></li>
+            <li><a href="#workflow">Workflow</a></li>
+            <li><a href="#track-repair">Track repair</a></li>
+            <li><a href="#reviews">Reviews</a></li>
+            <li><a href="#faq">Questions</a></li>
+            <li><a class="nav-cta" href="#inquiry">Send inquiry</a></li>
+          </ul>
+        </nav>
+
+        <button
+          type="button"
+          id="lp-theme-toggle"
+          class="theme-toggle-btn"
+          title="Switch theme"
+          aria-label="Switch to dark mode"
+          aria-pressed="false"
+        >
+          <svg class="theme-icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
+          </svg>
+          <svg class="theme-icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section id="home" class="hero">
+      <div class="wrap-wide hero-grid">
+        <div class="hero-copy">
+          <span class="section-label">Device repair center in Cotabato City</span>
+          <h1>Phone, tablet, or laptop trouble? Get a clear quote before repair starts.</h1>
+          <p class="lead">Ask if we can fix your device before making the trip. Our technicians inspect it at the shop, share the quote for your approval, and collect payment only when it is ready for pickup.</p>
+          <div class="actions">
+            <a class="btn btn-primary" href="#inquiry">Ask about your device</a>
+            <a class="btn btn-secondary" href="#services">Browse repair services</a>
+          </div>
+          <p class="hero-location">2nd Floor, Padama Building, RH7 Sinsuat Avenue, Cotabato City. Pay on pickup via cash, GCash, or bank transfer.</p>
+          @if(($ratingSummary['count'] ?? 0) > 0)
+            <a class="hero-rating-link" href="#reviews">
+              <span class="review-stars" role="img" aria-label="Rated {{ number_format((float) $ratingSummary['average'], 1) }} out of 5 stars">
+                @for($star = 1; $star <= 5; $star++)
+                  <svg viewBox="0 0 20 20" fill="currentColor" class="{{ $star <= round((float) $ratingSummary['average']) ? '' : 'review-star-empty' }}" aria-hidden="true">
+                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
+                  </svg>
+                @endfor
+              </span>
+              <span><strong>{{ number_format((float) $ratingSummary['average'], 1) }} / 5</strong> from {{ $ratingSummary['count'] }} customer {{ \Illuminate\Support\Str::plural('review', $ratingSummary['count']) }}</span>
+            </a>
+          @endif
         </div>
 
-        @if (Route::has('login'))
-            <div class="h-14.5 hidden lg:block"></div>
+        <div>
+          <figure class="hero-photo">
+            <img
+              src="/images/workshop-bench.jpg"
+              alt="Three technicians repairing smartphones at the iRepair Gadget Service Center workbench"
+              width="768"
+              height="1024"
+              fetchpriority="high"
+              decoding="sync"
+            >
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    @php
+      $allServices = ($services ?? collect());
+      $popularCount = $allServices->where('is_popular', true)->count();
+      $extraCount = max(0, $allServices->count() - $popularCount);
+      $categoryMeta = [
+          'Remove' => [
+              'slug' => 'remove',
+              'desc' => 'Passcodes, pattern locks, and account activation locks cleared safely at the counter.',
+          ],
+          'Replace' => [
+              'slug' => 'replace',
+              'desc' => 'Tested replacement panels, batteries, charging flexes, and cellular antenna components.',
+          ],
+          'Repair' => [
+              'slug' => 'repair',
+              'desc' => 'OS flashing, carrier openline, board-level micro-soldering, and liquid recovery.',
+          ],
+      ];
+    @endphp
+
+    <section id="services" class="services-band" aria-labelledby="services-heading">
+      <div class="wrap-wide">
+        <div class="services-toolbar">
+          <div>
+            <span class="section-label">Repair services</span>
+            <h2 id="services-heading">How we can fix your device</h2>
+            <p class="lead" style="margin: 0;">Select any service to pre-fill your inquiry, or search by issue below.</p>
+          </div>
+
+          <div class="services-controls">
+            <div class="tablist" role="tablist" aria-label="Service categories">
+              <button type="button"
+                      role="tab"
+                      id="tab-all"
+                      aria-selected="true"
+                      tabindex="0"
+                      data-popular-count="{{ $popularCount }}"
+                      data-total-count="{{ $allServices->count() }}">Popular ({{ $popularCount }})</button>
+              @foreach($categoryMeta as $catName => $meta)
+                @php $catServices = $allServices->where('category', $catName); @endphp
+                <button type="button" role="tab" id="tab-{{ $meta['slug'] }}" aria-selected="false" tabindex="-1">{{ $catName }} ({{ $catServices->count() }})</button>
+              @endforeach
+            </div>
+
+            <label for="service-filter" class="visually-hidden">Filter services by keyword</label>
+            <input
+              id="service-filter"
+              class="service-search"
+              type="search"
+              placeholder="Search issue (e.g. LCD, FRP, Wi-Fi)"
+              autocomplete="off"
+            >
+          </div>
+        </div>
+
+        <div class="tab-panels">
+          <div class="tab-panel" id="services-panel" role="tabpanel" aria-labelledby="tab-all">
+            <div class="service-sections">
+              @foreach($categoryMeta as $catName => $meta)
+                @php $catServices = $allServices->where('category', $catName)->values(); @endphp
+                @if($catServices->isNotEmpty())
+                  <section class="service-group" data-category="{{ $meta['slug'] }}" aria-labelledby="cat-{{ $meta['slug'] }}">
+                    <div class="service-group-layout">
+                      <div class="service-group-meta">
+                        <span class="service-count">{{ $catServices->count() }} {{ \Illuminate\Support\Str::plural('service', $catServices->count()) }}</span>
+                        <h3 id="cat-{{ $meta['slug'] }}">{{ $catName }}</h3>
+                        <p class="service-group-desc">{{ $meta['desc'] }}</p>
+                      </div>
+                      <ul class="service-grid">
+                        @foreach($catServices as $svc)
+                          <li @if(! $svc->is_popular) data-extra="true" hidden @endif>
+                            <button type="button" class="service-tile" data-service="{{ $svc->name }}" aria-pressed="false">
+                              <span class="service-tile-top">
+                                <span class="service-tile-name">{{ $svc->name }}</span>
+                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+                              </span>
+                              @if($svc->description)
+                                <span class="service-tile-hint">{{ $svc->description }}</span>
+                              @endif
+                              @if($svc->estimated_price !== null)
+                                <span class="service-tile-price">From ₱{{ number_format((float) $svc->estimated_price, 0) }}</span>
+                              @endif
+                            </button>
+                          </li>
+                        @endforeach
+                      </ul>
+                    </div>
+                  </section>
+                @endif
+              @endforeach
+            </div>
+
+            <div class="services-more-wrap" id="more-services-wrap" @if($extraCount === 0) hidden @endif>
+              <button class="btn btn-secondary" type="button" id="toggle-more-services" aria-expanded="false" data-more-count="{{ $extraCount }}">View more services ({{ $extraCount }} more)</button>
+            </div>
+
+            <p class="no-results" id="no-service-match" hidden>No matching service found. Clear the filter or describe your device issue directly in the inquiry form.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="visit" class="visit-band" aria-labelledby="visit-heading">
+      <div class="wrap visit-grid">
+        <div>
+          <span class="section-label">Why iRepair Gadget Service Center</span>
+          <h2 id="visit-heading">Clear quotes and careful repair work</h2>
+          <p class="lead">Every repair at our Cotabato City bench follows clear intake and approval steps so you always know what is being fixed before you pay.</p>
+
+          <ul class="commitments">
+            <li>
+              <strong>Skilled bench technicians</strong>
+              <span>Hands-on diagnostics across smartphones, tablets, and laptops for locks, displays, batteries, and boards.</span>
+            </li>
+            <li>
+              <strong>Transparent quotation before work starts</strong>
+              <span>You inspect the diagnosis and approve the repair quote before a single screw is turned.</span>
+            </li>
+            <li>
+              <strong>Payment only upon pickup</strong>
+              <span>No online prepayment or hidden booking fees. Pay upon pickup in cash, GCash, or bank transfer with your reference number.</span>
+            </li>
+            <li>
+              <strong>Direct online inquiry thread</strong>
+              <span>Ask whether a lock can be removed or a part is in stock before making the trip.</span>
+            </li>
+          </ul>
+        </div>
+
+        <aside class="shop-card" aria-label="Repair bench details, payment options, and shop landmark">
+          <figure class="shop-photo">
+            <img
+              src="/images/microscope-repair.jpg"
+              alt="Technician inspecting an open smartphone under a stereo microscope on the repair mat"
+              width="768"
+              height="1024"
+              loading="lazy"
+              decoding="async"
+            >
+          </figure>
+          <div class="shop-card-body">
+            <span class="section-label">Inside the repair bench</span>
+            <h3>iRepair Gadget Service Center</h3>
+            <dl class="facts">
+              <div>
+                <dt>Bench equipment</dt>
+                <dd>Stereo microscope and ESD stations for LCD replacement, charging issues, and board-level repair.</dd>
+              </div>
+              <div>
+                <dt>Payment options</dt>
+                <dd>Cash at the counter, or online via GCash and bank transfer using your repair reference number.</dd>
+              </div>
+              <div>
+                <dt>{{ count($shopAddresses ?? []) > 1 ? 'Shop Locations' : 'Landmark' }}</dt>
+                <dd id="shop-address">
+                  @foreach(($shopAddresses ?? ['2nd Floor, Padama Building, RH7 Sinsuat Avenue, Cotabato City']) as $sAddr)
+                    <div>{{ $sAddr }}</div>
+                  @endforeach
+                </dd>
+              </div>
+            </dl>
+            <div class="actions">
+              <a class="btn btn-primary" href="#inquiry">View map &amp; send inquiry</a>
+              <button class="btn btn-secondary" type="button" id="copy-address">Copy address</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="workflow" class="workflow-band" aria-labelledby="workflow-heading">
+      <div class="wrap">
+        <span class="section-label">Shop workflow</span>
+        <h2 id="workflow-heading">From drop-off to pickup in five steps</h2>
+
+        <div class="rail-wrap">
+          <div class="rail-line" aria-hidden="true">
+            <div class="rail-progress" id="rail-progress"></div>
+          </div>
+
+          <ol class="workflow-steps">
+            <li class="workflow-step">
+              <span class="step-badge">1</span>
+              <h3>Inquire or visit</h3>
+              <p>Send an online inquiry to ask about your issue, or bring your device straight to our counter.</p>
+            </li>
+            <li class="workflow-step">
+              <span class="step-badge">2</span>
+              <h3>In-person diagnosis</h3>
+              <p>A technician inspects your device at the bench and prepares a clear repair quote.</p>
+            </li>
+            <li class="workflow-step">
+              <span class="step-badge">3</span>
+              <h3>Approval and repair</h3>
+              <p>Work starts only after you approve the quote, and you can follow status updates online.</p>
+            </li>
+            <li class="workflow-step">
+              <span class="step-badge">4</span>
+              <h3>Quality check</h3>
+              <p>We test the repair and notify you as soon as your device is ready for pickup.</p>
+            </li>
+            <li class="workflow-step">
+              <span class="step-badge">5</span>
+              <h3>Pay on pickup</h3>
+              <p>Check your repaired device at the counter and pay via cash, GCash, or bank transfer.</p>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section id="track-repair" class="track-band" aria-labelledby="track-repair-heading">
+      <div class="wrap-wide">
+        <div class="track-stage">
+          <search class="track-search-wrap" aria-labelledby="track-repair-heading">
+            <form id="track-form" action="{{ route('portal.track', [], false) }}" method="GET" class="track-search-form" novalidate>
+              <input type="hidden" name="from" value="home">
+              <div class="track-search-row">
+                <div class="track-input-wrap">
+                  <label for="reference" class="visually-hidden">Repair or inquiry reference number</label>
+                  <span class="track-search-icon" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                  </span>
+                  <input
+                    id="reference"
+                    name="ref"
+                    type="search"
+                    value="{{ session('track_ref', '') }}"
+                    required
+                    minlength="3"
+                    maxlength="40"
+                    placeholder="Enter your repair or inquiry reference number (e.g. RS-2041 or INQ-2026-0001)"
+                    autocorrect="off"
+                    autocapitalize="characters"
+                    spellcheck="false"
+                    enterkeyhint="search"
+                    autocomplete="off"
+                    data-error="err-track"
+                    @if(session('track_error')) aria-invalid="true" aria-describedby="track-not-found" @endif
+                  >
+                </div>
+                <button class="btn btn-primary track-search-btn" type="submit" id="track-submit-btn">Search</button>
+              </div>
+              <div id="err-track" class="error-msg" style="text-align: center;">Enter a valid repair or inquiry reference number (e.g. RS-2041 or INQ-2026-0001).</div>
+              <div id="track-not-found"
+                   role="alert"
+                   @if(! session('track_error')) hidden @endif
+                   style="margin-top: 0.25rem; padding: 0.7rem 1rem; border-radius: var(--r-panel); background: var(--danger-bg); color: var(--danger); font-size: 0.9rem; font-weight: 600; text-align: center;">
+                {{ session('track_error', '') }}
+              </div>
+            </form>
+          </search>
+
+          <div class="track-hero">
+            <span class="track-icon-badge" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            </span>
+            <h2 id="track-repair-heading">Track your repair</h2>
+            <p class="track-hero-lead">Enter the <strong>reference number</strong> printed on your repair slip or sent to your Gmail.</p>
+            <p class="track-hero-note">No account required — just your reference number</p>
+          </div>
+
+          <div class="track-highlights">
+            <article class="track-card">
+              <span class="track-card-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+              </span>
+              <h3>Real-time updates</h3>
+              <p>Follow every bench stage from check-in to pickup as your technician updates your ticket.</p>
+            </article>
+
+            <article class="track-card">
+              <span class="track-card-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>
+              </span>
+              <h3>Quote always visible</h3>
+              <p>Review your diagnosis, itemized parts and labor estimate, and approve online before work begins.</p>
+            </article>
+
+            <article class="track-card">
+              <span class="track-card-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              </span>
+              <h3>Direct reference code</h3>
+              <p>No login or app needed. Open your repair progress anytime using only your ticket number.</p>
+            </article>
+
+            <article class="track-card">
+              <span class="track-card-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              </span>
+              <h3>Contact the shop</h3>
+              <p>Message our team directly, inspect repair photos, and rate your experience once released.</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="reviews" class="satisfaction-band" aria-labelledby="reviews-heading">
+      <div class="wrap-wide">
+        <div class="satisfaction-header">
+          <span class="section-label">Customer Satisfaction</span>
+          <h2 id="reviews-heading">What Our Customers Say</h2>
+          <p class="lead">Discover real experiences from customers who trusted us with their device repairs.</p>
+
+          @if(($ratingSummary['count'] ?? 0) > 0)
+            <div class="satisfaction-summary" aria-label="Customer satisfaction summary">
+              <span class="satisfaction-score-num">{{ number_format((float) $ratingSummary['average'], 1) }}</span>
+              <span class="satisfaction-stars" role="img" aria-label="Average rating {{ number_format((float) $ratingSummary['average'], 1) }} out of 5 stars">
+                @for($star = 1; $star <= 5; $star++)
+                  <svg viewBox="0 0 20 20" fill="currentColor" class="{{ $star <= round((float) $ratingSummary['average']) ? '' : 'satisfaction-star-empty' }}" aria-hidden="true">
+                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
+                  </svg>
+                @endfor
+              </span>
+              <span class="satisfaction-count-label">
+                Based on {{ $ratingSummary['count'] }} customer {{ \Illuminate\Support\Str::plural('review', $ratingSummary['count']) }}
+              </span>
+            </div>
+          @endif
+        </div>
+
+        @if(isset($customerReviews) && $customerReviews->isNotEmpty())
+          <div class="satisfaction-grid">
+            @foreach($customerReviews as $review)
+              <x-review-card :review="$review" />
+            @endforeach
+          </div>
+
+          @if(($ratingSummary['count'] ?? 0) > 6)
+            <div class="satisfaction-footer-cta">
+              <a href="{{ route('reviews.public') }}" class="btn btn-secondary">
+                View All Reviews &rarr;
+              </a>
+            </div>
+          @endif
+        @else
+          <div class="satisfaction-empty">
+            No customer reviews yet. Customer experiences will appear here once reviews are submitted.
+          </div>
         @endif
-    </body>
+      </div>
+    </section>
+
+    <section id="faq" class="faq-band" aria-labelledby="faq-heading">
+      <div class="wrap-wide faq-grid">
+        <div>
+          <span class="section-label">Common questions</span>
+          <h2 id="faq-heading">Before you visit</h2>
+          <p class="lead" style="margin: 0;">Quick answers on visiting the shop, quotations, payment on pickup, and checking repair status.</p>
+        </div>
+
+        <div class="faq-list" style="margin-block-start: 0;">
+          <details>
+            <summary>What happens after I submit an inquiry?</summary>
+            <div class="faq-body">
+              <p>Our staff reviews your device details and replies by email with a link to your inquiry conversation. Submitting an inquiry lets you ask questions first — it does not confirm final pricing or start a repair.</p>
+            </div>
+          </details>
+          <details>
+            <summary>Do I need an appointment?</summary>
+            <div class="faq-body">
+              <p>No appointment needed. Visit us at 2nd Floor, Padama Building, RH7 Sinsuat Avenue, Cotabato City, and our team will check your device at the counter.</p>
+            </div>
+          </details>
+          <details>
+            <summary>Will I know the cost before the repair?</summary>
+            <div class="faq-body">
+              <p>Yes. A technician examines your device in person first and shares a quotation for your approval before any repair work begins.</p>
+            </div>
+          </details>
+          <details>
+            <summary>When do I pay?</summary>
+            <div class="faq-body">
+              <p>Payment is collected after the repair is finished, when your device is ready for pickup. You can pay in cash at the counter, or via GCash or bank transfer using your repair reference number.</p>
+            </div>
+          </details>
+          <details>
+            <summary>How can I check my repair progress?</summary>
+            <div class="faq-body">
+              <p>Enter the reference number on your repair slip in the <a href="#track-repair">Track your repair</a> section above or on the <a href="{{ route('portal.track') }}">Track Repair</a> page.</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section id="inquiry" class="closing-band" aria-labelledby="inquiry-heading">
+      <div class="wrap-wide">
+        <div class="closing-grid">
+          <div class="inquiry-panel">
+            <div class="inquiry-panel-head">
+              <h2 id="inquiry-heading">Ask about your device</h2>
+              <p>Not sure if your device can be fixed or if a part is available? Send us the details below. Final pricing is confirmed after our technicians inspect your device in person.</p>
+            </div>
+
+            <div id="inquiry-success" class="success-box" role="status" aria-live="polite" tabindex="-1" hidden>
+              <p><strong>Inquiry received</strong></p>
+              <p style="margin-top: 0.4rem;">Reference Number: <strong id="inquiry-ticket-number"></strong></p>
+              <p style="color: var(--muted); font-size: 0.9rem; margin-top: 0.45rem;">
+                Our team will review your device details and reply by email.
+                <a id="inquiry-tracking-link" href="{{ route('inquiry.track') }}" style="font-weight: 600; text-decoration: underline;">Open your inquiry conversation</a>.
+              </p>
+            </div>
+
+            <form id="inquiry-form" action="{{ route('portal.inquiries.store') }}" method="POST" enctype="multipart/form-data" class="inquiry-form-grid" aria-labelledby="inquiry-heading" novalidate>
+              @csrf
+              <div class="form-row">
+                <div class="field">
+                  <label for="name">Full name*</label>
+                  <input id="name" name="name" required placeholder="e.g. Maria Santos" autocomplete="name" data-error="err-name">
+                  <div id="err-name" class="error-msg">Enter your full name.</div>
+                </div>
+
+                <div class="field">
+                  <label for="phone">Contact number*</label>
+                  <input id="phone" name="phone" type="tel" inputmode="tel" required pattern="[0-9+\-\s()]{7,25}" placeholder="09XXXXXXXXX" autocomplete="tel" data-error="err-phone">
+                  <div id="err-phone" class="error-msg">Enter a valid 7–25 digit contact number.</div>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="email">Email address*</label>
+                <input id="email" name="email" type="email" required placeholder="maria@email.com" autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" data-error="err-email">
+                <div id="err-email" class="error-msg">Enter an email address like name@example.com.</div>
+              </div>
+
+              <div class="form-row">
+                <div class="field">
+                  <label for="device_brand">Device brand*</label>
+                  <input id="device_brand" name="device_brand" required placeholder="e.g. Samsung, Apple, Xiaomi" data-error="err-device_brand">
+                  <div id="err-device_brand" class="error-msg">Enter the device brand.</div>
+                </div>
+
+                <div class="field">
+                  <label for="device_model">Device model*</label>
+                  <input id="device_model" name="device_model" required placeholder="e.g. A15, iPhone 13" data-error="err-device_model">
+                  <div id="err-device_model" class="error-msg">Enter the device model.</div>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="issue_category">Issue category*</label>
+                <select id="issue_category" name="issue_category" required data-error="err-issue_category">
+                  <option value="">Choose an issue category</option>
+                  @foreach(\App\Models\Inquiry::ISSUE_CATEGORIES as $cat)
+                    <option value="{{ $cat }}">{{ $cat }}</option>
+                  @endforeach
+                </select>
+                <div id="err-issue_category" class="error-msg">Choose an issue category.</div>
+              </div>
+
+              <div class="field">
+                <label for="concern">Problem description*</label>
+                <textarea id="concern" name="problem_description" required minlength="10" placeholder="Describe what happened and what is not working (at least 10 characters)..." data-error="err-concern"></textarea>
+                <div id="err-concern" class="error-msg">Describe the problem in at least 10 characters.</div>
+              </div>
+
+              <div class="field">
+                <label for="inquiry_attachment">Device photo (optional)</label>
+                <input id="inquiry_attachment" name="attachment" type="file" accept="image/jpeg,image/png,image/webp">
+              </div>
+
+              <div class="inquiry-form-actions">
+                <button class="btn btn-primary" type="submit">Send repair inquiry</button>
+              </div>
+            </form>
+          </div>
+
+          <aside class="map-card" aria-label="Shop map and exact location">
+            <div class="map-view-switch" role="group" aria-label="Map view mode">
+              <button class="map-view-btn" type="button" data-map-type="m" aria-pressed="true">Map</button>
+              <button class="map-view-btn" type="button" data-map-type="k" aria-pressed="false">Satellite</button>
+            </div>
+
+            <div class="map-pin-badge" aria-hidden="true">
+              <span class="map-pin-dot"></span>
+              <span>iRepair Gadget Service Center</span>
+            </div>
+
+            <div class="map-frame">
+              <iframe
+                id="shop-map-iframe"
+                title="Map of iRepair gadgets service center at 2nd Floor, Padama Building, RH7 Sinsuat Avenue, Cotabato City"
+                src="https://maps.google.com/maps?q=iRepair+gadgets+service+center&amp;ll=7.2034593,124.2407189&amp;z=18&amp;t=m&amp;output=embed"
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+                allowfullscreen
+              ></iframe>
+            </div>
+
+            <div class="map-floating-bar">
+              <div class="map-floating-address">
+                2nd Floor, Padama Building, RH7 Sinsuat Ave, Cotabato City
+              </div>
+              <div class="map-floating-actions">
+                <a class="btn btn-secondary" href="https://maps.app.goo.gl/PSLCLeA8pGYD4mFk6" target="_blank" rel="noopener noreferrer">Directions <span aria-hidden="true">&#8599;</span></a>
+                <button class="btn btn-secondary" type="button" id="map-copy-address">Copy</button>
+              </div>
+            </div>
+
+            <div class="map-zoom-controls" role="group" aria-label="Map zoom controls">
+              <button class="map-zoom-btn" type="button" id="map-zoom-in" aria-label="Zoom in">+</button>
+              <button class="map-zoom-btn" type="button" id="map-zoom-out" aria-label="Zoom out">&minus;</button>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap-wide">
+      <div class="footer-statement">
+        <p class="footer-statement-title">
+          Every Repair,
+          <span class="footer-statement-accent">One Clear View.</span>
+        </p>
+        <p class="footer-statement-sub">Built inside a working repair shop in Cotabato City.</p>
+      </div>
+
+      <div class="footer-grid">
+        <div class="footer-brand-col">
+          <a href="#home" class="footer-brand-name">iRepairLink</a>
+          <p class="footer-brand-desc">Phone, tablet, and laptop repair, diagnosed first and quoted before work starts.</p>
+          <address class="footer-address">
+            <strong>iRepair Gadget Service Center</strong>
+            @foreach(($shopAddresses ?? ['2nd Floor, Padama Building, RH7 Sinsuat Avenue, Cotabato City']) as $sAddr)
+              <div>{{ $sAddr }}</div>
+            @endforeach
+          </address>
+        </div>
+
+        <nav aria-labelledby="footer-col-services">
+          <h2 id="footer-col-services" class="footer-col-title">Services</h2>
+          <ul class="footer-col-list">
+            <li><a href="#services">Repair catalog</a></li>
+            <li><a href="#visit">Why choose us</a></li>
+            <li><a href="#workflow">How it works</a></li>
+            <li><a href="#reviews">Customer satisfaction</a></li>
+          </ul>
+        </nav>
+
+        <nav aria-labelledby="footer-col-portal">
+          <h2 id="footer-col-portal" class="footer-col-title">Customer Portal</h2>
+          <ul class="footer-col-list">
+            <li><a href="{{ route('portal.track') }}">Track your repair</a></li>
+            <li><a href="{{ route('inquiry.track') }}">Track your inquiry</a></li>
+            <li><a href="#inquiry">Send an inquiry</a></li>
+            <li><a href="#faq">Common questions</a></li>
+          </ul>
+        </nav>
+
+        <nav aria-labelledby="footer-col-contact">
+          <h2 id="footer-col-contact" class="footer-col-title">Shop &amp; Contact</h2>
+          <ul class="footer-col-list">
+            <li><a href="https://maps.app.goo.gl/PSLCLeA8pGYD4mFk6" target="_blank" rel="noopener noreferrer">Get directions<span class="visually-hidden"> (opens in new tab)</span></a></li>
+            <li><a href="tel:09760666634">0976 066 6634</a></li>
+            <li><a href="tel:09278382900">0927 838 2900</a></li>
+          </ul>
+        </nav>
+      </div>
+
+      <div class="footer-meta">
+        <span>&copy; 2026 iRepairLink — iRepair Gadget Service Center. All rights reserved.</span>
+        <span>Pay on pickup: Cash, GCash, or bank transfer.</span>
+      </div>
+    </div>
+  </footer>
+
+  @include('partials.review-lightbox')
+
+  <dialog class="inquiry-success-dialog" id="inquiry-success-dialog" aria-labelledby="inquiry-modal-title" aria-describedby="inquiry-modal-greeting">
+    <div class="inquiry-modal-body">
+      <div class="inquiry-modal-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 6 9 17l-5-5"/>
+        </svg>
+      </div>
+      <p class="inquiry-modal-eyebrow">Inquiry Received</p>
+      <h3 class="inquiry-modal-title" id="inquiry-modal-title">Thank you! We’ve got your inquiry.</h3>
+      <p class="inquiry-modal-greeting" id="inquiry-modal-greeting">
+        Welcome to iRepair Service Center! Our technicians are reviewing your device details and will send you a friendly reply by email shortly.
+      </p>
+      <div class="inquiry-modal-ref">
+        <div>
+          <span class="inquiry-modal-ref-label">Your reference number</span>
+          <span class="inquiry-modal-ref-code" id="inquiry-modal-ref-code">—</span>
+        </div>
+        <button type="button" class="btn btn-secondary" id="inquiry-modal-copy" style="min-height: 36px; padding: 0.35rem 0.8rem; font-size: 0.82rem;">Copy</button>
+      </div>
+      <div class="inquiry-modal-actions">
+        <a class="btn btn-primary" id="inquiry-modal-link" href="{{ route('inquiry.track') }}">Open conversation</a>
+        <button class="btn btn-secondary" type="button" id="inquiry-modal-close">Done</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <script type="module">
+    if (!Object.hasOwn(HTMLElement.prototype, "popover")) {
+      import("https://unpkg.com/@oddbird/popover-polyfill@latest/dist/popover.min.js");
+    }
+
+    const $ = (sel, root = document) => root.querySelector(sel);
+    const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+    const prefersReducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    function toast(msg, type = "ok") {
+      const host = $("#toasts");
+      const el = document.createElement("div");
+      el.className = `toast toast-${type}`;
+      el.setAttribute("role", type === "error" ? "alert" : "status");
+      el.textContent = msg;
+      host.append(el);
+      setTimeout(() => el.remove(), 4500);
+    }
+
+    if (!CSS.supports("(animation-timeline: view()) and (animation-range: entry)") && !prefersReducedMotion()) {
+      const rail = $("#rail-progress");
+      if (rail) {
+        rail.style.transform = "scaleX(0)";
+        rail.style.transition = "transform 0.65s cubic-bezier(0.22, 1, 0.36, 1)";
+        const railObs = new IntersectionObserver((entries, obs) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            rail.style.transform = "scaleX(1)";
+            obs.unobserve(entry.target);
+          }
+        }, { threshold: 0.25 });
+        railObs.observe($("#workflow"));
+      }
+    }
+
+    if (!prefersReducedMotion() && "IntersectionObserver" in window) {
+      document.documentElement.classList.add("has-scroll-anim");
+
+      const staggerGroups = [
+        { parent: ".service-grid", item: ".service-tile", cls: "scroll-anim" },
+        { parent: ".workflow-steps", item: ".workflow-step", cls: "scroll-anim" },
+        { parent: ".commitments", item: "li", cls: "scroll-anim-x" },
+        { parent: ".faq-list", item: "details", cls: "scroll-anim" }
+      ];
+
+      for (const { parent, item, cls } of staggerGroups) {
+        $$(parent).forEach((container) => {
+          $$(item, container).forEach((el, idx) => {
+            el.style.setProperty("--i", String(idx));
+            el.classList.add(cls);
+          });
+        });
+      }
+
+      const singleReveals = [".track-stage", ".map-card"];
+      if (!CSS.supports("(animation-timeline: view()) and (animation-range: entry)")) {
+        singleReveals.push(".inquiry-panel");
+      }
+      for (const selector of singleReveals) {
+        $$(selector).forEach((el) => el.classList.add("scroll-anim"));
+      }
+
+      const revealObs = new IntersectionObserver((entries, obs) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          entry.target.classList.add("in-view");
+          obs.unobserve(entry.target);
+        }
+      }, { threshold: 0.12, rootMargin: "0px 0px -32px 0px" });
+
+      $$(".scroll-anim, .scroll-anim-x").forEach((el) => revealObs.observe(el));
+    }
+
+    // Measure natural header row width rather than guessing a breakpoint
+    const header = $("#site-header");
+    const headerInner = $("#header-inner");
+    const menu = $("#site-menu");
+    let lastMeasuredWidth = 0;
+
+    function updateNavLayout() {
+      const currentWidth = header.clientWidth;
+      const isWide = header.classList.contains("is-wide");
+      if (!isWide && currentWidth <= lastMeasuredWidth && lastMeasuredWidth !== 0) return;
+
+      const wasOpen = !isWide && menu.matches(":popover-open, .\\:popover-open");
+      header.classList.add("is-measuring");
+      header.classList.add("is-wide");
+      menu.removeAttribute("popover");
+
+      const fits = headerInner.scrollWidth <= headerInner.clientWidth;
+      lastMeasuredWidth = currentWidth;
+
+      if (!fits) {
+        header.classList.remove("is-wide");
+        menu.setAttribute("popover", "auto");
+        if (wasOpen) menu.showPopover?.();
+      }
+      requestAnimationFrame(() => header.classList.remove("is-measuring"));
+    }
+
+    const navObserver = new ResizeObserver(updateNavLayout);
+    navObserver.observe(header);
+    navObserver.observe(menu);
+    updateNavLayout();
+
+    menu.addEventListener("click", (e) => {
+      if (e.target.closest("a") && !header.classList.contains("is-wide")) {
+        menu.hidePopover?.();
+      }
+    });
+
+    if (!CSS.supports("container-type", "scroll-state")) {
+      let lastY = scrollY;
+      addEventListener("scroll", () => {
+        const y = Math.max(0, Math.min(scrollY, document.documentElement.scrollHeight - innerHeight));
+        if (y === lastY) return;
+        header.classList.toggle("is-hidden", y > lastY && y > header.offsetHeight);
+        lastY = y;
+      }, { passive: true });
+    }
+
+    const sectionObserver = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        $$(".site-menu a[href^='#']").forEach((a) => {
+          if (a.getAttribute("href") === `#${entry.target.id}`) {
+            a.setAttribute("aria-current", "true");
+          } else {
+            a.removeAttribute("aria-current");
+          }
+        });
+      }
+    }, { rootMargin: "-40% 0px -55% 0px" });
+    $$("main section[id]").forEach((s) => sectionObserver.observe(s));
+
+    // Services: compact 6-item default with "View more services" toggle + tabs + search
+    const tabs = $$('[role="tab"]');
+    const serviceGroups = $$(".service-group");
+    const searchInput = $("#service-filter");
+    const emptyNotice = $("#no-service-match");
+    const moreWrap = $("#more-services-wrap");
+    const moreBtn = $("#toggle-more-services");
+    let currentCategory = "all";
+    let showAllInDefault = false;
+
+    function filterServices() {
+      const query = searchInput.value.trim().toLowerCase();
+      const panel = $("#services-panel");
+      const expandExtras = showAllInDefault || currentCategory !== "all" || query.length > 0;
+
+      const updateDOM = () => {
+        tabs.forEach((t) => {
+          const selected = t.id === `tab-${currentCategory}`;
+          t.setAttribute("aria-selected", selected);
+          t.tabIndex = selected ? 0 : -1;
+        });
+        panel.setAttribute("aria-labelledby", `tab-${currentCategory}`);
+
+        let visibleTotal = 0;
+        serviceGroups.forEach((group) => {
+          const catMatch = currentCategory === "all" || group.dataset.category === currentCategory;
+          let groupMatches = 0;
+          $$(".service-grid li", group).forEach((li) => {
+            const isExtra = li.hasAttribute("data-extra");
+            const text = li.textContent.toLowerCase();
+            const showItem = catMatch && (expandExtras || !isExtra) && (!query || text.includes(query));
+            li.hidden = !showItem;
+            if (showItem) groupMatches++;
+          });
+          group.hidden = !catMatch || groupMatches === 0;
+          visibleTotal += groupMatches;
+        });
+
+        const moreCount = Number(moreBtn?.dataset.moreCount || 0);
+        const popularCount = Number($("#tab-all")?.dataset.popularCount || 0);
+        const totalCount = Number($("#tab-all")?.dataset.totalCount || 0);
+        moreWrap.hidden = currentCategory !== "all" || query.length > 0 || moreCount === 0;
+        moreBtn.setAttribute("aria-expanded", String(showAllInDefault));
+        moreBtn.textContent = showAllInDefault ? "Show fewer services" : `View more services (${moreCount} more)`;
+        $("#tab-all").textContent = showAllInDefault ? `All (${totalCount})` : `Popular (${popularCount})`;
+        emptyNotice.hidden = visibleTotal > 0;
+      };
+
+      if (document.startViewTransition && !prefersReducedMotion()) {
+        document.startViewTransition(updateDOM);
+      } else {
+        updateDOM();
+      }
+    }
+
+    moreBtn.addEventListener("click", () => {
+      showAllInDefault = !showAllInDefault;
+      filterServices();
+    });
+
+    tabs.forEach((tab, idx) => {
+      tab.addEventListener("click", () => {
+        currentCategory = tab.id.replace("tab-", "");
+        filterServices();
+      });
+      tab.addEventListener("keydown", (e) => {
+        let next = null;
+        if (e.key === "ArrowRight") next = tabs[(idx + 1) % tabs.length];
+        else if (e.key === "ArrowLeft") next = tabs[(idx - 1 + tabs.length) % tabs.length];
+        else if (e.key === "Home") next = tabs[0];
+        else if (e.key === "End") next = tabs[tabs.length - 1];
+        if (next) {
+          e.preventDefault();
+          next.focus();
+          currentCategory = next.id.replace("tab-", "");
+          filterServices();
+        }
+      });
+    });
+
+    searchInput.addEventListener("input", filterServices);
+
+    const concernInput = $("#concern");
+    concernInput?.addEventListener("input", () => {
+      delete concernInput.dataset.autofilled;
+    });
+
+    function selectServiceAndScroll(serviceName) {
+      $$(".service-tile").forEach((tile) => {
+        tile.setAttribute("aria-pressed", tile.dataset.service === serviceName);
+      });
+      if (concernInput) {
+        if (!concernInput.value.trim() || concernInput.dataset.autofilled === "true") {
+          concernInput.value = `Service needed: ${serviceName} — `;
+          concernInput.dataset.autofilled = "true";
+        }
+        concernInput.classList.add("is-highlighted");
+        setTimeout(() => concernInput.classList.remove("is-highlighted"), 1600);
+      }
+      $("#inquiry").scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth" });
+      setTimeout(() => $("#name").focus({ preventScroll: true }), 420);
+      toast(`Selected service: ${serviceName}`);
+    }
+
+    $$("[data-service]").forEach((btn) => {
+      btn.addEventListener("click", () => selectServiceAndScroll(btn.dataset.service));
+    });
+
+    async function copyShopAddress() {
+      const addr = $("#shop-address").textContent.trim();
+      try {
+        await navigator.clipboard.writeText(addr);
+        toast("Shop address copied.");
+      } catch {
+        toast("Address: " + addr);
+      }
+    }
+
+    $("#copy-address")?.addEventListener("click", copyShopAddress);
+    $("#map-copy-address")?.addEventListener("click", copyShopAddress);
+
+    const shopMapIframe = $("#shop-map-iframe");
+    let currentMapType = "m";
+    let currentMapZoom = 18;
+
+    const updateShopMap = () => {
+      if (!shopMapIframe) return;
+      shopMapIframe.src = `https://maps.google.com/maps?q=iRepair+gadgets+service+center&ll=7.2034593,124.2407189&z=${currentMapZoom}&t=${currentMapType}&output=embed`;
+    };
+
+    $$(".map-view-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentMapType = btn.dataset.mapType || "m";
+        $$(".map-view-btn").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+        updateShopMap();
+      });
+    });
+
+    $("#map-zoom-in")?.addEventListener("click", () => {
+      currentMapZoom = Math.min(20, currentMapZoom + 1);
+      updateShopMap();
+    });
+
+    $("#map-zoom-out")?.addEventListener("click", () => {
+      currentMapZoom = Math.max(14, currentMapZoom - 1);
+      updateShopMap();
+    });
+
+    // Accessible :user-invalid + ARIA synchronization + polite live-region announcer
+    const linkError = (el, shown) => {
+      const errorId = el.dataset.error;
+      if (!errorId) return;
+      const ids = (el.getAttribute("aria-describedby") || "")
+        .split(/\s+/)
+        .filter((id) => id && id !== errorId);
+      if (shown) ids.push(errorId);
+      if (ids.length) el.setAttribute("aria-describedby", ids.join(" "));
+      else el.removeAttribute("aria-describedby");
+    };
+
+    const announcer = document.createElement("div");
+    announcer.setAttribute("aria-live", "polite");
+    announcer.classList.add("visually-hidden");
+    document.body.append(announcer);
+    let announceTimer;
+    let announcedField;
+
+    const announceError = (el) => {
+      const error = document.getElementById(el.dataset.error);
+      if (!error) return;
+      const label = el.labels?.[0] ? `${el.labels[0].textContent.trim()}: ` : "";
+      clearTimeout(announceTimer);
+      announcer.textContent = "";
+      announcedField = el;
+      announceTimer = setTimeout(() => {
+        announcer.textContent = label + error.textContent.replace(/\s+/g, " ").trim();
+      }, 500);
+    };
+
+    const supportsUserInvalid = CSS.supports("selector(:user-invalid)");
+    const dirtyState = new WeakMap();
+    const flagged = new WeakSet();
+    const announced = new WeakSet();
+
+    const syncAria = (el, announce = false) => {
+      if (!el.matches?.("input, select, textarea")) return;
+      const invalid = supportsUserInvalid
+        ? el.matches(":user-invalid")
+        : el.classList.contains("user-invalid-fallback");
+
+      if (invalid) {
+        if (announce && !announced.has(el)) {
+          announceError(el);
+          announced.add(el);
+        }
+        el.setAttribute("aria-invalid", "true");
+        linkError(el, true);
+        flagged.add(el);
+      } else if (flagged.has(el) || el.getAttribute("aria-invalid") !== "true") {
+        el.setAttribute("aria-invalid", "false");
+        linkError(el, false);
+        flagged.delete(el);
+        announced.delete(el);
+        if (announcedField === el) {
+          clearTimeout(announceTimer);
+          announcer.textContent = "";
+        }
+      }
+    };
+
+    $$("input, select, textarea").forEach((el) => syncAria(el));
+
+    if (!supportsUserInvalid) {
+      const updateFallback = (input) => {
+        const isValid = input.validity.valid;
+        input.classList.toggle("user-invalid-fallback", !isValid);
+        input.classList.toggle("user-valid-fallback", isValid);
+      };
+      document.addEventListener("blur", (e) => {
+        const el = e.target;
+        if (!el.checkValidity) return;
+        const state = dirtyState.get(el) || { hasInteracted: false, hasBlurred: false };
+        state.hasBlurred = true;
+        dirtyState.set(el, state);
+        if (state.hasInteracted) updateFallback(el);
+      }, true);
+      document.addEventListener("input", (e) => {
+        const el = e.target;
+        if (!el.checkValidity) return;
+        const state = dirtyState.get(el) || { hasInteracted: false, hasBlurred: false };
+        state.hasInteracted = true;
+        dirtyState.set(el, state);
+        if (state.hasBlurred) updateFallback(el);
+      });
+      document.addEventListener("change", (e) => {
+        const el = e.target;
+        if (!el.checkValidity) return;
+        const state = dirtyState.get(el) || { hasInteracted: false, hasBlurred: false };
+        state.hasInteracted = true;
+        dirtyState.set(el, state);
+        if (state.hasBlurred) updateFallback(el);
+      });
+    }
+
+    document.addEventListener("blur", (e) => syncAria(e.target, true), true);
+    document.addEventListener("input", (e) => {
+      if (e.target.hasAttribute?.("aria-invalid")) syncAria(e.target);
+    });
+    document.addEventListener("change", (e) => syncAria(e.target, true), true);
+
+    const inquiryForm = $("#inquiry-form");
+    inquiryForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      let firstInvalid = null;
+      for (const field of inquiryForm.elements) {
+        if (!field.checkValidity) continue;
+        if (!field.checkValidity()) {
+          if (!supportsUserInvalid) {
+            field.classList.add("user-invalid-fallback");
+            field.classList.remove("user-valid-fallback");
+          }
+          announced.add(field);
+          syncAria(field);
+          firstInvalid ??= field;
+        }
+      }
+      if (firstInvalid) {
+        firstInvalid.focus();
+        toast("Please fix the highlighted fields.", "error");
+        return;
+      }
+
+      const submitBtn = inquiryForm.querySelector('button[type="submit"]');
+      const originalText = submitBtn.textContent;
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Submitting...";
+
+      try {
+        const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute("content") || "";
+        const res = await fetch(inquiryForm.action, {
+          method: "POST",
+          headers: {
+            "Accept": "application/json",
+            "X-CSRF-TOKEN": csrf,
+          },
+          body: new FormData(inquiryForm),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          const msg = data?.message || "Please check your inquiry details and try again.";
+          toast(msg, "error");
+          submitBtn.disabled = false;
+          submitBtn.textContent = originalText;
+          return;
+        }
+
+        const customerNameRaw = String(inquiryForm.elements?.name?.value || "").trim();
+        const firstName = customerNameRaw.split(/\s+/)[0] || "";
+        const deviceBrand = String(inquiryForm.elements?.device_brand?.value || "").trim();
+        const deviceModel = String(inquiryForm.elements?.device_model?.value || "").trim();
+        const deviceLabel = [deviceBrand, deviceModel].filter(Boolean).join(" ");
+
+        $("#inquiry-ticket-number").textContent = data.reference_number;
+        const link = $("#inquiry-tracking-link");
+        link.href = data.conversation_url;
+        inquiryForm.hidden = true;
+        const ok = $("#inquiry-success");
+        ok.hidden = false;
+
+        const inquiryModal = $("#inquiry-success-dialog");
+        if (inquiryModal) {
+          const modalTitle = $("#inquiry-modal-title");
+          const modalGreeting = $("#inquiry-modal-greeting");
+          const modalRef = $("#inquiry-modal-ref-code");
+          const modalLink = $("#inquiry-modal-link");
+
+          if (modalTitle) {
+            modalTitle.textContent = firstName
+              ? `Thank you, ${firstName}! We’ve got your inquiry.`
+              : "Thank you! We’ve got your inquiry.";
+          }
+          if (modalGreeting) {
+            const devicePhrase = deviceLabel ? `your ${deviceLabel}` : "your device";
+            modalGreeting.textContent = `Welcome to iRepair Service Center! Our technicians are already looking into ${devicePhrase} and will send you a friendly reply by email shortly. We’re happy to help get it back in great shape.`;
+          }
+          if (modalRef) modalRef.textContent = data.reference_number || "—";
+          if (modalLink) modalLink.href = data.conversation_url || "{{ route('inquiry.track') }}";
+
+          inquiryModal.removeAttribute("data-closing");
+          inquiryModal.showModal();
+        } else {
+          ok.focus();
+        }
+        toast(data.message || "Inquiry submitted!");
+      } catch {
+        toast("Network error while submitting inquiry. Please try again.", "error");
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalText;
+      }
+    });
+
+    const inquirySuccessDialog = $("#inquiry-success-dialog");
+    const inquiryModalClose = $("#inquiry-modal-close");
+    const inquiryModalCopy = $("#inquiry-modal-copy");
+
+    async function closeInquiryDialog() {
+      if (!inquirySuccessDialog?.open) return;
+      if (!supportsTopLayerExit() && !prefersReducedMotion()) {
+        inquirySuccessDialog.setAttribute("data-closing", "");
+        const anims = inquirySuccessDialog.getAnimations({ subtree: true });
+        if (anims.length) {
+          await Promise.race([
+            Promise.allSettled(anims.map((a) => a.finished)),
+            new Promise((r) => setTimeout(r, 800))
+          ]);
+        }
+        if (!inquirySuccessDialog.hasAttribute("data-closing")) return;
+        inquirySuccessDialog.removeAttribute("data-closing");
+      }
+      inquirySuccessDialog.close();
+      $("#inquiry-success")?.focus();
+    }
+
+    inquiryModalClose?.addEventListener("click", closeInquiryDialog);
+    inquirySuccessDialog?.addEventListener("click", (e) => {
+      if (e.target === inquirySuccessDialog) closeInquiryDialog();
+    });
+    inquirySuccessDialog?.addEventListener("cancel", (e) => {
+      e.preventDefault();
+      closeInquiryDialog();
+    });
+    inquiryModalCopy?.addEventListener("click", async () => {
+      const code = $("#inquiry-modal-ref-code")?.textContent?.trim() || "";
+      if (!code || code === "—") return;
+      try {
+        await navigator.clipboard.writeText(code);
+        toast(`Reference ${code} copied.`);
+      } catch {
+        toast(`Reference: ${code}`);
+      }
+    });
+
+    const trackForm = $("#track-form");
+    const trackRef = trackForm?.elements?.ref;
+    const trackNotFound = $("#track-not-found");
+    const trackSubmitBtn = $("#track-submit-btn");
+
+    const normalizeTrackRef = (value) => String(value || "")
+      .replace(/[\s\u200B-\u200D\uFEFF]+/g, "")
+      .trim();
+
+    if (trackForm && trackRef) {
+      const clearTrackErrors = () => {
+        if (trackNotFound) {
+          trackNotFound.hidden = true;
+          trackNotFound.textContent = "";
+        }
+        trackRef.setCustomValidity("");
+        trackRef.classList.remove("user-invalid-fallback");
+        trackRef.setAttribute("aria-invalid", "false");
+        flagged.delete(trackRef);
+        announced.delete(trackRef);
+        linkError(trackRef, false);
+      };
+
+      trackRef.addEventListener("paste", (e) => {
+        const pasted = e.clipboardData?.getData("text");
+        if (typeof pasted === "string") {
+          e.preventDefault();
+          const cleaned = normalizeTrackRef(pasted);
+          const start = trackRef.selectionStart ?? trackRef.value.length;
+          const end = trackRef.selectionEnd ?? trackRef.value.length;
+          const next = trackRef.value.slice(0, start) + cleaned + trackRef.value.slice(end);
+          trackRef.value = normalizeTrackRef(next);
+          clearTrackErrors();
+          return;
+        }
+        requestAnimationFrame(() => {
+          trackRef.value = normalizeTrackRef(trackRef.value);
+          clearTrackErrors();
+        });
+      });
+
+      trackRef.addEventListener("input", () => {
+        const cleaned = normalizeTrackRef(trackRef.value);
+        if (cleaned !== trackRef.value) {
+          trackRef.value = cleaned;
+        }
+        clearTrackErrors();
+      });
+
+      trackForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        trackRef.value = normalizeTrackRef(trackRef.value);
+
+        if (trackNotFound) {
+          trackNotFound.hidden = true;
+          trackNotFound.textContent = "";
+        }
+
+        if (trackRef.value.length < 3) {
+          trackRef.setCustomValidity("Enter a valid repair or inquiry reference number.");
+          trackRef.classList.add("user-invalid-fallback");
+          trackRef.setAttribute("aria-invalid", "true");
+          flagged.add(trackRef);
+          linkError(trackRef, true);
+          announced.add(trackRef);
+          trackRef.focus();
+          return;
+        }
+        trackRef.setCustomValidity("");
+
+        const originalLabel = trackSubmitBtn?.textContent || "Search";
+        if (trackSubmitBtn) {
+          trackSubmitBtn.disabled = true;
+          trackSubmitBtn.textContent = "Checking...";
+        }
+
+        try {
+          const actionPath = trackForm.getAttribute("action") || "/track";
+          const url = new URL(actionPath, window.location.origin);
+          url.searchParams.set("ref", trackRef.value);
+
+          const res = await fetch(url.toString(), {
+            headers: { "Accept": "application/json" },
+          });
+          const data = await res.json().catch(() => ({}));
+
+          if (res.ok && data.found && data.redirect_url) {
+            window.location.href = data.redirect_url;
+            return;
+          }
+
+          trackRef.classList.add("user-invalid-fallback");
+          trackRef.setAttribute("aria-invalid", "true");
+          flagged.add(trackRef);
+          if (trackNotFound) {
+            trackNotFound.textContent = data.message || "We could not find a repair or inquiry with that reference number. Please check your reference number and try again.";
+            trackNotFound.hidden = false;
+            trackRef.setAttribute("aria-describedby", "track-not-found");
+          }
+          trackRef.focus();
+        } catch {
+          if (trackNotFound) {
+            trackNotFound.textContent = "Could not check that reference number right now. Please try again.";
+            trackNotFound.hidden = false;
+          }
+        } finally {
+          if (trackSubmitBtn) {
+            trackSubmitBtn.disabled = false;
+            trackSubmitBtn.textContent = originalLabel;
+          }
+        }
+      });
+    }
+
+    const lpThemeToggle = $("#lp-theme-toggle");
+    const lpColorMeta = document.querySelector('meta[name="color-scheme"]');
+    if (lpThemeToggle && lpColorMeta) {
+      const syncLpThemeButton = (mode) => {
+        const isDark = mode === "dark";
+        lpThemeToggle.setAttribute("aria-pressed", String(isDark));
+        lpThemeToggle.setAttribute("aria-label", isDark ? "Switch to light mode" : "Switch to dark mode");
+        lpThemeToggle.title = isDark ? "Switch to light mode" : "Switch to dark mode";
+      };
+
+      syncLpThemeButton(lpColorMeta.content);
+
+      lpThemeToggle.addEventListener("click", () => {
+        const next = lpColorMeta.content === "dark" ? "light" : "dark";
+        const update = () => {
+          lpColorMeta.content = next;
+          try {
+            localStorage.setItem("landing-color-scheme", next);
+          } catch {}
+          syncLpThemeButton(next);
+        };
+
+        if (!prefersReducedMotion() && typeof document.startViewTransition === "function") {
+          document.startViewTransition(update);
+        } else {
+          update();
+        }
+      });
+    }
+  </script>
+</body>
 </html>

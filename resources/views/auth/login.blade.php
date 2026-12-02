@@ -1,599 +1,345 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Staff Login — iRepair Gadget Service Center</title>
-    <meta name="description" content="Staff login portal for iRepair Gadget Service Center management system.">
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
-    {{-- Change 5: Restore ir-* color tokens for Tailwind consistency --}}
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="color-scheme" content="light dark">
     <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        'ir-void':         '#0B0B0C',
-                        'ir-carbon':       '#17181A',
-                        'ir-gold':         '#F5A623',
-                        'ir-amber-deep':   '#B97A1A',
-                        'ir-copper':       '#7A4A12',
-                        'ir-bone':         '#EDE6D6',
-                        'ir-signal-green': '#35D07F',
-                        'ir-alert':        '#E5484D',
-                    },
-                    fontFamily: {
-                        'display': ['Oswald', 'sans-serif'],
-                        'body':    ['Inter', 'sans-serif'],
-                        'mono':    ['JetBrains Mono', 'monospace'],
-                    }
-                }
-            }
-        }
+        (function () {
+            try {
+                var saved = localStorage.getItem('color-scheme');
+                document.querySelector('meta[name="color-scheme"]').content = (saved === 'light' || saved === 'dark') ? saved : 'light dark';
+            } catch (e) {}
+        })();
     </script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-
-    @vite(['resources/css/app.css'])
-
+    <title>Sign in - iRepair Service Center</title>
+    <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon-32x32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('favicon-16x16.png') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('apple-touch-icon.png') }}">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+    @include('partials.skeleton-head')
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
-        /* ── Tokens ────────────────────────────────────────────────── */
-        :root {
-            --gold:   #F5A623;
-            --copper: #7A4A12;
-            --void:   #0B0B0C;
-            --carbon: #17181A;
-            --bone:   #EDE6D6;
-            --alert:  #E5484D;
-        }
-
-        *, *::before, *::after { box-sizing: border-box; }
-
-        html, body {
-            height: 100%;
+        body.auth-body {
             margin: 0;
-            background-color: var(--void);
-            color: var(--bone);
-            font-family: 'Inter', sans-serif;
-            overflow-x: hidden;
-        }
-
-        /* ── PCB hex tile ──────────────────────────────────────────── */
-        .bg-pcb {
-            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100'%3E%3Cpath d='M28 66 L56 50 L56 16 L28 0 L0 16 L0 50 Z' fill='none' stroke='%23F5A623' stroke-width='0.6' opacity='0.07'/%3E%3Cpath d='M28 100 L56 84 L56 50 L28 34 L0 50 L0 84 Z' fill='none' stroke='%23F5A623' stroke-width='0.6' opacity='0.07'/%3E%3C/svg%3E");
-            background-size: 56px 100px;
-        }
-
-        /* ── Page shell ────────────────────────────────────────────── */
-        .page-shell {
             min-height: 100vh;
             display: flex;
             flex-direction: column;
+            background: var(--auth-page);
+            color: var(--auth-text);
+            font-family: var(--font-auth);
+            transition: background-color 150ms ease, color 150ms ease;
         }
-
-        .page-center {
-            flex: 1;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 2rem 1rem;
-        }
-
-        /* ── Outer glow wrapper ─────────────────────────────────────── */
-        .login-shell {
+        .auth-split-shell {
             width: 100%;
-            max-width: 880px;
-            position: relative;
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            background: var(--auth-card);
         }
-
-        .login-shell::before {
-            content: '';
-            position: absolute;
-            inset: -60px;
-            background: radial-gradient(ellipse 55% 45% at 50% 50%,
-                rgba(245,166,35,0.09) 0%, transparent 70%);
-            pointer-events: none;
-            z-index: 0;
+        @media (min-width: 960px) {
+            .auth-split-shell {
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            }
         }
-
-        /* ── Split card ─────────────────────────────────────────────── */
-        .login-card {
-            position: relative;
-            z-index: 1;
+        .auth-form-pane {
             display: flex;
-            border-radius: 16px;
-            overflow: hidden;
-            box-shadow:
-                0 0 0 1px rgba(122,74,18,0.55),
-                0 0 0 3px rgba(245,166,35,0.05),
-                0 32px 90px rgba(0,0,0,0.75),
-                0  6px 28px rgba(0,0,0,0.55);
-            animation: cardRise 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
-        }
-
-        @keyframes cardRise {
-            from { opacity: 0; transform: translateY(20px) scale(0.98); }
-            to   { opacity: 1; transform: translateY(0)    scale(1);    }
-        }
-
-        /* Gold top edge */
-        .login-card::before {
-            content: '';
-            position: absolute;
-            top: 0; left: 0; right: 0;
-            height: 2px;
-            background: linear-gradient(90deg,
-                transparent 0%, #7A4A12 15%, #F5A623 50%, #7A4A12 85%, transparent 100%);
-            z-index: 20;
-        }
-
-        /* ── Left decorative panel ──────────────────────────────────── */
-        .panel-left {
-            display: none;
-            flex: 0 0 320px;
-            background-color: #0F1012;
-            position: relative;
-            overflow: hidden;
             flex-direction: column;
-            align-items: center;
             justify-content: center;
-            padding: 2.5rem 1.75rem;
-            gap: 1.4rem;
+            padding: 36px 24px;
+            background: var(--auth-card);
         }
-
-        @media (min-width: 768px) { .panel-left { display: flex; } }
-
-        /* PCB on left panel */
-        .panel-left-bg {
-            position: absolute;
-            inset: 0;
-            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100'%3E%3Cpath d='M28 66 L56 50 L56 16 L28 0 L0 16 L0 50 Z' fill='none' stroke='%23F5A623' stroke-width='0.6' opacity='0.10'/%3E%3Cpath d='M28 100 L56 84 L56 50 L28 34 L0 50 L0 84 Z' fill='none' stroke='%23F5A623' stroke-width='0.6' opacity='0.10'/%3E%3C/svg%3E");
-            background-size: 56px 100px;
+        @media (min-width: 640px) {
+            .auth-form-pane {
+                padding: 48px 56px;
+            }
         }
-
-        /* Divider between panels */
-        .panel-left::after {
-            content: '';
-            position: absolute;
-            top: 0; right: 0; bottom: 0;
-            width: 1px;
-            background: linear-gradient(180deg,
-                transparent 0%,
-                rgba(122,74,18,0.9) 20%,
-                rgba(245,166,35,0.45) 50%,
-                rgba(122,74,18,0.9) 80%,
-                transparent 100%);
-        }
-
-        /* Change 2 & 3: Orb and scan-line removed — PCB hex tile provides
-           sufficient texture; the button shimmer is the single delight moment. */
-
-        /* Logo ring */
-        .panel-logo {
+        .auth-showcase-pane {
+            display: none;
             position: relative;
-            z-index: 1;
-            width: 118px; height: 118px;
-            border-radius: 50%;
+            background: #0B0B0B;
+            background-image:
+                radial-gradient(circle at 86% 10%, rgba(245, 166, 35, 0.24), transparent 52%),
+                radial-gradient(circle at 12% 92%, rgba(245, 166, 35, 0.08), transparent 45%);
+            color: #FFFFFF;
+            padding: 72px 0 0 64px;
             overflow: hidden;
-            border: 2px solid rgba(245,166,35,0.28);
-            box-shadow:
-                0 0 0 7px rgba(245,166,35,0.05),
-                0 0 32px rgba(245,166,35,0.18);
-            transition: box-shadow 0.3s ease, transform 0.3s ease;
+            border-left: 1px solid rgba(245, 166, 35, 0.22);
+        }
+        @media (min-width: 960px) {
+            .auth-showcase-pane {
+                display: flex;
+                flex-direction: column;
+                justify-content: space-between;
+                gap: 44px;
+            }
+        }
+        .brand-mark {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            border: 2px solid #F5A623;
+            overflow: hidden;
+            background: #0B0B0C;
+            box-shadow: 0 6px 18px -6px rgba(245, 166, 35, 0.45);
             flex-shrink: 0;
         }
-
-        .panel-logo:hover {
-            transform: scale(1.04);
-            box-shadow:
-                0 0 0 7px rgba(245,166,35,0.10),
-                0 0 44px rgba(245,166,35,0.28);
-        }
-
-        .panel-logo img {
-            width: 100%; height: 100%;
-            object-fit: cover;
-            transform: scale(1.32);
-            transform-origin: center;
-        }
-
-        /* Brand name */
-        .panel-brand {
-            position: relative; z-index: 1;
-            font-family: 'Oswald', sans-serif;
-            font-size: 1.1rem; font-weight: 700;
-            letter-spacing: 0.08em; text-transform: uppercase;
-            color: var(--gold); text-align: center; line-height: 1.35;
-        }
-
-        /* Horizontal rule */
-        .panel-rule {
-            position: relative; z-index: 1;
-            width: 55%; height: 1px;
-            background: linear-gradient(90deg,
-                transparent, rgba(122,74,18,0.75), transparent);
-        }
-
-        /* Security badge */
-        .panel-badge {
-            position: relative; z-index: 1;
-            display: inline-flex; align-items: center; gap: 0.4rem;
-            padding: 0.28rem 0.75rem;
-            background: rgba(245,166,35,0.06);
-            border: 1px solid rgba(245,166,35,0.20);
-            border-radius: 999px;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.62rem; letter-spacing: 0.07em;
-            color: var(--gold);
-        }
-
-        /* ── Right form panel ───────────────────────────────────────── */
-        .panel-right {
-            flex: 1;
-            background-color: var(--carbon);
-            padding: 2.25rem 1.75rem;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            min-width: 0;
-        }
-
-        @media (min-width: 768px) { .panel-right { padding: 2.5rem 2.25rem; } }
-
-        /* Mobile-only logo block */
-        .mobile-header {
-            display: flex; flex-direction: column;
-            align-items: center; text-align: center;
-            gap: 0.6rem; margin-bottom: 1.75rem;
-        }
-
-        @media (min-width: 768px) { .mobile-header { display: none; } }
-
-        .mobile-logo {
-            width: 78px; height: 78px;
-            border-radius: 50%; overflow: hidden;
-            border: 2px solid rgba(245,166,35,0.22);
-            box-shadow: 0 0 18px rgba(245,166,35,0.12);
-        }
-
-        .mobile-logo img {
-            width: 100%; height: 100%;
-            object-fit: cover;
-            transform: scale(1.32); transform-origin: center;
-        }
-
-        /* ── Form heading ───────────────────────────────────────────── */
-        .form-title {
-            font-family: 'Oswald', sans-serif;
-            font-size: 1.5rem; font-weight: 700;
-            letter-spacing: 0.03em; text-transform: uppercase;
-            color: var(--bone); line-height: 1.2; margin: 0 0 0.35rem;
-        }
-
-        .form-title span { color: var(--gold); }
-
-        .form-sub {
-            font-size: 0.78rem;
-            /* Change 4: 0.50→0.62 — safely clears WCAG AA 4.5:1 on #17181A */
-            color: rgba(237,230,214,0.62);
-            margin: 0 0 1.65rem; line-height: 1.55;
-        }
-
-        /* ── Fields ─────────────────────────────────────────────────── */
-        .field { margin-bottom: 1rem; }
-
-        .field-label {
-            display: block;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.67rem; font-weight: 600;
-            letter-spacing: 0.1em; text-transform: uppercase;
-            color: rgba(237,230,214,0.65);
-            margin-bottom: 0.4rem;
-        }
-
-        .input-row {
-            display: flex; align-items: center;
-            background-color: rgba(11,11,12,0.75);
-            border: 1px solid rgba(122,74,18,0.60);
-            border-radius: 8px;
-            padding: 0.68rem 0.85rem;
-            gap: 0.6rem;
-            transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
-        }
-
-        .input-row:focus-within {
-            border-color: var(--gold);
-            background-color: rgba(245,166,35,0.025);
-            box-shadow: 0 0 0 3px rgba(245,166,35,0.10),
-                        inset 0 1px 0 rgba(245,166,35,0.04);
-        }
-
-        .input-row:focus-within .fi { color: var(--gold); }
-
-        .input-row.has-error {
-            border-color: var(--alert);
-            background-color: rgba(229,72,77,0.04);
-            box-shadow: 0 0 0 3px rgba(229,72,77,0.09);
-        }
-
-        .input-row.has-error .fi { color: var(--alert); }
-
-        .fi {
-            color: rgba(122,74,18,0.85);
-            font-size: 0.82rem; width: 14px;
-            text-align: center; flex-shrink: 0;
-            transition: color 180ms ease;
-        }
-
-        .input-row input {
-            flex: 1; min-width: 0;
-            background: transparent; border: none; outline: none;
-            color: var(--bone); font-size: 0.875rem;
-            font-family: 'Inter', sans-serif; padding: 0; line-height: 1.4;
-        }
-
-        .input-row input::placeholder { color: rgba(237,230,214,0.20); }
-
-        /* ── Password toggle ────────────────────────────────────────── */
-        .pw-toggle {
-            background: transparent; border: none; cursor: pointer;
-            color: rgba(237,230,214,0.28); font-size: 0.82rem;
-            padding: 0; flex-shrink: 0; transition: color 150ms ease; line-height: 1;
-        }
-
-        .pw-toggle:hover { color: var(--gold); }
-
-        /* ── Aux row ────────────────────────────────────────────────── */
-        .aux-row {
-            display: flex; align-items: center;
-            justify-content: space-between;
-            margin: 0.5rem 0 1.4rem;
-        }
-
-        .remember {
-            display: flex; align-items: center; gap: 0.45rem;
-            cursor: pointer; color: rgba(237,230,214,0.58);
-            font-size: 0.74rem; transition: color 150ms ease;
-            padding: 4px 4px 4px 0;
-        }
-
-        .remember:hover { color: var(--bone); }
-
-        .remember input[type="checkbox"] {
-            width: 15px; height: 15px;
-            accent-color: var(--gold); cursor: pointer; flex-shrink: 0;
-        }
-
-        .link-aux {
-            font-size: 0.71rem; color: rgba(185,122,26,0.80);
-            text-decoration: none; transition: color 150ms ease; padding: 4px 0;
-        }
-
-        .link-aux:hover { color: var(--gold); }
-
-        /* ── Submit button ──────────────────────────────────────────── */
-        .btn-submit {
+        .brand-mark img {
             width: 100%;
-            padding: 0.85rem 1.25rem;
-            background: linear-gradient(155deg, #F5A623 0%, #D08210 100%);
-            color: #0B0B0C;
-            font-family: 'Inter', sans-serif;
-            font-weight: 700; font-size: 0.875rem;
-            letter-spacing: 0.03em;
-            border: none; border-radius: 8px; cursor: pointer;
-            display: flex; align-items: center; justify-content: center; gap: 0.5rem;
-            position: relative; overflow: hidden;
-            transition: transform 120ms ease, box-shadow 180ms ease, filter 180ms ease;
-            box-shadow: 0 2px 14px rgba(245,166,35,0.22), 0 1px 4px rgba(0,0,0,0.40);
-        }
-
-        /* Shimmer sweep */
-        .btn-submit::after {
-            content: '';
-            position: absolute; top: 0; bottom: 0;
-            left: -100%; right: 100%;
-            background: linear-gradient(90deg,
-                transparent 0%, rgba(255,255,255,0.20) 50%, transparent 100%);
-            transition: left 0.38s ease, right 0.38s ease;
-        }
-
-        .btn-submit:hover:not(:disabled) {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 28px rgba(245,166,35,0.40), 0 2px 8px rgba(0,0,0,0.40);
-            filter: brightness(1.06);
-        }
-
-        .btn-submit:hover:not(:disabled)::after {
-            left: 100%; right: -100%;
-        }
-
-        .btn-submit:active:not(:disabled) {
-            transform: scale(0.97) translateY(0);
-            box-shadow: 0 1px 8px rgba(245,166,35,0.18);
-            filter: brightness(0.94);
-        }
-
-        .btn-submit:disabled { opacity: 0.65; cursor: not-allowed; }
-
-        /* ── Spinner ────────────────────────────────────────────────── */
-        @keyframes spin { to { transform: rotate(360deg); } }
-
-        .btn-spinner {
-            width: 14px; height: 14px; display: inline-block; flex-shrink: 0;
-            border: 2px solid rgba(11,11,12,0.25);
-            border-top-color: #0B0B0C;
+            height: 100%;
             border-radius: 50%;
+            object-fit: cover;
+            transform: scale(1.06);
+        }
+        .auth-input {
+            width: 100%;
+            height: 46px;
+            padding: 0 14px;
+            font: inherit;
+            font-size: max(1rem, 15px);
+            background: var(--auth-input-bg);
+            color: var(--auth-text);
+            border: 1px solid var(--auth-input-border);
+            border-radius: 10px;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .auth-input--icon { padding-left: 42px; }
+        .auth-input--pw { padding-right: 48px; }
+        .auth-input::placeholder { color: var(--auth-placeholder); }
+        .auth-input:focus {
+            border-color: var(--auth-accent-hover);
+            box-shadow: 0 0 0 3px var(--auth-ring);
+            outline: none;
+        }
+        .auth-input[aria-invalid="true"] { border-color: var(--auth-field-error); }
+        .auth-btn {
+            width: 100%;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            background: var(--auth-accent);
+            color: #111;
+            border: 0;
+            border-radius: 8px;
+            font: inherit;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .auth-btn:hover { background: var(--auth-accent-hover); }
+        .auth-btn:disabled { opacity: 0.75; cursor: default; }
+        .auth-alert {
+            padding: 10px 12px;
+            font-size: 14px;
+            line-height: 20px;
+            color: var(--auth-error);
+            background: var(--auth-error-bg);
+            border: 1px solid var(--auth-error-border);
+            border-radius: 8px;
+        }
+        .spinner {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            border: 2px solid rgba(17, 17, 17, 0.3);
+            border-top-color: #111;
             animation: spin 0.7s linear infinite;
         }
-
-        /* ── Error alert ────────────────────────────────────────────── */
-        .alert-error {
-            display: flex; align-items: flex-start; gap: 0.55rem;
-            padding: 0.72rem 0.9rem; margin-bottom: 1.2rem;
-            border-radius: 8px;
-            background: rgba(229,72,77,0.08);
-            border: 1px solid rgba(229,72,77,0.32);
-            color: #F98080;
-            font-size: 0.78rem; line-height: 1.5;
-        }
-
-        /* ── Footer ─────────────────────────────────────────────────── */
-        .page-footer {
-            border-top: 1px solid rgba(122,74,18,0.28);
-            background-color: var(--void);
-            padding: 0.62rem 1.5rem;
-            text-align: center;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.67rem;
-            color: rgba(122,74,18,0.65);
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @media (prefers-reduced-motion: reduce) {
+            .spinner { animation: none; }
+            .auth-body { transition: none; }
         }
     </style>
 </head>
-<body>
+<body class="auth-body">
+@include('partials.skeleton-auth')
+@include('partials.toast')
 
-<div class="page-shell bg-pcb">
-    <main class="page-center">
-        <div class="login-shell">
-            <div class="login-card">
-
-                {{-- ── Left decorative panel ───────────────────── --}}
-                <div class="panel-left">
-                    {{-- Change 2 & 3: orb and scan-line removed --}}
-                    <div class="panel-left-bg"></div>
-
-                    <div class="panel-logo">
-                        <img src="{{ asset('assets/eb2becaa-00dc-4db2-822d-a5fa787a3d54.jpeg') }}" alt="iRepair Logo">
+<main class="auth-live-content flex-1 flex items-stretch p-0">
+    <div class="auth-split-shell">
+        <div class="auth-form-pane">
+            <div class="w-full max-w-[400px] mx-auto">
+                <div class="flex items-center gap-3.5 mb-8">
+                    <div class="brand-mark">
+                        <img src="{{ asset('assets/logo.jpg') }}" alt="iRepair Gadget Service Center">
                     </div>
-
-                    <div class="panel-brand">iRepair<br>Gadget Service<br>Center</div>
-
-                    <div class="panel-rule"></div>
-
-                    {{-- Change 1: fake stats removed — replaced with real product copy --}}
-                    <p style="position:relative;z-index:1;font-size:0.72rem;color:rgba(237,230,214,0.45);text-align:center;line-height:1.6;font-family:'Inter',sans-serif;max-width:200px;">
-                        Your repair queue, job orders,<br>and inventory — all in one place.
-                    </p>
-
-                    <div class="panel-rule"></div>
-
-                    <div class="panel-badge">
-                        <i class="fa-solid fa-shield-halved"></i>
-                        Staff Terminal Portal
+                    <div>
+                        <span class="block text-lg font-bold tracking-tight leading-none">iRepair</span>
+                        <span class="block text-xs font-medium mt-1" style="color: var(--auth-muted);">Gadget Service Center</span>
                     </div>
                 </div>
 
-                {{-- ── Right form panel ────────────────────────── --}}
-                <div class="panel-right">
+                <h1 class="m-0 text-[32px] sm:text-[34px] leading-[1.12] font-bold tracking-tight">
+                    Welcome back<br>
+                    to <span style="color: var(--auth-link);">iRepair</span>
+                </h1>
+                <p class="mt-2.5 mb-8 text-sm leading-5" style="color: var(--auth-muted);">Sign in to your staff account below</p>
 
-                    {{-- Mobile-only header --}}
-                    <div class="mobile-header">
-                        <div class="mobile-logo">
-                            <img src="{{ asset('assets/eb2becaa-00dc-4db2-822d-a5fa787a3d54.jpeg') }}" alt="iRepair Logo">
+                <form id="login-form" data-skeleton-bar-only action="{{ route('login.submit') }}" method="POST" novalidate>
+                @csrf
+                <div class="flex flex-col gap-4">
+                    <div class="flex flex-col gap-1.5">
+                        <label for="email" class="text-[13px] font-medium">Email</label>
+                        <div class="relative">
+                            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5" style="color: var(--auth-muted);" aria-hidden="true">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+                            </span>
+                            <input id="email" class="auth-input auth-input--icon" type="email" name="email" value="{{ old('email') }}" autocomplete="username" spellcheck="false" autocorrect="off" autocapitalize="none" enterkeyhint="next" required autofocus
+                                   placeholder="lea@irepair.com" @if($errors->has('email')) aria-invalid="true" aria-describedby="email-error" @endif>
                         </div>
-                        <div>
-                            <div style="font-family:'Oswald',sans-serif;font-size:0.95rem;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:#F5A623;">iRepair Gadget Service Center</div>
-                            <div style="font-size:0.67rem;color:rgba(237,230,214,0.40);margin-top:2px;font-family:'JetBrains Mono',monospace;">Staff Terminal Portal</div>
-                        </div>
+                        <p id="email-error" class="m-0 text-[13px] leading-[18px]" style="color: var(--auth-error);" role="alert" @unless($errors->has('email')) hidden @endunless>
+                            {{ $errors->first('email') }}
+                        </p>
                     </div>
 
-                    {{-- Heading --}}
-                    <h1 class="form-title">Welcome <span>back.</span></h1>
-                    <p class="form-sub">Access your repair queue, job orders, and inventory.</p>
-
-                    {{-- Error --}}
-                    @if($errors->any())
-                        <div class="alert-error" role="alert">
-                            <i class="fa-solid fa-circle-xmark" style="margin-top:2px;flex-shrink:0;"></i>
-                            <span>{{ $errors->first() }}</span>
+                    <div class="flex flex-col gap-1.5">
+                        <label for="password" class="text-[13px] font-medium">Password</label>
+                        <div class="relative">
+                            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5" style="color: var(--auth-muted);" aria-hidden="true">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 1 1 8 0v4"/></svg>
+                            </span>
+                            <input id="password" class="auth-input auth-input--icon auth-input--pw" type="password" name="password" autocomplete="current-password" enterkeyhint="done" placeholder="Password" required
+                                   @if($errors->has('password')) aria-invalid="true" aria-describedby="password-error" @endif>
+                            <button type="button" id="pw-toggle" class="absolute inset-y-0 right-0 min-w-[44px] px-3 inline-flex items-center justify-center bg-transparent border-0 rounded-md cursor-pointer" style="color: var(--auth-muted);" aria-label="Show password" aria-pressed="false">
+                                <svg id="pw-eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                <svg id="pw-eye-off" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.9 4.2A9.1 9.1 0 0 1 12 4c6.4 0 10 8 10 8a18.5 18.5 0 0 1-2.2 3.2"/><path d="M6.6 6.6A18.2 18.2 0 0 0 2 12s3.6 8 10 8a9.7 9.7 0 0 0 4.4-1"/><path d="M14.1 14.1a3 3 0 0 1-4.2-4.2"/><path d="m2 2 20 20"/></svg>
+                            </button>
                         </div>
-                    @endif
+                        <p id="password-error" class="m-0 text-[13px] leading-[18px]" style="color: var(--auth-error);" role="alert" @unless($errors->has('password')) hidden @endunless>
+                            {{ $errors->first('password') }}
+                        </p>
+                    </div>
 
-                    {{-- Form --}}
-                    <form id="login-form" action="{{ route('login') }}" method="POST">
-                        @csrf
+                    <div class="flex items-center justify-between gap-3">
+                        <label class="flex items-center gap-2 min-h-[40px] text-[13px] cursor-pointer">
+                            <input type="checkbox" name="remember" value="1" class="w-4 h-4 m-0 accent-[#D98B06]" @checked(old('remember'))>
+                            Remember me
+                        </label>
+                        <a class="text-[13px] font-medium min-h-[40px] inline-flex items-center hover:underline" style="color: var(--auth-link);" href="{{ route('password.request') }}">Forgot Password?</a>
+                    </div>
 
-                        {{-- Email --}}
-                        <div class="field">
-                            <label class="field-label" for="email">Email Address</label>
-                            <div class="input-row {{ $errors->has('email') ? 'has-error' : '' }}">
-                                <i class="fa-solid fa-at fi"></i>
-                                <input type="email" id="email" name="email"
-                                    value="{{ old('email') }}" required
-                                    autocomplete="email" placeholder="staff@irepair.com">
-                            </div>
-                        </div>
+                    <div id="form-error" class="auth-alert" role="alert" @unless(session('auth_error')) hidden @endunless>
+                        {{ session('auth_error') ?? 'Incorrect email or password. Try again, or ask your administrator to reset it.' }}
+                    </div>
 
-                        {{-- Password --}}
-                        <div class="field">
-                            <label class="field-label" for="password">Password</label>
-                            <div class="input-row {{ $errors->has('password') ? 'has-error' : '' }}">
-                                <i class="fa-solid fa-lock fi"></i>
-                                <input type="password" id="password" name="password"
-                                    required autocomplete="current-password" placeholder="••••••••">
-                                <button type="button" id="pw-toggle" class="pw-toggle" aria-label="Show password" title="Show / hide password">
-                                    <i id="pw-icon" class="fa-solid fa-eye"></i>
-                                </button>
-                            </div>
-                        </div>
+                    <button type="submit" id="submit-btn" class="auth-btn mt-1">
+                        <span id="spinner" class="spinner" hidden aria-hidden="true"></span>
+                        <span id="btn-label">Sign in</span>
+                    </button>
+                </div>
 
-                        {{-- Remember + link --}}
-                        <div class="aux-row">
-                            <label class="remember">
-                                <input type="checkbox" name="remember">
-                                <span>Remember session</span>
-                            </label>
-                            <a href="{{ route('status.index') }}" class="link-aux">Public Ticket Lookup</a>
-                        </div>
+                </form>
+            </div>
+        </div>
 
-                        {{-- Submit --}}
-                        <button type="submit" id="login-btn" class="btn-submit">
-                            <i id="login-icon" class="fa-solid fa-right-to-bracket" style="font-size:0.8rem;"></i>
-                            <span id="login-label">Sign In to Terminal</span>
-                        </button>
-                    </form>
+        <aside class="auth-showcase-pane" aria-hidden="true">
+            <div class="pr-12">
+                <h2 class="m-0 text-[36px] xl:text-[42px] leading-[1.12] font-bold tracking-tight text-white">
+                    Service bench &amp;<br>
+                    ticket control
+                </h2>
+                <p class="mt-4 mb-0 text-[15px] leading-[1.55] text-[#D9D4C7] max-w-[420px]">
+                    Manage customer intake, technician diagnostics, parts inventory, and live repair tracking in one workspace.
+                </p>
+            </div>
 
-                </div>{{-- /panel-right --}}
-
-            </div>{{-- /login-card --}}
-        </div>{{-- /login-shell --}}
-    </main>
-
-    <footer class="page-footer">
-        &copy; {{ date('Y') }} iRepair Gadget Service Center &mdash; Management System
-    </footer>
-</div>
+            {{-- Real RepairDesk dashboard preview anchored bottom-right --}}
+            <div class="rounded-tl-xl border-t border-l border-white/15 bg-white shadow-2xl overflow-hidden select-none">
+                <div class="flex items-center gap-2 px-3.5 py-2.5 bg-[#F4F2ED] border-b border-[#E3DFD5]">
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#FF5F57]"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#FEBC2E]"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#28C840]"></span>
+                    <span class="ml-2 flex-1 rounded-md bg-white border border-[#E3DFD5] px-2.5 py-0.5 text-[11px] text-[#5F5B54] truncate">
+                        irepair.local/dashboard
+                    </span>
+                </div>
+                <img src="{{ asset('assets/dashboard-preview.png') }}"
+                     alt=""
+                     class="block w-[112%] max-w-none h-auto object-cover object-left-top">
+            </div>
+        </aside>
+    </div>
+</main>
 
 <script>
 (function () {
-    /* Password show/hide */
-    const pwInput = document.getElementById('password');
-    const pwBtn   = document.getElementById('pw-toggle');
-    const pwIcon  = document.getElementById('pw-icon');
+    var meta = document.querySelector('meta[name="color-scheme"]');
+    window.addEventListener('storage', function (e) {
+        if (e.key === 'color-scheme' && meta) {
+            meta.content = (e.newValue === 'light' || e.newValue === 'dark') ? e.newValue : 'light dark';
+        }
+    });
 
-    if (pwBtn && pwInput) {
-        pwBtn.addEventListener('click', function () {
-            const hidden = pwInput.type === 'password';
-            pwInput.type   = hidden ? 'text' : 'password';
-            pwIcon.className = hidden ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
-            pwBtn.setAttribute('aria-label', hidden ? 'Hide password' : 'Show password');
-        });
+    var pw = document.getElementById('password');
+    var pwBtn = document.getElementById('pw-toggle');
+    var pwEyeOpen = document.getElementById('pw-eye-open');
+    var pwEyeOff = document.getElementById('pw-eye-off');
+    pwBtn.addEventListener('click', function () {
+        var show = pw.type === 'password';
+        pw.type = show ? 'text' : 'password';
+        pwEyeOpen.classList.toggle('hidden', show);
+        pwEyeOff.classList.toggle('hidden', !show);
+        pwBtn.setAttribute('aria-pressed', show ? 'true' : 'false');
+        pwBtn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    });
+
+    var form = document.getElementById('login-form');
+    var email = document.getElementById('email');
+    var emailErr = document.getElementById('email-error');
+    var passErr = document.getElementById('password-error');
+    var formErr = document.getElementById('form-error');
+    var submitBtn = document.getElementById('submit-btn');
+    var spinner = document.getElementById('spinner');
+    var label = document.getElementById('btn-label');
+
+    function setError(input, box, message) {
+        if (message) {
+            box.textContent = message;
+            box.hidden = false;
+            input.setAttribute('aria-invalid', 'true');
+            input.setAttribute('aria-describedby', box.id);
+        } else {
+            box.hidden = true;
+            input.removeAttribute('aria-invalid');
+            input.removeAttribute('aria-describedby');
+        }
     }
 
-    /* Submit loading state */
-    const form  = document.getElementById('login-form');
-    const btn   = document.getElementById('login-btn');
-    const label = document.getElementById('login-label');
-
-    if (form && btn) {
-        form.addEventListener('submit', function () {
-            btn.disabled = true;
-            document.getElementById('login-icon').outerHTML =
-                '<span id="login-icon" class="btn-spinner"></span>';
-            label.textContent = 'Signing in\u2026';
-        });
+    function setLoading(on) {
+        submitBtn.disabled = on;
+        spinner.hidden = !on;
+        label.textContent = on ? 'Signing in...' : 'Sign in';
     }
+
+    email.addEventListener('input', function () { setError(email, emailErr, ''); });
+    pw.addEventListener('input', function () { setError(pw, passErr, ''); });
+
+    form.addEventListener('submit', function (e) {
+        var emailValue = email.value.trim();
+        var emailMsg = '';
+        if (!emailValue) emailMsg = 'Enter your email address.';
+        else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emailValue)) emailMsg = 'Enter a valid email address.';
+        var passMsg = pw.value ? '' : 'Enter your password.';
+
+        setError(email, emailErr, emailMsg);
+        setError(pw, passErr, passMsg);
+        formErr.hidden = true;
+
+        if (emailMsg || passMsg) {
+            e.preventDefault();
+            (emailMsg ? email : pw).focus();
+            return;
+        }
+        setLoading(true);
+    });
+
+    window.addEventListener('pageshow', function () { setLoading(false); });
 })();
 </script>
 </body>

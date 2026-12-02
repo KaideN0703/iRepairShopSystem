@@ -1,0 +1,1292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Staff dashboard</title>
+<script src="./vendor/react.js"></script>
+<script src="./vendor/react-dom.js"></script>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&amp;family=Hanken+Grotesk:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+sc-if,sc-for{display:contents}
+*{box-sizing:border-box}
+.app{font-family:'Hanken Grotesk',system-ui,sans-serif;font-size:14px;line-height:1.45;color:#15211D;display:flex;min-height:1260px;background:#F1EFEA}
+.hd{font-family:'Archivo','Arial Narrow',sans-serif;font-weight:700;margin:0}
+.side{width:240px;flex:none;background:#0B0B0B;border-right:3px solid #F5A623;padding:20px 14px;display:flex;flex-direction:column;color:#E8E4DA}
+.grp{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#B5AFA0;margin:20px 12px 6px}
+.ni{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:6px;color:#E8E4DA;text-decoration:none}
+.ni:hover{background:#1A1A1A}
+.ni svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nl{flex:1}
+.ni.on{background:#22190A;color:#F5A623;font-weight:700;box-shadow:inset 3px 0 0 #F5A623}
+.bd{background:#F5A623;color:#111;font-weight:700;font-size:12px;min-width:22px;height:22px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
+.panel{background:#fff;border:1px solid #D8DDD6;border-radius:6px}
+.ph{display:flex;justify-content:space-between;align-items:center;padding:20px 22px 14px}
+.h2{font-size:22px;line-height:1.15}
+.hint{font-size:13px;color:#4F5D56}
+.b{font-weight:600}
+.lk{color:#8A5200;font-weight:600;text-decoration:underline}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 18px;border-radius:5px;font:600 14px 'Hanken Grotesk',sans-serif;cursor:pointer;white-space:nowrap}
+.btn-p{background:#F5A623;border:1px solid #F5A623;color:#111;font-weight:700}
+.btn-q{background:#fff;border:1px solid #B7C0B9;color:#15211D}
+.input{height:44px;width:300px;padding:0 12px;border:1px solid #98A59D;border-radius:5px;font:inherit;background:#fff}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:13px;color:#4F5D56;font-weight:600;padding:12px 16px;background:#F7F5F0;border-bottom:1px solid #D8DDD6}
+td{padding:12px 16px;border-bottom:1px solid #E6EAE4;vertical-align:middle}
+.td{color:#9A2A14;font-weight:700}
+.chip{display:inline-block;padding:3px 12px;border-radius:14px;font-weight:600;font-size:13px;white-space:nowrap}
+.rd{background:#DDF0E3;color:#17502F}.ts{background:#E6E6E6;color:#111}.ur{background:#111;color:#F5A623}.dg{background:#FFF3DA;color:#6B4A00}.wp{background:#FBEFD0;color:#6B4A00;border:1px solid #C77700}
+.srow{display:flex;gap:14px;align-items:center;padding:12px 22px;border-top:1px solid #E6EAE4}
+.bar{width:96px;height:6px;border-radius:3px;background:#E3E0D8;display:inline-block;overflow:hidden}.bar i{display:block;height:100%;background:#C2410C}
+.arow{display:flex;gap:16px;padding:14px 22px;border-top:1px solid #E6EAE4}
+.app{position:relative}
+.app button:focus-visible,.app input:focus-visible,.app a:focus-visible{outline:3px solid #B86E00;outline-offset:2px}
+.row{display:grid;grid-template-columns:100px minmax(180px,1.6fr) 160px minmax(120px,1fr) 80px;gap:12px;align-items:center;padding:12px 16px;border-top:1px solid #E6EAE4}
+.rh{background:#F7F5F0;color:#4F5D56;font-weight:600;font-size:13px;border-top:1px solid #D8DDD6}
+.tile{all:unset;box-sizing:border-box;display:block;flex:1 1 150px;cursor:pointer;padding:10px 12px;border-radius:6px;border:1px solid transparent}
+.lkb{all:unset;cursor:pointer;color:#8A5200;font-weight:600;text-decoration:underline;min-height:44px;display:inline-flex;align-items:center}
+.pill{display:inline-flex;align-items:center;height:44px;padding:0 16px;border:1px solid #98A59D;border-radius:22px;background:#fff;font:600 14px 'Hanken Grotesk',sans-serif;cursor:pointer}
+.fld{display:flex;flex-direction:column;gap:6px}.fld label{font-weight:600;font-size:13px}
+.fld .input{width:100%}
+.app{background:#F4F2ED}
+.side{background:linear-gradient(180deg,#0B0B0B 0%,#181410 100%)}
+.side img{box-shadow:0 0 0 2px #F5A623}
+.panel{border-radius:10px;border-color:#E3DFD5;box-shadow:0 1px 2px rgba(17,17,17,.06),0 6px 18px rgba(17,17,17,.04)}
+.ph{border-bottom:1px solid #EEEBE3;padding:18px 22px}
+.row:hover{background:#FBF7EC}
+.rh,.rh:hover{background:#F7F5F0;text-transform:uppercase;letter-spacing:.05em;font-size:12px}
+.chip::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-right:7px;vertical-align:middle}
+.arow{position:relative;padding-left:54px}
+.arow::before{content:'';position:absolute;left:24px;top:19px;width:10px;height:10px;border-radius:50%;background:#F5A623;box-shadow:0 0 0 3px #FFF3DA}
+.arow::after{content:'';position:absolute;left:28px;top:34px;bottom:-19px;width:2px;background:#E3DFD5}
+.arow:last-child::after{display:none}
+.bar{height:8px;border-radius:4px}
+.ib{all:unset;box-sizing:border-box;position:relative;width:44px;height:44px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:#15211D}
+.ib:hover{background:#F1EFEA}
+.ib svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nb{position:absolute;top:4px;right:4px;background:#F5A623;color:#111;font-size:11px;font-weight:700;min-width:18px;height:18px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center}
+.av{width:30px;height:30px;border-radius:50%;background:#111;color:#F5A623;font-weight:700;font-size:12px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.rc{background:#E6EAE4;color:#15211D}.cp{background:#E3DFD5;color:#15211D}
+.tab{display:inline-flex;align-items:center;height:44px;padding:0 14px;border:1px solid #B7C0B9;border-radius:22px;font:600 13px 'Hanken Grotesk',sans-serif;cursor:pointer;background:#fff;color:#15211D;white-space:nowrap}
+.ta{height:auto;min-height:84px;padding:10px 12px;resize:vertical;font:inherit}
+.sb{height:44px;padding:0 12px;border:1px solid #B7C0B9;border-radius:5px;background:#fff;font:600 13px 'Hanken Grotesk',sans-serif;cursor:pointer;color:#15211D}
+.sec{font-weight:700;font-size:15px;margin:0}
+.cbx{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600}.cbx input{width:18px;height:18px;accent-color:#B86E00}
+@media (max-width:900px){.app{flex-direction:column}.side{width:100%;border-right:0}}
+</style>
+</helmet>
+<div class="app">
+  <aside class="side">
+    <div style="display:flex;align-items:center;gap:12px;padding:0 8px 18px;border-bottom:1px solid #2A2A2A"><img src="./assets/20580a9c655f69630da07c46cc9fb87e.jpg" alt="iRepair Gadget Service Center logo" style="width:52px;height:52px;border-radius:50%;display:block"><div><div class="hd" style="font-size:26px;line-height:1;color:#F5A623">RepairDesk</div><div style="font-size:12px;color:#B5AFA0;margin-top:3px">Main branch</div></div></div>
+    <nav aria-label="Main" style="flex:1"><div class="grp">Work</div><a href="#" class="{{c.dashboard}}" aria-current="{{cur.dashboard}}" onClick="{{go.dashboard}}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg><span class="nl">Dashboard</span></a><a href="#" class="{{c.repairs}}" aria-current="{{cur.repairs}}" onClick="{{go.repairs}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"></path></svg><span class="nl">Repairs</span><span class="bd">8</span></a>
+    <a href="#" class="{{c.devices}}" aria-current="{{cur.devices}}" onClick="{{go.devices}}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"></rect><path d="M11 18h2"></path></svg><span class="nl">Devices</span></a><a href="#" class="{{c.customers}}" aria-current="{{cur.customers}}" onClick="{{go.customers}}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.5-3.5 3.2-5.5 6.5-5.5s6 2 6.5 5.5"></path><path d="M16 4.7a3.5 3.5 0 0 1 0 6.6M18 14.8c2 .6 3.2 2.3 3.5 5.2"></path></svg><span class="nl">Customers</span></a><div class="grp">Stock</div><a href="#" class="{{c.parts}}" aria-current="{{cur.parts}}" onClick="{{go.parts}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"></path><path d="M3 8l9 5 9-5M12 13v8"></path></svg><span class="nl">Parts inventory</span><span class="bd">5</span></a><a href="#" class="{{c.suppliers}}" aria-current="{{cur.suppliers}}" onClick="{{go.suppliers}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"></path><circle cx="7" cy="18" r="2"></circle><circle cx="17" cy="18" r="2"></circle></svg><span class="nl">Suppliers</span></a><div class="grp">Money</div><a href="#" class="{{c.invoices}}" aria-current="{{cur.invoices}}" onClick="{{go.invoices}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H6z"></path><path d="M14 3v5h5M9 13h7M9 17h7"></path></svg><span class="nl">Job orders and invoices</span></a><a href="#" class="{{c.warranty}}" aria-current="{{cur.warranty}}" onClick="{{go.warranty}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"></path><path d="M8.5 12l2.5 2.5L16 9.5"></path></svg><span class="nl">Warranty</span></a><div class="grp">Team</div><a href="#" class="{{c.technicians}}" aria-current="{{cur.technicians}}" onClick="{{go.technicians}}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c.7-4 4-6 8-6s7.3 2 8 6"></path></svg><span class="nl">Technicians</span></a><a href="#" class="{{c.reports}}" aria-current="{{cur.reports}}" onClick="{{go.reports}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M6 21V11M12 21V4M18 21v-8"></path></svg><span class="nl">Reports</span></a><div class="grp">Admin</div><a href="#" class="{{c.notifications}}" aria-current="{{cur.notifications}}" onClick="{{go.notifications}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"></path><path d="M10 21h4"></path></svg><span class="nl">Notifications</span><span class="bd">2</span></a><a href="#" class="{{c.users}}" aria-current="{{cur.users}}" onClick="{{go.users}}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"></circle><path d="M11 12l9-9M16 7l3 3"></path></svg><span class="nl">Users and roles</span></a><a href="#" class="{{c.audit}}" aria-current="{{cur.audit}}" onClick="{{go.audit}}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"></rect><path d="M9 4h6v3H9zM9 12h6M9 16h6"></path></svg><span class="nl">Audit trail</span></a><a href="#" class="{{c.backup}}" aria-current="{{cur.backup}}" onClick="{{go.backup}}"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3"></ellipse><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"></path></svg><span class="nl">Backup and restore</span></a><a href="#" class="{{c.settings}}" aria-current="{{cur.settings}}" onClick="{{go.settings}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h8M18 6h2M4 12h2M12 12h8M4 18h10M20 18h0"></path><circle cx="15" cy="6" r="2"></circle><circle cx="9" cy="12" r="2"></circle><circle cx="17" cy="18" r="2"></circle></svg><span class="nl">Settings</span></a></nav>
+    <div style="border-top:1px solid #2A2A2A;padding-top:14px;display:flex;align-items:center;gap:10px"><span style="width:40px;height:40px;border-radius:50%;background:#F5A623;color:#111;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:none" aria-hidden="true">LR</span><div style="flex:1;min-width:0"><div class="b" style="color:#fff">Lea Ramos</div><div style="font-size:13px;color:#B5AFA0">Shop Manager</div></div><a href="#" class="ni" style="min-height:44px;width:44px;padding:0;justify-content:center" aria-label="Sign out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"></path></svg></a></div>
+  </aside>
+  <div style="flex:1;min-width:0;display:flex;flex-direction:column">
+  <div style="height:64px;flex:none;background:#fff;border-bottom:1px solid #E3DFD5;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 32px">
+    <nav aria-label="Breadcrumb" style="display:flex;gap:8px;align-items:center"><span class="hint" style="font-size:14px">RepairDesk</span><span class="hint" aria-hidden="true">/</span><span class="b">{{crumb}}</span></nav>
+    <div style="display:flex;align-items:center;gap:6px">
+      <span class="hint" style="font-size:14px;margin-right:10px">Thursday, Oct 29, 2026</span>
+      <button class="ib" aria-label="Scan or enter a code" onClick="{{openScan}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"></path></svg></button>
+      <button class="ib" aria-label="{{notifLabel}}" onClick="{{go.notifications}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"></path><path d="M10 21h4"></path></svg><sc-if value="{{hasUnread}}" hint-placeholder-val="{{ true }}"><span class="nb">{{unread}}</span></sc-if></button>
+      <button class="ib" aria-label="Settings" onClick="{{go.settings}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h8M18 6h2M4 12h2M12 12h8M4 18h10M20 18h0"></path><circle cx="15" cy="6" r="2"></circle><circle cx="9" cy="12" r="2"></circle><circle cx="17" cy="18" r="2"></circle></svg></button>
+      <span style="width:1px;height:28px;background:#E3DFD5;margin:0 8px" aria-hidden="true"></span>
+      <span class="av" style="width:38px;height:38px;background:#F5A623;color:#111;font-size:14px" aria-hidden="true">LR</span>
+      <div><div class="b" style="line-height:1.2">Lea Ramos</div><div class="hint" style="line-height:1.2">Shop Manager</div></div>
+    </div>
+  </div>
+  <sc-if value="{{isDash}}" hint-placeholder-val="{{ true }}">
+  <main style="flex:1;min-width:0;padding:28px 32px 40px;display:flex;flex-direction:column;gap:20px">
+    <header style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-start;justify-content:space-between">
+      <div><h1 class="hd" style="font-size:40px;line-height:1.05">Today at the bench</h1><p class="hint" style="margin:6px 0 0;font-size:14px">{{subtitle}}</p></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><input class="input" type="search" aria-label="Search tickets" placeholder="Search ticket, customer or device" value="{{query}}" onInput="{{onQuery}}"><button class="btn btn-p" onClick="{{openNew}}">New repair</button></div>
+    </header>
+    <section class="panel" style="padding:18px 20px;display:flex;flex-direction:column;gap:16px">
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
+        <sc-for list="{{tiles}}" as="t" hint-placeholder-count="5">
+          <button class="tile" style="{{t.style}}" onClick="{{t.pick}}" aria-pressed="{{t.on}}"><span class="hd" style="font-size:52px;line-height:1;display:block">{{t.n}}</span><span class="b" style="display:flex;align-items:center;gap:8px;margin-top:4px"><i style="{{t.dot}}"></i>{{t.label}}</span><span class="hint" style="display:block">{{t.desc}}</span></button>
+        </sc-for>
+      </div>
+      <div style="display:flex;height:10px;border-radius:5px;overflow:hidden;gap:1px">
+        <sc-for list="{{segs}}" as="g" hint-placeholder-count="5"><i style="{{g.style}}"></i></sc-for>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px 18px"><span class="hint">Pending</span><span class="hint">Ongoing</span><span class="hint">Ready for pickup</span><span class="hint">Completed</span><span class="hint">Claimed</span></div>
+    </section>
+    <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
+      <div style="flex:1.7 1 560px;min-width:0;display:flex;flex-direction:column;gap:20px">
+        <section class="panel">
+          <div class="ph"><h2 class="hd h2">On the bench, by due date</h2><span class="hint">{{shownCount}}</span></div>
+          <sc-if value="{{hasFilter}}" hint-placeholder-val="{{ false }}"><div style="padding:0 22px 12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span class="b">Showing: {{filterLabel}}</span><button class="btn btn-q" onClick="{{clearFilter}}">Clear filter</button></div></sc-if>
+          <div style="overflow-x:auto"><div style="min-width:640px">
+            <div class="row rh"><span>Ticket</span><span>Customer and device</span><span>Status</span><span>Technician</span><span>Due</span></div>
+            <sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
+              <div class="row" style="{{r.rowStyle}}"><button class="lkb" onClick="{{r.open}}">{{r.id}}</button><div><div class="b">{{r.customer}}</div><div class="hint">{{r.device}}</div></div><span><span class="{{r.chip}}">{{r.status}}</span></span><span style="display:flex;align-items:center;gap:8px"><span class="av">{{r.init}}</span>{{r.tech}}</span><span style="{{r.dueStyle}}">{{r.due}}</span></div>
+            </sc-for>
+            <sc-if value="{{noRows}}" hint-placeholder-val="{{ false }}"><div style="padding:24px 16px;border-top:1px solid #E6EAE4" class="hint">No repairs match. Clear the search or the filter.</div></sc-if>
+          </div></div>
+        </section>
+        <section class="panel"><div class="ph" style="padding-bottom:16px"><h2 class="hd h2">Recent activity</h2></div>
+          <sc-for list="{{activity}}" as="a" hint-placeholder-count="5"><div class="arow"><span class="hint" style="width:130px;flex:none;font-size:14px">{{a.when}}</span><span>{{a.text}}</span></div></sc-for>
+        </section>
+      </div>
+      <aside style="flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:20px">
+        <section class="panel"><div class="ph"><h2 class="hd h2">Low stock</h2><a class="lk" href="#" onClick="{{go.parts}}">Open inventory</a></div>
+          <sc-for list="{{stock}}" as="p" hint-placeholder-count="4"><div class="srow"><div style="flex:1;min-width:0"><div class="b">{{p.name}}</div><div style="display:flex;align-items:center;gap:10px;margin-top:6px"><span class="bar"><i style="{{p.bar}}"></i></span><span class="hint">{{p.note}}</span></div></div><button class="btn btn-q" style="{{p.btnStyle}}" onClick="{{p.reorder}}">{{p.btn}}</button></div></sc-for>
+        </section>
+        <section class="panel" style="padding-bottom:20px"><div class="ph"><div><h2 class="hd h2">Income this year</h2><div class="hint" style="margin-top:2px">Year to date ₱506k</div></div><span class="hint">Thousand pesos</span></div><div style="position:relative;margin:18px 22px 6px;height:200px;background:repeating-linear-gradient(to top,#EEEBE3 0,#EEEBE3 1px,transparent 1px,transparent 50px)"><div style="position:absolute;inset:0;display:flex;gap:8px;align-items:flex-end"><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%"><span style="font-weight:600;font-size:12px">38</span><div style="width:100%;height:92px;border-radius:5px 5px 0 0;background:linear-gradient(#5A554C,#3B3731)"></div></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%"><span style="font-weight:600;font-size:12px">42</span><div style="width:100%;height:102px;border-radius:5px 5px 0 0;background:linear-gradient(#5A554C,#3B3731)"></div></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%"><span style="font-weight:600;font-size:12px">45</span><div style="width:100%;height:109px;border-radius:5px 5px 0 0;background:linear-gradient(#5A554C,#3B3731)"></div></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%"><span style="font-weight:600;font-size:12px">41</span><div style="width:100%;height:100px;border-radius:5px 5px 0 0;background:linear-gradient(#5A554C,#3B3731)"></div></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%"><span style="font-weight:600;font-size:12px">52</span><div style="width:100%;height:126px;border-radius:5px 5px 0 0;background:linear-gradient(#5A554C,#3B3731)"></div></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%"><span style="font-weight:600;font-size:12px">49</span><div style="width:100%;height:119px;border-radius:5px 5px 0 0;background:linear-gradient(#5A554C,#3B3731)"></div></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%"><span style="font-weight:600;font-size:12px">56</span><div style="width:100%;height:136px;border-radius:5px 5px 0 0;background:linear-gradient(#5A554C,#3B3731)"></div></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%"><span style="font-weight:600;font-size:12px">61</span><div style="width:100%;height:148px;border-radius:5px 5px 0 0;background:linear-gradient(#5A554C,#3B3731)"></div></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%"><span style="font-weight:600;font-size:12px">58</span><div style="width:100%;height:141px;border-radius:5px 5px 0 0;background:linear-gradient(#5A554C,#3B3731)"></div></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%"><span style="font-weight:600;font-size:12px">64</span><div style="width:100%;height:155px;border-radius:5px 5px 0 0;background:linear-gradient(#F5A623,#C77700)"></div></div></div></div><div style="display:flex;gap:8px;margin:0 22px"><span class="hint" style="flex:1;text-align:center">Jan</span><span class="hint" style="flex:1;text-align:center">Feb</span><span class="hint" style="flex:1;text-align:center">Mar</span><span class="hint" style="flex:1;text-align:center">Apr</span><span class="hint" style="flex:1;text-align:center">May</span><span class="hint" style="flex:1;text-align:center">Jun</span><span class="hint" style="flex:1;text-align:center">Jul</span><span class="hint" style="flex:1;text-align:center">Aug</span><span class="hint" style="flex:1;text-align:center">Sep</span><span class="hint" style="flex:1;text-align:center">Oct</span></div></section>
+      </aside>
+    </div>
+  </main>
+  </sc-if>
+  <sc-if value="{{isPage}}" hint-placeholder-val="{{ false }}">
+  <main style="flex:1;min-width:0;padding:28px 32px 40px;display:flex;flex-direction:column;gap:20px">
+    <header style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-start;justify-content:space-between">
+      <div><h1 class="hd" style="font-size:40px;line-height:1.05">{{pg.title}}</h1><p class="hint" style="margin:6px 0 0;font-size:14px">{{pg.sub}}</p></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><input class="input" type="search" aria-label="Search this page" placeholder="Search this page" value="{{pq}}" onInput="{{onPq}}"><button class="btn btn-p" onClick="{{pageAction}}">{{pg.action}}</button></div>
+    </header>
+    <sc-if value="{{pg.hasTabs}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{pg.tabs}}" as="pt2" hint-placeholder-count="4"><button class="tab" style="{{pt2.style}}" onClick="{{pt2.pick}}">{{pt2.label}}</button></sc-for></div></sc-if>
+    <sc-if value="{{pg.hasPeriod}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span class="hint">Period</span><sc-for list="{{pg.periods}}" as="pp" hint-placeholder-count="3"><button class="tab" style="{{pp.style}}" onClick="{{pp.pick}}">{{pp.label}}</button></sc-for></div></sc-if>
+    <section style="display:flex;flex-wrap:wrap;gap:12px"><sc-for list="{{pg.tiles}}" as="tl" hint-placeholder-count="3"><div class="panel" style="flex:1 1 200px;padding:16px 20px;border-left:4px solid #F5A623"><span class="hd" style="font-size:40px;line-height:1;display:block">{{tl.n}}</span><span class="b" style="display:block;margin-top:4px">{{tl.label}}</span></div></sc-for></section>
+    <section class="panel"><div style="overflow-x:auto"><div style="min-width:640px">
+      <div style="{{pg.headStyle}}"><sc-for list="{{pg.heads}}" as="h" hint-placeholder-count="5"><span>{{h.t}}</span></sc-for></div>
+      <sc-for list="{{pg.rows}}" as="row" hint-placeholder-count="4"><div style="{{pg.rowStyle}}"><sc-for list="{{row.cells}}" as="cell" hint-placeholder-count="5"><sc-if value="{{cell.link}}" hint-placeholder-val="{{ false }}"><button class="lkb" style="{{cell.s}}" onClick="{{cell.go}}">{{cell.t}}</button></sc-if><sc-if value="{{cell.plain}}" hint-placeholder-val="{{ true }}"><span style="{{cell.s}}">{{cell.t}}</span></sc-if></sc-for></div></sc-for>
+      <sc-if value="{{pg.empty}}" hint-placeholder-val="{{ false }}"><div class="hint" style="padding:24px 16px;border-top:1px solid #E6EAE4">Nothing matches this search.</div></sc-if>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid #E3DFD5;background:#FBFAF7"><span class="hint">Showing {{pg.count}}</span><div style="display:flex;gap:8px"><button class="btn btn-q">Previous</button><button class="btn btn-q">Next</button></div></div>
+    </div></div></section>
+    <sc-if value="{{pg.has2}}" hint-placeholder-val="{{ false }}">
+    <section class="panel"><div class="ph"><h2 class="hd h2">{{pg.title2}}</h2></div><div style="overflow-x:auto"><div style="min-width:760px">
+      <div style="{{pg.headStyle2}}"><sc-for list="{{pg.heads2}}" as="h2c" hint-placeholder-count="6"><span>{{h2c.t}}</span></sc-for></div>
+      <sc-for list="{{pg.rows2}}" as="row2" hint-placeholder-count="6"><div style="{{pg.rowStyle2}}"><sc-for list="{{row2.cells}}" as="cell2" hint-placeholder-count="6"><sc-if value="{{cell2.link}}" hint-placeholder-val="{{ false }}"><button class="lkb" style="{{cell2.s}}" onClick="{{cell2.go}}">{{cell2.t}}</button></sc-if><sc-if value="{{cell2.plain}}" hint-placeholder-val="{{ true }}"><span style="{{cell2.s}}">{{cell2.t}}</span></sc-if></sc-for></div></sc-for>
+    </div></div></section>
+    </sc-if>
+  </main>
+  </sc-if>
+  <sc-if value="{{isParts}}" hint-placeholder-val="{{ false }}">
+  <main style="flex:1;min-width:0;padding:28px 32px 40px;display:flex;flex-direction:column;gap:20px">
+    <header style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-start;justify-content:space-between">
+      <div><h1 class="hd" style="font-size:40px;line-height:1.05">{{pg.title}}</h1><p class="hint" style="margin:6px 0 0;font-size:14px">{{pg.sub}}</p></div>
+      <button class="btn btn-p" onClick="{{openPart}}">Add part</button>
+    </header>
+    <section style="display:flex;flex-wrap:wrap;gap:12px"><sc-for list="{{pg.tiles}}" as="tl" hint-placeholder-count="3"><div class="panel" style="flex:1 1 200px;padding:16px 20px;border-left:4px solid #F5A623"><span class="hd" style="font-size:36px;line-height:1;display:block">{{tl.n}}</span><span class="b" style="display:block;margin-top:4px">{{tl.label}}</span></div></sc-for></section>
+    <section class="panel" style="padding:16px 20px;display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end">
+      <div class="fld" style="flex:2 1 280px"><label for="p-s">Search, or scan or type a barcode or QR code</label><input class="input" id="p-s" type="search" placeholder="Name, code, or supplier" value="{{pq}}" onInput="{{onPq}}"></div>
+      <div class="fld" style="flex:0 0 150px"><label for="p-q">Quantity for stock in or out</label><input class="input" id="p-q" type="text" value="{{qty}}" onInput="{{onQty}}"></div>
+      <button class="btn btn-q" onClick="{{openScanIn}}">Scan to stock in or out</button><button class="btn btn-q" onClick="{{printLabels}}">Print part labels</button>
+    </section>
+    <section class="panel"><div style="overflow-x:auto"><div style="min-width:1160px">
+      <div class="row rh" style="grid-template-columns:160px minmax(150px,1.3fr) minmax(110px,1fr) 70px 70px 110px 120px 420px"><span>Code</span><span>Part</span><span>Supplier</span><span>In stock</span><span>Reorder</span><span>Value</span><span>Status</span><span>Actions</span></div>
+      <sc-for list="{{parts}}" as="pt" hint-placeholder-count="5"><div class="row" style="grid-template-columns:160px minmax(150px,1.3fr) minmax(110px,1fr) 70px 70px 110px 120px 420px"><span style="display:flex;align-items:center;gap:8px"><svg viewBox="{{pt.qrBox}}" width="46" height="46" role="img" aria-label="QR code for {{pt.code}}" style="flex:none;background:#fff"><path d="{{pt.qr}}" fill="#111"></path></svg>{{pt.code}}</span><span class="b">{{pt.name}}</span><span>{{pt.supplier}}</span><span>{{pt.left}}</span><span>{{pt.at}}</span><span>{{pt.value}}</span><span><span class="{{pt.chip}}">{{pt.status}}</span></span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="sb" onClick="{{pt.stockIn}}">Stock in</button><button class="sb" onClick="{{pt.stockOut}}">Stock out</button><button class="sb" onClick="{{pt.label}}">Label</button><button class="sb" onClick="{{pt.edit}}">Edit</button><button class="sb" onClick="{{pt.del}}">Delete</button></span></div></sc-for>
+      <sc-if value="{{noParts}}" hint-placeholder-val="{{ false }}"><div class="hint" style="padding:24px 16px;border-top:1px solid #E6EAE4">No parts match.</div></sc-if>
+    </div></div></section>
+    <section class="panel"><div class="ph"><h2 class="hd h2">Parts usage history</h2></div><div>
+      <sc-for list="{{usage}}" as="us" hint-placeholder-count="2"><div class="row" style="grid-template-columns:140px 110px minmax(160px,1fr) 70px"><span class="hint" style="font-size:14px">{{us.when}}</span><span class="b">{{us.tid}}</span><span>{{us.part}}</span><span>x{{us.qty}}</span></div></sc-for>
+    </div></section>
+  </main>
+  </sc-if>
+  <sc-if value="{{isCust}}" hint-placeholder-val="{{ false }}">
+  <main style="flex:1;min-width:0;padding:28px 32px 40px;display:flex;flex-direction:column;gap:20px">
+    <header style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-start;justify-content:space-between">
+      <div><h1 class="hd" style="font-size:40px;line-height:1.05">Customers</h1><p class="hint" style="margin:6px 0 0;font-size:14px">Registration, contact details, devices owned, and repair history.</p></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><input class="input" type="search" aria-label="Search customers" placeholder="Search customers" value="{{pq}}" onInput="{{onPq}}"><button class="btn btn-p" onClick="{{openCust}}">Register customer</button></div>
+    </header>
+    <section class="panel"><div style="overflow-x:auto"><div style="min-width:760px">
+      <div class="row rh" style="grid-template-columns:minmax(160px,1.3fr) minmax(130px,1fr) minmax(130px,1fr) 80px 80px 90px"><span>Customer</span><span>Mobile</span><span>Email</span><span>Devices</span><span>Repairs</span><span></span></div>
+      <sc-for list="{{custs}}" as="cu" hint-placeholder-count="5"><div class="row" style="grid-template-columns:minmax(160px,1.3fr) minmax(130px,1fr) minmax(130px,1fr) 80px 80px 90px"><span class="b">{{cu.name}}</span><span>{{cu.mobile}}</span><span>{{cu.email}}</span><span>{{cu.dev}}</span><span>{{cu.rep}}</span><button class="lkb" onClick="{{cu.view}}">View</button></div></sc-for>
+      <sc-if value="{{noCusts}}" hint-placeholder-val="{{ false }}"><div class="hint" style="padding:24px 16px;border-top:1px solid #E6EAE4">No customers match.</div></sc-if>
+    </div></div></section>
+  </main>
+  </sc-if>
+  <sc-if value="{{isBackup}}" hint-placeholder-val="{{ false }}">
+  <main style="flex:1;min-width:0;padding:28px 32px 40px;display:flex;flex-direction:column;gap:20px">
+    <header style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-start;justify-content:space-between">
+      <div><h1 class="hd" style="font-size:40px;line-height:1.05">Backup and restore</h1><p class="hint" style="margin:6px 0 0;font-size:14px">Back up the database to local or cloud storage, and restore from an earlier copy.</p></div>
+      <button class="btn btn-p" onClick="{{backNow}}">Back up now</button>
+    </header>
+    <sc-if value="{{hasRmsg}}" hint-placeholder-val="{{ false }}"><div role="status" style="padding:12px 16px;border-radius:6px;background:#DDF0E3;color:#17502F;font-weight:600">{{rmsg}}</div></sc-if>
+    <sc-if value="{{showRc}}" hint-placeholder-val="{{ false }}"><div role="alertdialog" style="padding:14px 16px;border-radius:6px;background:#FFF3DA;border:1px solid #C77700;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><span class="b">Restore the database from {{rcName}}? Changes made since then will be replaced.</span><span style="display:flex;gap:10px"><button class="btn btn-q" onClick="{{cancelRc}}">Cancel</button><button class="btn btn-p" onClick="{{confirmRc}}">Confirm restore</button></span></div></sc-if>
+    <section class="panel" style="padding:18px 22px;display:flex;flex-direction:column;gap:10px"><h2 class="hd h2">Backup destination</h2><div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{bdests}}" as="bd2" hint-placeholder-count="3"><button class="tab" style="{{bd2.style}}" onClick="{{bd2.pick}}">{{bd2.label}}</button></sc-for></div></section>
+    <section class="panel"><div class="ph"><h2 class="hd h2">Saved backups</h2></div>
+      <sc-for list="{{backups}}" as="bk" hint-placeholder-count="3"><div class="row" style="grid-template-columns:minmax(120px,1fr) minmax(160px,1fr) 130px 90px 100px"><span class="b">{{bk.name}}</span><span>{{bk.when}}</span><span>{{bk.dest}}</span><span>{{bk.size}}</span><button class="sb" onClick="{{bk.restore}}">Restore</button></div></sc-for>
+    </section>
+  </main>
+  </sc-if>
+  <sc-if value="{{isWarr}}" hint-placeholder-val="{{ false }}">
+  <main style="flex:1;min-width:0;padding:28px 32px 40px;display:flex;flex-direction:column;gap:20px">
+    <header style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-start;justify-content:space-between">
+      <div><h1 class="hd" style="font-size:40px;line-height:1.05">Warranty</h1><p class="hint" style="margin:6px 0 0;font-size:14px">Repairs are covered for {{wdays}} days after release. Released tickets are added automatically.</p></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><input class="input" type="search" aria-label="Search warranties" placeholder="Search ticket or customer" value="{{pq}}" onInput="{{onPq}}"><button class="btn btn-p" onClick="{{openWf}}">Add warranty claim</button></div>
+    </header>
+    <section style="display:flex;flex-wrap:wrap;gap:12px"><sc-for list="{{wtiles}}" as="wt" hint-placeholder-count="3"><div class="panel" style="flex:1 1 200px;padding:16px 20px;border-left:4px solid #F5A623"><span class="hd" style="font-size:40px;line-height:1;display:block">{{wt.n}}</span><span class="b" style="display:block;margin-top:4px">{{wt.label}}</span></div></sc-for></section>
+    <section class="panel"><div class="ph"><h2 class="hd h2">Warranty records</h2></div><div style="overflow-x:auto"><div style="min-width:860px">
+      <div class="row rh" style="grid-template-columns:90px minmax(140px,1fr) minmax(120px,1fr) 120px 100px 130px 110px"><span>Ticket</span><span>Customer</span><span>Part covered</span><span>Expires</span><span>Days left</span><span>Status</span><span></span></div>
+      <sc-for list="{{warrs}}" as="wr2" hint-placeholder-count="2"><div class="row" style="grid-template-columns:90px minmax(140px,1fr) minmax(120px,1fr) 120px 100px 130px 110px"><span class="b">{{wr2.tid}}</span><span>{{wr2.customer}}</span><span>{{wr2.part}}</span><span>{{wr2.expires}}</span><span>{{wr2.left}}</span><span><span class="{{wr2.chip}}">{{wr2.status}}</span></span><button class="sb" onClick="{{wr2.claim}}">File claim</button></div></sc-for>
+      <sc-if value="{{noWarrs}}" hint-placeholder-val="{{ false }}"><div class="hint" style="padding:24px 16px;border-top:1px solid #E6EAE4">No warranty records match.</div></sc-if>
+    </div></div></section>
+    <section class="panel"><div class="ph"><h2 class="hd h2">Warranty claims</h2></div><div style="overflow-x:auto"><div style="min-width:860px">
+      <div class="row rh" style="grid-template-columns:90px 90px minmax(140px,1fr) minmax(180px,1.4fr) 100px 100px 130px"><span>Claim</span><span>Ticket</span><span>Customer</span><span>Problem</span><span>Filed</span><span>Status</span><span></span></div>
+      <sc-for list="{{claims}}" as="cl" hint-placeholder-count="2"><div class="row" style="grid-template-columns:90px 90px minmax(140px,1fr) minmax(180px,1.4fr) 100px 100px 130px"><span class="b">{{cl.id}}</span><span>{{cl.tid}}</span><span>{{cl.customer}}</span><span>{{cl.issue}}</span><span>{{cl.when}}</span><span><span class="{{cl.chip}}">{{cl.status}}</span></span><button class="sb" onClick="{{cl.toggle}}">{{cl.btn}}</button></div></sc-for>
+      <sc-if value="{{noClaims}}" hint-placeholder-val="{{ true }}"><div class="hint" style="padding:24px 16px;border-top:1px solid #E6EAE4">No claims yet. Use File claim on a warranty record.</div></sc-if>
+    </div></div></section>
+  </main>
+  </sc-if>
+  <sc-if value="{{isIntake}}" hint-placeholder-val="{{ false }}">
+  <main style="flex:1;min-width:0;padding:28px 32px 40px;display:flex;flex-direction:column;gap:20px">
+    <header><h1 class="hd" style="font-size:40px;line-height:1.05">New repair</h1><p class="hint" style="margin:6px 0 0;font-size:14px">After you and the customer agree on the repair, register the customer and their devices here. Each device gets its own reference number to give to the customer.</p></header>
+    <sc-if value="{{showForm}}" hint-placeholder-val="{{ true }}">
+    <sc-if value="{{hasIbad}}" hint-placeholder-val="{{ false }}"><div role="alert" style="padding:12px 16px;border-radius:6px;background:#F7D9D3;color:#6E1D12;font-weight:600">{{ibad}}</div></sc-if>
+    <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
+      <div style="flex:1.7 1 560px;min-width:0;display:flex;flex-direction:column;gap:20px">
+        <section class="panel" style="padding:22px 24px;display:flex;flex-direction:column;gap:14px">
+          <h2 class="hd h2">1. Customer</h2>
+          <div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{icModes}}" as="im2" hint-placeholder-count="2"><button class="tab" style="{{im2.style}}" onClick="{{im2.pick}}">{{im2.label}}</button></sc-for></div>
+          <sc-if value="{{icExisting}}" hint-placeholder-val="{{ false }}">
+            <div class="fld"><label for="ic-f">Find a customer</label><input class="input" id="ic-f" type="search" placeholder="Start typing a name" value="{{ic.find}}" onInput="{{onIc.find}}"></div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{icMatches}}" as="mt" hint-placeholder-count="4"><button class="tab" style="{{mt.style}}" onClick="{{mt.pick}}">{{mt.label}}</button></sc-for></div>
+            <div class="hint">{{icPicked}}</div>
+          </sc-if>
+          <sc-if value="{{icNew}}" hint-placeholder-val="{{ true }}"><div class="fld"><label for="ic-n">Full name</label><input class="input" id="ic-n" type="text" value="{{ic.name}}" onInput="{{onIc.name}}"></div></sc-if>
+          <div style="display:flex;gap:12px;flex-wrap:wrap"><div class="fld" style="flex:1 1 220px"><label for="ic-m">Mobile number</label><input class="input" id="ic-m" type="text" value="{{ic.mobile}}" onInput="{{onIc.mobile}}"><span class="hint">The customer uses the last 4 digits to track their repair.</span></div><div class="fld" style="flex:1 1 220px"><label for="ic-e">Email (optional)</label><input class="input" id="ic-e" type="text" value="{{ic.email}}" onInput="{{onIc.email}}"></div></div>
+          <div class="fld"><label for="ic-a">Address (optional)</label><input class="input" id="ic-a" type="text" value="{{ic.address}}" onInput="{{onIc.address}}"></div>
+        </section>
+        <section class="panel" style="padding:22px 24px;display:flex;flex-direction:column;gap:16px">
+          <h2 class="hd h2">2. Devices</h2>
+          <sc-for list="{{devices}}" as="dd2" hint-placeholder-count="1">
+            <div style="border:1px solid #E3DFD5;border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:12px;background:#FBFAF7">
+              <div style="display:flex;justify-content:space-between;align-items:center"><span class="b">Device {{dd2.n}}</span><sc-if value="{{dd2.canRemove}}" hint-placeholder-val="{{ false }}"><button class="sb" onClick="{{dd2.remove}}">Remove</button></sc-if></div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{dd2.types}}" as="ty" hint-placeholder-count="4"><button class="tab" style="{{ty.style}}" onClick="{{ty.pick}}">{{ty.label}}</button></sc-for></div>
+              <div class="fld"><label for="{{dd2.idModel}}">Brand and model</label><input class="input" id="{{dd2.idModel}}" type="text" placeholder="For example: Samsung Galaxy A34" value="{{dd2.model}}" onInput="{{dd2.onModel}}"></div>
+              <div style="display:flex;gap:12px;flex-wrap:wrap"><div class="fld" style="flex:1 1 200px"><label for="{{dd2.idSerial}}">Serial number or IMEI (optional)</label><input class="input" id="{{dd2.idSerial}}" type="text" value="{{dd2.serial}}" onInput="{{dd2.onSerial}}"></div><div class="fld" style="flex:1 1 200px"><label for="{{dd2.idAcc}}">Accessories left with the shop (optional)</label><input class="input" id="{{dd2.idAcc}}" type="text" placeholder="For example: charger, case" value="{{dd2.acc}}" onInput="{{dd2.onAcc}}"></div></div>
+              <div class="fld"><label for="{{dd2.idProb}}">What is wrong, in the customer's words</label><textarea class="input ta" id="{{dd2.idProb}}" value="{{dd2.problem}}" onInput="{{dd2.onProblem}}"></textarea></div>
+              <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end"><div class="fld" style="flex:1 1 200px"><label for="{{dd2.idEst}}">Agreed estimate in pesos (optional)</label><input class="input" id="{{dd2.idEst}}" type="text" placeholder="0.00" value="{{dd2.est}}" onInput="{{dd2.onEst}}"></div><div class="fld" style="flex:1 1 200px"><label for="{{dd2.idPhoto}}">Photo of the device's condition (optional)</label><input id="{{dd2.idPhoto}}" type="file" accept="image/*" onChange="{{dd2.onPhoto}}"></div></div>
+              <sc-if value="{{dd2.hasPhoto}}" hint-placeholder-val="{{ false }}"><img src="{{dd2.photo}}" alt="Device condition photo" style="max-width:200px;border-radius:8px;border:1px solid #D8DDD6"></sc-if>
+            </div>
+          </sc-for>
+          <div><button class="btn btn-q" onClick="{{addDevice}}">Add another device</button></div>
+        </section>
+      </div>
+      <aside class="panel" style="flex:1 1 320px;min-width:0;padding:22px 24px;display:flex;flex-direction:column;gap:14px">
+        <h2 class="hd h2">3. Register</h2>
+        <label class="cbx"><input type="checkbox" checked="{{iagree}}" onChange="{{toggleAgree}}"> The customer agreed to the estimate</label>
+        <div class="fld"><span class="b" style="font-size:13px">Assign a technician (optional)</span><div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{itechs}}" as="it" hint-placeholder-count="4"><button class="tab" style="{{it.style}}" onClick="{{it.pick}}">{{it.label}}</button></sc-for></div></div>
+        <div style="background:#F1EFEA;border-radius:6px;padding:12px 14px"><div class="hint">Reference numbers that will be created</div><div class="hd" style="font-size:24px">{{refsPreview}}</div></div>
+        <button class="btn btn-p" onClick="{{register}}">Register and get reference number</button>
+        <p class="hint" style="margin:0">After registering, you can print a slip with the reference number and the customer portal address for the customer.</p>
+      </aside>
+    </div>
+    </sc-if>
+    <sc-if value="{{showDone}}" hint-placeholder-val="{{ false }}">
+    <section class="panel" style="padding:26px 28px;display:flex;flex-direction:column;gap:16px;max-width:760px">
+      <h2 class="hd" style="font-size:30px;line-height:1.1">Repair registered for {{done.customer}}</h2>
+      <p style="margin:0">Give the customer this reference number. They use it with the last 4 digits of their mobile number (<span class="b">{{done.last4}}</span>) to track the repair on the customer portal.</p>
+      <div style="display:flex;flex-direction:column;gap:8px"><sc-for list="{{doneRefs}}" as="dr" hint-placeholder-count="1"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;background:#111;border-radius:8px;flex-wrap:wrap"><span class="hd" style="font-size:36px;line-height:1;color:#F5A623">{{dr.id}}</span><span style="color:#fff;font-weight:600">{{dr.device}}</span></div></sc-for></div>
+      <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><svg viewBox="{{portalBox}}" width="130" height="130" role="img" aria-label="QR code for the customer portal" style="flex:none;background:#fff"><path d="{{portalQr}}" fill="#111"></path></svg><div><div class="b">Customer portal</div><div class="hint">{{portalUrl}}</div><div class="hint">The customer opens this address, or scans this QR code with their phone, then enters the reference number.</div></div></div>
+      <div style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn btn-p" onClick="{{doneSlip}}">Print customer slip</button><button class="btn btn-q" onClick="{{doneOpen}}">Open the repair</button><button class="btn btn-q" onClick="{{newWalkIn}}">Register another repair</button></div>
+    </section>
+    </sc-if>
+  </main>
+  </sc-if>
+  <sc-if value="{{isSettings}}" hint-placeholder-val="{{ false }}">
+  <main style="flex:1;min-width:0;padding:28px 32px 40px;display:flex;flex-direction:column;gap:20px">
+    <header><h1 class="hd" style="font-size:40px;line-height:1.05">Settings</h1><p class="hint" style="margin:6px 0 0;font-size:14px">Shop details, notifications, and repair defaults.</p></header>
+    <sc-if value="{{saved}}" hint-placeholder-val="{{ false }}"><div role="status" style="padding:12px 16px;border-radius:6px;background:#DDF0E3;color:#17502F;font-weight:600">Settings saved.</div></sc-if>
+    <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
+      <section class="panel" style="flex:1 1 420px;padding:22px 24px;display:flex;flex-direction:column;gap:14px"><h2 class="hd h2">Shop profile</h2>
+        <div class="fld"><label for="s1">Shop name</label><input class="input" id="s1" type="text" value="iRepair Gadget Service Center"></div>
+        <div class="fld"><label for="s2">Branch</label><input class="input" id="s2" type="text" value="Main branch"></div>
+        <div class="fld"><label for="s3">Contact number</label><input class="input" id="s3" type="text" placeholder="[Shop contact number]"></div></section>
+      <section class="panel" style="flex:1 1 420px;padding:22px 24px;display:flex;flex-direction:column;gap:6px"><h2 class="hd h2" style="margin-bottom:8px">Customer notifications</h2>
+        <label style="display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600"><input type="checkbox" checked="" style="width:18px;height:18px;accent-color:#B86E00"> Notify in the system</label>
+        <div class="hint" style="margin-top:6px">Send customer messages by</div><div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{chans}}" as="ch" hint-placeholder-count="3"><button class="tab" style="{{ch.style}}" onClick="{{ch.pick}}">{{ch.label}}</button></sc-for></div>
+        <h2 class="hd h2" style="margin:14px 0 8px">Repair defaults</h2>
+        <div class="fld"><label for="s4">Warranty length in days</label><input class="input" id="s4" type="text" value="{{wdays}}" onInput="{{onWdays}}"></div>
+        <div class="fld" style="margin-top:8px"><label for="s5">Low-stock alert, default level</label><input class="input" id="s5" type="text" placeholder="[2]"></div></section>
+    </div>
+    <div><button class="btn btn-p" onClick="{{saveSettings}}">Save settings</button></div>
+  </main>
+  </sc-if>
+</div>
+  <sc-if value="{{showDrawer}}" hint-placeholder-val="{{ false }}">
+  <aside aria-label="Ticket details" style="position:absolute;top:0;right:0;bottom:0;width:580px;max-width:100%;background:#fff;border-left:3px solid #F5A623;box-shadow:-8px 0 24px rgba(0,0,0,.18);display:flex;flex-direction:column;z-index:5">
+    <div style="padding:22px 24px 14px;border-bottom:1px solid #E3DFD5;display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><h2 class="hd" style="font-size:30px;line-height:1.1">{{sel.id}}</h2><div class="hint">{{sel.customer}} · {{sel.device}}</div></div><button class="btn btn-q" onClick="{{closeDrawer}}">Close</button></div>
+      <div><span class="{{sel.chip}}">{{sel.status}}</span> <span class="hint">Technician: {{sel.tech}} · Due {{sel.due}}</span></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{dtabs}}" as="tb" hint-placeholder-count="5"><button class="tab" style="{{tb.style}}" onClick="{{tb.pick}}">{{tb.label}}</button></sc-for></div>
+    </div>
+    <div style="flex:1;overflow-y:auto;padding:20px 24px;display:flex;flex-direction:column;gap:16px">
+      <sc-if value="{{sd.tOverview}}" hint-placeholder-val="{{ true }}">
+        <div class="fld"><label for="d-est">Estimated completion date</label><input class="input" id="d-est" type="text" placeholder="For example: Oct 31" value="{{sd.est}}" onInput="{{sd.onEst}}"></div>
+        <div class="fld"><span class="b" style="font-size:13px">Assigned technician</span><div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{sx.techOpts}}" as="to" hint-placeholder-count="4"><button class="tab" style="{{to.style}}" onClick="{{to.pick}}">{{to.label}}</button></sc-for></div></div>
+        <div><div class="hint">Reported problem</div><div>{{sel.problem}}</div></div>
+        <div style="display:flex;flex-direction:column;gap:6px"><sc-for list="{{steps}}" as="p" hint-placeholder-count="7"><div style="{{p.style}}">{{p.label}}</div></sc-for></div>
+        <sc-if value="{{needSign}}" hint-placeholder-val="{{ false }}"><div class="fld"><label for="d-sig">Customer signature on release (type full name)</label><input class="input" id="d-sig" type="text" style="font-family:'Brush Script MT',cursive;font-size:22px" value="{{sd.sign}}" onInput="{{sd.onSign}}"></div><div class="fld"><span class="hint">Or draw the signature below</span><svg viewBox="0 0 520 120" width="100%" height="120" role="img" aria-label="Signature pad" style="border:1px solid #98A59D;border-radius:6px;background:#fff;touch-action:none;cursor:crosshair" onPointerDown="{{sx.sigDown}}" onPointerMove="{{sx.sigMove}}" onPointerUp="{{sx.sigUp}}" onPointerLeave="{{sx.sigUp}}"><path d="{{sx.sigPath}}" fill="none" stroke="#111" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path></svg><div><button class="sb" onClick="{{sx.sigClear}}">Clear signature</button></div></div></sc-if>
+        <sc-if value="{{signNeeded}}" hint-placeholder-val="{{ false }}"><span style="color:#9A2A14;font-weight:600">The customer must sign before the device is released.</span></sc-if>
+        <sc-if value="{{canAdvance}}" hint-placeholder-val="{{ true }}"><button class="btn btn-p" onClick="{{advance}}">{{nextLabel}}</button></sc-if>
+        <sc-if value="{{canWait}}" hint-placeholder-val="{{ false }}"><button class="btn btn-q" onClick="{{markWaiting}}">Mark waiting for parts</button></sc-if>
+        <p class="hint" style="margin:0">Customers are notified in the system and by email when the repair is ready for pickup.</p>
+        <div style="padding-top:8px;border-top:1px solid #E3DFD5;display:flex;flex-direction:column;gap:4px"><span class="hint">Customer reference number</span><span class="hd" style="font-size:30px;line-height:1">{{sel.id}}</span><span class="hint">The cashier gives this number to the customer. They use it with the last 4 digits of their mobile number on the customer portal.</span></div>
+        <sc-if value="{{sy.hasDropoff}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:2px"><span class="hint">Recorded at drop-off</span><sc-for list="{{sy.dropoff}}" as="dp" hint-placeholder-count="3"><div>{{dp.t}}</div></sc-for></div></sc-if>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><button class="btn btn-q" onClick="{{sy.openSlip}}">Print customer slip</button><button class="btn btn-q" onClick="{{sx.openLabel}}">Print device tag</button><a class="lk" href="Ticket.dc.html">Open the full repair ticket</a></div>
+      </sc-if>
+      <sc-if value="{{sd.tDiag}}" hint-placeholder-val="{{ false }}">
+        <h3 class="sec">Initial device inspection</h3>
+        <div><sc-for list="{{sd.chk}}" as="k" hint-placeholder-count="4"><label class="cbx"><input type="checkbox" checked="{{k.on}}" onChange="{{k.flip}}"> {{k.label}}</label></sc-for></div>
+        <div class="fld"><label for="d-f">Identified issues</label><textarea class="input ta" id="d-f" value="{{sd.findings}}" onInput="{{sd.onFindings}}"></textarea></div>
+        <sc-if value="{{sd.hasHints}}" hint-placeholder-val="{{ false }}"><div><div class="hint">Suggested faults, from the reported problem and findings. The technician confirms.</div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px"><sc-for list="{{sd.hints}}" as="hn" hint-placeholder-count="2"><span class="chip dg">{{hn.t}}</span></sc-for></div></div></sc-if>
+        <div class="fld"><label for="d-r">Recommended repair</label><textarea class="input ta" id="d-r" value="{{sd.recommend}}" onInput="{{sd.onRecommend}}"></textarea></div>
+        <div class="fld"><label for="d-m">Technician remarks</label><textarea class="input ta" id="d-m" value="{{sd.remarks}}" onInput="{{sd.onRemarks}}"></textarea></div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;padding:12px 14px;background:#111;color:#fff;border-radius:6px"><span class="b">Estimated repair cost</span><span class="hd" style="font-size:24px;color:#F5A623">{{sd.total}}</span></div>
+      </sc-if>
+      <sc-if value="{{sd.tParts}}" hint-placeholder-val="{{ false }}">
+        <h3 class="sec">Parts used on this repair</h3>
+        <sc-for list="{{sd.used}}" as="u" hint-placeholder-count="2"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #E6EAE4"><div><div class="b">{{u.name}}</div><div class="hint">Quantity {{u.qty}} · {{u.amt}}</div></div><button class="sb" onClick="{{u.remove}}">Remove</button></div></sc-for>
+        <div class="hint">Add a part from stock. Stock is deducted automatically.</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{sd.addable}}" as="ad" hint-placeholder-count="5"><button class="tab" style="{{ad.style}}" onClick="{{ad.pick}}">{{ad.label}}</button></sc-for></div>
+        <div class="hint">Agreed estimate at drop-off: {{sy.agreed}}</div>
+        <h3 class="sec" style="margin-top:6px">Repair cost</h3>
+        <div class="fld"><label for="d-l">Labor cost</label><input class="input" id="d-l" type="text" placeholder="0.00" value="{{sd.labor}}" onInput="{{sd.onLabor}}"></div>
+        <div class="fld"><label for="d-s">Service fee</label><input class="input" id="d-s" type="text" placeholder="0.00" value="{{sd.fee}}" onInput="{{sd.onFee}}"></div>
+        <div class="fld"><label for="d-d">Discount</label><input class="input" id="d-d" type="text" placeholder="0.00" value="{{sd.discount}}" onInput="{{sd.onDiscount}}"></div>
+        <div style="display:flex;justify-content:space-between"><span class="hint" style="font-size:14px">Parts cost, from the list above</span><span class="b">{{sd.partsCost}}</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;padding:12px 14px;background:#111;color:#fff;border-radius:6px"><span class="b">Total</span><span class="hd" style="font-size:24px;color:#F5A623">{{sd.total}}</span></div>
+      </sc-if>
+      <sc-if value="{{sd.tNotes}}" hint-placeholder-val="{{ false }}">
+        <h3 class="sec">Repair notes and timeline</h3>
+        <div class="fld"><label for="d-n">New note</label><input class="input" id="d-n" type="text" placeholder="What did you just do?" value="{{sd.note}}" onInput="{{sd.onNote}}"></div>
+        <div><button class="btn btn-q" onClick="{{sd.addNote}}">Add note</button></div>
+        <div><sc-for list="{{sd.timeline}}" as="ev" hint-placeholder-count="3"><div style="padding:10px 0;border-top:1px solid #E6EAE4"><div class="hint">{{ev.when}}</div><div>{{ev.text}}</div></div></sc-for></div>
+        <h3 class="sec">Photos before and after repair</h3>
+        <div class="fld"><label for="d-pb">Before photo</label><input id="d-pb" type="file" accept="image/*" onChange="{{sx.onPb}}"></div>
+        <sc-if value="{{sx.hasPb}}" hint-placeholder-val="{{ false }}"><img src="{{sx.pbSrc}}" alt="Before repair photo" style="max-width:100%;max-height:200px;border-radius:6px;border:1px solid #D8DDD6"></sc-if>
+        <div class="fld"><label for="d-pa">After photo</label><input id="d-pa" type="file" accept="image/*" onChange="{{sx.onPa}}"></div>
+        <sc-if value="{{sx.hasPa}}" hint-placeholder-val="{{ false }}"><img src="{{sx.paSrc}}" alt="After repair photo" style="max-width:100%;max-height:200px;border-radius:6px;border:1px solid #D8DDD6"></sc-if>
+      </sc-if>
+      <sc-if value="{{sx.tMsgs}}" hint-placeholder-val="{{ false }}">
+        <h3 class="sec">Messages with the customer</h3>
+        <div class="hint">The customer sees this conversation in the portal and gets an email when you reply. Sample conversation.</div>
+        <div style="display:flex;flex-direction:column;gap:10px"><sc-for list="{{sx.thread}}" as="tm" hint-placeholder-count="3"><div style="{{tm.wrap}}"><span class="hint">{{tm.who}} · {{tm.when}}</span><div style="{{tm.bubble}}">{{tm.text}}</div></div></sc-for></div>
+        <sc-if value="{{sx.emptyThread}}" hint-placeholder-val="{{ false }}"><div class="hint">No messages from this customer yet.</div></sc-if>
+        <div class="fld"><label for="d-rp">Reply to the customer</label><textarea class="input ta" id="d-rp" value="{{sx.reply}}" onInput="{{sx.onReply}}"></textarea></div>
+        <div><button class="btn btn-p" onClick="{{sx.sendReply}}">Send reply</button></div>
+      </sc-if>
+      <sc-if value="{{sd.tDocs}}" hint-placeholder-val="{{ false }}">
+        <h3 class="sec">Payment</h3>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span class="{{sd.payClass}}">{{sd.payChip}}</span><button class="btn btn-q" onClick="{{sd.markPaid}}">Change payment status</button></div>
+        <h3 class="sec">Printable documents</h3>
+        <div style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn btn-q" onClick="{{sd.openJob}}">Job order</button><button class="btn btn-q" onClick="{{sd.openReceipt}}">Repair receipt</button><button class="btn btn-q" onClick="{{sd.openInvoice}}">Invoice</button><button class="btn btn-q" onClick="{{sd.openOfficial}}">Official receipt</button></div>
+        <sc-if value="{{sd.officialHint}}" hint-placeholder-val="{{ true }}"><span class="hint">The official receipt is available once the payment status is Paid.</span></sc-if>
+      </sc-if>
+    </div>
+  </aside>
+  </sc-if>
+  <sc-if value="{{showNew}}" hint-placeholder-val="{{ false }}">
+  <div style="position:absolute;inset:0;background:rgba(11,11,11,.55);z-index:6;display:flex;justify-content:center;align-items:flex-start;padding-top:120px">
+    <section role="dialog" aria-label="New repair" style="background:#fff;border-radius:8px;border-top:4px solid #F5A623;width:520px;max-width:92%;padding:26px;display:flex;flex-direction:column;gap:16px">
+      <h2 class="hd" style="font-size:30px;line-height:1.1">New repair</h2>
+      <sc-if value="{{formBad}}" hint-placeholder-val="{{ false }}"><div role="alert" style="padding:10px 14px;border-radius:6px;background:#F7D9D3;color:#6E1D12;font-weight:600">Enter the customer's name and the device.</div></sc-if>
+      <div class="fld"><label for="f-name">Customer name</label><input class="input" id="f-name" type="text" autocomplete="off" value="{{fName}}" onInput="{{onName}}"></div>
+      <div class="fld"><label for="f-dev">Device</label><input class="input" id="f-dev" type="text" autocomplete="off" placeholder="For example: Samsung Galaxy A34" value="{{fDevice}}" onInput="{{onDevice}}"></div>
+      <div class="fld"><label for="f-prob">What is wrong</label><input class="input" id="f-prob" type="text" autocomplete="off" value="{{fProblem}}" onInput="{{onProblem}}"></div>
+      <div class="fld"><span class="b" style="font-size:13px">Technician</span><div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{techs}}" as="t" hint-placeholder-count="4"><button class="pill" style="{{t.style}}" onClick="{{t.pick}}">{{t.name}}</button></sc-for></div></div>
+      <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn btn-q" onClick="{{closeNew}}">Cancel</button><button class="btn btn-p" onClick="{{saveNew}}">Save repair</button></div>
+    </section>
+  </div>
+  </sc-if>
+  <sc-if value="{{showDoc}}" hint-placeholder-val="{{ false }}">
+  <div style="position:absolute;inset:0;background:rgba(11,11,11,.6);z-index:8;display:flex;justify-content:center;align-items:flex-start;padding:60px 16px;overflow-y:auto">
+    <section role="dialog" aria-label="Document preview" style="background:#fff;width:640px;max-width:100%;border-top:6px solid #F5A623;padding:28px 32px;display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><div style="display:flex;gap:12px;align-items:center"><img src="./assets/20580a9c655f69630da07c46cc9fb87e.jpg" alt="" style="width:48px;height:48px;border-radius:50%"><div><div class="hd" style="font-size:22px">iRepair Gadget Service Center</div><div class="hint">Main branch</div></div></div><div style="text-align:right"><div class="hd" style="font-size:26px">{{dd.title}}</div><div class="hint">No. {{dd.no}}</div></div></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px 20px"><div><div class="hint">Customer</div><div class="b">{{dd.customer}}</div></div><div><div class="hint">Device</div><div class="b">{{dd.device}}</div></div><div><div class="hint">Problem</div><div>{{dd.problem}}</div></div><div><div class="hint">Technician</div><div>{{dd.tech}}</div></div><div><div class="hint">Estimated completion</div><div>{{dd.est}}</div></div><div><div class="hint">Payment</div><div class="b">{{dd.pay}}</div></div></div>
+      <div style="border-top:1px solid #D8DDD6"><sc-for list="{{dd.lines}}" as="ln" hint-placeholder-count="3"><div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #E6EAE4"><span>{{ln.n}}</span><span class="b">{{ln.a}}</span></div></sc-for></div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="hd" style="font-size:20px">Total</span><span class="hd" style="font-size:28px">{{dd.total}}</span></div>
+      <div><div class="hint">Customer signature</div><sc-if value="{{sx.hasSig}}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 520 120" width="260" height="60" role="img" aria-label="Drawn signature"><path d="{{sx.sigPath}}" fill="none" stroke="#111" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></sc-if><div style="font-family:'Brush Script MT',cursive;font-size:24px;border-bottom:1px solid #111;padding-bottom:4px">{{dd.sign}}</div></div>
+      <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn btn-q" onClick="{{closeDoc}}">Close</button><button class="btn btn-p" onClick="{{printDoc}}">Print</button></div>
+    </section>
+  </div>
+  </sc-if>
+  <sc-if value="{{showPf}}" hint-placeholder-val="{{ false }}">
+  <div style="position:absolute;inset:0;background:rgba(11,11,11,.55);z-index:7;display:flex;justify-content:center;align-items:flex-start;padding-top:100px">
+    <section role="dialog" aria-label="Part form" style="background:#fff;border-radius:8px;border-top:4px solid #F5A623;width:540px;max-width:92%;padding:26px;display:flex;flex-direction:column;gap:14px">
+      <h2 class="hd" style="font-size:30px;line-height:1.1">{{pfTitle}}</h2>
+      <sc-if value="{{pfBad}}" hint-placeholder-val="{{ false }}"><div role="alert" style="padding:10px 14px;border-radius:6px;background:#F7D9D3;color:#6E1D12;font-weight:600">Enter the part name.</div></sc-if>
+      <div class="fld"><label for="f-pn">Part name</label><input class="input" id="f-pn" type="text" value="{{pf.name}}" onInput="{{onPf.name}}"></div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap"><div class="fld" style="flex:1 1 140px"><label for="f-pc">Barcode or QR code (leave blank to create one)</label><input class="input" id="f-pc" type="text" value="{{pf.code}}" onInput="{{onPf.code}}"></div><div class="fld" style="flex:1 1 140px"><label for="f-ps">Supplier</label><input class="input" id="f-ps" type="text" value="{{pf.supplier}}" onInput="{{onPf.supplier}}"></div></div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap"><div class="fld" style="flex:1 1 110px"><label for="f-pp">Unit price</label><input class="input" id="f-pp" type="text" value="{{pf.price}}" onInput="{{onPf.price}}"></div><div class="fld" style="flex:1 1 110px"><label for="f-pl">In stock</label><input class="input" id="f-pl" type="text" value="{{pf.left}}" onInput="{{onPf.left}}"></div><div class="fld" style="flex:1 1 110px"><label for="f-pa">Reorder level</label><input class="input" id="f-pa" type="text" value="{{pf.at}}" onInput="{{onPf.at}}"></div></div>
+      <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn btn-q" onClick="{{closePf}}">Cancel</button><button class="btn btn-p" onClick="{{savePf}}">Save part</button></div>
+    </section>
+  </div>
+  </sc-if>
+  <sc-if value="{{showCf}}" hint-placeholder-val="{{ false }}">
+  <div style="position:absolute;inset:0;background:rgba(11,11,11,.55);z-index:7;display:flex;justify-content:center;align-items:flex-start;padding-top:100px">
+    <section role="dialog" aria-label="Register customer" style="background:#fff;border-radius:8px;border-top:4px solid #F5A623;width:540px;max-width:92%;padding:26px;display:flex;flex-direction:column;gap:14px">
+      <h2 class="hd" style="font-size:30px;line-height:1.1">Register customer</h2>
+      <sc-if value="{{cfBad}}" hint-placeholder-val="{{ false }}"><div role="alert" style="padding:10px 14px;border-radius:6px;background:#F7D9D3;color:#6E1D12;font-weight:600">Enter the customer's name and mobile number.</div></sc-if>
+      <div class="fld"><label for="c-n">Full name</label><input class="input" id="c-n" type="text" value="{{cf.name}}" onInput="{{onCf.name}}"></div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap"><div class="fld" style="flex:1 1 180px"><label for="c-m">Mobile number</label><input class="input" id="c-m" type="text" value="{{cf.mobile}}" onInput="{{onCf.mobile}}"></div><div class="fld" style="flex:1 1 180px"><label for="c-e">Email</label><input class="input" id="c-e" type="text" value="{{cf.email}}" onInput="{{onCf.email}}"></div></div>
+      <div class="fld"><label for="c-a">Address</label><input class="input" id="c-a" type="text" value="{{cf.address}}" onInput="{{onCf.address}}"></div>
+      <div class="fld"><label for="c-d">Device owned</label><input class="input" id="c-d" type="text" placeholder="For example: Samsung Galaxy A34" value="{{cf.device}}" onInput="{{onCf.device}}"></div>
+      <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn btn-q" onClick="{{closeCf}}">Cancel</button><button class="btn btn-p" onClick="{{saveCf}}">Save customer</button></div>
+    </section>
+  </div>
+  </sc-if>
+  <sc-if value="{{showCv}}" hint-placeholder-val="{{ false }}">
+  <div style="position:absolute;inset:0;background:rgba(11,11,11,.55);z-index:7;display:flex;justify-content:center;align-items:flex-start;padding-top:80px">
+    <section role="dialog" aria-label="Customer profile" style="background:#fff;border-radius:8px;border-top:4px solid #F5A623;width:560px;max-width:92%;padding:26px;display:flex;flex-direction:column;gap:12px">
+      <h2 class="hd" style="font-size:30px;line-height:1.1">{{cv.name}}</h2>
+      <div class="hint">Mobile {{cv.mobile}} · Email {{cv.email}} · Address {{cv.address}}</div>
+      <h3 class="sec">Devices owned</h3><div><sc-for list="{{cv.devices}}" as="dv" hint-placeholder-count="2"><div style="padding:6px 0;border-top:1px solid #E6EAE4">{{dv.t}}</div></sc-for></div>
+      <h3 class="sec">Repair history</h3><div><sc-for list="{{cv.history}}" as="hs" hint-placeholder-count="2"><div style="padding:6px 0;border-top:1px solid #E6EAE4">{{hs.t}}</div></sc-for></div>
+      <h3 class="sec">Warranty records</h3><div><sc-for list="{{cv.warranty}}" as="wr" hint-placeholder-count="1"><div style="padding:6px 0;border-top:1px solid #E6EAE4">{{wr.t}}</div></sc-for></div>
+      <div style="display:flex;justify-content:flex-end;gap:10px"><button class="btn btn-q" onClick="{{editCv}}">Edit customer</button><button class="btn btn-q" onClick="{{closeCv}}">Close</button></div>
+    </section>
+  </div>
+  </sc-if>
+  <sc-if value="{{showWf}}" hint-placeholder-val="{{ false }}">
+  <div style="position:absolute;inset:0;background:rgba(11,11,11,.55);z-index:7;display:flex;justify-content:center;align-items:flex-start;padding-top:100px">
+    <section role="dialog" aria-label="Warranty claim" style="background:#fff;border-radius:8px;border-top:4px solid #F5A623;width:540px;max-width:92%;padding:26px;display:flex;flex-direction:column;gap:14px">
+      <h2 class="hd" style="font-size:30px;line-height:1.1">Warranty claim</h2>
+      <sc-if value="{{hasWfMsg}}" hint-placeholder-val="{{ false }}"><div role="alert" style="padding:10px 14px;border-radius:6px;background:#F7D9D3;color:#6E1D12;font-weight:600">{{wfMsg}}</div></sc-if>
+      <div class="fld"><span class="b" style="font-size:13px">Repair</span><div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{wfTids}}" as="wp" hint-placeholder-count="2"><button class="tab" style="{{wp.style}}" onClick="{{wp.pick}}">{{wp.label}}</button></sc-for></div></div>
+      <div class="fld"><label for="w-i">What is wrong with the repair</label><textarea class="input ta" id="w-i" value="{{wf.issue}}" onInput="{{onIssue}}"></textarea></div>
+      <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn btn-q" onClick="{{closeWf}}">Cancel</button><button class="btn btn-p" onClick="{{saveWf}}">File claim</button></div>
+    </section>
+  </div>
+  </sc-if>
+  <sc-if value="{{showFm}}" hint-placeholder-val="{{ false }}">
+  <div style="position:absolute;inset:0;background:rgba(11,11,11,.55);z-index:9;display:flex;justify-content:center;align-items:flex-start;padding-top:100px">
+    <section role="dialog" aria-label="Form" style="background:#fff;border-radius:8px;border-top:4px solid #F5A623;width:520px;max-width:92%;padding:26px;display:flex;flex-direction:column;gap:14px">
+      <h2 class="hd" style="font-size:30px;line-height:1.1">{{fm.title}}</h2>
+      <sc-if value="{{hasFmBad}}" hint-placeholder-val="{{ false }}"><div role="alert" style="padding:10px 14px;border-radius:6px;background:#F7D9D3;color:#6E1D12;font-weight:600">{{fm.bad}}</div></sc-if>
+      <sc-for list="{{fmFields}}" as="fd" hint-placeholder-count="3">
+        <sc-if value="{{fd.isText}}" hint-placeholder-val="{{ true }}"><div class="fld"><label for="{{fd.id}}">{{fd.label}}</label><input class="input" id="{{fd.id}}" type="text" value="{{fd.val}}" onInput="{{fd.on}}"></div></sc-if>
+        <sc-if value="{{fd.isOpts}}" hint-placeholder-val="{{ false }}"><div class="fld"><span class="b" style="font-size:13px">{{fd.label}}</span><div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{fd.opts}}" as="op" hint-placeholder-count="3"><button class="tab" style="{{op.style}}" onClick="{{op.pick}}">{{op.label}}</button></sc-for></div></div></sc-if>
+      </sc-for>
+      <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn btn-q" onClick="{{closeFm}}">Cancel</button><button class="btn btn-p" onClick="{{saveFm}}">Save</button></div>
+    </section>
+  </div>
+  </sc-if>
+  <sc-if value="{{showScan}}" hint-placeholder-val="{{ false }}">
+  <div style="position:absolute;inset:0;background:rgba(11,11,11,.55);z-index:9;display:flex;justify-content:center;align-items:flex-start;padding-top:80px">
+    <section role="dialog" aria-label="Scan or enter a code" style="background:#fff;border-radius:8px;border-top:4px solid #F5A623;width:520px;max-width:92%;padding:26px;display:flex;flex-direction:column;gap:14px">
+      <h2 class="hd" style="font-size:30px;line-height:1.1">Scan or enter a code</h2>
+      <p class="hint" style="margin:0">Type a repair reference number, or scan or type a part code. Try RS-2041 or P-002. Choose what scanning a part should do. Quantity per scan: {{qty}}.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{scanModes}}" as="sm" hint-placeholder-count="3"><button class="tab" style="{{sm.style}}" onClick="{{sm.pick}}">{{sm.label}}</button></sc-for></div>
+      <p class="hint" style="margin:0"></p>
+      <video id="scan-video" autoplay="" playsinline="" muted="" style="width:100%;height:200px;background:#111;border-radius:6px;object-fit:cover"></video>
+      <div><button class="btn btn-q" onClick="{{startCam}}">Start camera</button></div>
+      <sc-if value="{{hasScanMsg}}" hint-placeholder-val="{{ false }}"><div role="alert" style="{{scanMsgStyle}}">{{scan.msg}}</div></sc-if>
+      <div class="fld"><label for="sc-c">Type the code</label><input class="input" id="sc-c" type="text" placeholder="For example: RS-2041 or P-002" value="{{scan.code}}" onInput="{{onScanCode}}"></div>
+      <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn btn-q" onClick="{{closeScan}}">Close</button><button class="btn btn-p" onClick="{{lookupCode}}">Look up</button></div>
+    </section>
+  </div>
+  </sc-if>
+  <sc-if value="{{showExp}}" hint-placeholder-val="{{ false }}">
+  <div style="position:absolute;inset:0;background:rgba(11,11,11,.55);z-index:9;display:flex;justify-content:center;align-items:flex-start;padding-top:80px">
+    <section role="dialog" aria-label="Export" style="background:#fff;border-radius:8px;border-top:4px solid #F5A623;width:620px;max-width:92%;padding:26px;display:flex;flex-direction:column;gap:14px">
+      <h2 class="hd" style="font-size:30px;line-height:1.1">Export: {{exp.title}}</h2>
+      <p class="hint" style="margin:0">CSV preview of the table you are viewing. Copy it into a spreadsheet, or print this page.</p>
+      <textarea class="input ta" readonly="" style="min-height:220px;font-family:monospace;font-size:13px" value="{{exp.text}}"></textarea>
+      <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn btn-q" onClick="{{closeExp}}">Close</button><button class="btn btn-p" onClick="{{printExp}}">Print</button></div>
+    </section>
+  </div>
+  </sc-if>
+  <sc-if value="{{showLb}}" hint-placeholder-val="{{ false }}">
+  <div style="position:absolute;inset:0;background:rgba(11,11,11,.6);z-index:9;display:flex;justify-content:center;align-items:flex-start;padding-top:70px">
+    <section role="dialog" aria-label="Ticket label" style="background:#fff;border-radius:8px;border-top:6px solid #F5A623;width:420px;max-width:92%;padding:26px;display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center">
+      <div style="display:flex;gap:10px;align-items:center"><img src="./assets/20580a9c655f69630da07c46cc9fb87e.jpg" alt="" style="width:44px;height:44px;border-radius:50%"><div class="hd" style="font-size:20px">iRepair Gadget Service Center</div></div>
+      <div class="hd" style="font-size:44px;line-height:1">{{lb.id}}</div>
+      <div class="b">{{lb.customer}} · {{lb.device}}</div>
+      <div class="hint">Attach this tag to the device so the technician can find it. Customers do not scan it.</div>
+      <div style="display:flex;gap:10px"><button class="btn btn-q" onClick="{{closeLb}}">Close</button><button class="btn btn-p" onClick="{{printLb}}">Print tag</button></div>
+    </section>
+  </div>
+  </sc-if>
+  <sc-if value="{{showTv}}" hint-placeholder-val="{{ false }}">
+  <div style="position:absolute;inset:0;background:rgba(11,11,11,.55);z-index:8;display:flex;justify-content:center;align-items:flex-start;padding-top:70px">
+    <section role="dialog" aria-label="Technician profile" style="background:#fff;border-radius:8px;border-top:4px solid #F5A623;width:600px;max-width:92%;padding:26px;display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;gap:14px;align-items:center"><span class="av" style="width:60px;height:60px;font-size:22px">{{tv.initials}}</span><div><h2 class="hd" style="font-size:30px;line-height:1.1">{{tv.name}}</h2><div class="hint">Technician · {{tv.specialty}} · {{tv.contact}}</div></div></div>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px"><div class="panel" style="padding:12px 14px"><span class="hd" style="font-size:30px;line-height:1;display:block">{{tv.open}}</span><span class="hint">Open repairs</span></div><div class="panel" style="padding:12px 14px"><span class="hd" style="font-size:30px;line-height:1;display:block">{{tv.ready}}</span><span class="hint">Ready for pickup</span></div><div class="panel" style="padding:12px 14px"><span class="hd" style="font-size:30px;line-height:1;display:block">{{tv.done}}</span><span class="hint">Finished</span></div></div>
+      <div><div style="display:flex;justify-content:space-between"><span class="b">Workload</span><span class="b">{{tv.load}}</span></div><div style="height:8px;border-radius:4px;background:#E3DFD5;margin-top:6px"><div style="{{tv.loadBar}}"></div></div></div>
+      <h3 class="sec">Assigned repair jobs</h3>
+      <div><sc-for list="{{tvJobs}}" as="tj" hint-placeholder-count="2"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-top:1px solid #E6EAE4"><span><button class="lkb" onClick="{{tj.open}}">{{tj.id}}</button> <span>{{tj.device}}</span></span><span class="hint">{{tj.status}} · Due {{tj.due}}</span></div></sc-for>
+      <sc-if value="{{tvNoJobs}}" hint-placeholder-val="{{ false }}"><div class="hint">No open repairs assigned.</div></sc-if></div>
+      <h3 class="sec">Recent activity</h3>
+      <div><sc-for list="{{tvHist}}" as="th" hint-placeholder-count="2"><div style="padding:6px 0;border-top:1px solid #E6EAE4;font-size:14px">{{th.t}}</div></sc-for>
+      <sc-if value="{{tvNoHist}}" hint-placeholder-val="{{ false }}"><div class="hint">No recent activity.</div></sc-if></div>
+      <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn btn-q" onClick="{{editTv}}">Edit profile</button><button class="btn btn-q" onClick="{{closeTv}}">Close</button></div>
+    </section>
+  </div>
+  </sc-if>
+  <sc-if value="{{showPl}}" hint-placeholder-val="{{ false }}">
+  <div style="position:absolute;inset:0;background:rgba(11,11,11,.6);z-index:9;display:flex;justify-content:center;align-items:flex-start;padding:60px 16px;overflow-y:auto">
+    <section role="dialog" aria-label="Part labels" style="background:#fff;border-radius:8px;border-top:6px solid #F5A623;width:720px;max-width:100%;padding:26px;display:flex;flex-direction:column;gap:14px">
+      <h2 class="hd" style="font-size:30px;line-height:1.1">Part labels</h2>
+      <p class="hint" style="margin:0">Each QR code holds the part code. Stick the label on the shelf bin. Scanning it with "Scan to stock in or out" updates the stock without typing.</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px">
+        <sc-for list="{{plabels}}" as="pl" hint-placeholder-count="4"><div style="border:1px dashed #98A59D;border-radius:6px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center"><svg viewBox="{{pl.qrBox}}" width="120" height="120" role="img" aria-label="QR code for {{pl.code}}" style="background:#fff"><path d="{{pl.qr}}" fill="#111"></path></svg><span class="b">{{pl.name}}</span><span class="hd" style="font-size:20px">{{pl.code}}</span><span class="hint">{{pl.supplier}}</span></div></sc-for>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn btn-q" onClick="{{closePl}}">Close</button><button class="btn btn-p" onClick="{{printPl}}">Print labels</button></div>
+    </section>
+  </div>
+  </sc-if>
+  <sc-if value="{{showSlip}}" hint-placeholder-val="{{ false }}">
+  <div style="position:absolute;inset:0;background:rgba(11,11,11,.6);z-index:10;display:flex;justify-content:center;align-items:flex-start;padding:50px 16px;overflow-y:auto">
+    <section role="dialog" aria-label="Customer slip" style="background:#fff;border-radius:8px;border-top:6px solid #F5A623;width:460px;max-width:100%;padding:26px;display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;gap:10px;align-items:center"><img src="./assets/20580a9c655f69630da07c46cc9fb87e.jpg" alt="" style="width:46px;height:46px;border-radius:50%"><div><div class="hd" style="font-size:20px">iRepair Gadget Service Center</div><div class="hint">Repair slip for {{slip.customer}}</div></div></div>
+      <div><div class="hint">Your reference number</div><sc-for list="{{slipRefs}}" as="sr" hint-placeholder-count="1"><div style="padding:8px 0;border-top:1px solid #E6EAE4"><div class="hd" style="font-size:34px;line-height:1.1">{{sr.id}}</div><div class="b">{{sr.device}}</div><div class="hint">{{sr.est}}</div></div></sc-for></div>
+      <div style="background:#F1EFEA;border-radius:6px;padding:12px 14px"><div class="b">Track your repair</div><ol style="margin:6px 0 0;padding-left:20px" class="hint"><li>Open {{slip.url}} or scan the QR code below.</li><li>Enter your reference number.</li><li>Enter the last 4 digits of your mobile number.</li></ol></div>
+      <div style="display:flex;justify-content:center"><svg viewBox="{{portalBox}}" width="150" height="150" role="img" aria-label="QR code for the customer portal" style="background:#fff"><path d="{{portalQr}}" fill="#111"></path></svg></div>
+      <div class="hint" style="text-align:center">Please keep this slip. Bring it when you collect your device. Payment is made at the shop.</div>
+      <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn btn-q" onClick="{{closeSlip}}">Close</button><button class="btn btn-p" onClick="{{printSlip}}">Print slip</button></div>
+    </section>
+  </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1260}}'>
+function qrMake(text) {
+  const bytes = Array.from(unescape(encodeURIComponent(text))).map((c) => c.charCodeAt(0));
+  const SPEC = [null, [26, 19, 7], [44, 34, 10], [70, 55, 15], [100, 80, 20], [134, 108, 26]];
+  let ver = 1;
+  while (ver <= 5 && bytes.length > SPEC[ver][1] - 2) ver++;
+  if (ver > 5) return null;
+  const [total, dataCw, ecCw] = SPEC[ver];
+  const bits = [];
+  const put = (v, n) => { for (let i = n - 1; i >= 0; i--) bits.push((v >>> i) & 1); };
+  put(4, 4); put(bytes.length, 8); bytes.forEach((b) => put(b, 8));
+  put(0, Math.min(4, dataCw * 8 - bits.length));
+  while (bits.length % 8) bits.push(0);
+  const data = [];
+  for (let i = 0; i < bits.length; i += 8) { let b = 0; for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j]; data.push(b); }
+  for (let pad = 0xEC; data.length < dataCw; pad ^= 0xEC ^ 0x11) data.push(pad);
+  // Reed-Solomon over GF(256)
+  const exp = new Array(512), log = new Array(256);
+  for (let i = 0, x = 1; i < 255; i++) { exp[i] = x; log[x] = i; x <<= 1; if (x & 256) x ^= 0x11D; }
+  for (let i = 255; i < 512; i++) exp[i] = exp[i - 255];
+  const mul = (a, b) => (a && b ? exp[log[a] + log[b]] : 0);
+  let gen = [1];
+  for (let i = 0; i < ecCw; i++) { const next = new Array(gen.length + 1).fill(0); for (let j = 0; j < gen.length; j++) { next[j] ^= gen[j]; next[j + 1] ^= mul(gen[j], exp[i]); } gen = next; }
+  const rem = new Array(ecCw).fill(0);
+  data.forEach((d) => { const f = d ^ rem[0]; rem.shift(); rem.push(0); for (let j = 0; j < ecCw; j++) rem[j] ^= mul(gen[j + 1], f); });
+  const all = data.concat(rem);
+  const size = 17 + 4 * ver;
+  const m = Array.from({ length: size }, () => new Array(size).fill(false));
+  const fn = Array.from({ length: size }, () => new Array(size).fill(false));
+  const setF = (x, y, v) => { if (x >= 0 && y >= 0 && x < size && y < size) { m[y][x] = v; fn[y][x] = true; } };
+  for (let i = 0; i < size; i++) { setF(6, i, i % 2 === 0); setF(i, 6, i % 2 === 0); }
+  [[3, 3], [size - 4, 3], [3, size - 4]].forEach(([cx, cy]) => { for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const d = Math.max(Math.abs(dx), Math.abs(dy)); setF(cx + dx, cy + dy, d !== 2 && d !== 4); } });
+  if (ver >= 2) { const c = size - 7; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) setF(c + dx, c + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1); }
+  // format info: EC level L (01), mask 0
+  const fd = (1 << 3) | 0; let r = fd;
+  for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537);
+  const fb = ((fd << 10) | r) ^ 0x5412;
+  const gb = (i) => ((fb >>> i) & 1) !== 0;
+  for (let i = 0; i <= 5; i++) setF(8, i, gb(i));
+  setF(8, 7, gb(6)); setF(8, 8, gb(7)); setF(7, 8, gb(8));
+  for (let i = 9; i < 15; i++) setF(14 - i, 8, gb(i));
+  for (let i = 0; i < 8; i++) setF(size - 1 - i, 8, gb(i));
+  for (let i = 8; i < 15; i++) setF(8, size - 15 + i, gb(i));
+  setF(8, size - 8, true);
+  // data placement with mask 0
+  let k = 0;
+  for (let right = size - 1; right >= 1; right -= 2) {
+    if (right === 6) right = 5;
+    for (let vert = 0; vert < size; vert++) for (let j = 0; j < 2; j++) {
+      const x = right - j, up = ((right + 1) & 2) === 0, y = up ? size - 1 - vert : vert;
+      if (!fn[y][x]) { let bit = k < all.length * 8 ? ((all[k >>> 3] >>> (7 - (k & 7))) & 1) === 1 : false; if ((x + y) % 2 === 0) bit = !bit; m[y][x] = bit; k++; }
+    }
+  }
+  let path = '';
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (m[y][x]) path += 'M' + x + ' ' + y + 'h1v1h-1z';
+  return { size, path, m };
+}
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const t = (id, customer, device, problem, status, tech, due, rank) => ({ id, customer, device, problem, status, tech, due, rank });
+    this.state = {
+      screen: 'dashboard', pq: '', dtab: 'overview', ptab: '', slip: null, idone: null, ibad: '', iagree: false, itech: 'Unassigned', ic: { mode: 'new', name: '', mobile: '', email: '', address: '', find: '' }, idv: [{ type: 'Phone', model: '', serial: '', acc: '', problem: '', est: '', photo: '' }], plabel: null, rperiod: 'ytd', claims: [], wf: null, wfMsg: '', reply: '', threads: { 'RS-2041': [{ from: 'staff', who: 'Jun Reyes, technician', when: 'Today, 8:45', text: 'Hi Marites, we have started replacing the display of your Galaxy A54.' }, { from: 'you', who: 'Marites Dela Cruz', when: 'Today, 9:10', text: 'Thank you. Can I pick it up tomorrow afternoon?' }, { from: 'staff', who: 'Lea Ramos, shop manager', when: 'Today, 9:20', text: 'Yes. It should be ready on Oct 30, and we will message you when it is.' }] }, tview: '', techEdits: {}, fm: null, scan: null, exp: null, label: false, saved: false, wdays: '90', readCount: 0, extraSup: [], purchases: [], extraTechs: [], extraUsers: [], perm: {}, custEdits: {}, chan: 'Email', restock: [], backups: [{ name: 'Backup 1', when: '[Date and time]', dest: 'Local', size: '[Size]' }], bdest: 'Local', rconfirm: '', rmsg: '', det: {}, doc: false, qty: '1', pf: null, pfBad: false, cf: null, cfBad: false, cview: '', tl: [{ tid: 'RS-2041', when: 'Today, 8:41', text: 'Jun Reyes started the repair. Display assembly A54 came off stock.' }], usage: [{ when: 'Today, 8:41', tid: 'RS-2041', part: 'Display assembly A54', qty: 1 }], warr: [{ tid: 'RS-2035', customer: 'Grace Villanueva', part: '[Part]', expires: 'Jan 26, 2027' }], extraCust: [], query: '', filter: '', sel: '', showNew: false, tried: false, signed: false, signTried: false, next: 2042,
+      fName: '', fDevice: '', fProblem: '', fTech: 'Unassigned',
+      tickets: [
+        t('RS-2039', 'Grace Villanueva', 'iPhone 12', 'Noted at intake', 'Ready for pickup', 'Jun Reyes', 'Today', 0),
+        t('RS-2037', 'Princess Mae Ocampo', 'Oppo A57', 'Noted at intake', 'Testing', 'Carlo Mendoza', 'Today', 0),
+        t('RS-2041', 'Marites Dela Cruz', 'Samsung Galaxy A54', 'Cracked display', 'Under repair', 'Jun Reyes', 'Oct 30', 1),
+        t('RS-2032', 'Rolando Tan', 'Samsung Galaxy A12', 'Noted at intake', 'Diagnosing', 'Jun Reyes', 'Oct 30', 1),
+        t('RS-2038', 'Noel Bautista', 'Acer Aspire 5', 'Noted at intake', 'Diagnosing', 'Aileen Santos', 'Oct 31', 2),
+        t('RS-2033', 'Maricel Sy', 'iPad 9th generation', 'Noted at intake', 'Under repair', 'Carlo Mendoza', 'Nov 1', 3),
+        t('RS-2040', 'Rolando Tan', 'Lenovo IdeaPad 3', 'Noted at intake', 'Waiting for parts', 'Aileen Santos', 'Nov 2', 4),
+        t('RS-2036', 'Dennis Lim', 'Device not logged yet', 'Noted at intake', 'Received', 'Unassigned', 'Nov 3', 5),
+        t('RS-2034', '[Customer name]', '[Device]', '', 'Completed', 'Jun Reyes', '', 9),
+        t('RS-2035', 'Grace Villanueva', '[Device]', '', 'Released', 'Jun Reyes', '', 9)
+      ],
+      stock: [
+        { name: 'SSD 256GB NVMe', code: 'P-001', supplier: '[Supplier name]', price: 1800, left: 0, at: 3, asked: false },
+        { name: 'Battery iPhone 12', code: 'P-002', supplier: '[Supplier name]', price: 1200, left: 1, at: 3, asked: false },
+        { name: 'Charging port flex Oppo', code: 'P-003', supplier: '[Supplier name]', price: 350, left: 2, at: 4, asked: false },
+        { name: 'Digitizer glass iPad 9', code: 'P-004', supplier: '[Supplier name]', price: 950, left: 1, at: 2, asked: false },
+        { name: 'Display assembly A54', code: 'P-005', supplier: '[Supplier name]', price: 3200, left: 3, at: 2, asked: false }
+      ],
+      activity: [
+        { when: 'Today, 8:41', text: 'Jun Reyes started the repair on RS-2041. Display assembly A54 came off stock.' },
+        { when: 'Today, 8:20', text: 'Lea Ramos received RS-2036 from Dennis Lim. No technician assigned yet.' },
+        { when: 'Yesterday, 17:05', text: 'Grace Villanueva was notified that RS-2039 is ready for pickup.' },
+        { when: 'Yesterday, 16:30', text: 'Battery iPhone 12 dropped to 1 in stock. Restock alert sent.' },
+        { when: 'Yesterday, 15:12', text: 'RS-2035 was released to Grace Villanueva with her signature.' }
+      ]
+    };
+  }
+
+  renderVals() {
+    const S = this.state;
+    const FLOW = ['Received', 'Diagnosing', 'Under repair', 'Testing', 'Ready for pickup', 'Completed', 'Released'];
+    const NEXT = { 'Received': 'Start diagnosing', 'Diagnosing': 'Start the repair', 'Under repair': 'Send to testing', 'Testing': 'Mark ready for pickup', 'Ready for pickup': 'Mark completed', 'Completed': 'Release to customer', 'Waiting for parts': 'Parts arrived, resume repair' };
+    const CHIP = { 'Ready for pickup': 'chip rd', 'Testing': 'chip ts', 'Under repair': 'chip ur', 'Diagnosing': 'chip dg', 'Waiting for parts': 'chip wp', 'Received': 'chip rc', 'Completed': 'chip cp', 'Released': 'chip cp' };
+    const GROUP = { 'Received': 'Pending', 'Waiting for parts': 'Pending', 'Diagnosing': 'Ongoing', 'Under repair': 'Ongoing', 'Testing': 'Ongoing', 'Ready for pickup': 'Ready for pickup', 'Completed': 'Completed', 'Released': 'Claimed' };
+    const COLORS = { 'Pending': '#F5A623', 'Ongoing': '#111111', 'Ready for pickup': '#2E7D4F', 'Completed': '#8A8A8A', 'Claimed': '#D9D4C7' };
+    const DESC = { 'Pending': 'Not started or waiting on parts', 'Ongoing': 'Being repaired or tested', 'Ready for pickup': 'Customer has been notified', 'Completed': 'Waiting to be collected', 'Claimed': 'Released with signature' };
+    const count = (g) => S.tickets.filter((x) => GROUP[x.status] === g).length;
+    const log = (text) => ({ when: 'Just now', text });
+    const T = S.tickets;
+    const sel = T.find((x) => x.id === S.sel);
+    const q = S.query.trim().toLowerCase();
+    const open = T.filter((x) => ['Pending', 'Ongoing', 'Ready for pickup'].indexOf(GROUP[x.status]) >= 0);
+    const rows = (S.filter ? T : open).filter((x) => (!S.filter || GROUP[x.status] === S.filter) && (!q || (x.id + ' ' + x.customer + ' ' + x.device).toLowerCase().indexOf(q) >= 0))
+      .sort((a, b) => a.rank - b.rank || (a.id < b.id ? -1 : 1));
+    const setStatus = (tk, status, text) => this.setState({ tickets: S.tickets.map((x) => x.id === tk.id ? Object.assign({}, x, { status }) : x), activity: [log(text)].concat(S.activity).slice(0, 40), tl: S.tl.concat([{ tid: tk.id, when: 'Just now', text }]), warr: status === 'Released' ? S.warr.concat([{ tid: tk.id, customer: tk.customer, part: this.dflt(S, tk.id).parts.map((p) => p.name).join(', ') || '[Part]', expires: this.plus(Number(S.wdays) || 90) }]) : S.warr, signed: false, signTried: false, sel: status === 'Released' ? '' : S.sel });
+    const idx = sel ? FLOW.indexOf(sel.status) : -1;
+    const nextStatus = !sel ? '' : sel.status === 'Waiting for parts' ? 'Under repair' : FLOW[idx + 1] || '';
+    const needSign = !!sel && sel.status === 'Completed';
+    const dd0 = sel ? this.dflt(S, sel.id) : null;
+    const signOk = !!sel && (!!dd0.sign.trim() || !!dd0.sigPath);
+    return Object.assign(this.pageVals(S, T), this.ext(S, T), this.ext2(S, T), this.ext3(S, T), this.ext4(S, T), this.ext5(S, T), this.ext6(S, T), this.ext7(S, T), {
+      subtitle: open.length + ' jobs open, ' + count('Ready for pickup') + ' ready for pickup, Thursday Oct 29',
+      query: S.query, onQuery: (e) => this.setState({ query: e.target.value }),
+      openNew: () => this.setState({ screen: 'intake', sel: '', pq: '', ptab: '', idone: S.idone ? null : S.idone }),
+      tiles: ['Pending', 'Ongoing', 'Ready for pickup', 'Completed', 'Claimed'].map((g) => ({
+        n: count(g), label: g, dot: 'width:10px;height:10px;border-radius:50%;display:inline-block;border:1px solid #6B6B6B;background:' + COLORS[g], desc: DESC[g], on: S.filter === g,
+        style: S.filter === g ? 'background:#111;border-color:#F5A623;color:#fff' : 'background:#FBFAF7;border-color:#E3DFD5;color:#15211D',
+        pick: () => this.setState({ filter: S.filter === g ? '' : g })
+      })),
+      segs: ['Pending', 'Ongoing', 'Ready for pickup', 'Completed', 'Claimed'].map((g) => ({ style: 'flex:' + Math.max(count(g), 0.0001) + ';background:' + COLORS[g] })),
+      hasFilter: !!S.filter, filterLabel: S.filter, clearFilter: () => this.setState({ filter: '' }),
+      shownCount: rows.length + ' of ' + (S.filter ? T.filter((x) => GROUP[x.status] === S.filter).length : open.length) + ' shown',
+      noRows: rows.length === 0,
+      rows: rows.map((x) => ({
+        id: x.id, customer: x.customer, device: x.device, status: x.status, chip: CHIP[x.status], tech: x.tech, due: x.due, init: x.tech === 'Unassigned' ? '--' : x.tech.split(' ').map((w) => w[0]).join(''),
+        dueStyle: x.due === 'Today' ? 'justify-self:start;padding:3px 10px;border-radius:12px;background:#F7D9D3;color:#6E1D12;font-weight:700;font-size:13px' : '',
+        rowStyle: x.id === S.sel ? 'background:#FFF3DA' : '',
+        open: () => this.setState({ sel: x.id, signed: false, signTried: false })
+      })),
+      activity: S.activity.slice(0, 5),
+      stock: S.stock.map((p, i) => ({
+        name: p.name, bar: 'width:' + Math.max(6, Math.min(100, Math.round(p.left / p.at * 100))) + '%;background:' + (p.left === 0 ? '#9A2A14' : p.left * 2 <= p.at ? '#C2410C' : '#F5A623'), note: p.asked ? 'Reorder requested' : p.left + ' left, reorder at ' + p.at,
+        btn: p.asked ? 'Requested' : 'Reorder', btnStyle: p.asked ? 'background:#F1EFEA;color:#4F5D56' : '',
+        reorder: () => { if (p.asked) return; this.setState({ stock: S.stock.map((y, j) => j === i ? Object.assign({}, y, { asked: true }) : y), activity: [log('Reorder requested for ' + p.name + '.')].concat(S.activity).slice(0, 40) }); }
+      })),
+      showDrawer: !!sel,
+      sel: sel || { id: '', customer: '', device: '', problem: '', status: '', chip: '', tech: '', due: '' },
+      steps: sel ? FLOW.map((f, i) => ({ label: (i + 1) + '. ' + f, style: f === sel.status ? 'padding:8px 12px;border-radius:5px;background:#111;color:#F5A623;font-weight:700' : i < idx ? 'padding:8px 12px;border-radius:5px;background:#FFF3DA;color:#15211D' : 'padding:8px 12px;border-radius:5px;border:1px solid #D8DDD6;color:#4F5D56' })) : [],
+      closeDrawer: () => this.setState({ sel: '' }),
+      needSign, signed: signOk, toggleSign: () => {},
+      signNeeded: needSign && S.signTried && !signOk,
+      canAdvance: !!nextStatus, nextLabel: sel ? NEXT[sel.status] || '' : '',
+      canWait: !!sel && (sel.status === 'Diagnosing' || sel.status === 'Under repair'),
+      advance: () => {
+        if (!sel || !nextStatus) return;
+        if (needSign && !signOk) { this.setState({ signTried: true }); return; }
+        const text = nextStatus === 'Ready for pickup' ? sel.customer + ' was notified that ' + sel.id + ' is ready for pickup.' : nextStatus === 'Released' ? sel.id + ' was released to ' + sel.customer + ' with signature.' : 'Lea Ramos moved ' + sel.id + ' to ' + nextStatus + '.';
+        setStatus(sel, nextStatus, text);
+      },
+      markWaiting: () => sel && setStatus(sel, 'Waiting for parts', sel.id + ' is waiting for parts.'),
+      showNew: S.showNew, formBad: S.tried && (!S.fName.trim() || !S.fDevice.trim()),
+      fName: S.fName, fDevice: S.fDevice, fProblem: S.fProblem,
+      onName: (e) => this.setState({ fName: e.target.value }), onDevice: (e) => this.setState({ fDevice: e.target.value }), onProblem: (e) => this.setState({ fProblem: e.target.value }),
+      techs: ['Unassigned', 'Jun Reyes', 'Carlo Mendoza', 'Aileen Santos'].concat(S.extraTechs.map((x) => x.name)).map((n) => ({ name: n, style: S.fTech === n ? 'background:#111;border-color:#111;color:#F5A623' : '', pick: () => this.setState({ fTech: n }) })),
+      closeNew: () => this.setState({ showNew: false, fName: '', fDevice: '', fProblem: '', fTech: 'Unassigned' }),
+      saveNew: () => {
+        if (!S.fName.trim() || !S.fDevice.trim()) { this.setState({ tried: true }); return; }
+        const id = 'RS-' + S.next;
+        const tk = { id, customer: S.fName.trim(), device: S.fDevice.trim(), problem: S.fProblem.trim() || 'Noted at intake', status: 'Received', tech: S.fTech, due: 'Nov 4', rank: 6 };
+        const who = S.fTech === 'Unassigned' ? 'No technician assigned yet.' : S.fTech + ' is assigned.';
+        this.setState({ tickets: S.tickets.concat([tk]), next: S.next + 1, showNew: false, fName: '', fDevice: '', fProblem: '', fTech: 'Unassigned', sel: id, activity: [log('Lea Ramos received ' + id + ' from ' + tk.customer + '. ' + who)].concat(S.activity).slice(0, 40) });
+      }
+    });
+  }
+
+  peso(n) { return '₱' + (Number(n) || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  plus(days) { const d = new Date(2026, 9, 29); d.setDate(d.getDate() + days); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
+  dflt(S, id) { return Object.assign({ est: '', findings: '', recommend: '', remarks: '', labor: '', fee: '', discount: '', parts: [], sign: '', sigPath: '', pbSrc: '', paSrc: '', paid: false, chk: [true, true, false, true], pb: false, pa: false, note: '' }, S.det[id] || {}); }
+  calc(d) {
+    const parts = (d.parts || []).reduce((a, p) => a + p.price * p.qty, 0);
+    const labor = Number(d.labor) || 0, fee = Number(d.fee) || 0, disc = Number(d.discount) || 0;
+    return { parts, labor, fee, disc, total: Math.max(0, parts + labor + fee - disc) };
+  }
+
+  ext(S, T) {
+    const peso = (n) => this.peso(n);
+    const sel = T.find((x) => x.id === S.sel);
+    const log = (text) => ({ when: 'Just now', text });
+    const tabs = [['overview', 'Overview'], ['diag', 'Diagnosis'], ['parts', 'Parts and cost'], ['notes', 'Notes and photos'], ['msgs', 'Messages'], ['docs', 'Documents']];
+    const out = { dtabs: tabs.map(([k, label]) => ({ label, style: S.dtab === k ? 'background:#111;color:#F5A623;border-color:#111' : '', pick: () => this.setState({ dtab: k }) })) };
+    const nop = () => {};
+    out.sd = { tOverview: false, tDiag: false, tParts: false, tNotes: false, tDocs: false, est: '', onEst: nop, qr: '', qrBox: '0 0 25 25', sign: '', onSign: nop, chk: [], findings: '', onFindings: nop, recommend: '', onRecommend: nop, remarks: '', onRemarks: nop, hints: [], hasHints: false, total: '', used: [], addable: [], labor: '', onLabor: nop, fee: '', onFee: nop, discount: '', onDiscount: nop, partsCost: '', note: '', onNote: nop, addNote: nop, timeline: [], pbLabel: '', paLabel: '', togglePb: nop, togglePa: nop, payChip: '', payClass: '', markPaid: nop, openJob: nop, openReceipt: nop, openInvoice: nop, openOfficial: nop, officialHint: false };
+    out.showDoc = false;
+    out.dd = { title: '', no: '', customer: '', device: '', problem: '', tech: '', est: '', lines: [], total: '', pay: '', sign: '' };
+    out.closeDoc = () => this.setState({ doc: false });
+    out.printDoc = () => { try { window.print(); } catch (e) { /* printing is not available here */ } };
+    if (sel) {
+      const d = this.dflt(S, sel.id), c = this.calc(d);
+      const setD = (patch) => this.setState({ det: Object.assign({}, S.det, { [sel.id]: Object.assign({}, d, patch) }) });
+      const field = (k) => (e) => setD({ [k]: e.target.value });
+      const kw = (sel.problem + ' ' + d.findings).toLowerCase();
+      const hints = [['crack|display|screen|lcd|touch', 'Display or digitizer damage'], ['battery|drain|swollen|power', 'Battery wear or failing power'], ['charg|port|usb', 'Charging port fault'], ['water|liquid|wet', 'Liquid damage, check for corrosion'], ['slow|storage|ssd|disk|freez', 'Storage or software slowdown']].filter(([re]) => new RegExp(re).test(kw)).map(([, t]) => ({ t }));
+      const qrObj = qrMake('https://repairdesk.example/track/' + sel.id) || { size: 25, path: '' };
+      const qr = qrObj.path;
+      const qrBox = '-4 -4 ' + (qrObj.size + 8) + ' ' + (qrObj.size + 8);
+      const labels = ['Powers on', 'Charger and case received', 'SIM and memory card removed', 'Backup offered to customer'];
+      const lines = [];
+      if (c.labor) lines.push({ n: 'Labor', a: peso(c.labor) });
+      if (c.fee) lines.push({ n: 'Service fee', a: peso(c.fee) });
+      d.parts.forEach((p) => lines.push({ n: p.name + ' x' + p.qty, a: peso(p.price * p.qty) }));
+      if (c.disc) lines.push({ n: 'Discount', a: '-' + peso(c.disc) });
+      if (!lines.length) lines.push({ n: 'No charges entered yet', a: peso(0) });
+      const openDoc = (kind) => () => this.setState({ doc: kind });
+      const titles = { job: 'Job order', receipt: 'Repair receipt', invoice: 'Invoice', official: 'Official receipt' };
+      Object.assign(out.sd, {
+        tOverview: S.dtab === 'overview', tDiag: S.dtab === 'diag', tParts: S.dtab === 'parts', tNotes: S.dtab === 'notes', tDocs: S.dtab === 'docs',
+        est: d.est, onEst: field('est'), qr, qrBox, sign: d.sign, onSign: field('sign'),
+        chk: labels.map((label, i) => ({ label, on: !!d.chk[i], flip: () => setD({ chk: d.chk.map((v, j) => j === i ? !v : v) }) })),
+        findings: d.findings, onFindings: field('findings'), recommend: d.recommend, onRecommend: field('recommend'), remarks: d.remarks, onRemarks: field('remarks'),
+        hints, hasHints: hints.length > 0, total: peso(c.total), partsCost: peso(c.parts),
+        used: d.parts.map((p, i) => ({ name: p.name, qty: String(p.qty), amt: peso(p.price * p.qty), remove: () => this.setState({ stock: S.stock.map((y) => y.name === p.name ? Object.assign({}, y, { left: y.left + p.qty }) : y), det: Object.assign({}, S.det, { [sel.id]: Object.assign({}, d, { parts: d.parts.filter((_, j) => j !== i) }) }), activity: [log(p.name + ' returned to stock from ' + sel.id + '.')].concat(S.activity).slice(0, 40) }) })),
+        addable: S.stock.map((p) => ({ label: p.name + ' (' + p.left + ' in stock)', style: p.left === 0 ? 'opacity:.5' : '', pick: () => {
+          if (p.left === 0) return;
+          const has = d.parts.some((x) => x.name === p.name);
+          const parts = has ? d.parts.map((x) => x.name === p.name ? Object.assign({}, x, { qty: x.qty + 1 }) : x) : d.parts.concat([{ name: p.name, qty: 1, price: p.price }]);
+          this.setState({ stock: S.stock.map((y) => y.name === p.name ? Object.assign({}, y, { left: y.left - 1 }) : y), det: Object.assign({}, S.det, { [sel.id]: Object.assign({}, d, { parts }) }), usage: [{ when: 'Just now', tid: sel.id, part: p.name, qty: 1 }].concat(S.usage), tl: S.tl.concat([{ tid: sel.id, when: 'Just now', text: p.name + ' used. Stock now ' + (p.left - 1) + '.' }]), activity: [log(p.name + ' used on ' + sel.id + '. Stock now ' + (p.left - 1) + '.')].concat(S.activity).slice(0, 40) });
+        } })),
+        labor: d.labor, onLabor: field('labor'), fee: d.fee, onFee: field('fee'), discount: d.discount, onDiscount: field('discount'),
+        note: d.note, onNote: field('note'),
+        addNote: () => { if (!d.note.trim()) return; this.setState({ tl: S.tl.concat([{ tid: sel.id, when: 'Just now', text: 'Note: ' + d.note.trim() }]), det: Object.assign({}, S.det, { [sel.id]: Object.assign({}, d, { note: '' }) }) }); },
+        timeline: S.tl.filter((x) => x.tid === sel.id).slice().reverse(),
+        pbLabel: d.pb ? 'Before photo added. Replace' : 'Add before photo', paLabel: d.pa ? 'After photo added. Replace' : 'Add after photo',
+        togglePb: () => setD({ pb: true }), togglePa: () => setD({ pa: true }),
+        payChip: d.paid ? 'Paid' : 'Unpaid', payClass: d.paid ? 'chip rd' : 'chip wp',
+        markPaid: () => { setD({ paid: !d.paid }); },
+        openJob: openDoc('job'), openReceipt: openDoc('receipt'), openInvoice: openDoc('invoice'), openOfficial: d.paid ? openDoc('official') : () => {}, officialHint: !d.paid
+      });
+      out.showDoc = !!S.doc;
+      out.dd = { title: titles[S.doc] || '', no: (S.doc === 'invoice' ? 'INV-' : S.doc === 'official' ? 'OR-' : S.doc === 'receipt' ? 'RR-' : 'JO-') + sel.id.slice(3), customer: sel.customer, device: sel.device, problem: sel.problem, tech: sel.tech, est: d.est || sel.due, lines, total: peso(c.total), pay: d.paid ? 'Paid' : 'Unpaid', sign: d.sign || 'Not yet signed' };
+    }
+    // ---- parts page
+    const q = S.pq.trim().toLowerCase();
+    const qn = Math.max(1, parseInt(S.qty, 10) || 1);
+    const val = (p) => peso(p.left * p.price);
+    out.isParts = S.screen === 'parts';
+    out.qty = S.qty; out.onQty = (e) => this.setState({ qty: e.target.value });
+    out.parts = S.stock.map((p, i) => ({ p, i })).filter(({ p }) => !q || (p.name + ' ' + p.code + ' ' + p.supplier).toLowerCase().indexOf(q) >= 0).map(({ p, i }) => ({
+      code: p.code, ...this.qrFor(p.code), label: () => this.setState({ plabel: [i] }), name: p.name, supplier: p.supplier, left: String(p.left), at: String(p.at), value: val(p),
+      chip: p.left === 0 ? 'chip wp' : p.left <= p.at ? 'chip dg' : 'chip rd', status: p.left === 0 ? 'Out of stock' : p.left <= p.at ? 'Low' : 'In stock',
+      stockIn: () => this.setState({ stock: S.stock.map((y, j) => j === i ? Object.assign({}, y, { left: y.left + qn, asked: false }) : y), restock: [{ when: 'Just now', part: p.name, qty: qn, supplier: p.supplier }].concat(S.restock), activity: [log('Stock in: ' + qn + ' x ' + p.name + ' from ' + p.supplier + '.')].concat(S.activity).slice(0, 40) }),
+      stockOut: () => this.setState({ stock: S.stock.map((y, j) => j === i ? Object.assign({}, y, { left: Math.max(0, y.left - qn) }) : y), activity: [log('Stock out: ' + qn + ' x ' + p.name + '.')].concat(S.activity).slice(0, 40) }),
+      edit: () => this.setState({ pf: { idx: i, name: p.name, code: p.code, supplier: p.supplier, price: String(p.price), left: String(p.left), at: String(p.at) }, pfBad: false }),
+      del: () => this.setState({ stock: S.stock.filter((_, j) => j !== i), activity: [log(p.name + ' was deleted from inventory.')].concat(S.activity).slice(0, 40) })
+    }));
+    out.noParts = out.parts.length === 0;
+    out.usage = S.usage.map((u) => ({ when: u.when, tid: u.tid, part: u.part, qty: String(u.qty) }));
+    out.openPart = () => this.setState({ pf: { idx: -1, name: '', code: '', supplier: '', price: '', left: '', at: '' }, pfBad: false });
+    out.showPf = !!S.pf; out.pfBad = S.pfBad;
+    const pf = S.pf || { idx: -1, name: '', code: '', supplier: '', price: '', left: '', at: '' };
+    out.pfTitle = pf.idx < 0 ? 'Add part' : 'Edit part';
+    out.pf = { name: pf.name, code: pf.code, supplier: pf.supplier, price: pf.price, left: pf.left, at: pf.at };
+    const onPf = (k) => (e) => this.setState({ pf: Object.assign({}, S.pf, { [k]: e.target.value }) });
+    out.onPf = { name: onPf('name'), code: onPf('code'), supplier: onPf('supplier'), price: onPf('price'), left: onPf('left'), at: onPf('at') };
+    out.closePf = () => this.setState({ pf: null });
+    out.savePf = () => {
+      if (!pf.name.trim()) { this.setState({ pfBad: true }); return; }
+      const item = { name: pf.name.trim(), code: pf.code.trim() || 'P-' + String(Math.max(0, ...S.stock.map((x) => parseInt((x.code.match(/\d+/) || [0])[0], 10))) + 1).padStart(3, '0'), supplier: pf.supplier.trim() || '[Supplier name]', price: Number(pf.price) || 0, left: Math.max(0, parseInt(pf.left, 10) || 0), at: Math.max(0, parseInt(pf.at, 10) || 0), asked: false };
+      const stock = pf.idx < 0 ? S.stock.concat([item]) : S.stock.map((y, j) => j === pf.idx ? item : y);
+      this.setState({ stock, pf: null, activity: [log(item.name + (pf.idx < 0 ? ' was added to inventory.' : ' was updated.'))].concat(S.activity).slice(0, 40) });
+    };
+    // ---- customers page
+    const base = T.filter((x) => x.customer.charAt(0) !== '[').map((x) => x.customer);
+    const custs = Array.from(new Set(base)).map((n) => ({ name: n, mobile: '[Mobile number]', email: '[Email]', address: '[Address]', devices: Array.from(new Set(T.filter((x) => x.customer === n && x.device.charAt(0) !== '[').map((x) => x.device))) })).concat(S.extraCust).map((c) => { const e = S.custEdits[c.name]; return e ? Object.assign({}, c, { mobile: e.mobile || c.mobile, email: e.email || c.email, address: e.address || c.address, devices: e.device && c.devices.indexOf(e.device) < 0 ? c.devices.concat([e.device]) : c.devices }) : c; });
+    out.isCust = S.screen === 'customers';
+    out.custs = custs.filter((c) => !q || (c.name + ' ' + c.mobile + ' ' + c.email).toLowerCase().indexOf(q) >= 0).map((c) => ({ name: c.name, mobile: c.mobile, email: c.email, dev: String(c.devices.length), rep: String(T.filter((x) => x.customer === c.name).length), view: () => this.setState({ cview: c.name }) }));
+    out.noCusts = out.custs.length === 0;
+    out.openCust = () => this.setState({ cf: { name: '', mobile: '', email: '', address: '', device: '' }, cfBad: false });
+    out.showCf = !!S.cf; out.cfBad = S.cfBad;
+    const cf = S.cf || { name: '', mobile: '', email: '', address: '', device: '' };
+    out.cf = cf;
+    const onCf = (k) => (e) => this.setState({ cf: Object.assign({}, S.cf, { [k]: e.target.value }) });
+    out.onCf = { name: onCf('name'), mobile: onCf('mobile'), email: onCf('email'), address: onCf('address'), device: onCf('device') };
+    out.closeCf = () => this.setState({ cf: null });
+    out.saveCf = () => {
+      if (!cf.name.trim() || !cf.mobile.trim()) { this.setState({ cfBad: true }); return; }
+      this.setState({ extraCust: S.extraCust.concat([{ name: cf.name.trim(), mobile: cf.mobile.trim(), email: cf.email.trim() || '[Email]', address: cf.address.trim() || '[Address]', devices: cf.device.trim() ? [cf.device.trim()] : [] }]), cf: null, activity: [log('Lea Ramos registered customer ' + cf.name.trim() + '.')].concat(S.activity).slice(0, 40) });
+    };
+    const cv = custs.find((c) => c.name === S.cview);
+    const none = [{ t: 'None yet' }];
+    out.showCv = !!cv;
+    out.cv = cv ? { name: cv.name, mobile: cv.mobile, email: cv.email, address: cv.address, devices: cv.devices.length ? cv.devices.map((t) => ({ t })) : none, history: T.filter((x) => x.customer === cv.name).length ? T.filter((x) => x.customer === cv.name).map((x) => ({ t: x.id + ' · ' + x.device + ' · ' + x.status })) : none, warranty: S.warr.filter((w) => w.customer === cv.name).length ? S.warr.filter((w) => w.customer === cv.name).map((w) => ({ t: w.tid + ' · covered until ' + w.expires })) : none } : { name: '', mobile: '', email: '', address: '', devices: [], history: [], warranty: [] };
+    out.closeCv = () => this.setState({ cview: '' });
+    return out;
+  }
+
+  ext2(S, T) {
+    const log = (text) => ({ when: 'Just now', text });
+    const out = {};
+    out.chans = ['Email', 'SMS', 'Email and SMS'].map((c) => ({ label: c, style: S.chan === c ? 'background:#111;color:#F5A623;border-color:#111' : '', pick: () => this.setState({ chan: c }) }));
+    // backup page
+    out.isBackup = S.screen === 'backup';
+    out.bdests = ['Local', 'Cloud', 'Local and cloud'].map((k) => ({ label: k, style: S.bdest === k ? 'background:#111;color:#F5A623;border-color:#111' : '', pick: () => this.setState({ bdest: k }) }));
+    out.backups = S.backups.map((b) => ({ name: b.name, when: b.when, dest: b.dest, size: b.size, restore: () => this.setState({ rconfirm: b.name, rmsg: '' }) }));
+    out.backNow = () => this.setState({ backups: [{ name: 'Backup ' + (S.backups.length + 1), when: 'Just now', dest: S.bdest, size: '[Size]' }].concat(S.backups), rmsg: 'Backup saved to ' + S.bdest.toLowerCase() + ' storage.', activity: [log('Database backup created (' + S.bdest.toLowerCase() + ').')].concat(S.activity).slice(0, 40) });
+    out.showRc = !!S.rconfirm; out.rcName = S.rconfirm;
+    out.cancelRc = () => this.setState({ rconfirm: '' });
+    out.confirmRc = () => this.setState({ rconfirm: '', rmsg: 'Database restored from ' + S.rconfirm + '.', activity: [log('Database restored from ' + S.rconfirm + '.')].concat(S.activity).slice(0, 40) });
+    out.hasRmsg = !!S.rmsg; out.rmsg = S.rmsg;
+    return out;
+  }
+
+  ext3(S, T) {
+    const log = (text) => ({ when: 'Just now', text });
+    const today = new Date(2026, 9, 29);
+    const q = S.pq.trim().toLowerCase();
+    const rows = S.warr.map((w) => { const d = Math.ceil((new Date(w.expires) - today) / 86400000); return { w, d, st: d <= 0 ? 'Expired' : d <= 30 ? 'Expiring soon' : 'Active' }; });
+    const out = {};
+    out.isWarr = S.screen === 'warranty';
+    out.wtiles = [{ n: rows.filter((r) => r.st !== 'Expired').length, label: 'Covered repairs' }, { n: rows.filter((r) => r.st === 'Expiring soon').length, label: 'Expiring within 30 days' }, { n: S.claims.filter((c) => c.status === 'Open').length, label: 'Claims open' }];
+    out.warrs = rows.filter((r) => !q || (r.w.tid + ' ' + r.w.customer).toLowerCase().indexOf(q) >= 0).map((r) => ({
+      tid: r.w.tid, customer: r.w.customer, part: r.w.part, expires: r.w.expires, left: r.d > 0 ? r.d + ' days' : 'None',
+      chip: r.st === 'Expired' ? 'chip wp' : r.st === 'Expiring soon' ? 'chip dg' : 'chip rd', status: r.st,
+      claim: () => this.setState({ wf: { tid: r.w.tid, issue: '' }, wfMsg: '' })
+    }));
+    out.noWarrs = out.warrs.length === 0;
+    out.claims = S.claims.map((c, i) => ({
+      id: c.id, tid: c.tid, customer: c.customer, issue: c.issue, when: c.when, status: c.status, chip: c.status === 'Open' ? 'chip dg' : 'chip rd',
+      btn: c.status === 'Open' ? 'Mark resolved' : 'Reopen',
+      toggle: () => this.setState({ claims: S.claims.map((x, j) => j === i ? Object.assign({}, x, { status: x.status === 'Open' ? 'Resolved' : 'Open' }) : x), activity: [log('Warranty claim ' + c.id + ' on ' + c.tid + (c.status === 'Open' ? ' was resolved.' : ' was reopened.'))].concat(S.activity).slice(0, 40) })
+    }));
+    out.noClaims = S.claims.length === 0;
+    out.openWf = () => { if (S.warr.length) this.setState({ wf: { tid: S.warr[0].tid, issue: '' }, wfMsg: '' }); };
+    const wf = S.wf || { tid: '', issue: '' };
+    out.showWf = !!S.wf; out.wf = wf; out.wfMsg = S.wfMsg; out.hasWfMsg = !!S.wfMsg;
+    out.wfTids = S.warr.map((w) => ({ label: w.tid + ' · ' + w.customer, style: wf.tid === w.tid ? 'background:#111;color:#F5A623;border-color:#111' : '', pick: () => this.setState({ wf: Object.assign({}, S.wf, { tid: w.tid }), wfMsg: '' }) }));
+    out.onIssue = (e) => this.setState({ wf: Object.assign({}, S.wf, { issue: e.target.value }) });
+    out.closeWf = () => this.setState({ wf: null, wfMsg: '' });
+    out.saveWf = () => {
+      const w = S.warr.find((x) => x.tid === wf.tid);
+      const r = rows.find((x) => x.w.tid === wf.tid);
+      if (!w) return;
+      if (r && r.st === 'Expired') { this.setState({ wfMsg: 'This warranty has expired, so a claim cannot be filed.' }); return; }
+      if (!wf.issue.trim()) { this.setState({ wfMsg: 'Describe the problem with the repair.' }); return; }
+      const id = 'WC-' + String(S.claims.length + 1).padStart(3, '0');
+      this.setState({ claims: [{ id, tid: w.tid, customer: w.customer, issue: wf.issue.trim(), when: 'Just now', status: 'Open' }].concat(S.claims), wf: null, wfMsg: '', tl: S.tl.concat([{ tid: w.tid, when: 'Just now', text: 'Warranty claim ' + id + ' filed: ' + wf.issue.trim() }]), activity: [log('Warranty claim ' + id + ' filed for ' + w.tid + ' by ' + w.customer + '.')].concat(S.activity).slice(0, 40) });
+    };
+    return out;
+  }
+
+  mkCell(STAT, T, c, i) {
+    const obj = typeof c === 'object' && c !== null;
+    const t = obj ? c.t : c;
+    const tk = !obj && /^RS-\d+$/.test(t) && T.find((x) => x.id === t);
+    const go = obj ? c.go : tk ? () => this.setState({ sel: t, dtab: 'overview', signed: false, signTried: false }) : null;
+    const chip = STAT[t] ? 'justify-self:start;padding:3px 12px;border-radius:14px;font-weight:600;font-size:13px;background:' + STAT[t][0] + ';color:' + STAT[t][1] + (obj ? ';text-decoration:none;min-height:44px;display:inline-flex;align-items:center;cursor:pointer' : '') : '';
+    return { t, s: chip || (i === 0 && !go ? 'font-weight:600' : ''), link: !!go, plain: !go, go: go || (() => {}) };
+  }
+
+  notifTotal(S) { return S.activity.filter((a) => /notified|stock|reorder|moved|waiting|released/i.test(a.text)).length; }
+
+  pageAct(S, T, p) {
+    const sc = S.screen;
+    const open = (kind, title, fields, vals) => this.setState({ fm: { kind, title, fields, vals: vals || {}, bad: '' } });
+    if (sc === 'repairs' || sc === 'devices') this.setState({ screen: 'intake', idone: null });
+    else if (sc === 'suppliers') {
+      if (S.ptab === 'Purchase history') open('purchase', 'Record purchase', [{ k: 'date', label: 'Date', req: 1 }, { k: 'supplier', label: 'Supplier' }, { k: 'part', label: 'Part' }, { k: 'qty', label: 'Quantity' }, { k: 'total', label: 'Total' }]);
+      else open('supplier', 'Add supplier', [{ k: 'name', label: 'Supplier name', req: 1 }, { k: 'contact', label: 'Contact number' }, { k: 'parts', label: 'Parts supplied' }]);
+    }
+    else if (sc === 'technicians') open('tech', 'Add technician', [{ k: 'name', label: 'Full name', req: 1 }, { k: 'contact', label: 'Contact number' }, { k: 'specialty', label: 'Specialty' }]);
+    else if (sc === 'users') open('user', 'Add user', [{ k: 'name', label: 'Full name', req: 1 }, { k: 'role', label: 'Role', opts: ['Administrator', 'Shop Manager', 'Technician', 'Inventory Staff', 'Cashier (optional)'] }], { role: 'Technician' });
+    else if (sc === 'invoices') { const ids = T.filter((x) => x.customer.charAt(0) !== '[').map((x) => x.id); open('invoice', 'New invoice', [{ k: 'tid', label: 'Repair ticket', opts: ids }], { tid: ids[0] }); }
+    else if (sc === 'notifications') this.setState({ readCount: this.notifTotal(S) });
+    else if ((sc === 'reports' || sc === 'audit') && p) {
+      const cell = (c) => '"' + String(typeof c === 'object' ? c.t : c).replace(/"/g, '""') + '"';
+      this.setState({ exp: { title: p.title, text: [p.heads.map(cell).join(',')].concat(p.rows.map((r) => r.map(cell).join(','))).join('\n') } });
+    }
+  }
+
+  lookup(code, fromCam) {
+    const S = this.state;
+    const c = String(code || '').trim();
+    const sc0 = S.scan || {};
+    const m = c.match(/RS-\d+/i);
+    const tk = m && S.tickets.find((x) => x.id === m[0].toUpperCase());
+    if (tk) { this.stopCam(); this.setState({ scan: null, sel: tk.id, dtab: 'overview', signed: false, signTried: false }); return; }
+    const idx = c ? S.stock.findIndex((x) => x.code.toLowerCase() === c.toLowerCase()) : -1;
+    if (idx >= 0) {
+      const pt = S.stock[idx];
+      const mode = sc0.mode || 'lookup';
+      if (mode === 'in' || mode === 'out') {
+        if (fromCam && this._last === c && Date.now() - (this._lastAt || 0) < 2500) return;
+        this._last = c; this._lastAt = Date.now();
+        const n = Math.max(1, parseInt(S.qty, 10) || 1);
+        const left = mode === 'in' ? pt.left + n : Math.max(0, pt.left - n);
+        this.setState({
+          stock: S.stock.map((y, j) => j === idx ? Object.assign({}, y, { left, asked: mode === 'in' ? false : y.asked }) : y),
+          restock: mode === 'in' ? [{ when: 'Just now', part: pt.name, qty: n, supplier: pt.supplier }].concat(S.restock) : S.restock,
+          activity: [{ when: 'Just now', text: (mode === 'in' ? 'Stock in: ' : 'Stock out: ') + n + ' x ' + pt.name + ' (scanned ' + pt.code + ').' }].concat(S.activity).slice(0, 40),
+          scan: Object.assign({}, sc0, { code: '', ok: true, msg: (mode === 'in' ? 'Stocked in ' : 'Stocked out ') + n + ' x ' + pt.name + '. Now ' + left + ' in stock.' })
+        });
+        return;
+      }
+      this.stopCam(); this.setState({ scan: null, screen: 'parts', pq: pt.code, sel: '' }); return;
+    }
+    this.setState({ scan: Object.assign({}, sc0, { msg: 'No ticket or part matches that code.', ok: false }) });
+  }
+
+  qrFor(code) {
+    const o = qrMake(String(code)) || { size: 21, path: '' };
+    return { qr: o.path, qrBox: '-4 -4 ' + (o.size + 8) + ' ' + (o.size + 8) };
+  }
+
+  ext6(S, T) {
+    const out = {};
+    const list = S.plabel === 'all' ? S.stock : Array.isArray(S.plabel) ? S.plabel.map((i) => S.stock[i]).filter(Boolean) : [];
+    out.showPl = !!S.plabel;
+    out.plabels = list.map((p) => Object.assign({ name: p.name, code: p.code, supplier: p.supplier }, this.qrFor(p.code)));
+    out.printLabels = () => this.setState({ plabel: 'all' });
+    out.closePl = () => this.setState({ plabel: null });
+    out.printPl = () => { try { window.print(); } catch (e) { /* printing is not available here */ } };
+    return out;
+  }
+
+  stopCam() {
+    if (this._timer) { clearInterval(this._timer); this._timer = null; }
+    if (this._stream) { this._stream.getTracks().forEach((t) => t.stop()); this._stream = null; }
+  }
+
+  startCam() {
+    const set = (msg) => this.setState({ scan: Object.assign({}, this.state.scan || {}, { msg }) });
+    try {
+      if (typeof navigator === 'undefined' || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { set('Camera is not available here. Type the code instead.'); return; }
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then((stream) => {
+        this._stream = stream;
+        const v = document.getElementById('scan-video');
+        if (v) { v.srcObject = stream; if (v.play) v.play(); }
+        if (window.BarcodeDetector) {
+          const det = new window.BarcodeDetector();
+          this._timer = setInterval(() => { if (v) det.detect(v).then((r) => { if (r && r[0]) this.lookup(r[0].rawValue, true); }).catch(() => {}); }, 600);
+        } else set('This browser cannot read codes from the camera. Type the code instead.');
+      }).catch(() => set('Camera permission was denied. Type the code instead.'));
+    } catch (e) { set('Camera is not available here. Type the code instead.'); }
+  }
+
+  ext4(S, T) {
+    const log = (text) => ({ when: 'Just now', text });
+    const ACTIVE = 'background:#111;color:#F5A623;border-color:#111';
+    const sel = T.find((x) => x.id === S.sel);
+    const nop = () => {};
+    const out = {};
+    // selected ticket extras
+    out.sx = { tMsgs: false, thread: [], emptyThread: true, reply: '', onReply: nop, sendReply: nop, techOpts: [], onPb: nop, onPa: nop, pbSrc: '', paSrc: '', hasPb: false, hasPa: false, sigPath: '', hasSig: false, sigDown: nop, sigMove: nop, sigUp: nop, sigClear: nop, openLabel: nop };
+    if (sel) {
+      const d = this.dflt(S, sel.id);
+      const put = (patch) => { const cur = this.state; this.setState({ det: Object.assign({}, cur.det, { [sel.id]: Object.assign({}, this.dflt(cur, sel.id), patch) }) }); };
+      const pt = (e) => { const r = e.currentTarget.getBoundingClientRect(); return Math.round((e.clientX - r.left) * 520 / (r.width || 520)) + ' ' + Math.round((e.clientY - r.top) * 120 / (r.height || 120)); };
+      const file = (key) => (e) => { const f = e.target.files && e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => put({ [key]: rd.result }); rd.readAsDataURL(f); };
+      const th = (S.threads[sel.id] || []).map((m) => ({ who: m.who, when: m.when, text: m.text, wrap: 'display:flex;flex-direction:column;gap:4px;max-width:88%;' + (m.from === 'staff' ? 'align-self:flex-end;align-items:flex-end' : 'align-self:flex-start'), bubble: 'padding:10px 14px;border-radius:12px;' + (m.from === 'staff' ? 'background:#111;color:#fff' : 'background:#F1EFEA;color:#15211D') }));
+      out.sx = {
+        tMsgs: S.dtab === 'msgs', thread: th, emptyThread: th.length === 0, reply: S.reply, onReply: (e) => this.setState({ reply: e.target.value }),
+        sendReply: () => { if (!S.reply.trim()) return; this.setState({ threads: Object.assign({}, S.threads, { [sel.id]: (S.threads[sel.id] || []).concat([{ from: 'staff', who: 'Lea Ramos, shop manager', when: 'Just now', text: S.reply.trim() }]) }), reply: '', tl: S.tl.concat([{ tid: sel.id, when: 'Just now', text: 'Replied to the customer.' }]), activity: [log('Reply sent to ' + sel.customer + ' on ' + sel.id + '. The customer is emailed.')].concat(S.activity).slice(0, 40) }); },
+        techOpts: ['Unassigned', 'Jun Reyes', 'Carlo Mendoza', 'Aileen Santos'].concat(S.extraTechs.map((x) => x.name)).map((n) => ({ label: n, style: sel.tech === n ? ACTIVE : '', pick: () => this.setState({ tickets: S.tickets.map((x) => x.id === sel.id ? Object.assign({}, x, { tech: n }) : x), tl: S.tl.concat([{ tid: sel.id, when: 'Just now', text: 'Assigned to ' + n + '.' }]), activity: [log(sel.id + ' was assigned to ' + n + '.')].concat(S.activity).slice(0, 40) }) })),
+        onPb: file('pbSrc'), onPa: file('paSrc'), pbSrc: d.pbSrc, paSrc: d.paSrc, hasPb: !!d.pbSrc, hasPa: !!d.paSrc,
+        sigPath: d.sigPath, hasSig: !!d.sigPath,
+        sigDown: (e) => { this._draw = true; put({ sigPath: (this.dflt(this.state, sel.id).sigPath + ' M' + pt(e)).trim() }); },
+        sigMove: (e) => { if (this._draw) put({ sigPath: this.dflt(this.state, sel.id).sigPath + ' L' + pt(e) }); },
+        sigUp: () => { this._draw = false; },
+        sigClear: () => put({ sigPath: '' }),
+        openLabel: () => this.setState({ label: true })
+      };
+    }
+    out.showLb = !!sel && S.label;
+    out.lb = sel ? { id: sel.id, customer: sel.customer, device: sel.device } : { id: '', customer: '', device: '' };
+    out.closeLb = () => this.setState({ label: false });
+    out.printLb = () => { try { window.print(); } catch (e) { /* printing is not available here */ } };
+    // generic form
+    const fm = S.fm || { title: '', fields: [], vals: {}, bad: '' };
+    const setVal = (k, v) => this.setState({ fm: Object.assign({}, S.fm, { vals: Object.assign({}, S.fm.vals, { [k]: v }), bad: '' }) });
+    out.showFm = !!S.fm; out.fm = { title: fm.title, bad: fm.bad }; out.hasFmBad = !!fm.bad;
+    out.fmFields = fm.fields.map((f) => ({ label: f.label, id: 'fm-' + f.k, isText: !f.opts, isOpts: !!f.opts, val: fm.vals[f.k] || '', on: (e) => setVal(f.k, e.target.value), opts: (f.opts || []).map((o) => ({ label: o, style: fm.vals[f.k] === o ? ACTIVE : '', pick: () => setVal(f.k, o) })) }));
+    out.closeFm = () => this.setState({ fm: null });
+    out.saveFm = () => {
+      const miss = fm.fields.find((f) => f.req && !(fm.vals[f.k] || '').trim());
+      if (miss) { this.setState({ fm: Object.assign({}, S.fm, { bad: 'Fill in: ' + miss.label + '.' }) }); return; }
+      const v = fm.vals, k = fm.kind, tr = (x) => (x || '').trim();
+      const done = (patch, text) => this.setState(Object.assign({ fm: null, activity: text ? [log(text)].concat(S.activity).slice(0, 40) : S.activity }, patch));
+      if (k === 'supplier') done({ extraSup: S.extraSup.concat([{ name: tr(v.name), contact: tr(v.contact), parts: tr(v.parts) }]) }, 'Supplier ' + tr(v.name) + ' was added.');
+      else if (k === 'purchase') done({ purchases: [{ date: tr(v.date), supplier: tr(v.supplier), part: tr(v.part), qty: tr(v.qty), total: tr(v.total) }].concat(S.purchases) }, 'Purchase recorded' + (tr(v.supplier) ? ' from ' + tr(v.supplier) : '') + '.');
+      else if (k === 'tech') done({ extraTechs: S.extraTechs.concat([{ name: tr(v.name), contact: tr(v.contact), specialty: tr(v.specialty) }]) }, 'Technician ' + tr(v.name) + ' was added.');
+      else if (k === 'user') done({ extraUsers: S.extraUsers.concat([{ name: tr(v.name), role: v.role || 'Technician' }]) }, 'User ' + tr(v.name) + ' was added as ' + (v.role || 'Technician') + '.');
+      else if (k === 'invoice') done({ sel: v.tid, dtab: 'docs' }, '');
+      else if (k === 'techEdit') done({ techEdits: Object.assign({}, S.techEdits, { [fm.ref]: { contact: tr(v.contact), specialty: tr(v.specialty) } }) }, 'Technician ' + fm.ref + ' was updated.');
+      else if (k === 'custEdit') done({ custEdits: Object.assign({}, S.custEdits, { [fm.ref]: { mobile: tr(v.mobile), email: tr(v.email), address: tr(v.address), device: tr(v.device) } }) }, 'Customer ' + fm.ref + ' was updated.');
+    };
+    // scan
+    const sc = S.scan || { code: '', msg: '' };
+    out.openScan = () => this.setState({ scan: { code: '', msg: '', mode: 'lookup', ok: false } });
+    out.openScanIn = () => this.setState({ scan: { code: '', msg: '', mode: 'in', ok: false } });
+    out.scanModes = [['lookup', 'Look up the part'], ['in', 'Stock in'], ['out', 'Stock out']].map(([k, l]) => ({ label: l, style: (sc.mode || 'lookup') === k ? ACTIVE : '', pick: () => this.setState({ scan: Object.assign({}, S.scan, { mode: k, msg: '' }) }) }));
+    out.scanMsgStyle = 'padding:10px 14px;border-radius:6px;font-weight:600;' + (sc.ok ? 'background:#DDF0E3;color:#17502F' : 'background:#FFF3DA;color:#6B4A00');
+    out.showScan = !!S.scan; out.scan = sc; out.hasScanMsg = !!sc.msg;
+    out.onScanCode = (e) => this.setState({ scan: Object.assign({}, S.scan, { code: e.target.value, msg: '' }) });
+    out.lookupCode = () => this.lookup(sc.code);
+    out.startCam = () => this.startCam();
+    out.closeScan = () => { this.stopCam(); this.setState({ scan: null }); };
+    // export
+    out.showExp = !!S.exp; out.exp = S.exp || { title: '', text: '' };
+    out.closeExp = () => this.setState({ exp: null });
+    out.printExp = () => { try { window.print(); } catch (e) { /* printing is not available here */ } };
+    // settings, notifications
+    out.wdays = S.wdays; out.onWdays = (e) => this.setState({ wdays: e.target.value, saved: false });
+    out.saved = S.saved; out.saveSettings = () => this.setState({ saved: true });
+    const unread = Math.max(0, this.notifTotal(S) - S.readCount);
+    out.unread = unread; out.hasUnread = unread > 0; out.notifLabel = unread ? 'Notifications, ' + unread + ' unread' : 'Notifications';
+    // customer edit
+    const cvName = S.cview;
+    out.editCv = () => {
+      const base = (this.state.tickets.find((x) => x.customer === cvName) || null);
+      const e = S.custEdits[cvName] || {};
+      this.setState({ cview: '', fm: { kind: 'custEdit', ref: cvName, title: 'Edit ' + cvName, bad: '', fields: [{ k: 'mobile', label: 'Mobile number' }, { k: 'email', label: 'Email' }, { k: 'address', label: 'Address' }, { k: 'device', label: 'Add a device owned' }], vals: { mobile: e.mobile || '', email: e.email || '', address: e.address || '', device: '' } } });
+    };
+    return out;
+  }
+
+  ext5(S, T) {
+    const name = S.tview;
+    const out = { showTv: !!name };
+    const info = S.extraTechs.find((x) => x.name === name) || {};
+    const ed = S.techEdits[name] || {};
+    const mine = T.filter((x) => x.tech === name);
+    const openJobs = mine.filter((x) => x.status !== 'Released' && x.status !== 'Completed');
+    const ready = mine.filter((x) => x.status === 'Ready for pickup').length;
+    const done = mine.filter((x) => x.status === 'Released' || x.status === 'Completed').length;
+    const load = openJobs.length >= 3 ? 'Heavy' : openJobs.length === 2 ? 'Normal' : 'Light';
+    const contact = ed.contact || info.contact || '[Contact number]';
+    const specialty = ed.specialty || info.specialty || '[Specialty]';
+    const first = (name || '').split(' ')[0];
+    out.tv = { name: name || '', initials: (name || '').split(' ').map((w) => w[0]).join(''), contact, specialty, open: String(openJobs.length), ready: String(ready), done: String(done), load, loadBar: 'height:100%;border-radius:4px;width:' + Math.min(100, openJobs.length * 34) + '%;background:' + (openJobs.length >= 3 ? '#9A2A14' : '#F5A623') };
+    out.tvJobs = openJobs.map((x) => ({ id: x.id, device: x.device, status: x.status, due: x.due || '-', open: () => this.setState({ tview: '', sel: x.id, dtab: 'overview', signed: false, signTried: false }) }));
+    out.tvNoJobs = openJobs.length === 0;
+    out.tvHist = S.activity.filter((a) => name && a.text.indexOf(first) >= 0).slice(0, 5).map((a) => ({ t: a.when + ': ' + a.text }));
+    out.tvNoHist = out.tvHist.length === 0;
+    out.closeTv = () => this.setState({ tview: '' });
+    out.editTv = () => this.setState({ tview: '', fm: { kind: 'techEdit', ref: name, title: 'Edit ' + name, bad: '', fields: [{ k: 'contact', label: 'Contact number' }, { k: 'specialty', label: 'Specialty' }], vals: { contact: ed.contact || info.contact || '', specialty: ed.specialty || info.specialty || '' } } });
+    return out;
+  }
+
+  ext7(S, T) {
+    const ACTIVE = 'background:#111;color:#F5A623;border-color:#111';
+    const log = (text) => ({ when: 'Just now', text });
+    const peso = (n) => this.peso(n);
+    const URL = 'https://repairdesk.example/track';
+    const out = {};
+    const pq = this.qrFor(URL);
+    out.portalQr = pq.qr; out.portalBox = pq.qrBox; out.portalUrl = URL;
+    // ----- selected ticket extras
+    const sel = T.find((x) => x.id === S.sel);
+    const d = sel ? this.dflt(S, sel.id) : null;
+    const drop = [];
+    if (d && d.serial) drop.push({ t: 'Serial or IMEI: ' + d.serial });
+    if (d && d.acc) drop.push({ t: 'Accessories left with the shop: ' + d.acc });
+    if (d && d.agreed) drop.push({ t: 'Agreed estimate: ' + peso(d.agreed) });
+    out.sy = { hasDropoff: drop.length > 0, dropoff: drop, agreed: d && d.agreed ? peso(d.agreed) : 'none recorded', openSlip: () => sel && this.setState({ slip: [sel.id] }) };
+    // ----- customer slip
+    const tk = (S.slip || []).map((id) => T.find((x) => x.id === id)).filter(Boolean);
+    out.showSlip = tk.length > 0;
+    out.slip = { customer: tk[0] ? tk[0].customer : '', url: URL };
+    out.slipRefs = tk.map((x) => { const dd = this.dflt(S, x.id); return { id: x.id, device: x.device, est: dd.agreed ? 'Agreed estimate ' + peso(dd.agreed) : 'No estimate recorded yet' }; });
+    out.closeSlip = () => this.setState({ slip: null });
+    out.printSlip = () => { try { window.print(); } catch (e) { /* printing is not available here */ } };
+    // ----- intake page
+    const ic = S.ic, dv = S.idv;
+    const known = Array.from(new Set(T.filter((x) => x.customer.charAt(0) !== '[').map((x) => x.customer).concat(S.extraCust.map((c) => c.name))));
+    const mobileOf = (n) => { const m = (S.custEdits[n] && S.custEdits[n].mobile) || (S.extraCust.find((c) => c.name === n) || {}).mobile || ''; return m.charAt(0) === '[' ? '' : m; };
+    const setIc = (patch) => this.setState({ ic: Object.assign({}, S.ic, patch), ibad: '' });
+    const setDv = (arr) => this.setState({ idv: arr, ibad: '' });
+    const upd = (i, patch) => setDv(dv.map((x, j) => j === i ? Object.assign({}, x, patch) : x));
+    out.isIntake = S.screen === 'intake';
+    out.showForm = !S.idone; out.showDone = !!S.idone;
+    out.ic = ic;
+    out.icNew = ic.mode === 'new'; out.icExisting = ic.mode === 'existing';
+    out.icModes = [['new', 'New customer'], ['existing', 'Existing customer']].map(([k, l]) => ({ label: l, style: ic.mode === k ? ACTIVE : '', pick: () => setIc({ mode: k, name: '', mobile: '', find: '' }) }));
+    out.onIc = { name: (e) => setIc({ name: e.target.value }), mobile: (e) => setIc({ mobile: e.target.value }), email: (e) => setIc({ email: e.target.value }), address: (e) => setIc({ address: e.target.value }), find: (e) => setIc({ find: e.target.value }) };
+    const q = ic.find.trim().toLowerCase();
+    out.icMatches = known.filter((n) => !q || n.toLowerCase().indexOf(q) >= 0).slice(0, 6).map((n) => ({ label: n, style: ic.name === n ? ACTIVE : '', pick: () => setIc({ name: n, mobile: mobileOf(n) }) }));
+    out.icPicked = ic.name ? 'Selected: ' + ic.name : 'No customer selected yet';
+    out.devices = dv.map((x, i) => ({
+      n: i + 1, canRemove: dv.length > 1, remove: () => setDv(dv.filter((_, j) => j !== i)),
+      types: ['Phone', 'Tablet', 'Laptop', 'Other'].map((t) => ({ label: t, style: x.type === t ? ACTIVE : '', pick: () => upd(i, { type: t }) })),
+      idModel: 'dm-' + i, idSerial: 'ds-' + i, idAcc: 'da-' + i, idProb: 'dp-' + i, idEst: 'de-' + i, idPhoto: 'dh-' + i,
+      model: x.model, onModel: (e) => upd(i, { model: e.target.value }), serial: x.serial, onSerial: (e) => upd(i, { serial: e.target.value }),
+      acc: x.acc, onAcc: (e) => upd(i, { acc: e.target.value }), problem: x.problem, onProblem: (e) => upd(i, { problem: e.target.value }),
+      est: x.est, onEst: (e) => upd(i, { est: e.target.value }),
+      photo: x.photo, hasPhoto: !!x.photo,
+      onPhoto: (e) => { const f = e.target.files && e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { const cur = this.state.idv; this.setState({ idv: cur.map((y, j) => j === i ? Object.assign({}, y, { photo: rd.result }) : y) }); }; rd.readAsDataURL(f); }
+    }));
+    out.addDevice = () => setDv(dv.concat([{ type: 'Phone', model: '', serial: '', acc: '', problem: '', est: '', photo: '' }]));
+    out.iagree = S.iagree; out.toggleAgree = () => this.setState({ iagree: !S.iagree, ibad: '' });
+    out.itechs = ['Unassigned', 'Jun Reyes', 'Carlo Mendoza', 'Aileen Santos'].concat(S.extraTechs.map((x) => x.name)).map((n) => ({ label: n, style: S.itech === n ? ACTIVE : '', pick: () => this.setState({ itech: n }) }));
+    out.refsPreview = dv.map((_, i) => 'RS-' + (S.next + i)).join(', ');
+    out.ibad = S.ibad; out.hasIbad = !!S.ibad;
+    out.register = () => {
+      const miss = [];
+      if (!ic.name.trim()) miss.push(ic.mode === 'existing' ? 'which customer this is' : "the customer's name");
+      if (!/\d{4}/.test(ic.mobile)) miss.push("the customer's mobile number");
+      dv.forEach((x, i) => { if (!x.model.trim()) miss.push('the model of device ' + (i + 1)); if (!x.problem.trim()) miss.push('what is wrong with device ' + (i + 1)); });
+      if (miss.length) { this.setState({ ibad: 'Fill in ' + miss.join(', ') + '.' }); return; }
+      if (dv.some((x) => x.est.trim()) && !S.iagree) { this.setState({ ibad: 'Tick the box to confirm the customer agreed to the estimate.' }); return; }
+      const name = ic.name.trim();
+      const refs = dv.map((_, i) => 'RS-' + (S.next + i));
+      const newT = refs.map((id, i) => ({ id, customer: name, device: dv[i].model.trim(), problem: dv[i].problem.trim(), status: 'Received', tech: S.itech, due: 'Nov 4', rank: 6 }));
+      const det = Object.assign({}, S.det);
+      refs.forEach((id, i) => { det[id] = Object.assign(this.dflt(S, id), { agreed: dv[i].est.trim(), serial: dv[i].serial.trim(), acc: dv[i].acc.trim(), pbSrc: dv[i].photo || '' }); });
+      const isNew = ic.mode === 'new';
+      const extraCust = isNew ? S.extraCust.concat([{ name, mobile: ic.mobile.trim(), email: ic.email.trim() || '[Email]', address: ic.address.trim() || '[Address]', devices: dv.map((x) => x.model.trim()) }]) : S.extraCust;
+      const custEdits = isNew ? S.custEdits : Object.assign({}, S.custEdits, { [name]: Object.assign({}, S.custEdits[name] || {}, { mobile: ic.mobile.trim() }) });
+      const who = S.itech === 'Unassigned' ? 'No technician assigned yet.' : S.itech + ' is assigned.';
+      this.setState({
+        tickets: S.tickets.concat(newT), next: S.next + dv.length, det, extraCust, custEdits,
+        tl: S.tl.concat(refs.map((id) => ({ tid: id, when: 'Just now', text: 'Received at the counter.' + (dv.some((x) => x.est.trim()) ? ' The customer agreed to the estimate.' : '') }))),
+        activity: refs.map((id, i) => log('Lea Ramos received ' + id + ' (' + dv[i].model.trim() + ') from ' + name + '. ' + who)).reverse().concat(S.activity).slice(0, 40),
+        idone: { refs, customer: name, last4: ic.mobile.replace(/\D/g, '').slice(-4) }, ibad: ''
+      });
+    };
+    const done = S.idone || { refs: [], customer: '', last4: '' };
+    out.done = { customer: done.customer, last4: done.last4 };
+    out.doneRefs = done.refs.map((id) => ({ id, device: (T.find((x) => x.id === id) || {}).device || '' }));
+    out.doneSlip = () => this.setState({ slip: done.refs });
+    out.doneOpen = () => this.setState({ sel: done.refs[0], dtab: 'overview', screen: 'repairs', idone: null });
+    out.newWalkIn = () => this.setState({ idone: null, ic: { mode: 'new', name: '', mobile: '', email: '', address: '', find: '' }, idv: [{ type: 'Phone', model: '', serial: '', acc: '', problem: '', est: '', photo: '' }], itech: 'Unassigned', iagree: false, ibad: '', slip: null });
+    return out;
+  }
+
+  pageVals(S, T) {
+    const KEYS = ['dashboard','intake','repairs','devices','customers','parts','suppliers','invoices','warranty','technicians','reports','notifications','users','audit','backup','settings'];
+    const go = {}, c = {}, cur = {};
+    KEYS.forEach((k) => {
+      go[k] = (e) => { if (e && e.preventDefault) e.preventDefault(); this.setState({ screen: k, pq: '', ptab: '', sel: '', showNew: false }); };
+      c[k] = S.screen === k ? 'ni on' : 'ni';
+      cur[k] = S.screen === k ? 'page' : 'false';
+    });
+    const ph = (n, v) => Array.from({ length: n }, () => v);
+    const STAT = { 'Ready for pickup': ['#DDF0E3', '#17502F'], 'Testing': ['#E6E6E6', '#111'], 'Under repair': ['#111', '#F5A623'], 'Diagnosing': ['#FFF3DA', '#6B4A00'], 'Received': ['#E6EAE4', '#15211D'], 'Waiting for parts': ['#FBEFD0', '#6B4A00'], 'Completed': ['#E3DFD5', '#15211D'], 'Released': ['#E3DFD5', '#15211D'], 'Unpaid': ['#F7D9D3', '#6E1D12'], 'Paid': ['#DDF0E3', '#17502F'], 'Active': ['#DDF0E3', '#17502F'], 'Low': ['#FBEFD0', '#6B4A00'], 'Out of stock': ['#F7D9D3', '#6E1D12'], 'Reorder requested': ['#E6E6E6', '#111'], 'Yes': ['#DDF0E3', '#17502F'], 'No': ['#EEEBE3', '#5A5A5A'] };
+    const open = T.filter((x) => x.status !== 'Completed' && x.status !== 'Released');
+    const names = Array.from(new Set(T.filter((x) => x.customer.charAt(0) !== '[').map((x) => x.customer)));
+    const techs = ['Jun Reyes', 'Carlo Mendoza', 'Aileen Santos'].concat(S.extraTechs.map((x) => x.name));
+    const P = {
+      devices: (() => {
+        const g = {};
+        T.filter((x) => x.customer.charAt(0) !== '[' && x.device.charAt(0) !== '[').forEach((x) => { const dd = this.dflt(S, x.id); const k = (x.customer + '|' + x.device + '|' + (dd.serial || '')).toLowerCase(); (g[k] = g[k] || []).push({ x, dd }); });
+        const list = Object.keys(g).map((k) => { const a = g[k], last = a[a.length - 1]; return [last.x.device, last.x.customer, last.dd.serial || '[Not recorded]', last.dd.acc || 'None', String(a.length), last.x.id, last.x.status]; });
+        return { title: 'Devices', sub: 'Every device registered at the counter, with its owner and repair history. Search by model, serial number, IMEI, or owner.', action: 'New repair', tiles: [[list.length, 'Devices registered'], [list.filter((r) => Number(r[4]) > 1).length, 'Repaired more than once'], [list.filter((r) => r[3] !== 'None').length, 'With accessories left']], heads: ['Device', 'Owner', 'Serial or IMEI', 'Accessories left', 'Repairs', 'Latest ticket', 'Status'], rows: list };
+      })(),
+      repairs: { title: 'Repairs', sub: 'Every ticket in the shop, newest status first.', action: 'New repair', tiles: [[open.length, 'Open'], [T.filter((x) => x.status === 'Ready for pickup').length, 'Ready for pickup'], [T.filter((x) => x.tech === 'Unassigned' && x.status !== 'Released').length, 'Not assigned']], heads: ['Ticket','Customer','Device','Status','Technician','Due'], rows: T.filter((x) => x.customer.charAt(0) !== '[').map((x) => [x.id, x.customer, x.device, x.status, x.tech, x.due || '-']) },
+      customers: { title: 'Customers', sub: 'People who have brought a device in.', action: 'Add customer', tiles: [[names.length, 'Customers'], [T.length, 'Repairs on record'], ['[0]', 'New this month']], heads: ['Customer','Repairs','Latest ticket'], rows: names.map((n) => { const t = T.filter((x) => x.customer === n); return [n, String(t.length), t[t.length - 1].id]; }) },
+      parts: { title: 'Parts inventory', sub: 'Stock on hand, suppliers, and value. Prices are sample values.', action: 'Add part', tiles: [[S.stock.length, 'Parts tracked'], [S.stock.filter((p) => p.left <= p.at).length, 'At or below reorder level'], [this.peso(S.stock.reduce((a, p) => a + p.left * p.price, 0)), 'Inventory valuation']], heads: [], rows: [] },
+      suppliers: { title: 'Suppliers', sub: 'Where parts are ordered from.', action: 'Add supplier', tiles: [['[0]', 'Suppliers'], ['[0]', 'Open orders'], ['[0]', 'Late deliveries']], heads: ['Supplier','Parts supplied','Contact','Last order'], rows: ph(3, ['[Supplier name]','[Parts]','[Contact]','[Date]']) },
+      invoices: { title: 'Job orders and invoices', sub: 'Bills for repairs, paid at the counter. Open a ticket, then its Documents tab, to print.', action: 'New invoice', tiles: [[T.filter((x) => x.customer.charAt(0) !== '[' && !this.dflt(S, x.id).paid).length, 'Unpaid'], [T.filter((x) => this.dflt(S, x.id).paid).length, 'Paid'], [open.length, 'Job orders open']], heads: ['Invoice','Ticket','Customer','Total','Status'], rows: T.filter((x) => x.customer.charAt(0) !== '[').map((x) => ['INV-' + x.id.slice(3), x.id, x.customer, this.peso(this.calc(this.dflt(S, x.id)).total), this.dflt(S, x.id).paid ? 'Paid' : 'Unpaid']) },
+      warranty: { title: 'Warranty', sub: 'Repairs covered for 90 days after release. Released tickets are added automatically.', action: 'Add warranty claim', tiles: [[S.warr.length, 'Active'], ['[0]', 'Expiring this month'], ['[0]', 'Claims open']], heads: ['Ticket','Customer','Part covered','Expires','Status'], rows: S.warr.map((w) => [w.tid, w.customer, w.part, w.expires, 'Active']) },
+      technicians: { title: 'Technicians', sub: 'Workload by technician.', action: 'Add technician', tiles: [[techs.length, 'Technicians'], [open.filter((x) => x.tech !== 'Unassigned').length, 'Assigned repairs'], [open.filter((x) => x.tech === 'Unassigned').length, 'Waiting for assignment']], heads: ['Technician','Open repairs','Ready for pickup'], rows: techs.map((n) => [n, String(open.filter((x) => x.tech === n).length), String(T.filter((x) => x.tech === n && x.status === 'Ready for pickup').length)]) },
+      reports: { title: 'Reports', sub: 'Summaries for the shop manager.', action: 'Export report', tiles: [['[0]', 'Reports available'], ['[0]', 'Exported this month'], ['[0]', 'Scheduled']], heads: ['Report','Period','Format'], rows: [['Income by month','Jan to Oct','[PDF or CSV]'], ['Repairs by status','This month','[PDF or CSV]'], ['Parts used','This month','[PDF or CSV]'], ['Technician workload','This month','[PDF or CSV]']] },
+      notifications: { title: 'Notifications', sub: 'Alerts for staff and messages sent to customers.', action: 'Mark all as read', tiles: [[S.activity.length, 'Recent'], [S.stock.filter((p) => p.left <= p.at).length, 'Stock alerts'], ['[0]', 'Customer messages']], heads: ['When','Message'], rows: S.activity.map((a) => [a.when, a.text]) },
+      users: { title: 'Users and roles', sub: 'Who can sign in, and what each role can open. Select Yes or No in the access table to change it. Access shown is a proposal to confirm with the shop.', action: 'Add user', tiles: [[4 + S.extraUsers.length, 'Users'], [5, 'Roles'], [3 + S.extraTechs.length, 'Technicians']], heads: ['User','Role','Status'], rows: [['Lea Ramos','Shop Manager','Active'], ['Jun Reyes','Technician','Active'], ['Carlo Mendoza','Technician','Active'], ['Aileen Santos','Technician','Active']].concat(S.extraUsers.map((x) => [x.name, x.role, 'Active'])), second: { title: 'Access by role', heads: ['Module','Administrator','Shop Manager','Technician','Inventory Staff','Cashier (optional)'], rows: [['Dashboard','YYYYY'],['Customers','YYYNY'],['Repairs','YYYNY'],['Parts inventory','YYYYN'],['Suppliers','YYNYN'],['Job orders and invoices','YYNNY'],['Warranty','YYYNY'],['Technicians','YYNNN'],['Reports','YYNNN'],['Users and roles','YNNNN'],['Audit trail','YYNNN'],['Backup and restore','YNNNN']].map(([m, d]) => [m].concat(d.split('').map((ch, k) => { const key = m + '|' + k; const on = key in S.perm ? S.perm[key] : ch === 'Y'; return { t: on ? 'Yes' : 'No', go: () => this.setState({ perm: Object.assign({}, S.perm, { [key]: !on }) }) }; }))) } },
+      audit: { title: 'Audit trail', sub: 'A record of changes made in the system.', action: 'Export log', tiles: [[S.activity.length, 'Recent entries'], ['[0]', 'Logins today'], ['[0]', 'Changes today']], heads: ['When','Action'], rows: S.activity.map((a) => [a.when, a.text]) },
+      backup: { title: 'Backup and restore', sub: 'Keep a copy of the shop data safe.', action: 'Back up now', tiles: [['[date]', 'Last backup'], ['[0]', 'Backups kept'], ['[size]', 'Latest size']], heads: ['Backup','Created','Size','Action'], rows: ph(3, ['[Backup name]','[Date and time]','[Size]','Restore']) }
+    };
+    const peso = (n) => this.peso(n);
+    const ALL = ['Received', 'Diagnosing', 'Waiting for parts', 'Under repair', 'Testing', 'Ready for pickup', 'Completed', 'Released'];
+    const cnt = (st) => T.filter((x) => x.status === st).length;
+    const techRows = techs.map((n) => [n, String(T.filter((x) => x.tech === n && x.status !== 'Released' && x.status !== 'Completed').length), String(T.filter((x) => x.tech === n && x.status === 'Ready for pickup').length), String(T.filter((x) => x.tech === n && x.status === 'Released').length)]);
+    const INC = [['Jan', 38], ['Feb', 42], ['Mar', 45], ['Apr', 41], ['May', 52], ['Jun', 49], ['Jul', 56], ['Aug', 61], ['Sep', 58], ['Oct', 64]];
+    const agg = {}; S.usage.forEach((u) => { agg[u.part] = agg[u.part] || { q: 0, t: new Set() }; agg[u.part].q += u.qty; agg[u.part].t.add(u.tid); });
+    const low = S.stock.filter((x) => x.left <= x.at);
+    const invRe = /stock|inventory|reorder|restock|used on|returned/i;
+    const ntype = (t) => /notified/.test(t) ? 'Ready-for-pickup alert' : /stock|reorder/i.test(t) ? 'Low inventory alert' : /moved|waiting|released/i.test(t) ? 'Repair status update' : '';
+    const nrows = S.activity.map((a) => [a.when, ntype(a.text), S.chan, a.text]).filter((r) => r[1]);
+    const tile = (a, b, c) => [[a[0], a[1]], [b[0], b[1]], [c[0], c[1]]];
+    const incN = { ytd: 10, '6m': 6, '3m': 3 }[S.rperiod] || 10;
+    const incM = INC.slice(-incN);
+    const incSum = incM.reduce((a, x) => a + x[1], 0);
+    const incBest = incM.reduce((a, x) => x[1] > a[1] ? x : a, incM[0]);
+    const TABS = {
+      reports: {
+        'Repairs': { heads: ['Status', 'Tickets'], rows: ALL.map((st) => [st, String(cnt(st))]), tiles: tile([T.length, 'Tickets on record'], [open.length, 'Open'], [cnt('Released'), 'Released']) },
+        'Technician performance': { heads: ['Technician', 'Open repairs', 'Ready for pickup', 'Released'], rows: techRows, tiles: tile([techs.length, 'Technicians'], [open.filter((x) => x.tech !== 'Unassigned').length, 'Assigned repairs'], [cnt('Released'), 'Released']) },
+        'Inventory': { heads: ['Part', 'In stock', 'Reorder at', 'Value'], rows: S.stock.map((x) => [x.name, String(x.left), String(x.at), peso(x.left * x.price)]), tiles: tile([S.stock.length, 'Parts'], [low.length, 'At or below reorder'], [peso(S.stock.reduce((a, x) => a + x.left * x.price, 0)), 'Valuation']) },
+        'Best-selling parts': { heads: ['Part', 'Units used', 'Tickets'], rows: Object.keys(agg).sort((a, b) => agg[b].q - agg[a].q).map((k) => [k, String(agg[k].q), String(agg[k].t.size)]), tiles: tile([Object.keys(agg).length, 'Parts used'], [S.usage.reduce((a, u) => a + u.qty, 0), 'Units used'], [S.usage.length, 'Usage records']) },
+        'Income': { heads: ['Month', 'Income (thousand pesos)'], rows: incM.map(([m, v]) => [m, String(v)]), tiles: tile(['₱' + incSum + 'k', { 10: 'Year to date', 6: 'Last 6 months', 3: 'Last 3 months' }[incN]], ['₱' + incBest[1] + 'k', 'Best month, ' + incBest[0]], ['₱' + (incSum / incM.length).toFixed(1) + 'k', 'Monthly average']) },
+        'Customers': { heads: ['Customer', 'Repairs', 'Latest ticket'], rows: names.map((n) => { const t = T.filter((x) => x.customer === n); return [n, String(t.length), t[t.length - 1].id]; }), tiles: tile([names.length, 'Customers'], [T.length, 'Repairs'], [names.filter((n) => T.filter((x) => x.customer === n).length > 1).length, 'Repeat customers']) },
+        'Analytics': { heads: ['Period', 'Income (thousand pesos)', 'Note'], rows: [['Q1', '125', 'Jan to Mar'], ['Q2', '142', 'Apr to Jun'], ['Q3', '175', 'Jul to Sep'], ['Q4 so far', '64', 'Oct'], ['2026 so far', '506', 'Yearly total to date'], ['November forecast', '61', 'Estimate: average of Aug, Sep, and Oct'], ['Parts to reorder soon', low.map((x) => x.name).join(', ') || 'None', 'Forecast from stock levels']], tiles: tile(['₱61k', 'November forecast'], ['₱506k', '2026 so far'], [low.length, 'Parts to reorder soon']) }
+      },
+      audit: {
+        'User activity': { heads: ['When', 'Action'], rows: S.activity.map((a) => [a.when, a.text]), tiles: tile([S.activity.length, 'Entries'], [S.activity.filter((a) => invRe.test(a.text)).length, 'Inventory changes'], [S.tl.length, 'Repair events']) },
+        'Inventory changes': { heads: ['When', 'Action'], rows: S.activity.filter((a) => invRe.test(a.text)).map((a) => [a.when, a.text]), tiles: tile([S.usage.length, 'Parts used'], [S.restock.length, 'Stock in'], [low.length, 'Low-stock parts']) },
+        'Repair history': { heads: ['When', 'Ticket', 'Event'], rows: S.tl.slice().reverse().map((e) => [e.when, e.tid, e.text]), tiles: tile([S.tl.length, 'Events'], [T.length, 'Tickets'], [cnt('Released'), 'Released']) },
+        'Login history': { heads: ['Date and time', 'User', 'Event'], rows: [['Just now', 'Lea Ramos', 'Signed in (this session)'], ['[Date and time]', 'Jun Reyes', 'Signed in'], ['[Date and time]', 'Carlo Mendoza', 'Signed in']], tiles: tile([1, 'Logins this session'], ['[0]', 'Failed attempts'], [4, 'Users']) }
+      },
+      notifications: {
+        'All': { heads: ['When', 'Type', 'Channel', 'Message'], rows: nrows, tiles: tile([nrows.length, 'Sent'], [nrows.filter((r) => r[1] === 'Ready-for-pickup alert').length, 'Ready-for-pickup alerts'], [nrows.filter((r) => r[1] === 'Low inventory alert').length, 'Low inventory alerts']) },
+        'Repair status updates': { heads: ['When', 'Type', 'Channel', 'Message'], rows: nrows.filter((r) => r[1] === 'Repair status update') },
+        'Ready-for-pickup alerts': { heads: ['When', 'Type', 'Channel', 'Message'], rows: nrows.filter((r) => r[1] === 'Ready-for-pickup alert') },
+        'Low inventory alerts': { heads: ['When', 'Type', 'Channel', 'Message'], rows: nrows.filter((r) => r[1] === 'Low inventory alert') }
+      },
+      suppliers: {
+        'Supplier records': { heads: ['Supplier', 'Parts supplied', 'Contact'], rows: Array.from(new Set(S.stock.map((x) => x.supplier))).map((n) => [n, S.stock.filter((x) => x.supplier === n).map((x) => x.name).join(', '), '[Contact number]']).concat(S.extraSup.map((x) => [x.name, x.parts || '[Parts]', x.contact || '[Contact number]'])), tiles: tile([new Set(S.stock.map((x) => x.supplier)).size + S.extraSup.length, 'Suppliers'], [S.stock.length, 'Parts supplied'], [S.restock.length, 'Restocks logged']) },
+        'Purchase history': { action: 'Record purchase', heads: ['Date', 'Supplier', 'Part', 'Quantity', 'Total'], rows: S.purchases.length ? S.purchases.map((x) => [x.date, x.supplier || '[Supplier name]', x.part || '[Part]', x.qty || '[0]', x.total || '₱[0,000.00]']) : ph(3, ['[Date]', '[Supplier name]', '[Part]', '[0]', '₱[0,000.00]']) },
+        'Restocking records': { heads: ['When', 'Part', 'Quantity', 'Supplier'], rows: S.restock.map((r) => [r.when, r.part, String(r.qty), r.supplier]) }
+      },
+      technicians: {
+        'Profiles and workload': { heads: ['Technician', 'Role', 'Contact', 'Open repairs', 'Workload'], rows: techs.map((n, i) => [{ t: n, go: () => this.setState({ tview: n }) }, 'Technician', (S.techEdits[n] || {}).contact || (S.extraTechs.find((x) => x.name === n) || {}).contact || '[Contact number]', techRows[i][1], Number(techRows[i][1]) >= 3 ? 'Heavy' : Number(techRows[i][1]) === 2 ? 'Normal' : 'Light']) },
+        'Assigned jobs': { heads: ['Ticket', 'Device', 'Technician', 'Status'], rows: open.filter((x) => x.tech !== 'Unassigned').map((x) => [x.id, x.device, x.tech, x.status]) },
+        'Performance reports': { heads: ['Technician', 'Open repairs', 'Ready for pickup', 'Released'], rows: techRows }
+      }
+    };
+    let p = P[S.screen];
+    let tabsOut = [], periodsOut = [];
+    if (p && TABS[S.screen]) {
+      const names2 = Object.keys(TABS[S.screen]);
+      const tn = names2.indexOf(S.ptab) >= 0 ? S.ptab : names2[0];
+      p = Object.assign({}, p, TABS[S.screen][tn]);
+      if (S.screen === 'reports' && tn === 'Income') periodsOut = [['ytd', 'Year to date'], ['6m', 'Last 6 months'], ['3m', 'Last 3 months']].map(([k, l]) => ({ label: l, style: S.rperiod === k ? 'background:#111;color:#F5A623;border-color:#111' : '', pick: () => this.setState({ rperiod: k }) }));
+      tabsOut = names2.map((k) => ({ label: k, style: k === tn ? 'background:#111;color:#F5A623;border-color:#111' : '', pick: () => this.setState({ ptab: k }) }));
+    }
+    const q = S.pq.trim().toLowerCase();
+    let pg = { periods: [], hasPeriod: false, tabs: [], hasTabs: false, has2: false, title2: '', heads2: [], rows2: [], headStyle2: '', rowStyle2: '', count: '', title: '', sub: '', action: '', tiles: [], heads: [], rows: [], empty: false, headStyle: '', rowStyle: '' };
+    if (p) {
+      const n = p.heads.length;
+      const grid = 'display:grid;grid-template-columns:repeat(' + n + ',minmax(0,1fr));gap:12px;align-items:center;padding:12px 16px;';
+      const rows = p.rows.filter((r) => !q || r.map((c) => typeof c === 'object' ? c.t : c).join(' ').toLowerCase().indexOf(q) >= 0);
+      const g2 = (k) => 'display:grid;grid-template-columns:repeat(' + k + ',minmax(0,1fr));gap:12px;align-items:center;padding:12px 16px;';
+      const cell = (t, i) => this.mkCell(STAT, T, t, i);
+      const sec = p.second || null;
+      pg = { periods: periodsOut, hasPeriod: periodsOut.length > 0, tabs: tabsOut, hasTabs: tabsOut.length > 0, has2: !!sec, title2: sec ? sec.title : '', heads2: sec ? sec.heads.map((t) => ({ t })) : [], rows2: sec ? sec.rows.map((r) => ({ cells: r.map(cell) })) : [], headStyle2: sec ? g2(sec.heads.length) + 'background:#F7F5F0;color:#4F5D56;font-weight:600;font-size:13px;border-bottom:1px solid #D8DDD6' : '', rowStyle2: sec ? g2(sec.heads.length) + 'border-top:1px solid #E6EAE4' : '', count: rows.length + ' of ' + p.rows.length, title: p.title, sub: p.sub, action: p.action, tiles: p.tiles.map((t) => ({ n: t[0], label: t[1] })), heads: p.heads.map((t) => ({ t })), empty: rows.length === 0,
+        rows: rows.map((r) => ({ cells: r.map((t, i) => this.mkCell(STAT, T, t, i)) })),
+        headStyle: grid + 'background:#F7F5F0;color:#4F5D56;font-weight:600;font-size:13px;border-bottom:1px solid #D8DDD6', rowStyle: grid + 'border-top:1px solid #E6EAE4' };
+    }
+    return {
+      go, c, cur, pg, pq: S.pq, crumb: S.screen === 'intake' ? 'New repair' : S.screen === 'dashboard' ? 'Dashboard' : S.screen === 'settings' ? 'Settings' : pg.title,
+      isDash: S.screen === 'dashboard', isPage: !!p && S.screen !== 'parts' && S.screen !== 'customers' && S.screen !== 'backup' && S.screen !== 'warranty', isSettings: S.screen === 'settings',
+      onPq: (e) => this.setState({ pq: e.target.value }),
+      pageAction: () => this.pageAct(S, T, p),
+    };
+  }
+}
+</script>
+</body>
+</html>

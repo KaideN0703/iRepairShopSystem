@@ -1,0 +1,76 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+
+start
+:Input Shop Manager email and password/
+if (Credentials valid and account active?) then (yes)
+  :Start session and record sign-in in Login History audit log;
+  :Display Dashboard bench queue, ready-for-pickup count, low-stock parts and YTD income/
+  
+  repeat
+    :Select management or operational module/
+    if (Manage Technicians or assignments?) then (yes)
+      :View technician profiles, active workload and assigned jobs queue/
+      if (Add or update technician profile?) then (yes)
+        :Input name, email, contact number and specialty/
+        :Save technician profile and credentials;
+        :Record manager action in Audit Trail;
+      else (no)
+        :Assign or reassign technician to open repair tickets;
+        :Record manager action in Audit Trail;
+      endif
+      
+    else (no)
+      if (View Reports and Business Analytics?) then (yes)
+        :Select report category (Repairs, Technicians, Inventory, Best-selling, Income, Customers) and period/
+        :Review data table, summaries and CSV preview/
+        if (Export report to CSV file?) then (yes)
+          :Download generated CSV export/
+        else (no)
+        endif
+        
+      else (no)
+        if (Oversee Repairs, Customers or Counter Billing?) then (yes)
+          if (Process repair ticket or customer intake?) then (yes)
+            :Register customer, create repair tickets (RS-XXXX), update bench status, upload photos or resend status email;
+            :Record manager action in Audit Trail;
+          else (no - Billing)
+            :Manage counter invoices, apply approved discounts, record payments (Cash, GCash, Bank), issue official receipts and email receipts;
+            :Record manager action in Audit Trail;
+          endif
+          
+        else (no)
+          if (Manage Inventory, Suppliers or Warranty claims?) then (yes)
+            if (Manage Parts Inventory or Suppliers?) then (yes)
+              :Review stock levels, adjust stock in/out, request reorders and record supplier purchases;
+              :Record manager action in Audit Trail;
+            else (no - Warranty)
+              :Inspect covered repairs, file warranty claims (WC-XXX) or mark claims as resolved;
+              :Record manager action in Audit Trail;
+            endif
+            
+          else (no)
+            if (Inspect Audit Trail?) then (yes)
+              :Filter User activity, Inventory changes, Repair history or Login history logs/
+            else (no)
+              :Restricted Administration modules (Users & Roles, Backups and Settings restricted to Administrator by default)/
+            endif
+          endif
+        endif
+      endif
+    endif
+    
+  repeat while (Perform another task?) is (yes)
+  ->no;
+  :Log out and invalidate session;
+  stop
+
+else (no)
+  :Display authentication error message/
+  stop
+endif
+@enduml

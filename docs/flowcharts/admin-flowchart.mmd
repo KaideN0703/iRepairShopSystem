@@ -1,0 +1,112 @@
+%%{init: {"theme": "base", "themeVariables": {"background": "#ffffff", "primaryColor": "#ffffff", "primaryTextColor": "#000000", "primaryBorderColor": "#000000", "lineColor": "#000000", "secondaryColor": "#ffffff", "tertiaryColor": "#ffffff", "clusterBkg": "#ffffff", "clusterBorder": "#000000", "edgeLabelBackground": "#ffffff", "fontFamily": "Arial, Helvetica, sans-serif", "fontSize": "13px"}, "flowchart": {"curve": "linear", "nodeSpacing": 30, "rankSpacing": 38, "padding": 10, "htmlLabels": true}}}%%
+%% ============================================================
+%% Figure 3. Administrator Flowchart
+%% Source: AdminController, TeamReportController, UserPolicy,
+%%         BackupService, EmailService, User::hasModuleAccess
+%% ============================================================
+flowchart TD
+    S(["Start"]) --> L1[/"Input Administrator email and password"/]
+    L1 --> L2{"Credentials valid and<br>account active?"}
+    L2 -->|No| L3[/"Display authentication error message"/]
+    L3 --> L1
+    L2 -->|Yes| L4["Start session and record sign-in<br>in Login History audit log"]
+    L4 --> DASH[/"Display Dashboard KPIs, bench queue,<br>low-stock parts and YTD income"/]
+    DASH --> SEL[/"Select administrative or shop module"/]
+
+    %% ---------- 1. Users and Roles Management ----------
+    SEL --> D1{"Manage Users<br>and Roles?"}
+    D1 -->|Yes| U_ACT{"Select user action?"}
+    U_ACT -->|Add Staff| U_ADD[/"Input name, email, role, contact,<br>specialty and password"/]
+    U_ADD --> U_SAVE["Create active user account and<br>assign default role permissions"]
+    U_SAVE --> LOG_ACT
+
+    U_ACT -->|Edit User| U_EDIT[/"Edit name, email, role, contact,<br>specialty, active status or reset password"/]
+    U_EDIT --> U_SAFE1{"Demoting sole active<br>Administrator?"}
+    U_SAFE1 -->|Yes| U_ERR1[/"Display error: at least one active<br>Administrator must remain"/]
+    U_ERR1 --> NEXT_TASK
+    U_SAFE1 -->|No| U_UPD["Update user record and audit changes"]
+    U_UPD --> LOG_ACT
+
+    U_ACT -->|Delete User| U_DEL{"Is target user self or<br>sole Administrator?"}
+    U_DEL -->|Yes| U_ERR2[/"Display error: cannot delete self<br>or sole Administrator"/]
+    U_ERR2 --> NEXT_TASK
+    U_DEL -->|No| U_REM["Unassign repairs from user<br>and delete account"]
+    U_REM --> LOG_ACT
+
+    U_ACT -->|Permissions Matrix| U_MAT[/"Select module (including Settings)<br>and role in RolePermission matrix"/]
+    U_MAT --> U_TOGGLE["Toggle module permission<br>(enable or disable for role)"]
+    U_TOGGLE --> LOG_ACT
+
+    %% ---------- 2. Technicians and Reports ----------
+    D1 -->|No| D2{"Manage Technicians<br>or view Reports?"}
+    D2 -->|Yes| TR1{"Open Technicians<br>module?"}
+    TR1 -->|Yes| T1[/"Display technician workload,<br>assigned jobs and performance"/]
+    T1 --> T2{"Add or update<br>technician profile?"}
+    T2 -->|Yes| T3[/"Input name, email, contact<br>number and specialty"/]
+    T3 --> T4["Save technician account<br>or profile changes"]
+    T4 --> LOG_ACT
+    T2 -->|No| NEXT_TASK
+    TR1 -->|No| R1[/"Select report tab (Repairs, Tech,<br>Inventory, Best-selling, Income,<br>Customers, Analytics) and period"/]
+    R1 --> R2[/"Display report metrics and CSV preview"/]
+    R2 --> R3{"Export report<br>to CSV?"}
+    R3 -->|Yes| R4[/"Download generated CSV file"/]
+    R4 --> NEXT_TASK
+    R3 -->|No| NEXT_TASK
+
+    %% ---------- 3. Audit Trail and Notifications ----------
+    D2 -->|No| D3{"Review Audit Trail<br>or Notifications?"}
+    D3 -->|Yes| AN1{"Open Audit<br>Trail?"}
+    AN1 -->|Yes| AT1[/"Filter User activity, Inventory changes,<br>Repair history or Login history"/]
+    AT1 --> AT2[/"Display matching audit records"/]
+    AT2 --> NEXT_TASK
+    AN1 -->|No| NT1[/"Display System Notifications by category"/]
+    NT1 --> NT2{"Mark all alerts<br>as read?"}
+    NT2 -->|Yes| NT3["Update unread notifications to read"]
+    NT3 --> NEXT_TASK
+    NT2 -->|No| NEXT_TASK
+
+    %% ---------- 4. Database Backup and Disaster Recovery ----------
+    D3 -->|No| D4{"Manage Database<br>Backups?"}
+    D4 -->|Yes| B_ACT{"Select backup operation?"}
+    B_ACT -->|Manual Snapshot| B_MAN[/"Select destination: Local, Email,<br>Amazon S3, or Both (Email + S3)"/]
+    B_MAN --> B_RUN["Generate database snapshot,<br>dispatch offsite and record backup entry"]
+    B_RUN --> LOG_ACT
+
+    B_ACT -->|Auto-Backup Settings| B_AUTO[/"Configure daily auto-backup time,<br>channel, recipient email and retention days"/]
+    B_AUTO --> B_SAVECFG["Save settings; scheduler runs daily<br>and prunes expired snapshots"]
+    B_SAVECFG --> LOG_ACT
+
+    B_ACT -->|Download| B_DL[/"Select backup and click download"/]
+    B_DL --> B_DLF[/"Stream backup file (.sqlite / .sql)<br>to administrator machine"/]
+    B_DLF --> NEXT_TASK
+
+    B_ACT -->|Restore Snapshot| B_RES[/"Select existing backup to restore"/]
+    B_RES --> B_CONF{"Confirm database<br>restore?"}
+    B_CONF -->|Yes| B_RESTORE["Restore database file and<br>preserve backup metadata registry"]
+    B_RESTORE --> LOG_ACT
+    B_CONF -->|No| NEXT_TASK
+
+    %% ---------- 5. Shop Settings & Mail / Operational Modules ----------
+    D4 -->|No| D5{"Configure Shop Settings<br>or Email Delivery?"}
+    D5 -->|Yes| S_ACT{"Update Settings or<br>test email delivery?"}
+    S_ACT -->|Save Settings| ST1[/"Input shop name, contact, warranty days,<br>reorder level and mail configuration<br>(mailer, host, port, encryption, user/pass)"/]
+    ST1 --> ST2["Save configuration in ShopSetting and<br>reconfigure dynamic mail transport"]
+    ST2 --> LOG_ACT
+
+    S_ACT -->|Test Email| ST3[/"Enter recipient email address and click<br>Send Test Email (or artisan mail:test)"/]
+    ST3 --> ST4{"SMTP connection and<br>dispatch successful?"}
+    ST4 -->|Yes| ST5[/"Display success: test email accepted by host"/]
+    ST5 --> LOG_ACT
+    ST4 -->|No| ST6[/"Display error: connection or auth failure"/]
+    ST6 --> NEXT_TASK
+
+    D5 -->|No| OP1["Execute permitted shop operations:<br>Customers, Repairs (resend status email),<br>Inventory, Suppliers, Invoices (email receipt), Warranty"]
+    OP1 --> LOG_ACT
+
+    %% ---------- Audit Recording and Continuation ----------
+    LOG_ACT["Record administrative action<br>in Audit Trail"] --> NEXT_TASK{"Perform another<br>task?"}
+    NEXT_TASK -->|Yes| DASH
+    NEXT_TASK -->|No| LO["Log out and invalidate session"]
+    LO --> E(["End"])
+
+    classDef default fill:#ffffff,stroke:#000000,stroke-width:1.2px,color:#000000;

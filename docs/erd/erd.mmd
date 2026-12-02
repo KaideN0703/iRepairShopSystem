@@ -1,0 +1,342 @@
+%% ============================================================
+%% Entity-Relationship Diagram (ERD)
+%% System: iRepair Gadget Service Center — Repair Shop Management System
+%% Framework: Laravel 12 / PHP 8.4
+%% Database Engine: Relational (SQLite / MySQL)
+%% ============================================================
+erDiagram
+
+    %% --------------------------------------------------------
+    %% User Management & Security
+    %% --------------------------------------------------------
+    USERS {
+        bigint id PK
+        string name
+        string email UK
+        string role
+        string contact_number
+        string specialty
+        boolean is_active
+        timestamp email_verified_at
+        string password
+        string remember_token
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    ROLE_PERMISSIONS {
+        bigint id PK
+        string module
+        string role
+        boolean is_allowed
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    SHOP_SETTINGS {
+        bigint id PK
+        string key UK
+        text value
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    AUDIT_LOGS {
+        bigint id PK
+        string category
+        bigint user_id FK "FK -> users.id"
+        string actor_name
+        string ticket_number
+        text action_text
+        string ip_address
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    DATABASE_BACKUPS {
+        bigint id PK
+        string name
+        string filename
+        string destination
+        string size_label
+        bigint created_by FK "FK -> users.id"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% --------------------------------------------------------
+    %% Customer & Device Domain
+    %% --------------------------------------------------------
+    CUSTOMERS {
+        bigint id PK
+        string name
+        string mobile
+        string mobile_last4
+        string email
+        string address
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    DEVICES {
+        bigint id PK
+        bigint customer_id FK "FK -> customers.id"
+        string type
+        string brand_model
+        string serial_imei
+        string accessories
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% --------------------------------------------------------
+    %% Supplier & Inventory Domain
+    %% --------------------------------------------------------
+    SUPPLIERS {
+        bigint id PK
+        string name
+        string contact_number
+        string parts_supplied
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    PARTS {
+        bigint id PK
+        string code UK
+        string name
+        bigint supplier_id FK "FK -> suppliers.id"
+        string supplier_name
+        decimal unit_price
+        unsigned_int stock_quantity
+        unsigned_int reorder_level
+        boolean reorder_requested
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    SUPPLIER_PURCHASES {
+        bigint id PK
+        bigint supplier_id FK "FK -> suppliers.id"
+        string supplier_name
+        string part_name
+        unsigned_int quantity
+        decimal total_cost
+        string purchase_date
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    STOCK_MOVEMENTS {
+        bigint id PK
+        bigint part_id FK "FK -> parts.id"
+        string part_name
+        bigint repair_ticket_id FK "FK -> repair_tickets.id"
+        string ticket_number
+        string type
+        unsigned_int quantity
+        string supplier_name
+        bigint user_id FK "FK -> users.id"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% --------------------------------------------------------
+    %% Repair Tickets & Bench Execution
+    %% --------------------------------------------------------
+    REPAIR_TICKETS {
+        bigint id PK
+        string ticket_number UK
+        bigint customer_id FK "FK -> customers.id"
+        bigint device_id FK "FK -> devices.id"
+        bigint technician_id FK "FK -> users.id"
+        text problem_description
+        decimal agreed_estimate
+        boolean estimate_agreed
+        string status
+        date due_date
+        string due_label
+        boolean powers_on
+        boolean accessories_received
+        boolean sim_sd_removed
+        boolean backup_offered
+        text findings
+        text customer_explanation
+        text recommended_repair
+        text technician_remarks
+        decimal labor_cost
+        decimal service_fee
+        decimal discount
+        string signature_name
+        text signature_svg_path
+        timestamp released_at
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    REPAIR_TICKET_PARTS {
+        bigint id PK
+        bigint repair_ticket_id FK "FK -> repair_tickets.id"
+        bigint part_id FK "FK -> parts.id"
+        string part_name
+        string part_code
+        decimal unit_price
+        unsigned_int quantity
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    REPAIR_TICKET_PHOTOS {
+        bigint id PK
+        bigint repair_ticket_id FK "FK -> repair_tickets.id"
+        string stage
+        string file_path
+        string caption
+        bigint uploaded_by FK "FK -> users.id"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    REPAIR_TICKET_LOGS {
+        bigint id PK
+        bigint repair_ticket_id FK "FK -> repair_tickets.id"
+        bigint user_id FK "FK -> users.id"
+        string actor_name
+        text event_text
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    CUSTOMER_MESSAGES {
+        bigint id PK
+        bigint repair_ticket_id FK "FK -> repair_tickets.id"
+        string sender_type
+        string sender_name
+        text body
+        string attachment_path
+        boolean is_read
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    SYSTEM_NOTIFICATIONS {
+        bigint id PK
+        string type
+        string channel
+        text message
+        bigint repair_ticket_id FK "FK -> repair_tickets.id"
+        boolean is_read
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% --------------------------------------------------------
+    %% Billing, Revenue & Invoicing
+    %% --------------------------------------------------------
+    INVOICES {
+        bigint id PK
+        string invoice_number UK
+        bigint repair_ticket_id FK "FK -> repair_tickets.id"
+        bigint customer_id FK "FK -> customers.id"
+        decimal subtotal
+        decimal discount
+        decimal total_due
+        decimal amount_received
+        decimal change_given
+        string payment_status
+        string payment_method
+        string payment_reference
+        timestamp issued_at
+        timestamp paid_at
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    INVOICE_ITEMS {
+        bigint id PK
+        bigint invoice_id FK "FK -> invoices.id"
+        bigint repair_ticket_part_id FK "FK -> repair_ticket_parts.id"
+        string item_type
+        string description
+        string subtitle
+        unsigned_int quantity
+        decimal unit_price
+        decimal amount
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    MONTHLY_REVENUES {
+        bigint id PK
+        unsigned_smallint year
+        unsigned_tinyint month_number
+        string month_short
+        decimal amount
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% --------------------------------------------------------
+    %% Warranty & Post-Release Services
+    %% --------------------------------------------------------
+    WARRANTIES {
+        bigint id PK
+        bigint repair_ticket_id FK "FK -> repair_tickets.id"
+        bigint customer_id FK "FK -> customers.id"
+        string parts_covered
+        date starts_at
+        date expires_at
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    WARRANTY_CLAIMS {
+        bigint id PK
+        string claim_number UK
+        bigint warranty_id FK "FK -> warranties.id"
+        bigint repair_ticket_id FK "FK -> repair_tickets.id"
+        bigint customer_id FK "FK -> customers.id"
+        text issue_description
+        string status
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% ========================================================
+    %% Relationships & Cardinalities
+    %% ========================================================
+    CUSTOMERS ||--o{ DEVICES : "registers"
+    CUSTOMERS ||--o{ REPAIR_TICKETS : "submits"
+    CUSTOMERS ||--o{ INVOICES : "billed_to"
+    CUSTOMERS ||--o{ WARRANTIES : "holds"
+    CUSTOMERS ||--o{ WARRANTY_CLAIMS : "files"
+
+    DEVICES ||--o{ REPAIR_TICKETS : "diagnosed_in"
+
+    USERS ||--o{ REPAIR_TICKETS : "assigned_to"
+    USERS ||--o{ REPAIR_TICKET_PHOTOS : "uploaded_by"
+    USERS ||--o{ REPAIR_TICKET_LOGS : "authored_by"
+    USERS ||--o{ STOCK_MOVEMENTS : "recorded_by"
+    USERS ||--o{ AUDIT_LOGS : "performed_by"
+    USERS ||--o{ DATABASE_BACKUPS : "created_by"
+
+    SUPPLIERS ||--o{ PARTS : "supplies"
+    SUPPLIERS ||--o{ SUPPLIER_PURCHASES : "sold_by"
+
+    PARTS ||--o{ REPAIR_TICKET_PARTS : "allocated_to"
+    PARTS ||--o{ STOCK_MOVEMENTS : "transacted_in"
+
+    REPAIR_TICKETS ||--o{ REPAIR_TICKET_PARTS : "contains"
+    REPAIR_TICKETS ||--o{ REPAIR_TICKET_PHOTOS : "documents"
+    REPAIR_TICKETS ||--o{ REPAIR_TICKET_LOGS : "logs"
+    REPAIR_TICKETS ||--o{ CUSTOMER_MESSAGES : "thread_for"
+    REPAIR_TICKETS ||--o{ STOCK_MOVEMENTS : "triggers"
+    REPAIR_TICKETS ||--|| INVOICES : "generates"
+    REPAIR_TICKETS ||--o| WARRANTIES : "activates"
+    REPAIR_TICKETS ||--o{ WARRANTY_CLAIMS : "referenced_in"
+    REPAIR_TICKETS ||--o{ SYSTEM_NOTIFICATIONS : "alerts_on"
+
+    INVOICES ||--|{ INVOICE_ITEMS : "itemized_into"
+    REPAIR_TICKET_PARTS ||--o| INVOICE_ITEMS : "billed_as"
+
+    WARRANTIES ||--o{ WARRANTY_CLAIMS : "covered_under"

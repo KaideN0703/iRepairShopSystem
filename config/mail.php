@@ -115,4 +115,16 @@ return [
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
 
+    'env_defaults' => [
+        'mailer' => (string) env('MAIL_MAILER', 'log'),
+        'host' => (string) env('MAIL_HOST', '127.0.0.1'),
+        'port' => (string) env('MAIL_PORT', 2525),
+        'username' => (string) (env('MAIL_USERNAME') ?? ''),
+        'password' => (string) (env('MAIL_PASSWORD') ?? ''),
+        'encryption' => (string) (env('MAIL_ENCRYPTION') ?? 'tls'),
+        'from_address' => (string) env('MAIL_FROM_ADDRESS', 'noreply@irepair.com'),
+        'from_name' => (string) env('MAIL_FROM_NAME', 'iRepair Gadget Service Center'),
+        'backup_email' => (string) env('BACKUP_NOTIFICATION_EMAIL', env('MAIL_FROM_ADDRESS', 'irepairshop2026@gmail.com')),
+    ],
+
 ];

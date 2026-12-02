@@ -114,4 +114,16 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Staff Login Path
+    |--------------------------------------------------------------------------
+    |
+    | Separate, private URL path for the staff/admin login page so it is not
+    | exposed at the default /login endpoint on public deployments.
+    |
+    */
+
+    'staff_login_path' => trim((string) env('STAFF_LOGIN_PATH', 'staff-portal'), '/') ?: 'staff-portal',
+
 ];

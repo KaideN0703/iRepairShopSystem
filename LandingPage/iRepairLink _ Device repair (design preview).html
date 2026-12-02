@@ -1,0 +1,3188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>iRepairLink — iRepair Gadget Service Center</title>
+  <meta name="description" content="Phone, tablet, and laptop repair at iRepair Gadget Service Center in Cotabato City. Lock removal, hardware replacement, and board repair.">
+  <link rel="icon" href="images/irepair-logo.jpg" type="image/jpeg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@600;700&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ground-light: #f6f7f8;
+      --ground-dark: #17191d;
+      --surface-light: #ffffff;
+      --surface-dark: #1f2228;
+      --tray-light: #eceef2;
+      --tray-dark: #121417;
+      --ink-light: #16181c;
+      --ink-dark: #f3f4f6;
+      /* avoid-ai-design-ignore: C9 -- light-dark() pairs #4a505a on #f6f7f8 (7.57:1) and #b4bac4 on #17191d (9.02:1) */
+      --muted-light: #4a505a;
+      --muted-dark: #b4bac4;
+      --rule-light: #d7dce2;
+      --rule-dark: #2d3139;
+
+      /* Logo-aligned Amber-Gold primary action + Microscope Teal secondary signal */
+      --action-light: #f5a614;
+      --action-dark: #f5a614;
+      --action-ink-light: #16181c;
+      --action-ink-dark: #16181c;
+      --action-text-light: #9a5400;
+      --action-text-dark: #f5a614;
+      --action-tint-light: rgba(245, 166, 20, 0.14);
+      --action-tint-dark: rgba(245, 166, 20, 0.14);
+
+      --status-light: #0f7688;
+      --status-dark: #4cc9d8;
+      --status-tint-light: rgba(15, 118, 136, 0.1);
+      --status-tint-dark: rgba(76, 201, 216, 0.14);
+
+      --ok-light: #157347;
+      --ok-dark: #4ade80;
+      --ok-bg-light: #edf9f2;
+      --ok-bg-dark: #12291c;
+
+      --danger-light: #b42318;
+      --danger-dark: #f97066;
+      --danger-bg-light: #fef3f2;
+      --danger-bg-dark: #2d1617;
+
+      --bg: var(--ground-light);
+      --surface: var(--surface-light);
+      --tray: var(--tray-light);
+      --ink: var(--ink-light);
+      --muted: var(--muted-light);
+      --rule: var(--rule-light);
+      --action: var(--action-light);
+      --action-ink: var(--action-ink-light);
+      --action-text: var(--action-text-light);
+      --action-tint: var(--action-tint-light);
+      --status: var(--status-light);
+      --status-tint: var(--status-tint-light);
+      --ok: var(--ok-light);
+      --ok-bg: var(--ok-bg-light);
+      --danger: var(--danger-light);
+      --danger-bg: var(--danger-bg-light);
+
+      --font-display: "Barlow", "IBM Plex Sans", system-ui, sans-serif;
+      --font-body: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+      --wrap: 1140px;
+      --r-slip: 5px;
+      --r-panel: 10px;
+      --r-pill: 999px;
+
+      color-scheme: light dark;
+      font-family: var(--font-body);
+      accent-color: var(--action-text);
+      scrollbar-color: var(--muted) var(--tray);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: var(--ground-dark);
+        --surface: var(--surface-dark);
+        --tray: var(--tray-dark);
+        --ink: var(--ink-dark);
+        --muted: var(--muted-dark);
+        --rule: var(--rule-dark);
+        --action: var(--action-dark);
+        --action-ink: var(--action-ink-dark);
+        --action-text: var(--action-text-dark);
+        --action-tint: var(--action-tint-dark);
+        --status: var(--status-dark);
+        --status-tint: var(--status-tint-dark);
+        --ok: var(--ok-dark);
+        --ok-bg: var(--ok-bg-dark);
+        --danger: var(--danger-dark);
+        --danger-bg: var(--danger-bg-dark);
+      }
+    }
+
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --bg: light-dark(var(--ground-light), var(--ground-dark));
+        --surface: light-dark(var(--surface-light), var(--surface-dark));
+        --tray: light-dark(var(--tray-light), var(--tray-dark));
+        --ink: light-dark(var(--ink-light), var(--ink-dark));
+        --muted: light-dark(var(--muted-light), var(--muted-dark));
+        --rule: light-dark(var(--rule-light), var(--rule-dark));
+        --action: light-dark(var(--action-light), var(--action-dark));
+        --action-ink: light-dark(var(--action-ink-light), var(--action-ink-dark));
+        --action-text: light-dark(var(--action-text-light), var(--action-text-dark));
+        --action-tint: light-dark(var(--action-tint-light), var(--action-tint-dark));
+        --status: light-dark(var(--status-light), var(--status-dark));
+        --status-tint: light-dark(var(--status-tint-light), var(--status-tint-dark));
+        --ok: light-dark(var(--ok-light), var(--ok-dark));
+        --ok-bg: light-dark(var(--ok-bg-light), var(--ok-bg-dark));
+        --danger: light-dark(var(--danger-light), var(--danger-dark));
+        --danger-bg: light-dark(var(--danger-bg-light), var(--danger-bg-dark));
+      }
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 5rem;
+      container-type: scroll-state;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-body);
+      line-height: 1.58;
+      text-align: start;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+      outline: 2px solid var(--action-text);
+      outline-offset: 3px;
+    }
+
+    .skip-link {
+      position: absolute;
+      inset-inline-start: -9999px;
+      inset-block-start: 0.5rem;
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--rule);
+      padding: 0.5rem 0.875rem;
+      border-radius: var(--r-slip);
+      z-index: 200;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .skip-link:focus {
+      inset-inline-start: 0.75rem;
+    }
+
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      inline-size: 1px !important;
+      block-size: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+
+    .wrap {
+      max-inline-size: var(--wrap);
+      margin-inline: auto;
+      padding-inline: clamp(1.25rem, 4vw, 2.5rem);
+    }
+
+    .wrap-wide {
+      max-inline-size: 1260px;
+      margin-inline: auto;
+      padding-inline: clamp(1.25rem, 4vw, 2.5rem);
+    }
+
+    h1, h2, h3 {
+      font-family: var(--font-display);
+      margin: 0 0 0.45em;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      text-wrap: balance;
+    }
+
+    h1 {
+      font-size: clamp(2.1rem, 1.4rem + 2.6vw, 3.45rem);
+    }
+
+    h2 {
+      font-size: clamp(1.6rem, 1.2rem + 1.5vw, 2.35rem);
+    }
+
+    h3 {
+      font-size: 1.125rem;
+      font-weight: 600;
+    }
+
+    p {
+      margin: 0 0 1em;
+      text-wrap: pretty;
+      max-inline-size: 62ch;
+    }
+
+    .lead {
+      color: var(--muted);
+      font-size: clamp(1rem, 0.95rem + 0.35vw, 1.125rem);
+      max-inline-size: 54ch;
+    }
+
+    .section-label {
+      display: inline-block;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--action-text);
+      margin: 0 0 0.5rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      min-block-size: 2.75rem;
+      padding-block: 0.5rem;
+      padding-inline: 1.25rem;
+      border-radius: var(--r-slip);
+      font: inherit;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out, scale 150ms ease-out;
+    }
+
+    .btn:active {
+      scale: 0.98;
+    }
+
+    .btn-primary {
+      background: var(--action);
+      color: var(--action-ink);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.06);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      border-color: var(--rule);
+      color: var(--ink);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--action-text);
+      background: var(--tray);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    .site-header {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 50;
+      background: var(--bg);
+      border-block-end: 1px solid var(--rule);
+      padding-block-start: env(safe-area-inset-top, 0px);
+      transition: transform 0.22s ease-out;
+    }
+
+    @container scroll-state((scrolled: bottom) and (scrollable: top)) {
+      .site-header {
+        transform: translateY(-100%);
+      }
+    }
+
+    .site-header.is-hidden:not(:focus-within) {
+      transform: translateY(-100%);
+    }
+
+    .site-header.is-measuring * {
+      transition: none !important;
+    }
+
+    .site-header:focus-within {
+      transform: none;
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.5rem;
+      min-block-size: 4rem;
+    }
+
+    .header-inner > * {
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    .site-logo {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1.2rem;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      text-decoration: none;
+    }
+
+    .menu-button {
+      anchor-name: --menu-button;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      min-block-size: 2.5rem;
+      padding-inline: 0.875rem;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-slip);
+      color: var(--ink);
+      font: inherit;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 150ms ease-out, scale 150ms ease-out;
+    }
+
+    .menu-button:hover {
+      border-color: var(--ink);
+    }
+
+    .menu-button:active {
+      scale: 0.97;
+    }
+
+    .site-menu {
+      position: fixed;
+      inset: auto;
+      inset-block-start: 4.5rem;
+      inset-block-start: anchor(--menu-button bottom);
+      inset-inline-end: clamp(1.25rem, 4vw, 2.5rem);
+      inline-size: min(82dvw, 18rem);
+      max-inline-size: calc(100dvw - 2rem);
+      block-size: fit-content;
+      max-block-size: calc(100dvh - 6rem);
+      margin: 0.5rem 0 0;
+      padding: 0.5rem;
+      list-style: none;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-panel);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.14);
+      overflow: auto;
+      transform-origin: top right;
+      opacity: 0;
+      transition-property: opacity, transform, display, overlay;
+      transition-duration: 0.2s;
+      transition-timing-function: ease-out;
+      transition-behavior: allow-discrete;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .site-menu {
+        transform: scale(0.95) translateY(-6px);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .site-menu {
+        transition-duration: 0.1s;
+      }
+    }
+
+    .site-menu:not(:is(:popover-open, .\:popover-open)) {
+      display: none;
+    }
+
+    .site-menu:is(:popover-open, .\:popover-open) {
+      display: grid;
+      gap: 0.125rem;
+      opacity: 1;
+      transform: scale(1) translateY(0);
+
+      @starting-style {
+        opacity: 0;
+        transform: scale(0.95) translateY(-6px);
+      }
+    }
+
+    .site-menu a {
+      display: block;
+      padding: 0.625rem 0.875rem;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.9375rem;
+      border-radius: var(--r-slip);
+      border-inline-start: 3px solid transparent;
+      transition: color 150ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out;
+    }
+
+    .site-menu a:hover,
+    .site-menu a[aria-current="true"] {
+      color: var(--ink);
+      background: var(--tray);
+    }
+
+    .site-menu a[aria-current="true"] {
+      font-weight: 600;
+      border-inline-start-color: var(--action);
+    }
+
+    .site-menu .nav-cta {
+      margin-block-start: 0.375rem;
+      background: var(--action);
+      color: var(--action-ink);
+      text-align: center;
+      font-weight: 600;
+      border-inline-start: 0;
+    }
+
+    .site-menu .nav-cta:hover {
+      filter: brightness(1.06);
+      background: var(--action);
+      color: var(--action-ink);
+    }
+
+    .site-header.is-wide .menu-button {
+      display: none;
+    }
+
+    .site-header.is-wide .site-menu {
+      position: static;
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      inline-size: auto;
+      max-inline-size: none;
+      block-size: auto;
+      max-block-size: none;
+      overflow: visible;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+      opacity: 1;
+      transform: none;
+      transition: none;
+    }
+
+    .site-header.is-wide .site-menu::backdrop {
+      display: none;
+    }
+
+    .site-header.is-wide .site-menu a {
+      padding: 0.5rem 0.75rem;
+      font-size: 0.9rem;
+      border-radius: 0;
+      border-inline-start: 0;
+      border-block-end: 2px solid transparent;
+    }
+
+    .site-header.is-wide .site-menu a:hover,
+    .site-header.is-wide .site-menu a[aria-current="true"] {
+      background: transparent;
+      border-block-end-color: var(--action);
+    }
+
+    .site-header.is-wide .site-menu .nav-cta {
+      margin: 0 0 0 0.75rem;
+      padding: 0.5rem 1rem;
+      border-radius: var(--r-slip);
+      border-block-end: 0;
+    }
+
+    @media (forced-colors: active) {
+      :root {
+        --action: Highlight;
+        --action-ink: HighlightText;
+        --action-text: Highlight;
+        --status: LinkText;
+      }
+
+      .site-menu a[aria-current="true"],
+      .site-header.is-wide .site-menu a[aria-current="true"],
+      .tablist button[role="tab"][aria-selected="true"]::after {
+        border-color: Highlight;
+      }
+    }
+
+    .hero {
+      padding-block: clamp(2.75rem, 5.5vw, 4.5rem) clamp(3rem, 6vw, 5rem);
+      border-block-end: 1px solid var(--rule);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.04fr 0.96fr;
+      gap: clamp(2rem, 5vw, 4rem);
+      align-items: center;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      @keyframes hero-reveal {
+        from {
+          opacity: 0;
+          clip-path: inset(0 0 12% 0);
+          translate: 0 14px;
+        }
+      }
+
+      @keyframes frame-settle {
+        from {
+          opacity: 0;
+          clip-path: inset(6% 0 0 0 round var(--r-panel));
+        }
+      }
+
+      @keyframes img-settle {
+        from {
+          scale: 1.06;
+        }
+      }
+
+      .hero-copy > * {
+        animation: hero-reveal 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+      }
+
+      .hero-copy > :nth-child(1) { animation-delay: 0.04s; }
+      .hero-copy > :nth-child(2) { animation-delay: 0.1s; }
+      .hero-copy > :nth-child(3) { animation-delay: 0.16s; }
+      .hero-copy > :nth-child(4) { animation-delay: 0.22s; }
+      .hero-copy > :nth-child(5) { animation-delay: 0.28s; }
+
+      .hero-photo {
+        animation: frame-settle 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.12s backwards;
+      }
+
+      .hero-photo img {
+        animation: img-settle 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.12s backwards;
+      }
+    }
+
+    .hero-location {
+      margin-block-start: 1.5rem;
+      padding-block-start: 1rem;
+      border-block-start: 1px solid var(--rule);
+      font-size: 0.9rem;
+      color: var(--muted);
+      max-inline-size: 50ch;
+    }
+
+    .hero-photo {
+      margin: 0;
+      aspect-ratio: 4 / 3;
+      background: var(--tray);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-panel);
+      overflow: hidden;
+    }
+
+    .hero-photo img {
+      inline-size: 100%;
+      block-size: 100%;
+      object-fit: cover;
+      object-position: 50% 56%;
+      display: block;
+    }
+
+    @media (max-width: 900px) {
+      .hero-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .slip-state {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--status);
+      background: var(--status-tint);
+      padding: 0.2rem 0.65rem;
+      border-radius: var(--r-pill);
+    }
+
+    /* Compact Services Section with View More Toggle */
+    .services-band {
+      background: var(--tray);
+      padding-block: clamp(3.25rem, 6vw, 5rem);
+      border-block-end: 1px solid var(--rule);
+    }
+
+    .services-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 1.5rem;
+      margin-block-end: 2rem;
+    }
+
+    .services-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+    }
+
+    .tablist {
+      display: flex;
+      gap: 0.25rem;
+      overflow-x: auto;
+      border-block-end: 1px solid var(--rule);
+      max-inline-size: 100%;
+    }
+
+    .tablist button[role="tab"] {
+      position: relative;
+      flex: none;
+      background: transparent;
+      border: 0;
+      padding: 0.55rem 0.9rem;
+      font: inherit;
+      font-size: 0.9375rem;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 150ms ease-out;
+    }
+
+    .tablist button[role="tab"]:hover {
+      color: var(--ink);
+    }
+
+    .tablist button[role="tab"][aria-selected="true"] {
+      color: var(--action-text);
+      font-weight: 600;
+    }
+
+    .tablist button[role="tab"][aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      border-block-end: 2px solid var(--action);
+    }
+
+    .service-search {
+      min-inline-size: 15.5rem;
+      min-block-size: 2.5rem;
+      padding: 0.45rem 0.75rem;
+      font: inherit;
+      font-size: 0.9rem;
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-slip);
+    }
+
+    .tab-panels {
+      display: grid;
+    }
+
+    .tab-panel {
+      grid-area: 1 / 1;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      ::view-transition-old(service-panel),
+      ::view-transition-new(service-panel) {
+        animation-duration: 220ms;
+        animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .tab-panels {
+        view-transition-name: service-panel;
+      }
+    }
+
+    .service-sections {
+      display: grid;
+      gap: 2rem;
+    }
+
+    .service-group[hidden] {
+      display: none;
+    }
+
+    .service-group-layout {
+      display: grid;
+      grid-template-columns: 230px 1fr;
+      gap: 1.25rem 2.25rem;
+      align-items: start;
+      padding-block-start: 1.5rem;
+      border-block-start: 1px solid var(--rule);
+    }
+
+    .service-group:first-child .service-group-layout {
+      padding-block-start: 0;
+      border-block-start: 0;
+    }
+
+    .service-group-meta h3 {
+      margin: 0 0 0.3rem;
+      font-size: 1.3rem;
+    }
+
+    .service-count {
+      display: inline-block;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--status);
+      margin-block-end: 0.4rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .service-group-desc {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .service-grid {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 0.75rem;
+    }
+
+    .service-grid li[hidden] {
+      display: none;
+    }
+
+    .service-tile {
+      width: 100%;
+      block-size: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.95rem 1rem;
+      text-align: start;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-slip);
+      color: var(--ink);
+      font: inherit;
+      cursor: pointer;
+      transition: border-color 150ms ease-out, background-color 150ms ease-out, box-shadow 150ms ease-out, scale 150ms ease-out;
+    }
+
+    .service-tile:hover {
+      border-color: var(--action);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+    }
+
+    .service-tile:active {
+      scale: 0.985;
+    }
+
+    .service-tile[aria-pressed="true"] {
+      border-color: var(--action);
+      background: var(--action-tint);
+    }
+
+    .service-tile-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.5rem;
+    }
+
+    .service-tile-name {
+      font-weight: 600;
+      font-size: 0.95rem;
+      line-height: 1.3;
+    }
+
+    .service-tile svg {
+      flex-shrink: 0;
+      margin-block-start: 0.15rem;
+      color: var(--muted);
+      transition: translate 150ms ease-out, color 150ms ease-out;
+    }
+
+    .service-tile:hover svg {
+      color: var(--action-text);
+      translate: 3px 0;
+    }
+
+    .service-tile-hint {
+      font-size: 0.8125rem;
+      line-height: 1.4;
+      color: var(--muted);
+    }
+
+    .services-more-wrap {
+      margin-block-start: 1.75rem;
+      display: flex;
+      justify-content: center;
+    }
+
+    .services-more-wrap[hidden] {
+      display: none;
+    }
+
+    @media (max-width: 820px) {
+      .service-group-layout {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+      }
+    }
+
+    .no-results {
+      margin-block-start: 1.5rem;
+      padding: 1rem 1.25rem;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-slip);
+      color: var(--muted);
+    }
+
+    .no-results[hidden] {
+      display: none;
+    }
+
+    /* Opposing Dual-Row Live-Sliding Recent Repairs Gallery */
+    .showcase-band {
+      padding-block: clamp(3.25rem, 6vw, 4.75rem);
+      border-block-end: 1px solid var(--rule);
+      overflow-x: clip;
+    }
+
+    .showcase-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 1.25rem;
+      margin-block-end: 1.75rem;
+    }
+
+    .marquee-stack {
+      display: grid;
+      gap: 1rem;
+    }
+
+    .marquee-row {
+      overflow: hidden;
+      mask-image: linear-gradient(to right, transparent, black 4%, black 96%, transparent);
+    }
+
+    .marquee-track {
+      display: flex;
+      gap: 0.9rem;
+      width: max-content;
+    }
+
+    /* avoid-ai-design-ignore: M9 -- user requested opposing live-sliding dual rows with hover-pause */
+    @keyframes slide-left {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+
+    /* avoid-ai-design-ignore: M9 -- user requested opposing live-sliding dual rows with hover-pause */
+    @keyframes slide-right {
+      from { transform: translateX(-50%); }
+      to { transform: translateX(0); }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .marquee-track.dir-left {
+        animation: slide-left 36s linear infinite;
+      }
+
+      .marquee-track.dir-right {
+        animation: slide-right 40s linear infinite;
+      }
+
+      .marquee-row:hover .marquee-track,
+      .marquee-row:focus-within .marquee-track,
+      .showcase-band.is-paused .marquee-track {
+        animation-play-state: paused;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .marquee-row {
+        overflow-x: auto;
+        mask-image: none;
+      }
+
+      .marquee-track [data-clone="true"] {
+        display: none;
+      }
+    }
+
+    .repair-chip {
+      flex: 0 0 210px;
+      margin: 0;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-panel);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 150ms ease-out;
+    }
+
+    .repair-chip:hover {
+      border-color: var(--action);
+    }
+
+    .repair-thumb-btn {
+      display: block;
+      width: 100%;
+      padding: 0;
+      border: 0;
+      background: var(--tray);
+      aspect-ratio: 4 / 3;
+      overflow: hidden;
+      cursor: zoom-in;
+    }
+
+    .repair-thumb-btn img {
+      inline-size: 100%;
+      block-size: 100%;
+      object-fit: cover;
+      display: block;
+      transition: scale 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .repair-thumb-btn:hover img {
+      scale: 1.05;
+    }
+
+    .repair-chip-meta {
+      padding: 0.65rem 0.75rem 0.7rem;
+      display: grid;
+      gap: 0.15rem;
+      border-block-start: 1px solid var(--rule);
+    }
+
+    .repair-chip-tag {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--status);
+    }
+
+    .repair-chip-title {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.25;
+    }
+
+    /* Native Top-Layer Lightbox Dialog */
+    dialog.photo-dialog {
+      margin: auto;
+      padding: 0;
+      max-inline-size: min(92dvw, 760px);
+      max-block-size: 90dvh;
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-panel);
+      overflow: hidden;
+      opacity: 0;
+      transition-property: opacity, transform, display, overlay;
+      transition-duration: 0.24s;
+      transition-timing-function: ease-out;
+      transition-behavior: allow-discrete;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      dialog.photo-dialog {
+        transform: scale(0.94);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      dialog.photo-dialog {
+        transition-duration: 0.1s;
+      }
+    }
+
+    dialog.photo-dialog::backdrop {
+      background-color: rgba(15, 18, 24, 0);
+      transition-property: background-color, display, overlay;
+      transition-duration: 0.24s;
+      transition-timing-function: ease-out;
+      transition-behavior: allow-discrete;
+    }
+
+    dialog.photo-dialog[open]:where(:not([data-closing])) {
+      opacity: 1;
+      transform: scale(1);
+
+      @starting-style {
+        opacity: 0;
+        transform: scale(0.94);
+      }
+    }
+
+    dialog.photo-dialog[open]:where(:not([data-closing]))::backdrop {
+      background-color: rgba(15, 18, 24, 0.74);
+
+      @starting-style {
+        background-color: rgba(15, 18, 24, 0);
+      }
+    }
+
+    .dialog-shell {
+      display: grid;
+      grid-template-columns: 1fr 280px;
+      max-block-size: 90dvh;
+    }
+
+    .dialog-media {
+      background: var(--tray);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+
+    .dialog-media img {
+      max-inline-size: 100%;
+      max-block-size: 82dvh;
+      inline-size: auto;
+      block-size: auto;
+      object-fit: contain;
+      display: block;
+    }
+
+    .dialog-info {
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      border-inline-start: 1px solid var(--rule);
+    }
+
+    .dialog-info .actions {
+      margin-block-start: auto;
+    }
+
+    @media (max-width: 720px) {
+      .dialog-shell {
+        grid-template-columns: 1fr;
+      }
+
+      .dialog-media img {
+        max-block-size: 52dvh;
+      }
+
+      .dialog-info {
+        border-inline-start: 0;
+        border-block-start: 1px solid var(--rule);
+      }
+    }
+
+    /* Workflow Rail */
+    .workflow-band {
+      padding-block: clamp(3rem, 5.5vw, 4.75rem);
+      border-block-end: 1px solid var(--rule);
+    }
+
+    .rail-wrap {
+      position: relative;
+      margin-block-start: 2rem;
+    }
+
+    .rail-line {
+      display: none;
+    }
+
+    @media (min-width: 860px) {
+      .rail-line {
+        display: block;
+        position: absolute;
+        inset-block-start: 1rem;
+        inset-inline: 0;
+        block-size: 2px;
+        background: var(--rule);
+      }
+
+      .rail-progress {
+        block-size: 100%;
+        background: var(--action);
+        transform-origin: 0 50%;
+        transform: scaleX(1);
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        @supports ((animation-timeline: view()) and (animation-range: entry)) {
+          @keyframes draw-rail {
+            entry 0% { transform: scaleX(0); }
+            entry 100% { transform: scaleX(1); }
+          }
+
+          .rail-progress {
+            animation: draw-rail auto cubic-bezier(0.22, 1, 0.36, 1) both;
+            animation-timeline: view();
+            animation-range: entry 10% entry 55%;
+          }
+        }
+      }
+    }
+
+    .workflow-steps {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 1.75rem;
+      position: relative;
+    }
+
+    .workflow-step {
+      display: grid;
+      gap: 0.4rem;
+      align-content: start;
+    }
+
+    .step-badge {
+      inline-size: 2rem;
+      block-size: 2rem;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      border: 2px solid var(--action);
+      color: var(--action-text);
+      font-family: var(--font-mono);
+      font-size: 0.875rem;
+      font-weight: 500;
+      display: grid;
+      place-items: center;
+    }
+
+    .workflow-step h3 {
+      margin: 0.35rem 0 0;
+    }
+
+    .workflow-step p {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .tracker-box {
+      margin-block-start: clamp(2.25rem, 4.5vw, 3.25rem);
+      padding: clamp(1.25rem, 3vw, 2rem);
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-panel);
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 1.5rem;
+      align-items: end;
+    }
+
+    .tracker-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: start;
+    }
+
+    .tracker-form .field {
+      flex: 1 1 220px;
+    }
+
+    .track-preview {
+      grid-column: 1 / -1;
+      padding-block-start: 1.25rem;
+      border-block-start: 1px solid var(--rule);
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    .track-preview[hidden] {
+      display: none;
+    }
+
+    .track-preview-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .track-bar {
+      block-size: 6px;
+      background: var(--tray);
+      border-radius: var(--r-pill);
+      overflow: hidden;
+    }
+
+    .track-bar-fill {
+      block-size: 100%;
+      inline-size: 80%;
+      background: var(--ok);
+      transform-origin: 0 50%;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      @keyframes fill-track {
+        from { transform: scaleX(0); }
+        to { transform: scaleX(1); }
+      }
+
+      .track-preview:not([hidden]) .track-bar-fill {
+        animation: fill-track 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+    }
+
+    @media (max-width: 780px) {
+      .tracker-box {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Visit & Shop Info */
+    .visit-band {
+      padding-block: clamp(3.5rem, 6.5vw, 5.25rem);
+      border-block-end: 1px solid var(--rule);
+    }
+
+    .visit-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: clamp(2rem, 5vw, 4.5rem);
+      align-items: start;
+    }
+
+    .commitments {
+      list-style: none;
+      margin: 1.5rem 0 0;
+      padding: 0;
+      border-block-start: 1px solid var(--rule);
+    }
+
+    .commitments li {
+      padding-block: 1rem;
+      border-block-end: 1px solid var(--rule);
+      display: grid;
+      gap: 0.25rem;
+    }
+
+    .commitments strong {
+      font-size: 1rem;
+    }
+
+    .commitments span {
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .shop-card {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-panel);
+      overflow: hidden;
+    }
+
+    .shop-photo {
+      margin: 0;
+      aspect-ratio: 5 / 4;
+      background: var(--tray);
+      border-block-end: 1px solid var(--rule);
+      overflow: hidden;
+    }
+
+    .shop-photo img {
+      inline-size: 100%;
+      block-size: 100%;
+      object-fit: cover;
+      object-position: 50% 50%;
+      display: block;
+    }
+
+    .shop-card-body {
+      padding: clamp(1.35rem, 3vw, 2rem);
+    }
+
+    .facts {
+      display: grid;
+      gap: 1rem;
+      margin: 1.25rem 0 1.75rem;
+    }
+
+    .facts div {
+      display: grid;
+      gap: 0.2rem;
+      padding-block-end: 0.85rem;
+      border-block-end: 1px solid var(--rule);
+    }
+
+    .facts dt {
+      font-size: 0.875rem;
+      color: var(--muted);
+    }
+
+    .facts dd {
+      margin: 0;
+      font-weight: 500;
+    }
+
+    .facts a {
+      color: var(--ink);
+      text-decoration: none;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .facts a:hover {
+      color: var(--action-text);
+      border-bottom-color: var(--action-text);
+    }
+
+    @media (max-width: 860px) {
+      .visit-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* FAQ Band */
+    .faq-band {
+      padding-block: clamp(3rem, 5.5vw, 4.5rem);
+      border-block-end: 1px solid var(--rule);
+    }
+
+    .faq-grid {
+      display: grid;
+      grid-template-columns: 0.78fr 1.22fr;
+      gap: clamp(2rem, 4.5vw, 4rem);
+      align-items: start;
+    }
+
+    @media (max-width: 919px) {
+      .faq-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Closing Split: Send an Inquiry + Find Our Shop */
+    .closing-band {
+      padding-block: clamp(3.5rem, 6.5vw, 5.25rem);
+      border-block-end: 1px solid var(--rule);
+    }
+
+    .inquiry-head {
+      margin-block-end: clamp(1.5rem, 3vw, 2.25rem);
+      max-inline-size: 46rem;
+    }
+
+    .inquiry-head h2 {
+      margin: 0 0 0.5rem;
+    }
+
+    .inquiry-head .lead {
+      margin: 0;
+    }
+
+    .closing-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: clamp(1.5rem, 3.5vw, 2.25rem);
+      align-items: stretch;
+    }
+
+    @media (max-width: 919px) {
+      .closing-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .faq-list {
+      margin-block-start: 1.5rem;
+      border-block-start: 1px solid var(--rule);
+    }
+
+    .faq-list details {
+      border-block-end: 1px solid var(--rule);
+    }
+
+    .faq-list summary {
+      list-style: none;
+      cursor: pointer;
+      padding-block: 1.1rem;
+      font-weight: 600;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .faq-list summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .faq-list summary::before {
+      content: "";
+      inline-size: 0.95rem;
+      block-size: 0.95rem;
+      flex-shrink: 0;
+      background-color: var(--action-text);
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E") no-repeat center / contain;
+      rotate: -90deg;
+    }
+
+    .faq-list summary:dir(rtl)::before {
+      rotate: 90deg;
+    }
+
+    .faq-list details[open] > summary::before {
+      rotate: 0deg;
+    }
+
+    .faq-list details::details-content {
+      interpolate-size: allow-keywords;
+      overflow: clip;
+      contain: layout;
+    }
+
+    .faq-list details:not([open])::details-content {
+      block-size: 0;
+    }
+
+    .faq-list .faq-body {
+      padding: 0 0 1.15rem 1.7rem;
+      color: var(--muted);
+      font-size: 0.9375rem;
+    }
+
+    .faq-list .faq-body p {
+      margin: 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .faq-list summary::before {
+        transition: rotate 0.2s ease;
+      }
+
+      .faq-list details::details-content {
+        transition: block-size, content-visibility, display;
+        transition-duration: 0.24s;
+        transition-timing-function: ease-in-out;
+        transition-behavior: allow-discrete;
+      }
+    }
+
+    .inquiry-panel {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-panel);
+      padding: clamp(1.35rem, 3vw, 2rem);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      padding-block-end: 0.95rem;
+      border-block-end: 1px solid var(--rule);
+    }
+
+    .card-head h3 {
+      margin: 0;
+      font-size: 1.25rem;
+    }
+
+    .card-badge {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: var(--action-text);
+      background: var(--tray);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-slip);
+      padding: 0.25rem 0.55rem;
+    }
+
+    .map-card {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-panel);
+      padding: clamp(1.35rem, 3vw, 2rem);
+      display: flex;
+      flex-direction: column;
+      gap: 1.15rem;
+    }
+
+    .map-view-switch {
+      display: inline-flex;
+      background: var(--tray);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-slip);
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .map-view-btn {
+      font: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      background: transparent;
+      border: 0;
+      border-radius: 3px;
+      padding: 0.3rem 0.65rem;
+      cursor: pointer;
+    }
+
+    .map-view-btn[aria-pressed="true"] {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+    }
+
+    .map-frame {
+      position: relative;
+      min-block-size: 360px;
+      flex: 1 1 auto;
+      background: var(--tray);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-card);
+      overflow: hidden;
+    }
+
+    .map-frame iframe {
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+      min-block-size: 360px;
+      border: 0;
+    }
+
+    .map-pin-badge {
+      position: absolute;
+      inset-block-start: 0.75rem;
+      inset-inline-end: 0.75rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.4rem 0.7rem;
+      border-radius: var(--r-slip);
+      background: var(--surface);
+      border: 1px solid var(--rule-strong);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--ink);
+      pointer-events: none;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+    }
+
+    .map-pin-dot {
+      inline-size: 8px;
+      block-size: 8px;
+      border-radius: 50%;
+      background: var(--action);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--action) 28%, transparent);
+      flex-shrink: 0;
+    }
+
+    .map-meta {
+      display: grid;
+      gap: 0.9rem;
+    }
+
+    .map-meta-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .map-meta h4 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+
+    .map-coords {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .map-details {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 0.65rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .map-details li {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+    }
+
+    .map-icon-box {
+      inline-size: 2rem;
+      block-size: 2rem;
+      border-radius: 6px;
+      background: var(--tray);
+      border: 1px solid var(--rule);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      color: var(--action-text);
+    }
+
+    .map-icon-box svg {
+      inline-size: 0.95rem;
+      block-size: 0.95rem;
+    }
+
+    .map-details a {
+      color: inherit;
+      text-decoration: underline;
+      text-decoration-color: var(--rule-strong);
+      text-underline-offset: 2px;
+    }
+
+    .map-details a:hover {
+      color: var(--ink);
+    }
+
+    .map-cta-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0.65rem;
+    }
+
+    @media (max-width: 480px) {
+      .map-cta-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .btn-full {
+      width: 100%;
+      justify-content: center;
+    }
+
+    .form-stack {
+      display: grid;
+      gap: 1.25rem;
+      margin-block-start: 1.15rem;
+    }
+
+    .form-section {
+      border: 0;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 0.9rem;
+    }
+
+    .form-section + .form-section {
+      border-block-start: 1px solid var(--rule);
+      padding-block-start: 1.15rem;
+    }
+
+    .form-section legend {
+      padding: 0;
+      margin-block-end: 0.65rem;
+      font-size: 0.85rem;
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 600;
+      color: var(--action-text);
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.9rem;
+    }
+
+    @media (max-width: 600px) {
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.15rem;
+      margin-block-start: 1.5rem;
+    }
+
+    .form-grid .full {
+      grid-column: 1 / -1;
+    }
+
+    @media (max-width: 600px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 600;
+      margin-block-end: 0.4rem;
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      min-block-size: 2.75rem;
+      padding: 0.55rem 0.75rem;
+      font: inherit;
+      font-size: 0.9375rem;
+      color: var(--ink);
+      background: var(--bg);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-slip);
+      transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
+    }
+
+    .field :is(input, textarea)::placeholder {
+      color: var(--muted);
+      opacity: 0.68;
+    }
+
+    .field textarea {
+      min-block-size: 6.25rem;
+      resize: vertical;
+    }
+
+    .field select.is-highlighted {
+      border-color: var(--action);
+      box-shadow: 0 0 0 3px var(--action-tint);
+    }
+
+    .error-msg {
+      display: none;
+      color: var(--danger);
+      font-size: 0.8125rem;
+      margin-block-start: 0.35rem;
+    }
+
+    .field :is(input, select, textarea):is(:user-invalid, .user-invalid-fallback) {
+      border-color: var(--danger);
+      background-color: var(--danger-bg);
+    }
+
+    .field :is(input, select, textarea):is(:user-invalid, .user-invalid-fallback) + .error-msg {
+      display: block;
+    }
+
+    .field :is(input, select, textarea):is(:user-valid, .user-valid-fallback) {
+      border-color: var(--ok);
+    }
+
+    .success-box {
+      margin-block-start: 1.5rem;
+      padding: 1.35rem;
+      border: 1px solid var(--ok);
+      background: var(--ok-bg);
+      border-radius: var(--r-slip);
+    }
+
+    .success-box p:last-child {
+      margin-block-end: 0;
+    }
+
+    .site-footer {
+      padding-block: 2.75rem 2rem;
+    }
+
+    .footer-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1.5rem 2.5rem;
+    }
+
+    .footer-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+    }
+
+    .footer-brand p {
+      margin: 0.25rem 0 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1.25rem;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .footer-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+    }
+
+    .footer-links a:hover {
+      color: var(--ink);
+      text-decoration: underline;
+    }
+
+    .footer-meta {
+      margin-block-start: 1.75rem;
+      padding-block-start: 1.15rem;
+      border-block-start: 1px solid var(--rule);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.75rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .toasts {
+      position: fixed;
+      inset-inline-end: 1.25rem;
+      inset-block-end: 1.25rem;
+      z-index: 90;
+      display: grid;
+      gap: 0.5rem;
+      max-inline-size: min(22rem, calc(100dvw - 2.5rem));
+    }
+
+    .toast {
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--rule);
+      padding: 0.75rem 1rem;
+      border-radius: var(--r-slip);
+      font-size: 0.875rem;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      @keyframes toast-in {
+        from {
+          opacity: 0;
+          translate: 0 10px;
+        }
+      }
+
+      .toast {
+        animation: toast-in 0.2s ease-out both;
+      }
+    }
+
+    .toast-ok {
+      border-color: var(--ok);
+    }
+
+    .toast-error {
+      border-color: var(--danger);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      @keyframes showcase-unwrap {
+        from {
+          opacity: 0.35;
+          clip-path: inset(0 3% 0 3%);
+        }
+        to {
+          opacity: 1;
+          clip-path: inset(0 0 0 0);
+        }
+      }
+
+      @keyframes photo-zoom-settle {
+        from { scale: 1.08; }
+        to { scale: 1; }
+      }
+
+      @keyframes panel-settle {
+        from {
+          opacity: 0.25;
+          translate: 0 14px;
+        }
+        to {
+          opacity: 1;
+          translate: 0 0;
+        }
+      }
+
+      @supports ((animation-timeline: view()) and (animation-range: entry)) {
+        .marquee-stack {
+          animation: showcase-unwrap linear both;
+          animation-timeline: view();
+          animation-range: entry 0% entry 60%;
+        }
+
+        .shop-photo img {
+          animation: photo-zoom-settle linear both;
+          animation-timeline: view();
+          animation-range: entry 0% cover 45%;
+        }
+
+        .inquiry-panel {
+          animation: panel-settle linear both;
+          animation-timeline: view();
+          animation-range: entry 0% entry 55%;
+        }
+      }
+
+      html.has-scroll-anim .scroll-anim {
+        opacity: 0;
+        translate: 0 12px;
+        transition:
+          opacity 360ms cubic-bezier(0.22, 1, 0.36, 1) var(--stagger, 0ms),
+          translate 360ms cubic-bezier(0.22, 1, 0.36, 1) var(--stagger, 0ms);
+      }
+
+      html.has-scroll-anim .scroll-anim-x {
+        opacity: 0;
+        translate: -12px 0;
+        transition:
+          opacity 360ms cubic-bezier(0.22, 1, 0.36, 1) var(--stagger, 0ms),
+          translate 360ms cubic-bezier(0.22, 1, 0.36, 1) var(--stagger, 0ms);
+      }
+
+      html.has-scroll-anim .scroll-anim.in-view,
+      html.has-scroll-anim .scroll-anim-x.in-view {
+        opacity: 1;
+        translate: 0 0;
+      }
+
+      html.has-scroll-anim .service-tile.scroll-anim {
+        --stagger: calc(min(var(--i, 0), 7) * 38ms);
+      }
+
+      html.has-scroll-anim .workflow-step.scroll-anim {
+        --stagger: calc(var(--i, 0) * 60ms);
+      }
+
+      html.has-scroll-anim .commitments li.scroll-anim-x {
+        --stagger: calc(var(--i, 0) * 50ms);
+      }
+
+      html.has-scroll-anim .faq-list details.scroll-anim {
+        --stagger: calc(var(--i, 0) * 45ms);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header" id="site-header">
+    <div class="wrap-wide header-inner" id="header-inner">
+      <a class="site-logo" href="#home">iRepairLink</a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <button
+          class="menu-button"
+          type="button"
+          popovertarget="site-menu"
+          popovertargetaction="toggle"
+          aria-controls="site-menu"
+        >
+          <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <path d="M3 6h14M3 10h14M3 14h14"/>
+          </svg>
+          <span>Menu</span>
+        </button>
+
+        <ul id="site-menu" class="site-menu" popover="auto">
+          <li><a href="#services">Services</a></li>
+          <li><a href="#showcase">Recent repairs</a></li>
+          <li><a href="#workflow">Workflow</a></li>
+          <li><a href="#visit">Visit shop</a></li>
+          <li><a href="#faq">Questions</a></li>
+          <li><a class="nav-cta" href="#inquiry">Send inquiry</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section id="home" class="hero">
+      <div class="wrap-wide hero-grid">
+        <div class="hero-copy">
+          <span class="section-label">Device repair center in Cotabato City</span>
+          <h1>Phone, tablet, and laptop repair, quoted before work starts.</h1>
+          <p class="lead">From lock removal and LCD replacement to micro-soldering and water-damage recovery. Message the shop first, approve the diagnosis in person, and pay only when your device is ready for pickup.</p>
+          <div class="actions">
+            <a class="btn btn-primary" href="#inquiry">Send a repair inquiry</a>
+            <a class="btn btn-secondary" href="#services">Explore services</a>
+          </div>
+          <p class="hero-location">2nd Floor, Padama Building, RH7 Sinsuat Avenue, Cotabato City. Pay on pickup via cash, GCash, or bank transfer.</p>
+        </div>
+
+        <div>
+          <figure class="hero-photo">
+            <img
+              src="images/workshop-bench.jpg"
+              alt="Three technicians repairing smartphones at the iRepair Gadget Service Center workbench"
+              width="768"
+              height="1024"
+              fetchpriority="high"
+              decoding="sync"
+            >
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="services" class="services-band" aria-labelledby="services-heading">
+      <div class="wrap-wide">
+        <div class="services-toolbar">
+          <div>
+            <span class="section-label">Service catalog</span>
+            <h2 id="services-heading">How we can fix your device</h2>
+            <p class="lead" style="margin: 0;">Showing our most requested repairs. Switch categories, search, or click View more services to browse all 24.</p>
+          </div>
+
+          <div class="services-controls">
+            <div class="tablist" role="tablist" aria-label="Service categories">
+              <button type="button" role="tab" id="tab-all" aria-selected="true" tabindex="0">Popular (6)</button>
+              <button type="button" role="tab" id="tab-remove" aria-selected="false" tabindex="-1">Remove (7)</button>
+              <button type="button" role="tab" id="tab-replace" aria-selected="false" tabindex="-1">Replace (6)</button>
+              <button type="button" role="tab" id="tab-repair" aria-selected="false" tabindex="-1">Repair (11)</button>
+            </div>
+
+            <label for="service-filter" class="visually-hidden">Filter services by keyword</label>
+            <input
+              id="service-filter"
+              class="service-search"
+              type="search"
+              placeholder="Search issue (e.g. LCD, FRP, Wi-Fi)"
+              autocomplete="off"
+            >
+          </div>
+        </div>
+
+        <div class="tab-panels">
+          <div class="tab-panel" id="services-panel" role="tabpanel" aria-labelledby="tab-all">
+            <div class="service-sections">
+              <section class="service-group" data-category="remove" aria-labelledby="cat-remove">
+                <div class="service-group-layout">
+                  <div class="service-group-meta">
+                    <span class="service-count">7 services</span>
+                    <h3 id="cat-remove">Remove</h3>
+                    <p class="service-group-desc">Passcodes, pattern locks, and account activation locks cleared safely at the counter.</p>
+                  </div>
+                  <ul class="service-grid">
+                    <li><button type="button" class="service-tile" data-service="Password / Passcode" aria-pressed="false"><span class="service-tile-top"><span class="service-tile-name">Password / Passcode</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="service-tile-hint">Forgotten screen PIN or device passcode recovery</span></button></li>
+                    <li><button type="button" class="service-tile" data-service="Google Account (FRP)" aria-pressed="false"><span class="service-tile-top"><span class="service-tile-name">Google Account (FRP)</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="service-tile-hint">Android factory-reset verification removal</span></button></li>
+                    <li data-extra="true" hidden><button type="button" class="service-tile" data-service="Privacy or Pattern Lock" aria-pressed="false"><span class="service-tile-top"><span class="service-tile-name">Privacy or Pattern Lock</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="service-tile-hint">App lock, privacy vault, or pattern unlock</span></button></li>
+                    <li data-extra="true" hidden><button type="button" class="service-tile" data-service="iPhone / iPad Disabled" aria-pressed="false"><span class="service-tile-top"><span class="service-tile-name">iPhone / iPad Disabled</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="service-tile-hint">Security lockout and unavailable screen restore</span></button></li>
+                    <li data-extra="true" hidden><button type="button" class="service-tile" data-service="Mi Account" aria-pressed="false"><span class="service-tile-top"><span class="service-tile-name">Mi Account</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="service-tile-hint">Xiaomi and Redmi device account removal</span></button></li>
+                    <li data-extra="true" hidden><button type="button" class="service-tile" data-service="Huawei ID" aria-pressed="false"><span class="service-tile-top"><span class="service-tile-name">Huawei ID</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="service-tile-hint">Huawei activation and account lock bypass</span></button></li>
+                    <li data-extra="true" hidden><button type="button" class="service-tile" data-service="Samsung Phone Lock" aria-pressed="false"><span class="service-tile-top"><span class="service-tile-name">Samsung Phone Lock</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="service-tile-hint">Galaxy lock screen and Samsung account reset</span></button></li>
+                  </ul>
+                </div>
+              </section>
+
+              <section class="service-group" data-category="replace" aria-labelledby="cat-replace">
+                <div class="service-group-layout">
+                  <div class="service-group-meta">
+                    <span class="service-count">6 services</span>
+                    <h3 id="cat-replace">Replace</h3>
+                    <p class="service-group-desc">Tested replacement panels, batteries, charging flexes, and cellular antenna components.</p>
+                  </div>
+                  <ul class="service-grid">
+                    <li><button type="button" class="service-tile" data-service="Broken LCD" aria-pressed="false"><span class="service-tile-top"><span class="service-tile-name">Broken LCD</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="service-tile-hint">Shattered glass, dead touch, lines, or blank display</span></button></li>
+                    <li><button type="button" class="service-tile" data-service="Bloated Battery" aria-pressed="false"><span class="service-tile-top"><span class="service-tile-name">Bloated Battery</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="service-tile-hint">Safe removal and fresh battery replacement</span></button></li>
+                    <li data-extra="true" hidden><button type="button" class="service-tile" data-service="Tablet / iPad Battery" aria-pressed="false"><span class="service-tile-top"><span class="service-tile-name">Tablet / iPad Battery</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="service-tile-hint">High-capacity cell swap for tablets and iPads</span></button></li>
+                    <li data-extra="true" hidden><button type="button" class="service-tile" data-service="Charging Pin / Flex" aria-pressed="false"><span class="service-tile-top"><span class="service-tile-name">Charging Pin / Flex</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="service-tile-hint">Loose port, bent pins, or sub-board flex swap</span></button></li>
+                    <li data-extra="true" hidden><button type="button" class="service-tile" data-service="No Service" aria-pressed="false"><span class="service-tile-top"><span class="service-tile-name">No Service</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="service-tile-hint">Baseband, SIM reader, or RF antenna repair</span></button></li>
+                    <li data-extra="true" hidden><button type="button" class="service-tile" data-service="No Signal" aria-pressed="false"><span class="service-tile-top"><span class="service-tile-name">No Signal</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="service-tile-hint">Weak cellular reception and coaxial cable swap</span></button></li>
+                  </ul>
+                </div>
+              </section>
+
+              <section class="service-group" data-category="repair" aria-labelledby="cat-repair">
+                <div class="service-group-layout">
+                  <div class="service-group-meta">
+                    <span class="service-count">11 services</span>
+                    <h3 id="cat-repair">Repair</h3>
+                    <p class="service-group-desc">OS flashing, carrier openline, board-level micro-soldering, and liquid recovery.</p>
+                  </div>
+                  <ul class="service-grid">
+                    <li><button type="button" class="service-tile" data-service="Charging Issue" aria-pressed="false"><span class="service-tile-top"><span class="service-tile-name">Charging Issue</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="service-tile-hint">Charging IC, slow charge, or no-power fault</span></button></li>
+                    <li><button type="button" class="service-tile" data-service="Water Damage" aria-pressed="false"><span class="service-tile-top"><span class="service-tile-name">Water Damage</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="service-tile-hint">Corrosion cleanup and shorted power rail repair</span></button></li>
+                    <li data-extra="true" hidden><button type="button" class="service-tile" data-service="Reprogram / Reformat" aria-pressed="false"><span class="service-tile-top"><span class="service-tile-name">Reprogram / Reformat</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="service-tile-hint">Clean firmware flash and OS restoration</span></button></li>
+                    <li data-extra="true" hidden><button type="button" class="service-tile" data-service="Openline" aria-pressed="false"><span class="service-tile-top"><span class="service-tile-name">Openline</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="service-tile-hint">Carrier network unlock for local and roaming SIMs</span></button></li>
+                    <li data-extra="true" hidden><button type="button" class="service-tile" data-service="iCloud Remove / Bypass" aria-pressed="false"><span class="service-tile-top"><span class="service-tile-name">iCloud Remove / Bypass</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="service-tile-hint">Apple activation lock troubleshooting</span></button></li>
+                    <li data-extra="true" hidden><button type="button" class="service-tile" data-service="Openline of Wi-Fi" aria-pressed="false"><span class="service-tile-top"><span class="service-tile-name">Openline of Wi-Fi</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="service-tile-hint">Pocket Wi-Fi and router SIM unlock</span></button></li>
+                    <li data-extra="true" hidden><button type="button" class="service-tile" data-service="Speaker Problem" aria-pressed="false"><span class="service-tile-top"><span class="service-tile-name">Speaker Problem</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="service-tile-hint">Distorted audio, silent buzzer, or earpiece fix</span></button></li>
+                    <li data-extra="true" hidden><button type="button" class="service-tile" data-service="Wi-Fi / Bluetooth Problem" aria-pressed="false"><span class="service-tile-top"><span class="service-tile-name">Wi-Fi / Bluetooth Problem</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="service-tile-hint">Greyed-out toggle and wireless IC reballing</span></button></li>
+                    <li data-extra="true" hidden><button type="button" class="service-tile" data-service="Touch Problem" aria-pressed="false"><span class="service-tile-top"><span class="service-tile-name">Touch Problem</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="service-tile-hint">Ghost touch, dead zones, or touch IC repair</span></button></li>
+                    <li data-extra="true" hidden><button type="button" class="service-tile" data-service="No Display / Blackscreen" aria-pressed="false"><span class="service-tile-top"><span class="service-tile-name">No Display / Blackscreen</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="service-tile-hint">Backlight filter, green screen, and display connector</span></button></li>
+                    <li data-extra="true" hidden><button type="button" class="service-tile" data-service="Hanglogo / Auto Restart" aria-pressed="false"><span class="service-tile-top"><span class="service-tile-name">Hanglogo / Auto Restart</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="service-tile-hint">Bootloop recovery and storage/power diagnostics</span></button></li>
+                  </ul>
+                </div>
+              </section>
+            </div>
+
+            <div class="services-more-wrap" id="more-services-wrap">
+              <button class="btn btn-secondary" type="button" id="toggle-more-services" aria-expanded="false">View more services (18 more)</button>
+            </div>
+
+            <p class="no-results" id="no-service-match" hidden>No matching service found. Clear the filter or describe your device issue directly in the inquiry form.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="showcase" class="showcase-band" aria-label="Recent repairs and customer releases">
+      <div class="wrap-wide">
+        <div class="showcase-head">
+          <div>
+            <span class="section-label">Shop gallery</span>
+            <h2>Recent repairs and bench releases</h2>
+            <p class="lead" style="margin: 0;">Point your cursor on either row to pause sliding, or click any photo to inspect full size.</p>
+          </div>
+          <button class="btn btn-secondary" type="button" id="gallery-toggle">Pause</button>
+        </div>
+      </div>
+
+      <div class="marquee-stack">
+        <div class="marquee-row" aria-label="Hardware and board repairs">
+          <div class="marquee-track dir-left" data-marquee="left">
+            <figure class="repair-chip">
+              <button class="repair-thumb-btn" type="button" data-full="images/before-after-lcd.jpg" data-title="Broken LCD replacement" data-desc="Shattered screen replaced and touch-tested beside the damaged original panel." data-tag="Replace" data-service="Broken LCD" aria-label="View Broken LCD replacement full size">
+                <img src="images/before-after-lcd.jpg" alt="Shattered iPhone display beside working replacement screen" width="768" height="1024" loading="lazy" decoding="async">
+              </button>
+              <figcaption class="repair-chip-meta">
+                <span class="repair-chip-tag">Replace</span>
+                <span class="repair-chip-title">Broken LCD swap</span>
+              </figcaption>
+            </figure>
+
+            <figure class="repair-chip">
+              <button class="repair-thumb-btn" type="button" data-full="images/before-after-housing.jpg" data-title="Back housing restoration" data-desc="Crushed rear glass housing rebuilt into a clean replacement frame." data-tag="Replace" data-service="Broken LCD" aria-label="View back housing restoration full size">
+                <img src="images/before-after-housing.jpg" alt="Crushed purple back housing next to clean black replacement housing" width="768" height="1024" loading="lazy" decoding="async">
+              </button>
+              <figcaption class="repair-chip-meta">
+                <span class="repair-chip-tag">Replace</span>
+                <span class="repair-chip-title">Housing rebuild</span>
+              </figcaption>
+            </figure>
+
+            <figure class="repair-chip">
+              <button class="repair-thumb-btn" type="button" data-full="images/teardown-bench.jpg" data-title="Component &amp; board teardown" data-desc="Full disassembly of logic board, battery, charging flex, speaker, and Taptic module on ESD mat." data-tag="Repair" data-service="Water Damage" aria-label="View component teardown full size">
+                <img src="images/teardown-bench.jpg" alt="Disassembled iPhone logic board, battery, speaker, and flex cables laid out on repair mat" width="768" height="1024" loading="lazy" decoding="async">
+              </button>
+              <figcaption class="repair-chip-meta">
+                <span class="repair-chip-tag">Repair</span>
+                <span class="repair-chip-title">Board &amp; flex teardown</span>
+              </figcaption>
+            </figure>
+
+            <figure class="repair-chip">
+              <button class="repair-thumb-btn" type="button" data-full="images/flex-display-test.jpg" data-title="Charging flex &amp; display test" data-desc="Live bench testing of charging port flex and display output beside the RF4 stereo microscope." data-tag="Replace" data-service="Charging Pin / Flex" aria-label="View charging flex test full size">
+                <img src="images/flex-display-test.jpg" alt="Smartphone display and charging flex tested in front of teal stereo microscope" width="768" height="1024" loading="lazy" decoding="async">
+              </button>
+              <figcaption class="repair-chip-meta">
+                <span class="repair-chip-tag">Replace</span>
+                <span class="repair-chip-title">Charging flex test</span>
+              </figcaption>
+            </figure>
+
+            <figure class="repair-chip">
+              <button class="repair-thumb-btn" type="button" data-full="images/green-screen-diag.jpg" data-title="Green-screen &amp; OLED fault check" data-desc="Diagnosing display driver, flex trace, and green-screen artifacts under microscope light." data-tag="Repair" data-service="No Display / Blackscreen" aria-label="View display defect check full size">
+                <img src="images/green-screen-diag.jpg" alt="Smartphone showing green display issue held in front of repair microscope" width="768" height="1024" loading="lazy" decoding="async">
+              </button>
+              <figcaption class="repair-chip-meta">
+                <span class="repair-chip-tag">Repair</span>
+                <span class="repair-chip-title">Display fault check</span>
+              </figcaption>
+            </figure>
+
+            <figure class="repair-chip">
+              <button class="repair-thumb-btn" type="button" data-full="images/microscope-inspect.jpg" data-title="Microscope board inspection" data-desc="Technician inspecting motherboard solder joints and IC pads under stereo magnification." data-tag="Repair" data-service="Charging Issue" aria-label="View microscope board inspection full size">
+                <img src="images/microscope-inspect.jpg" alt="Technician looking through stereo microscope while checking phone motherboard" width="499" height="558" loading="lazy" decoding="async">
+              </button>
+              <figcaption class="repair-chip-meta">
+                <span class="repair-chip-tag">Repair</span>
+                <span class="repair-chip-title">Microscope soldering</span>
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <div class="marquee-row" aria-label="Software unlocks and customer releases">
+          <div class="marquee-track dir-right" data-marquee="right">
+            <figure class="repair-chip">
+              <button class="repair-thumb-btn" type="button" data-full="images/passcode-unlock.jpg" data-title="Passcode &amp; lock removal" data-desc="Software unlock and passcode troubleshooting at the iRepair workstation." data-tag="Remove" data-service="Password / Passcode" aria-label="View passcode removal full size">
+                <img src="images/passcode-unlock.jpg" alt="Locked smartphone held in front of iRepair Gadget Service Center workstation monitor" width="768" height="1024" loading="lazy" decoding="async">
+              </button>
+              <figcaption class="repair-chip-meta">
+                <span class="repair-chip-tag">Remove</span>
+                <span class="repair-chip-title">Passcode &amp; lock fix</span>
+              </figcaption>
+            </figure>
+
+            <figure class="repair-chip">
+              <button class="repair-thumb-btn" type="button" data-full="images/release-laptop.jpg" data-title="Laptop service release" data-desc="Repaired laptop tested and claimed at iRepair Gadget Service Center." data-tag="Released" data-service="Reprogram / Reformat" aria-label="View laptop release full size">
+                <img src="images/release-laptop.jpg" alt="Customer holding repaired laptop in front of iRepair Gadget Service Center wall logo" width="443" height="590" loading="lazy" decoding="async">
+              </button>
+              <figcaption class="repair-chip-meta">
+                <span class="repair-chip-tag">Released</span>
+                <span class="repair-chip-title">Laptop pickup</span>
+              </figcaption>
+            </figure>
+
+            <figure class="repair-chip">
+              <button class="repair-thumb-btn" type="button" data-full="images/release-iphone-1.jpg" data-title="iPhone repair release" data-desc="Repaired smartphone verified and released to customer at Padama Building." data-tag="Released" data-service="Broken LCD" aria-label="View iPhone release 1 full size">
+                <img src="images/release-iphone-1.jpg" alt="Customer holding repaired smartphone in front of iRepair wall sign" width="769" height="1024" loading="lazy" decoding="async">
+              </button>
+              <figcaption class="repair-chip-meta">
+                <span class="repair-chip-tag">Released</span>
+                <span class="repair-chip-title">iPhone pickup</span>
+              </figcaption>
+            </figure>
+
+            <figure class="repair-chip">
+              <button class="repair-thumb-btn" type="button" data-full="images/release-iphone-2.jpg" data-title="Smartphone counter release" data-desc="Completed smartphone repair inspected and handed back at pickup." data-tag="Released" data-service="Charging Issue" aria-label="View smartphone release 2 full size">
+                <img src="images/release-iphone-2.jpg" alt="Customer holding repaired phone beside shop display counter and permits" width="768" height="1024" loading="lazy" decoding="async">
+              </button>
+              <figcaption class="repair-chip-meta">
+                <span class="repair-chip-tag">Released</span>
+                <span class="repair-chip-title">Counter release</span>
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="workflow" class="workflow-band" aria-labelledby="workflow-heading">
+      <div class="wrap">
+        <span class="section-label">Shop workflow</span>
+        <h2 id="workflow-heading">From drop-off to pickup in five steps</h2>
+
+        <div class="rail-wrap">
+          <div class="rail-line" aria-hidden="true">
+            <div class="rail-progress" id="rail-progress"></div>
+          </div>
+
+          <ol class="workflow-steps">
+            <li class="workflow-step">
+              <span class="step-badge">1</span>
+              <h3>Bring your device</h3>
+              <p>Bring your device to the shop and check it in at our service counter.</p>
+            </li>
+            <li class="workflow-step">
+              <span class="step-badge">2</span>
+              <h3>Device diagnosis</h3>
+              <p>A technician inspects the hardware or software and prepares your quotation.</p>
+            </li>
+            <li class="workflow-step">
+              <span class="step-badge">3</span>
+              <h3>Repair and updates</h3>
+              <p>Once you approve the quote, work begins and your repair status updates online.</p>
+            </li>
+            <li class="workflow-step">
+              <span class="step-badge">4</span>
+              <h3>Ready for pickup</h3>
+              <p>You receive a notification as soon as quality checks finish.</p>
+            </li>
+            <li class="workflow-step">
+              <span class="step-badge">5</span>
+              <h3>Payment and pickup</h3>
+              <p>Pay at the counter after your device is fixed and tested in front of you.</p>
+            </li>
+          </ol>
+        </div>
+
+        <div class="tracker-box">
+          <div>
+            <h3>Already submitted a device?</h3>
+            <p class="lead" style="margin: 0;">Look up its current stage using the reference number on your repair slip.</p>
+          </div>
+
+          <form id="track-form" class="tracker-form" novalidate>
+            <div class="field">
+              <label for="reference">Repair reference number</label>
+              <input
+                id="reference"
+                name="reference"
+                required
+                pattern="[A-Za-z0-9\-]{4,40}"
+                placeholder="e.g. IRL-0418"
+                autocomplete="off"
+                data-error="err-track"
+              >
+              <div id="err-track" class="error-msg">Error: Enter the reference number from your repair slip.</div>
+            </div>
+            <button class="btn btn-primary" type="submit" style="margin-block-start: 1.75rem;">Track repair</button>
+          </form>
+
+          <div id="track-preview" class="track-preview" hidden>
+            <div class="track-preview-head">
+              <div>
+                <strong id="track-preview-ref"></strong>
+                <div style="font-size: 0.9rem; color: var(--muted);">Preview status: Ready for pickup. Technician notes and quotation approval appear in your live portal.</div>
+              </div>
+              <span class="slip-state">Preview verified</span>
+            </div>
+            <div class="track-bar" aria-hidden="true">
+              <div class="track-bar-fill"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="visit" class="visit-band" aria-labelledby="visit-heading">
+      <div class="wrap visit-grid">
+        <div>
+          <span class="section-label">Why iRepair Gadget Service Center</span>
+          <h2 id="visit-heading">Built around clear quotes and direct workshop care</h2>
+          <p class="lead">Every job at our Cotabato City bench follows the same intake and approval rules so you never face surprise repair bills.</p>
+
+          <ul class="commitments">
+            <li>
+              <strong>Skilled bench technicians</strong>
+              <span>Hands-on diagnostics across smartphones, tablets, and laptops for locks, displays, batteries, and boards.</span>
+            </li>
+            <li>
+              <strong>Transparent quotation before work starts</strong>
+              <span>You inspect the diagnosis and approve the repair quote before a single screw is turned.</span>
+            </li>
+            <li>
+              <strong>Payment only upon pickup</strong>
+              <span>No online prepayment or hidden booking fees. Pay upon pickup in cash, GCash, or bank transfer with your reference number.</span>
+            </li>
+            <li>
+              <strong>Direct online inquiry thread</strong>
+              <span>Ask whether a lock can be removed or a part is in stock before making the trip.</span>
+            </li>
+          </ul>
+        </div>
+
+        <aside class="shop-card" aria-label="Repair bench details, payment options, and shop landmark">
+          <figure class="shop-photo">
+            <img
+              src="images/microscope-repair.jpg"
+              alt="Technician inspecting an open smartphone under a stereo microscope on the repair mat"
+              width="768"
+              height="1024"
+              loading="lazy"
+              decoding="async"
+            >
+          </figure>
+          <div class="shop-card-body">
+            <span class="section-label">Inside the repair bench</span>
+            <h3>iRepair Gadget Service Center</h3>
+            <dl class="facts">
+              <div>
+                <dt>Bench equipment</dt>
+                <dd>Stereo microscope and ESD stations for LCD replacement, charging issues, and board-level repair.</dd>
+              </div>
+              <div>
+                <dt>Payment options</dt>
+                <dd>Cash at the counter, or online via GCash and bank transfer using your repair reference number.</dd>
+              </div>
+              <div>
+                <dt>Landmark</dt>
+                <dd id="shop-address">2nd Floor, Padama Building, RH7 Sinsuat Avenue, Cotabato City</dd>
+              </div>
+            </dl>
+            <div class="actions">
+              <a class="btn btn-primary" href="#inquiry">View map &amp; send inquiry</a>
+              <button class="btn btn-secondary" type="button" id="copy-address">Copy address</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="faq" class="faq-band" aria-labelledby="faq-heading">
+      <div class="wrap-wide faq-grid">
+        <div>
+          <span class="section-label">Common questions</span>
+          <h2 id="faq-heading">Before you visit</h2>
+          <p class="lead" style="margin: 0;">Quick answers on visiting the shop, quotations, payment on pickup, and checking repair status.</p>
+        </div>
+
+        <div class="faq-list" style="margin-block-start: 0;">
+          <details>
+            <summary>Do I need an appointment?</summary>
+            <div class="faq-body">
+              <p>No appointment needed. Visit us at 2nd Floor, Padama Building, RH7 Sinsuat Avenue, Cotabato City, and our team will check your device at the counter.</p>
+            </div>
+          </details>
+          <details>
+            <summary>Is an inquiry the same as a repair booking?</summary>
+            <div class="faq-body">
+              <p>No. An inquiry lets you ask about a problem or service before you visit. Repair work starts only after you bring in the device and approve the quotation.</p>
+            </div>
+          </details>
+          <details>
+            <summary>Will I know the cost before the repair?</summary>
+            <div class="faq-body">
+              <p>Yes. The technician examines the device first, and you receive an approved quotation before any repair work begins.</p>
+            </div>
+          </details>
+          <details>
+            <summary>When do I pay?</summary>
+            <div class="faq-body">
+              <p>Payment is collected after the repair is finished, when your device is ready for pickup. Online payment is accepted via GCash or bank transfer only — just include your repair reference number.</p>
+            </div>
+          </details>
+          <details>
+            <summary>How can I check my repair progress?</summary>
+            <div class="faq-body">
+              <p>Enter the repair reference number you received at the shop in the tracker in the workflow section above.</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section id="inquiry" class="closing-band" aria-labelledby="inquiry-heading">
+      <div class="wrap-wide">
+        <div class="inquiry-head">
+          <span class="section-label">Online inquiry &amp; location</span>
+          <h2 id="inquiry-heading">How can we help you?</h2>
+          <p class="lead">Have questions about your device? Send us an inquiry and our team will reply. Repair work starts only after you bring the device in and approve the quotation.</p>
+        </div>
+
+        <div class="closing-grid">
+          <div class="inquiry-panel">
+            <div class="card-head">
+              <h3>Send an Inquiry</h3>
+              <span class="card-badge">Free diagnosis quote</span>
+            </div>
+
+            <div id="inquiry-success" class="success-box" tabindex="-1" hidden>
+              <p><strong>Form check passed.</strong> In the live site this shows your reference number and a private conversation link.</p>
+              <p style="color: var(--muted); font-size: 0.9rem;">Preview only: nothing was sent or stored.</p>
+            </div>
+
+            <form id="inquiry-form" class="form-stack" novalidate>
+              <fieldset class="form-section">
+                <legend>Your information</legend>
+
+                <div class="field">
+                  <label for="name">Full name</label>
+                  <input id="name" name="name" required placeholder="e.g. Juan Dela Cruz" autocomplete="name" data-error="err-name">
+                  <div id="err-name" class="error-msg">Error: Enter your name.</div>
+                </div>
+
+                <div class="form-row">
+                  <div class="field">
+                    <label for="phone">Contact number</label>
+                    <input id="phone" name="phone" type="tel" required pattern="[0-9+\-\s()]{7,20}" placeholder="0976 066 6634" autocomplete="tel" data-error="err-phone">
+                    <div id="err-phone" class="error-msg">Error: Enter a valid contact number (7–20 digits).</div>
+                  </div>
+
+                  <div class="field">
+                    <label for="email">Email address</label>
+                    <input id="email" name="email" type="email" required placeholder="you@example.com" autocomplete="email" data-error="err-email">
+                    <div id="err-email" class="error-msg">Error: Enter an email address in the format you@example.com.</div>
+                  </div>
+                </div>
+              </fieldset>
+
+              <fieldset class="form-section">
+                <legend>Device information</legend>
+
+                <div class="form-row">
+                  <div class="field">
+                    <label for="device_type">Device type</label>
+                    <select id="device_type" name="device_type" required data-error="err-device_type">
+                      <option value="">Choose one</option>
+                      <option>Smartphone</option>
+                      <option>Laptop</option>
+                      <option>Tablet / iPad</option>
+                      <option>Other</option>
+                    </select>
+                    <div id="err-device_type" class="error-msg">Error: Choose a device type from the list.</div>
+                  </div>
+
+                  <div class="field">
+                    <label for="device_model">Device brand / model</label>
+                    <input id="device_model" name="device_model" required placeholder="e.g. iPhone 13, Samsung A54" data-error="err-device_model">
+                    <div id="err-device_model" class="error-msg">Error: Enter the device brand and model.</div>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="concern">What is the problem?</label>
+                  <textarea id="concern" name="concern" required minlength="10" placeholder="Describe your concern (at least 10 characters, e.g. cracked screen, stuck on logo, forgot passcode)..." data-error="err-concern"></textarea>
+                  <div id="err-concern" class="error-msg">Error: Please describe the problem in at least 10 characters.</div>
+                </div>
+
+                <div class="field">
+                  <label for="message">Anything else we should know? (optional)</label>
+                  <textarea id="message" name="message" placeholder="Optional notes or questions before visiting the shop..."></textarea>
+                </div>
+              </fieldset>
+
+              <div>
+                <button class="btn btn-primary btn-full" type="submit">Submit Inquiry</button>
+              </div>
+            </form>
+          </div>
+
+          <aside class="map-card" aria-label="Shop map and exact location">
+            <div class="card-head">
+              <h3>Find Our Shop</h3>
+              <div class="map-view-switch" role="group" aria-label="Map view mode">
+                <button class="map-view-btn" type="button" data-map-type="m" aria-pressed="true">Map</button>
+                <button class="map-view-btn" type="button" data-map-type="k" aria-pressed="false">Satellite</button>
+              </div>
+            </div>
+
+            <div class="map-frame">
+              <iframe
+                id="shop-map-iframe"
+                title="Map of iRepair gadgets service center at 2nd Floor, Padama Building, RH7 Sinsuat Avenue, Cotabato City"
+                src="https://maps.google.com/maps?q=iRepair+gadgets+service+center&amp;ll=7.2034593,124.2407189&amp;z=18&amp;t=m&amp;output=embed"
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+                allowfullscreen
+              ></iframe>
+              <div class="map-pin-badge" aria-hidden="true">
+                <span class="map-pin-dot"></span>
+                <span>2nd Flr, Padama Bldg</span>
+              </div>
+            </div>
+
+            <div class="map-meta">
+              <div class="map-meta-head">
+                <h4>iRepair Gadget Service Center</h4>
+                <span class="map-coords">7.2035° N, 124.2407° E</span>
+              </div>
+
+              <ul class="map-details">
+                <li>
+                  <span class="map-icon-box" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                  </span>
+                  <span>2nd Floor, Padama Building, RH7 Sinsuat Avenue, Cotabato City</span>
+                </li>
+                <li>
+                  <span class="map-icon-box" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                  </span>
+                  <span>Open for in-store drop-off · Inquire ahead for part availability</span>
+                </li>
+                <li>
+                  <span class="map-icon-box" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                  </span>
+                  <span><a href="tel:09760666634">0976 066 6634</a> / <a href="tel:09278382900">0927 838 2900</a></span>
+                </li>
+              </ul>
+
+              <div class="map-cta-row">
+                <a class="btn btn-secondary btn-full" href="https://maps.app.goo.gl/PSLCLeA8pGYD4mFk6" target="_blank" rel="noopener noreferrer">Get Directions &#8599;</a>
+                <button class="btn btn-secondary" type="button" id="map-copy-address">Copy address</button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap-wide">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <div>
+            <strong>iRepairLink — iRepair Gadget Service Center</strong>
+            <p>2nd Floor, Padama Building, RH7 Sinsuat Avenue, Cotabato City (<a href="tel:09760666634" style="color: inherit;">0976 066 6634</a> / <a href="tel:09278382900" style="color: inherit;">0927 838 2900</a>)</p>
+          </div>
+        </div>
+        <ul class="footer-links">
+          <li><a href="#services">Services</a></li>
+          <li><a href="#showcase">Recent repairs</a></li>
+          <li><a href="#workflow">Workflow</a></li>
+          <li><a href="#visit">Visit shop</a></li>
+          <li><a href="#faq">Questions</a></li>
+          <li><a href="#inquiry">Send inquiry</a></li>
+        </ul>
+      </div>
+      <div class="footer-meta">
+        <span>&copy; 2026 iRepairLink. All rights reserved.</span>
+        <span>Design preview mode: forms validate locally without sending data.</span>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="photo-dialog" id="photo-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-shell">
+      <div class="dialog-media">
+        <img id="dialog-img" src="images/before-after-lcd.jpg" alt="">
+      </div>
+      <div class="dialog-info">
+        <span class="section-label" id="dialog-tag">Repair</span>
+        <h3 id="dialog-title">Repair photo</h3>
+        <p id="dialog-desc" style="color: var(--muted); font-size: 0.92rem; margin: 0;"></p>
+        <div class="actions">
+          <button class="btn btn-primary" type="button" id="dialog-inquire">Inquire about this</button>
+          <button class="btn btn-secondary" type="button" id="dialog-close">Close</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <script type="module">
+    if (!Object.hasOwn(HTMLElement.prototype, "popover")) {
+      import("https://unpkg.com/@oddbird/popover-polyfill@latest/dist/popover.min.js");
+    }
+
+    const $ = (sel, root = document) => root.querySelector(sel);
+    const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+    const prefersReducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    function toast(msg, type = "ok") {
+      const host = $("#toasts");
+      const el = document.createElement("div");
+      el.className = `toast toast-${type}`;
+      el.setAttribute("role", type === "error" ? "alert" : "status");
+      el.textContent = msg;
+      host.append(el);
+      setTimeout(() => el.remove(), 4500);
+    }
+
+    if (!CSS.supports("(animation-timeline: view()) and (animation-range: entry)") && !prefersReducedMotion()) {
+      const rail = $("#rail-progress");
+      if (rail) {
+        rail.style.transform = "scaleX(0)";
+        rail.style.transition = "transform 0.65s cubic-bezier(0.22, 1, 0.36, 1)";
+        const railObs = new IntersectionObserver((entries, obs) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            rail.style.transform = "scaleX(1)";
+            obs.unobserve(entry.target);
+          }
+        }, { threshold: 0.25 });
+        railObs.observe($("#workflow"));
+      }
+    }
+
+    if (!prefersReducedMotion() && "IntersectionObserver" in window) {
+      document.documentElement.classList.add("has-scroll-anim");
+
+      const staggerGroups = [
+        { parent: ".service-grid", item: ".service-tile", cls: "scroll-anim" },
+        { parent: ".workflow-steps", item: ".workflow-step", cls: "scroll-anim" },
+        { parent: ".commitments", item: "li", cls: "scroll-anim-x" },
+        { parent: ".faq-list", item: "details", cls: "scroll-anim" }
+      ];
+
+      for (const { parent, item, cls } of staggerGroups) {
+        $$(parent).forEach((container) => {
+          $$(item, container).forEach((el, idx) => {
+            el.style.setProperty("--i", String(idx));
+            el.classList.add(cls);
+          });
+        });
+      }
+
+      const singleReveals = [".showcase-head", ".tracker-box", ".map-card"];
+      if (!CSS.supports("(animation-timeline: view()) and (animation-range: entry)")) {
+        singleReveals.push(".marquee-stack", ".inquiry-panel");
+      }
+      for (const selector of singleReveals) {
+        $$(selector).forEach((el) => el.classList.add("scroll-anim"));
+      }
+
+      const revealObs = new IntersectionObserver((entries, obs) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          entry.target.classList.add("in-view");
+          obs.unobserve(entry.target);
+        }
+      }, { threshold: 0.12, rootMargin: "0px 0px -32px 0px" });
+
+      $$(".scroll-anim, .scroll-anim-x").forEach((el) => revealObs.observe(el));
+    }
+
+    // Measure natural header row width rather than guessing a breakpoint
+    const header = $("#site-header");
+    const headerInner = $("#header-inner");
+    const menu = $("#site-menu");
+    let lastMeasuredWidth = 0;
+
+    function updateNavLayout() {
+      const currentWidth = header.clientWidth;
+      const isWide = header.classList.contains("is-wide");
+      if (!isWide && currentWidth <= lastMeasuredWidth && lastMeasuredWidth !== 0) return;
+
+      const wasOpen = !isWide && menu.matches(":popover-open, .\\:popover-open");
+      header.classList.add("is-measuring");
+      header.classList.add("is-wide");
+      menu.removeAttribute("popover");
+
+      const fits = headerInner.scrollWidth <= headerInner.clientWidth;
+      lastMeasuredWidth = currentWidth;
+
+      if (!fits) {
+        header.classList.remove("is-wide");
+        menu.setAttribute("popover", "auto");
+        if (wasOpen) menu.showPopover?.();
+      }
+      requestAnimationFrame(() => header.classList.remove("is-measuring"));
+    }
+
+    const navObserver = new ResizeObserver(updateNavLayout);
+    navObserver.observe(header);
+    navObserver.observe(menu);
+    updateNavLayout();
+
+    menu.addEventListener("click", (e) => {
+      if (e.target.closest("a") && !header.classList.contains("is-wide")) {
+        menu.hidePopover?.();
+      }
+    });
+
+    if (!CSS.supports("container-type", "scroll-state")) {
+      let lastY = scrollY;
+      addEventListener("scroll", () => {
+        const y = Math.max(0, Math.min(scrollY, document.documentElement.scrollHeight - innerHeight));
+        if (y === lastY) return;
+        header.classList.toggle("is-hidden", y > lastY && y > header.offsetHeight);
+        lastY = y;
+      }, { passive: true });
+    }
+
+    const sectionObserver = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        $$(".site-menu a[href^='#']").forEach((a) => {
+          if (a.getAttribute("href") === `#${entry.target.id}`) {
+            a.setAttribute("aria-current", "true");
+          } else {
+            a.removeAttribute("aria-current");
+          }
+        });
+      }
+    }, { rootMargin: "-40% 0px -55% 0px" });
+    $$("main section[id]").forEach((s) => sectionObserver.observe(s));
+
+    // Services: compact 6-item default with "View more services" toggle + tabs + search
+    const tabs = $$('[role="tab"]');
+    const serviceGroups = $$(".service-group");
+    const searchInput = $("#service-filter");
+    const emptyNotice = $("#no-service-match");
+    const moreWrap = $("#more-services-wrap");
+    const moreBtn = $("#toggle-more-services");
+    let currentCategory = "all";
+    let showAllInDefault = false;
+
+    function filterServices() {
+      const query = searchInput.value.trim().toLowerCase();
+      const panel = $("#services-panel");
+      const expandExtras = showAllInDefault || currentCategory !== "all" || query.length > 0;
+
+      const updateDOM = () => {
+        tabs.forEach((t) => {
+          const selected = t.id === `tab-${currentCategory}`;
+          t.setAttribute("aria-selected", selected);
+          t.tabIndex = selected ? 0 : -1;
+        });
+        panel.setAttribute("aria-labelledby", `tab-${currentCategory}`);
+
+        let visibleTotal = 0;
+        serviceGroups.forEach((group) => {
+          const catMatch = currentCategory === "all" || group.dataset.category === currentCategory;
+          let groupMatches = 0;
+          $$(".service-grid li", group).forEach((li) => {
+            const isExtra = li.hasAttribute("data-extra");
+            const text = li.textContent.toLowerCase();
+            const showItem = catMatch && (expandExtras || !isExtra) && (!query || text.includes(query));
+            li.hidden = !showItem;
+            if (showItem) groupMatches++;
+          });
+          group.hidden = !catMatch || groupMatches === 0;
+          visibleTotal += groupMatches;
+        });
+
+        moreWrap.hidden = currentCategory !== "all" || query.length > 0;
+        moreBtn.setAttribute("aria-expanded", String(showAllInDefault));
+        moreBtn.textContent = showAllInDefault ? "Show fewer services" : "View more services (18 more)";
+        $("#tab-all").textContent = showAllInDefault ? "All (24)" : "Popular (6)";
+        emptyNotice.hidden = visibleTotal > 0;
+      };
+
+      if (document.startViewTransition && !prefersReducedMotion()) {
+        document.startViewTransition(updateDOM);
+      } else {
+        updateDOM();
+      }
+    }
+
+    moreBtn.addEventListener("click", () => {
+      showAllInDefault = !showAllInDefault;
+      filterServices();
+    });
+
+    tabs.forEach((tab, idx) => {
+      tab.addEventListener("click", () => {
+        currentCategory = tab.id.replace("tab-", "");
+        filterServices();
+      });
+      tab.addEventListener("keydown", (e) => {
+        let next = null;
+        if (e.key === "ArrowRight") next = tabs[(idx + 1) % tabs.length];
+        else if (e.key === "ArrowLeft") next = tabs[(idx - 1 + tabs.length) % tabs.length];
+        else if (e.key === "Home") next = tabs[0];
+        else if (e.key === "End") next = tabs[tabs.length - 1];
+        if (next) {
+          e.preventDefault();
+          next.focus();
+          currentCategory = next.id.replace("tab-", "");
+          filterServices();
+        }
+      });
+    });
+
+    searchInput.addEventListener("input", filterServices);
+
+    const concernInput = $("#concern");
+    concernInput?.addEventListener("input", () => {
+      delete concernInput.dataset.autofilled;
+    });
+
+    function selectServiceAndScroll(serviceName) {
+      $$(".service-tile").forEach((tile) => {
+        tile.setAttribute("aria-pressed", tile.dataset.service === serviceName);
+      });
+      if (concernInput) {
+        if (!concernInput.value.trim() || concernInput.dataset.autofilled === "true") {
+          concernInput.value = `Service needed: ${serviceName} — `;
+          concernInput.dataset.autofilled = "true";
+        }
+        concernInput.classList.add("is-highlighted");
+        setTimeout(() => concernInput.classList.remove("is-highlighted"), 1600);
+      }
+      $("#inquiry").scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth" });
+      setTimeout(() => $("#name").focus({ preventScroll: true }), 420);
+      toast(`Selected service: ${serviceName}`);
+    }
+
+    $$("[data-service]").forEach((btn) => {
+      btn.addEventListener("click", () => selectServiceAndScroll(btn.dataset.service));
+    });
+
+    // Duplicate marquee items invisibly for seamless opposing-direction loops + Pause button
+    $$(".marquee-track").forEach((track) => {
+      const clones = [...track.children].map((node) => {
+        const clone = node.cloneNode(true);
+        clone.setAttribute("aria-hidden", "true");
+        clone.setAttribute("inert", "");
+        clone.dataset.clone = "true";
+        return clone;
+      });
+      track.append(...clones);
+    });
+
+    const showcase = $("#showcase");
+    const galleryToggle = $("#gallery-toggle");
+    let galleryPaused = prefersReducedMotion();
+
+    function syncGalleryPause() {
+      showcase.classList.toggle("is-paused", galleryPaused);
+      galleryToggle.textContent = galleryPaused ? "Play" : "Pause";
+    }
+
+    galleryToggle.addEventListener("click", () => {
+      galleryPaused = !galleryPaused;
+      syncGalleryPause();
+    });
+    syncGalleryPause();
+
+    // Native top-layer lightbox dialog with Firefox/Safari exit transition fallback
+    let supportsDisplayTransition;
+    function canTransitionDisplay() {
+      if (supportsDisplayTransition !== undefined) return supportsDisplayTransition;
+      if (!window.CSS?.supports?.("transition-behavior", "allow-discrete") || !document.body) return false;
+      const probe = document.createElement("div");
+      probe.style.cssText = "transition: display 1s allow-discrete !important; display: block;";
+      document.body.appendChild(probe);
+      getComputedStyle(probe).display;
+      probe.style.display = "none";
+      supportsDisplayTransition = getComputedStyle(probe).display === "block";
+      probe.remove();
+      return supportsDisplayTransition;
+    }
+
+    function supportsTopLayerExit() {
+      return window.CSS?.supports?.("overlay", "auto") && canTransitionDisplay();
+    }
+
+    const dialog = $("#photo-dialog");
+    const dialogImg = $("#dialog-img");
+    const dialogTag = $("#dialog-tag");
+    const dialogTitle = $("#dialog-title");
+    const dialogDesc = $("#dialog-desc");
+    const dialogInquire = $("#dialog-inquire");
+    const dialogClose = $("#dialog-close");
+    let dialogService = "";
+
+    async function closePhotoDialog() {
+      if (!dialog.open) return;
+      if (!supportsTopLayerExit() && !prefersReducedMotion()) {
+        dialog.setAttribute("data-closing", "");
+        const anims = dialog.getAnimations({ subtree: true });
+        if (anims.length) {
+          await Promise.race([
+            Promise.allSettled(anims.map((a) => a.finished)),
+            new Promise((r) => setTimeout(r, 1200))
+          ]);
+        }
+        if (!dialog.hasAttribute("data-closing")) return;
+        dialog.removeAttribute("data-closing");
+      }
+      dialog.close();
+    }
+
+    // Event delegation catches both primary and cloned marquee slides cleanly
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-full]");
+      if (!btn) return;
+      const img = $("img", btn);
+      dialogImg.src = btn.dataset.full;
+      dialogImg.alt = img?.alt || btn.dataset.title;
+      dialogTag.textContent = btn.dataset.tag || "Shop photo";
+      dialogTitle.textContent = btn.dataset.title || "";
+      dialogDesc.textContent = btn.dataset.desc || "";
+      dialogService = btn.dataset.service || "";
+      dialogInquire.hidden = !dialogService;
+      dialog.removeAttribute("data-closing");
+      dialog.showModal();
+    });
+
+    dialogClose.addEventListener("click", closePhotoDialog);
+    dialog.addEventListener("click", (e) => {
+      if (e.target === dialog) closePhotoDialog();
+    });
+    dialog.addEventListener("cancel", (e) => {
+      e.preventDefault();
+      closePhotoDialog();
+    });
+    dialogInquire.addEventListener("click", async () => {
+      await closePhotoDialog();
+      if (dialogService) selectServiceAndScroll(dialogService);
+    });
+
+    async function copyShopAddress() {
+      const addr = $("#shop-address").textContent.trim();
+      try {
+        await navigator.clipboard.writeText(addr);
+        toast("Shop address copied.");
+      } catch {
+        toast("Address: " + addr);
+      }
+    }
+
+    $("#copy-address")?.addEventListener("click", copyShopAddress);
+    $("#map-copy-address")?.addEventListener("click", copyShopAddress);
+
+    const shopMapIframe = $("#shop-map-iframe");
+    $$(".map-view-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const mapType = btn.dataset.mapType || "m";
+        $$(".map-view-btn").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+        if (shopMapIframe) {
+          shopMapIframe.src = `https://maps.google.com/maps?q=iRepair+gadgets+service+center&ll=7.2034593,124.2407189&z=18&t=${mapType}&output=embed`;
+        }
+      });
+    });
+
+    // Accessible :user-invalid + ARIA synchronization + polite live-region announcer
+    const linkError = (el, shown) => {
+      const errorId = el.dataset.error;
+      if (!errorId) return;
+      const ids = (el.getAttribute("aria-describedby") || "")
+        .split(/\s+/)
+        .filter((id) => id && id !== errorId);
+      if (shown) ids.push(errorId);
+      if (ids.length) el.setAttribute("aria-describedby", ids.join(" "));
+      else el.removeAttribute("aria-describedby");
+    };
+
+    const announcer = document.createElement("div");
+    announcer.setAttribute("aria-live", "polite");
+    announcer.classList.add("visually-hidden");
+    document.body.append(announcer);
+    let announceTimer;
+    let announcedField;
+
+    const announceError = (el) => {
+      const error = document.getElementById(el.dataset.error);
+      if (!error) return;
+      const label = el.labels?.[0] ? `${el.labels[0].textContent.trim()}: ` : "";
+      clearTimeout(announceTimer);
+      announcer.textContent = "";
+      announcedField = el;
+      announceTimer = setTimeout(() => {
+        announcer.textContent = label + error.textContent.replace(/\s+/g, " ").trim();
+      }, 500);
+    };
+
+    const supportsUserInvalid = CSS.supports("selector(:user-invalid)");
+    const dirtyState = new WeakMap();
+    const flagged = new WeakSet();
+    const announced = new WeakSet();
+
+    const syncAria = (el, announce = false) => {
+      if (!el.matches?.("input, select, textarea")) return;
+      const invalid = supportsUserInvalid
+        ? el.matches(":user-invalid")
+        : el.classList.contains("user-invalid-fallback");
+
+      if (invalid) {
+        if (announce && !announced.has(el)) {
+          announceError(el);
+          announced.add(el);
+        }
+        el.setAttribute("aria-invalid", "true");
+        linkError(el, true);
+        flagged.add(el);
+      } else if (flagged.has(el) || el.getAttribute("aria-invalid") !== "true") {
+        el.setAttribute("aria-invalid", "false");
+        linkError(el, false);
+        flagged.delete(el);
+        announced.delete(el);
+        if (announcedField === el) {
+          clearTimeout(announceTimer);
+          announcer.textContent = "";
+        }
+      }
+    };
+
+    $$("input, select, textarea").forEach((el) => syncAria(el));
+
+    if (!supportsUserInvalid) {
+      const updateFallback = (input) => {
+        const isValid = input.validity.valid;
+        input.classList.toggle("user-invalid-fallback", !isValid);
+        input.classList.toggle("user-valid-fallback", isValid);
+      };
+      document.addEventListener("blur", (e) => {
+        const el = e.target;
+        if (!el.checkValidity) return;
+        const state = dirtyState.get(el) || { hasInteracted: false, hasBlurred: false };
+        state.hasBlurred = true;
+        dirtyState.set(el, state);
+        if (state.hasInteracted) updateFallback(el);
+      }, true);
+      document.addEventListener("input", (e) => {
+        const el = e.target;
+        if (!el.checkValidity) return;
+        const state = dirtyState.get(el) || { hasInteracted: false, hasBlurred: false };
+        state.hasInteracted = true;
+        dirtyState.set(el, state);
+        if (state.hasBlurred) updateFallback(el);
+      });
+      document.addEventListener("change", (e) => {
+        const el = e.target;
+        if (!el.checkValidity) return;
+        const state = dirtyState.get(el) || { hasInteracted: false, hasBlurred: false };
+        state.hasInteracted = true;
+        dirtyState.set(el, state);
+        if (state.hasBlurred) updateFallback(el);
+      });
+    }
+
+    document.addEventListener("blur", (e) => syncAria(e.target, true), true);
+    document.addEventListener("input", (e) => {
+      if (e.target.hasAttribute?.("aria-invalid")) syncAria(e.target);
+    });
+    document.addEventListener("change", (e) => syncAria(e.target, true), true);
+
+    const inquiryForm = $("#inquiry-form");
+    inquiryForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      let firstInvalid = null;
+      for (const field of inquiryForm.elements) {
+        if (!field.checkValidity) continue;
+        if (!field.checkValidity()) {
+          if (!supportsUserInvalid) {
+            field.classList.add("user-invalid-fallback");
+            field.classList.remove("user-valid-fallback");
+          }
+          announced.add(field);
+          syncAria(field);
+          firstInvalid ??= field;
+        }
+      }
+      if (firstInvalid) {
+        firstInvalid.focus();
+        toast("Please fix the highlighted fields.", "error");
+        return;
+      }
+      inquiryForm.hidden = true;
+      const ok = $("#inquiry-success");
+      ok.hidden = false;
+      ok.focus();
+      toast("Preview: form check passed. Nothing was sent.");
+    });
+
+    const trackForm = $("#track-form");
+    trackForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const ref = trackForm.elements.reference;
+      if (!ref.checkValidity()) {
+        if (!supportsUserInvalid) {
+          ref.classList.add("user-invalid-fallback");
+          ref.classList.remove("user-valid-fallback");
+        }
+        announced.add(ref);
+        syncAria(ref);
+        ref.focus();
+        return;
+      }
+      $("#track-preview-ref").textContent = `Reference: ${ref.value.trim().toUpperCase()}`;
+      $("#track-preview").hidden = false;
+      toast("Preview: this opens your existing tracking page.");
+    });
+  </script>
+</body>
+</html>

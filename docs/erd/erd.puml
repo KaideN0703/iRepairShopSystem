@@ -1,0 +1,356 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam roundcorner 4
+skinparam linetype ortho
+
+hide circle
+
+' ========================================================
+' ENTITIES DEFINITIONS
+' ========================================================
+
+entity "users" as users {
+  * id : bigint <<PK>>
+  --
+  * name : varchar(255)
+  * email : varchar(255) <<UK>>
+  * role : varchar(255)
+  contact_number : varchar(100)
+  specialty : varchar(255)
+  * is_active : boolean = true
+  email_verified_at : timestamp
+  * password : varchar(255)
+  remember_token : varchar(100)
+  created_at : timestamp
+  updated_at : timestamp
+}
+
+entity "role_permissions" as role_permissions {
+  * id : bigint <<PK>>
+  --
+  * module : varchar(255)
+  * role : varchar(255)
+  * is_allowed : boolean = true
+  created_at : timestamp
+  updated_at : timestamp
+}
+
+entity "shop_settings" as shop_settings {
+  * id : bigint <<PK>>
+  --
+  * key : varchar(255) <<UK>>
+  value : text
+  created_at : timestamp
+  updated_at : timestamp
+}
+
+entity "audit_logs" as audit_logs {
+  * id : bigint <<PK>>
+  --
+  * category : varchar(255)
+  user_id : bigint <<FK>>
+  * actor_name : varchar(255)
+  ticket_number : varchar(255)
+  * action_text : text
+  ip_address : varchar(45)
+  created_at : timestamp
+  updated_at : timestamp
+}
+
+entity "database_backups" as database_backups {
+  * id : bigint <<PK>>
+  --
+  * name : varchar(255)
+  * filename : varchar(255)
+  * destination : varchar(255)
+  * size_label : varchar(255)
+  created_by : bigint <<FK>>
+  created_at : timestamp
+  updated_at : timestamp
+}
+
+entity "customers" as customers {
+  * id : bigint <<PK>>
+  --
+  * name : varchar(255)
+  * mobile : varchar(255)
+  * mobile_last4 : varchar(4)
+  email : varchar(255)
+  address : varchar(255)
+  created_at : timestamp
+  updated_at : timestamp
+}
+
+entity "devices" as devices {
+  * id : bigint <<PK>>
+  --
+  * customer_id : bigint <<FK>>
+  * type : varchar(255)
+  * brand_model : varchar(255)
+  serial_imei : varchar(255)
+  accessories : varchar(255)
+  created_at : timestamp
+  updated_at : timestamp
+}
+
+entity "suppliers" as suppliers {
+  * id : bigint <<PK>>
+  --
+  * name : varchar(255)
+  contact_number : varchar(255)
+  parts_supplied : varchar(255)
+  created_at : timestamp
+  updated_at : timestamp
+}
+
+entity "parts" as parts {
+  * id : bigint <<PK>>
+  --
+  * code : varchar(255) <<UK>>
+  * name : varchar(255)
+  supplier_id : bigint <<FK>>
+  supplier_name : varchar(255)
+  * unit_price : decimal(10,2) = 0.00
+  * stock_quantity : unsigned int = 0
+  * reorder_level : unsigned int = 2
+  * reorder_requested : boolean = false
+  created_at : timestamp
+  updated_at : timestamp
+}
+
+entity "supplier_purchases" as supplier_purchases {
+  * id : bigint <<PK>>
+  --
+  supplier_id : bigint <<FK>>
+  * supplier_name : varchar(255)
+  part_name : varchar(255)
+  * quantity : unsigned int = 1
+  * total_cost : decimal(10,2) = 0.00
+  * purchase_date : varchar(255)
+  created_at : timestamp
+  updated_at : timestamp
+}
+
+entity "repair_tickets" as repair_tickets {
+  * id : bigint <<PK>>
+  --
+  * ticket_number : varchar(255) <<UK>>
+  * customer_id : bigint <<FK>>
+  * device_id : bigint <<FK>>
+  technician_id : bigint <<FK>>
+  * problem_description : text
+  agreed_estimate : decimal(10,2)
+  * estimate_agreed : boolean = false
+  * status : varchar(255) = 'Received'
+  due_date : date
+  due_label : varchar(255)
+  * powers_on : boolean = true
+  * accessories_received : boolean = false
+  * sim_sd_removed : boolean = false
+  * backup_offered : boolean = true
+  findings : text
+  customer_explanation : text
+  recommended_repair : text
+  technician_remarks : text
+  * labor_cost : decimal(10,2) = 0.00
+  * service_fee : decimal(10,2) = 0.00
+  * discount : decimal(10,2) = 0.00
+  signature_name : varchar(255)
+  signature_svg_path : longtext
+  released_at : timestamp
+  created_at : timestamp
+  updated_at : timestamp
+}
+
+entity "repair_ticket_parts" as repair_ticket_parts {
+  * id : bigint <<PK>>
+  --
+  * repair_ticket_id : bigint <<FK>>
+  part_id : bigint <<FK>>
+  * part_name : varchar(255)
+  part_code : varchar(255)
+  * unit_price : decimal(10,2) = 0.00
+  * quantity : unsigned int = 1
+  created_at : timestamp
+  updated_at : timestamp
+}
+
+entity "repair_ticket_photos" as repair_ticket_photos {
+  * id : bigint <<PK>>
+  --
+  * repair_ticket_id : bigint <<FK>>
+  * stage : varchar(255)
+  * file_path : varchar(255)
+  caption : varchar(255)
+  uploaded_by : bigint <<FK>>
+  created_at : timestamp
+  updated_at : timestamp
+}
+
+entity "repair_ticket_logs" as repair_ticket_logs {
+  * id : bigint <<PK>>
+  --
+  * repair_ticket_id : bigint <<FK>>
+  user_id : bigint <<FK>>
+  * actor_name : varchar(255)
+  * event_text : text
+  created_at : timestamp
+  updated_at : timestamp
+}
+
+entity "customer_messages" as customer_messages {
+  * id : bigint <<PK>>
+  --
+  * repair_ticket_id : bigint <<FK>>
+  * sender_type : varchar(255)
+  * sender_name : varchar(255)
+  * body : text
+  attachment_path : varchar(255)
+  * is_read : boolean = false
+  created_at : timestamp
+  updated_at : timestamp
+}
+
+entity "stock_movements" as stock_movements {
+  * id : bigint <<PK>>
+  --
+  part_id : bigint <<FK>>
+  * part_name : varchar(255)
+  repair_ticket_id : bigint <<FK>>
+  ticket_number : varchar(255)
+  * type : varchar(255)
+  * quantity : unsigned int
+  supplier_name : varchar(255)
+  user_id : bigint <<FK>>
+  created_at : timestamp
+  updated_at : timestamp
+}
+
+entity "invoices" as invoices {
+  * id : bigint <<PK>>
+  --
+  * invoice_number : varchar(255) <<UK>>
+  * repair_ticket_id : bigint <<FK, UK>>
+  * customer_id : bigint <<FK>>
+  * subtotal : decimal(10,2) = 0.00
+  * discount : decimal(10,2) = 0.00
+  * total_due : decimal(10,2) = 0.00
+  * amount_received : decimal(10,2) = 0.00
+  * change_given : decimal(10,2) = 0.00
+  * payment_status : varchar(255) = 'Unpaid'
+  payment_method : varchar(255)
+  payment_reference : varchar(255)
+  issued_at : timestamp
+  paid_at : timestamp
+  created_at : timestamp
+  updated_at : timestamp
+}
+
+entity "invoice_items" as invoice_items {
+  * id : bigint <<PK>>
+  --
+  * invoice_id : bigint <<FK>>
+  repair_ticket_part_id : bigint <<FK>>
+  * item_type : varchar(255) = 'addon'
+  * description : varchar(255)
+  subtitle : varchar(255)
+  * quantity : unsigned int = 1
+  * unit_price : decimal(10,2) = 0.00
+  * amount : decimal(10,2) = 0.00
+  created_at : timestamp
+  updated_at : timestamp
+}
+
+entity "warranties" as warranties {
+  * id : bigint <<PK>>
+  --
+  * repair_ticket_id : bigint <<FK, UK>>
+  * customer_id : bigint <<FK>>
+  * parts_covered : varchar(255)
+  * starts_at : date
+  * expires_at : date
+  created_at : timestamp
+  updated_at : timestamp
+}
+
+entity "warranty_claims" as warranty_claims {
+  * id : bigint <<PK>>
+  --
+  * claim_number : varchar(255) <<UK>>
+  * warranty_id : bigint <<FK>>
+  * repair_ticket_id : bigint <<FK>>
+  * customer_id : bigint <<FK>>
+  * issue_description : text
+  * status : varchar(255) = 'Open'
+  created_at : timestamp
+  updated_at : timestamp
+}
+
+entity "system_notifications" as system_notifications {
+  * id : bigint <<PK>>
+  --
+  * type : varchar(255)
+  * channel : varchar(255) = 'Email'
+  * message : text
+  repair_ticket_id : bigint <<FK>>
+  * is_read : boolean = false
+  created_at : timestamp
+  updated_at : timestamp
+}
+
+entity "monthly_revenues" as monthly_revenues {
+  * id : bigint <<PK>>
+  --
+  * year : unsigned smallint
+  * month_number : unsigned tinyint
+  * month_short : varchar(3)
+  * amount : decimal(12,2) = 0.00
+  created_at : timestamp
+  updated_at : timestamp
+}
+
+' ========================================================
+' RELATIONSHIPS (CROW'S FOOT NOTATION)
+' ========================================================
+
+customers ||--o{ devices : "registers"
+customers ||--o{ repair_tickets : "submits"
+customers ||--o{ invoices : "billed_to"
+customers ||--o{ warranties : "holds"
+customers ||--o{ warranty_claims : "files"
+
+devices ||--o{ repair_tickets : "diagnosed_in"
+
+users ||--o{ repair_tickets : "assigned_to"
+users ||--o{ repair_ticket_photos : "uploaded_by"
+users ||--o{ repair_ticket_logs : "authored_by"
+users ||--o{ stock_movements : "recorded_by"
+users ||--o{ audit_logs : "performed_by"
+users ||--o{ database_backups : "created_by"
+
+suppliers ||--o{ parts : "supplies"
+suppliers ||--o{ supplier_purchases : "sold_by"
+
+parts ||--o{ repair_ticket_parts : "allocated_to"
+parts ||--o{ stock_movements : "transacted_in"
+
+repair_tickets ||--o{ repair_ticket_parts : "contains"
+repair_tickets ||--o{ repair_ticket_photos : "documents"
+repair_tickets ||--o{ repair_ticket_logs : "logs"
+repair_tickets ||--o{ customer_messages : "thread_for"
+repair_tickets ||--o{ stock_movements : "triggers"
+repair_tickets ||--|| invoices : "generates"
+repair_tickets ||--o| warranties : "activates"
+repair_tickets ||--o{ warranty_claims : "referenced_in"
+repair_tickets ||--o{ system_notifications : "alerts_on"
+
+invoices ||--|{ invoice_items : "itemized_into"
+repair_ticket_parts ||--o| invoice_items : "billed_as"
+
+warranties ||--o{ warranty_claims : "covered_under"
+
+@enduml

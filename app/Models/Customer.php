@@ -2,39 +2,232 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
+#[Fillable([
+    'name',
+    'mobile',
+    'mobile_last4',
+    'email',
+    'address',
+    'region_id',
+    'province_id',
+    'city_municipality_id',
+    'barangay_id',
+    'street_address',
+    'address_needs_review',
+])]
 class Customer extends Model
 {
     use HasFactory;
 
-    protected $fillable = [
-        'customer_code',
-        'name',
-        'email',
-        'phone',
-        'address',
-        'notes',
-    ];
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'address_needs_review' => 'boolean',
+        ];
+    }
 
-    public function devices()
+    protected static function booted(): void
+    {
+        static::saving(function (Customer $customer): void {
+            $digits = preg_replace('/\D+/', '', (string) $customer->mobile) ?? '';
+            $customer->mobile_last4 = substr($digits, -4) ?: '0000';
+        });
+    }
+
+    /**
+     * @return BelongsTo<PsgcRegion, $this>
+     */
+    public function region(): BelongsTo
+    {
+        return $this->belongsTo(PsgcRegion::class, 'region_id');
+    }
+
+    /**
+     * @return BelongsTo<PsgcProvince, $this>
+     */
+    public function province(): BelongsTo
+    {
+        return $this->belongsTo(PsgcProvince::class, 'province_id');
+    }
+
+    /**
+     * @return BelongsTo<PsgcCityMunicipality, $this>
+     */
+    public function cityMunicipality(): BelongsTo
+    {
+        return $this->belongsTo(PsgcCityMunicipality::class, 'city_municipality_id');
+    }
+
+    /**
+     * @return BelongsTo<PsgcBarangay, $this>
+     */
+    public function barangay(): BelongsTo
+    {
+        return $this->belongsTo(PsgcBarangay::class, 'barangay_id');
+    }
+
+    /**
+     * @return array{
+     *     region_id: ?int,
+     *     region_name: string,
+     *     region_short_name: string,
+     *     province_id: ?int,
+     *     province_name: string,
+     *     province_applicable: bool,
+     *     city_municipality_id: ?int,
+     *     city_municipality_name: string,
+     *     city_is_independent: bool,
+     *     barangay_id: ?int,
+     *     barangay_name: string,
+     *     street_address: string,
+     *     formatted_address: string,
+     *     address_needs_review: bool
+     * }
+     */
+    public function structuredAddressPayload(): array
+    {
+        $region = $this->relationLoaded('region') ? $this->region : $this->region()->first();
+        $province = $this->relationLoaded('province') ? $this->province : $this->province()->first();
+        $city = $this->relationLoaded('cityMunicipality') ? $this->cityMunicipality : $this->cityMunicipality()->first();
+        $barangay = $this->relationLoaded('barangay') ? $this->barangay : $this->barangay()->first();
+
+        $provinceApplicable = $city !== null
+            ? (! $city->is_independent && $province !== null)
+            : ($region === null || $region->short_name !== 'NCR');
+
+        return [
+            'region_id' => $this->region_id,
+            'region_name' => $region?->name ?? '',
+            'region_short_name' => $region?->displayLabel() ?? '',
+            'province_id' => $this->province_id,
+            'province_name' => $province?->name ?? '',
+            'province_applicable' => $provinceApplicable,
+            'city_municipality_id' => $this->city_municipality_id,
+            'city_municipality_name' => $city?->name ?? '',
+            'city_is_independent' => (bool) ($city?->is_independent ?? false),
+            'barangay_id' => $this->barangay_id,
+            'barangay_name' => $barangay?->name ?? '',
+            'street_address' => (string) ($this->street_address ?? ''),
+            'formatted_address' => (string) ($this->address ?? ''),
+            'address_needs_review' => (bool) $this->address_needs_review,
+        ];
+    }
+
+    /**
+     * @return HasMany<Device, $this>
+     */
+    public function devices(): HasMany
     {
         return $this->hasMany(Device::class);
     }
 
-    public function jobOrders()
+    /**
+     * @return HasMany<RepairTicket, $this>
+     */
+    public function repairTickets(): HasMany
     {
-        return $this->hasMany(JobOrder::class);
+        return $this->hasMany(RepairTicket::class);
     }
 
-    public function invoices()
+    /**
+     * @return HasMany<Invoice, $this>
+     */
+    public function invoices(): HasMany
     {
         return $this->hasMany(Invoice::class);
     }
 
-    public function warranties()
+    /**
+     * @return HasMany<Warranty, $this>
+     */
+    public function warranties(): HasMany
     {
         return $this->hasMany(Warranty::class);
+    }
+
+    /**
+     * @return HasMany<CustomerAddress, $this>
+     */
+    public function addresses(): HasMany
+    {
+        return $this->hasMany(CustomerAddress::class)->orderByDesc('is_primary')->orderBy('id');
+    }
+
+    /**
+     * @return HasMany<CustomerReview, $this>
+     */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(CustomerReview::class)->latest();
+    }
+
+    /**
+     * @param  list<array{label?: ?string, address: string, is_primary?: bool}>  $entries
+     */
+    public function syncAddresses(array $entries): void
+    {
+        $cleaned = [];
+        foreach ($entries as $entry) {
+            $addr = trim((string) ($entry['address'] ?? ''));
+            if ($addr === '') {
+                continue;
+            }
+            $label = trim((string) ($entry['label'] ?? 'Home')) ?: 'Home';
+            $cleaned[] = [
+                'label' => mb_substr($label, 0, 60),
+                'address' => $addr,
+                'is_primary' => (bool) ($entry['is_primary'] ?? false),
+            ];
+        }
+
+        if ($cleaned === []) {
+            return;
+        }
+
+        $hasPrimary = collect($cleaned)->contains('is_primary', true);
+        if (! $hasPrimary) {
+            $cleaned[0]['is_primary'] = true;
+        } else {
+            $seenPrimary = false;
+            foreach ($cleaned as &$item) {
+                if ($item['is_primary']) {
+                    if ($seenPrimary) {
+                        $item['is_primary'] = false;
+                    }
+                    $seenPrimary = true;
+                }
+            }
+            unset($item);
+        }
+
+        $this->addresses()->delete();
+        $primaryAddress = $cleaned[0]['address'];
+
+        foreach ($cleaned as $item) {
+            $this->addresses()->create($item);
+            if ($item['is_primary']) {
+                $primaryAddress = $item['address'];
+            }
+        }
+
+        if ($this->address !== $primaryAddress) {
+            $this->update(['address' => $primaryAddress]);
+        }
+    }
+
+    public function firstName(): string
+    {
+        $parts = preg_split('/\s+/', trim($this->name)) ?: [];
+
+        return $parts[0] ?? $this->name;
     }
 }

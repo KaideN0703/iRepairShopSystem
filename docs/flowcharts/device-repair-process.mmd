@@ -1,0 +1,86 @@
+%%{init: {"theme": "base", "themeVariables": {"background": "#ffffff", "primaryColor": "#ffffff", "primaryTextColor": "#000000", "primaryBorderColor": "#000000", "lineColor": "#000000", "secondaryColor": "#ffffff", "tertiaryColor": "#ffffff", "clusterBkg": "#ffffff", "clusterBorder": "#000000", "edgeLabelBackground": "#ffffff", "fontFamily": "Arial, Helvetica, sans-serif", "fontSize": "13px"}, "flowchart": {"curve": "linear", "nodeSpacing": 30, "rankSpacing": 38, "padding": 10, "htmlLabels": true}}}%%
+%% ============================================================
+%% Figure 2. Device Repair Process Flowchart
+%% Complete process from customer registration to device release
+%% Source: RepairTicketController, RepairTicketService,
+%%         InvoiceController, InvoicePaymentService,
+%%         HandleRepairStatusUpdated, WarrantyService, EmailService
+%% ============================================================
+flowchart TD
+    S(["Start"])
+
+    subgraph P1["Phase 1: Customer Registration and Repair Intake (Counter Staff)"]
+        direction TB
+        A1[/"Customer brings faulty device to shop counter"/] --> A2{"Is the customer<br>already registered?"}
+        A2 -->|No| A3[/"Input customer name, mobile number,<br>email and address"/]
+        A3 --> A4["Create customer record and<br>extract last 4 mobile digits"]
+        A2 -->|Yes| A5["Select existing customer (or open<br>prefilled intake from customer profile)"]
+        A4 --> A6
+        A5 --> A6[/"Input device type, brand and model,<br>serial or IMEI, accessories, problem,<br>optional estimate and drop-off photo"/]
+        A6 --> A7{"Was an agreed<br>estimate entered?"}
+        A7 -->|Yes| A8{"Customer agreement<br>box confirmed?"}
+        A8 -->|No| A9[/"Display validation error: confirm<br>customer agreed to estimate"/]
+        A9 --> A6
+        A8 -->|Yes| A10
+        A7 -->|No| A10["Create device record, repair ticket<br>(status 'Received') and unpaid invoice"]
+        A10 --> A11[/"Output ticket reference RS-XXXX,<br>customer portal QR slip and device tag"/]
+        A11 --> A12{"Technician assigned<br>during intake?"}
+        A12 -->|No| A13["Assign active technician<br>in ticket details"]
+    end
+
+    subgraph P2["Phase 2: Diagnosis, Parts Allocation and Repair (Technician)"]
+        direction TB
+        B1["Update ticket status to 'Diagnosing'"] --> B2[/"Complete checklist (powers on, sim/sd, backup);<br>input findings, explanation, labor and fee"/]
+        B2 --> B3["Save diagnosis and synchronize<br>invoice quotation and portal telemetry"]
+        B3 --> B4{"Are replacement<br>parts needed?"}
+        B4 -->|Yes| B5{"Sufficient part<br>stock available?"}
+        B5 -->|No| B6["Update status to 'Waiting for parts'<br>and request reorder"]
+        B6 --> B7["Restock part in Parts Inventory<br>(stock in movement)"]
+        B7 --> B5
+        B5 -->|Yes| B8["Attach part to ticket, deduct stock<br>and update invoice items"]
+        B8 --> B9{"Stock at or below<br>reorder level?"}
+        B9 -->|Yes| B10["Create low inventory notification<br>and trigger automated email alert"]
+        B9 -->|No| B11
+        B10 --> B11
+        B4 -->|No| B11["Update status to 'Under repair'; record notes,<br>upload stage photos and resend status email if needed"]
+        B11 --> B12["Update status to 'Testing'<br>and inspect repair quality"]
+        B12 --> B13{"Did the device<br>pass testing?"}
+        B13 -->|No| B11
+        B13 -->|Yes| B14["Update status to 'Ready for pickup'<br>and create pickup alert notification"]
+        B14 --> B15{"Notify customer checked<br>and valid email on file?"}
+        B15 -->|Yes| B16[/"Send Ready-for-Pickup email<br>to customer via EmailService"/]
+    end
+
+    subgraph P3["Phase 3: Counter Payment and Device Release (Cashier or Counter Staff)"]
+        direction TB
+        C1[/"Customer arrives at counter<br>to claim repaired device"/] --> C2["Open ticket invoice synchronized<br>with parts, labor and service fee"]
+        C2 --> C3{"Add custom items<br>or apply discount?"}
+        C3 -->|Yes| C4[/"Input add-on line items<br>or discount amount"/]
+        C3 -->|No| C5
+        C4 --> C5[/"Input payment method (Cash, GCash or<br>Bank transfer), amount received<br>and reference number"/]
+        C5 --> C6["Calculate change, mark invoice 'Paid'<br>and increment Monthly Revenue"]
+        C6 --> C7{"Valid customer<br>email on file?"}
+        C7 -->|Yes| C8[/"Send payment receipt email<br>(or resend receipt anytime)"/]
+        C7 -->|No| C9
+        C8 --> C9[/"Print official counter receipt"/]
+        C9 --> C10["Update ticket status to 'Completed'"]
+        C10 --> C11[/"Input customer release signature<br>(typed full name or drawn signature)"/]
+        C11 --> C12{"Customer signature<br>provided?"}
+        C12 -->|No| C13[/"Display error: customer must sign<br>before device release"/]
+        C13 --> C11
+        C12 -->|Yes| C14["Update status to 'Released' and<br>save signature and release timestamp"]
+        C14 --> C15["Generate warranty record covering<br>serviced parts and labor"]
+        C15 --> C16[/"Release repaired device and<br>warranty slip to customer"/]
+    end
+
+    E(["End"])
+
+    %% ---------- Phase transitions ----------
+    S --> A1
+    A12 -->|Yes| B1
+    A13 --> B1
+    B15 -->|No| C1
+    B16 --> C1
+    C16 --> E
+
+    classDef default fill:#ffffff,stroke:#000000,stroke-width:1.2px,color:#000000;

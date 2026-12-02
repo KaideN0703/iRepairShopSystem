@@ -1,0 +1,101 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+
+start
+
+partition "Phase 1: Customer Registration and Repair Intake (Counter Staff)" {
+  :Customer brings faulty device to shop counter/
+  if (Is the customer already registered?) then (yes)
+    :Select existing customer (or open prefilled intake from customer profile);
+  else (no)
+    :Input customer name, mobile number, email and address/
+    :Create customer record and extract last 4 mobile digits;
+  endif
+  
+  repeat
+    :Input device type, brand and model, serial or IMEI, accessories, problem, optional estimate and drop-off photo/
+    if (Was an agreed estimate entered?) then (yes)
+      if (Customer agreement box confirmed?) then (yes)
+        break
+      else (no)
+        :Display validation error: confirm customer agreed to estimate/
+      endif
+    else (no)
+      break
+    endif
+  repeat while (true)
+  
+  :Create device record, repair ticket (status 'Received') and unpaid invoice;
+  :Output ticket reference RS-XXXX, customer portal QR slip and device tag/
+  if (Technician assigned during intake?) then (yes)
+  else (no)
+    :Assign active technician in ticket details;
+  endif
+}
+
+partition "Phase 2: Diagnosis, Parts Allocation and Repair (Technician)" {
+  :Update ticket status to 'Diagnosing';
+  :Complete checklist (powers on, sim/sd, backup); input findings, explanation, labor and fee/
+  :Save diagnosis and synchronize invoice quotation and portal telemetry;
+  
+  if (Are replacement parts needed?) then (yes)
+    while (Sufficient part stock available?) is (no)
+      :Update status to 'Waiting for parts' and request reorder;
+      :Restock part in Parts Inventory (stock in movement);
+    endwhile (yes)
+    :Attach part to ticket, deduct stock and update invoice items;
+    if (Stock at or below reorder level?) then (yes)
+      :Create low inventory notification and trigger automated email alert;
+    else (no)
+    endif
+  else (no)
+  endif
+  
+  repeat
+    :Update status to 'Under repair';
+    :Record timeline notes, upload stage photos and resend status email if needed;
+    :Update status to 'Testing' and inspect repair quality;
+  repeat while (Did the device pass testing?) is (no)
+  ->yes;
+  
+  :Update status to 'Ready for pickup' and create pickup alert notification;
+  if (Notify customer checked and valid email on file?) then (yes)
+    :Send Ready-for-Pickup email to customer via EmailService/
+  else (no)
+  endif
+}
+
+partition "Phase 3: Counter Payment and Device Release (Cashier or Counter Staff)" {
+  :Customer arrives at counter to claim repaired device/
+  :Open ticket invoice synchronized with parts, labor and service fee;
+  if (Add custom items or apply discount?) then (yes)
+    :Input add-on line items or discount amount/
+  else (no)
+  endif
+  
+  :Input payment method (Cash, GCash or Bank transfer), amount received and reference number/
+  :Calculate change, mark invoice 'Paid' and increment Monthly Revenue;
+  if (Valid customer email on file?) then (yes)
+    :Send payment receipt email (or resend receipt anytime)/
+  else (no)
+  endif
+  :Print official counter receipt/
+  :Update ticket status to 'Completed';
+  
+  repeat
+    :Input customer release signature (typed full name or drawn signature)/
+  backward:Display error: customer must sign before device release/
+  repeat while (Customer signature provided?) is (no)
+  ->yes;
+  
+  :Update status to 'Released' and save signature and release timestamp;
+  :Generate warranty record covering serviced parts and labor;
+  :Release repaired device and warranty slip to customer/
+}
+
+stop
+@enduml

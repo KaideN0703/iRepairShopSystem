@@ -2,104 +2,93 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Models\ShopSetting;
 use App\Models\Warranty;
 use App\Models\WarrantyClaim;
-use App\Models\JobOrder;
-use App\Models\AuditLog;
-use Illuminate\Support\Facades\Auth;
+use App\Services\WarrantyService;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 class WarrantyController extends Controller
 {
-    public function index(Request $request)
+    public function __construct(
+        public WarrantyService $warrantyService,
+    ) {}
+
+    public function index(Request $request): View
     {
-        $user = Auth::user();
-        abort_unless($user->can('warranty.view') || $user->can('warranty.view.scoped'), 403);
+        Gate::authorize('viewAny', Warranty::class);
 
-        $status = $request->query('status');
-        $search = $request->query('search');
+        $search = trim((string) $request->query('q', ''));
+        $searchLower = mb_strtolower($search);
 
-        $warranties = Warranty::with(['jobOrder', 'customer', 'device', 'claims'])
-            ->when(!$user->can('warranty.view'), function ($q) use ($user) {
-                $q->whereHas('jobOrder', function ($jq) use ($user) {
-                    $jq->where('technician_id', $user->technician?->id);
-                });
-            })
-            ->when($status, function ($q, $status) {
-                $q->where('status', $status);
-            })
-            ->when($search, function ($q, $search) {
-                $q->whereHas('customer', function ($cq) use ($search) {
-                    $cq->where('name', 'like', "%{$search}%");
-                })->orWhereHas('device', function ($dq) use ($search) {
-                    $dq->where('model', 'like', "%{$search}%");
-                })->orWhereHas('jobOrder', function ($jq) use ($search) {
-                    $jq->where('ticket_number', 'like', "%{$search}%");
-                });
-            })
-            ->latest()
-            ->paginate(15);
+        $allWarranties = Warranty::query()
+            ->with(['repairTicket', 'customer'])
+            ->latest('id')
+            ->get();
 
-        return view('warranties.index', compact('warranties', 'status', 'search'));
+        $coveredCount = $allWarranties->filter(static fn (Warranty $w): bool => $w->statusLabel() !== 'Expired')->count();
+        $expiringSoonCount = $allWarranties->filter(static fn (Warranty $w): bool => $w->statusLabel() === 'Expiring soon')->count();
+
+        $claims = WarrantyClaim::query()
+            ->with(['repairTicket', 'customer'])
+            ->latest('id')
+            ->get();
+
+        $openClaimsCount = $claims->where('status', 'Open')->count();
+
+        $filteredWarranties = $searchLower === ''
+            ? $allWarranties
+            : $allWarranties->filter(static function (Warranty $w) use ($searchLower): bool {
+                $hay = mb_strtolower(($w->repairTicket?->ticket_number ?? '').' '.($w->customer?->name ?? '').' '.$w->parts_covered);
+
+                return str_contains($hay, $searchLower);
+            })->values();
+
+        $warrantyDays = (int) ShopSetting::getValue('warranty_days', 90);
+
+        return view('staff.warranty', [
+            'warranties' => $filteredWarranties,
+            'allWarranties' => $allWarranties,
+            'claims' => $claims,
+            'coveredCount' => $coveredCount,
+            'expiringSoonCount' => $expiringSoonCount,
+            'openClaimsCount' => $openClaimsCount,
+            'warrantyDays' => $warrantyDays,
+            'search' => $search,
+        ]);
     }
 
-    public function show(Warranty $warranty)
+    public function storeClaim(Request $request): RedirectResponse
     {
-        $this->authorize('warranty.view.scoped', $warranty);
-        $warranty->load(['jobOrder.parts.part', 'customer', 'device', 'claims']);
-        return view('warranties.show', compact('warranty'));
+        Gate::authorize('create', Warranty::class);
+
+        $validated = $request->validate([
+            'warranty_id' => ['required', 'integer', 'exists:warranties,id'],
+            'issue_description' => ['required', 'string', 'max:2000'],
+        ], [
+            'issue_description.required' => 'Describe the problem with the repair.',
+        ]);
+
+        $warranty = Warranty::query()->findOrFail($validated['warranty_id']);
+        $claim = $this->warrantyService->fileClaim($warranty, $validated['issue_description'], $request->user());
+
+        return redirect()
+            ->route('warranty.index')
+            ->with('status_message', "Warranty claim {$claim->claim_number} filed.");
     }
 
-    public function fileClaim(Request $request, Warranty $warranty)
+    public function toggleClaim(Request $request, WarrantyClaim $claim): RedirectResponse
     {
-        $this->authorize('warranty.claim');
+        $claim->loadMissing('warranty');
+        Gate::authorize('update', $claim->warranty);
 
-        $request->validate([
-            'issue_description' => 'required|string',
-        ]);
+        $updated = $this->warrantyService->toggleClaimStatus($claim, $request->user());
 
-        $latestClaim = WarrantyClaim::latest('id')->first();
-        $nextId = $latestClaim ? $latestClaim->id + 1 : 1;
-        $claimNum = 'CLM-' . date('Y') . '-' . str_pad($nextId, 4, '0', STR_PAD_LEFT);
-
-        WarrantyClaim::create([
-            'claim_number' => $claimNum,
-            'warranty_id' => $warranty->id,
-            'job_order_id' => $warranty->job_order_id,
-            'claim_date' => now(),
-            'issue_description' => $request->issue_description,
-            'resolution_status' => 'pending',
-        ]);
-
-        $warranty->update(['status' => 'claimed']);
-
-        AuditLog::create([
-            'user_id' => Auth::id(),
-            'user_name' => Auth::user()?->name,
-            'action' => 'file_warranty_claim',
-            'module' => 'Warranties',
-            'description' => "Filed warranty claim {$claimNum} for Ticket #{$warranty->jobOrder?->ticket_number}",
-            'ip_address' => $request->ip(),
-            'user_agent' => $request->userAgent(),
-        ]);
-
-        return back()->with('success', "Warranty claim {$claimNum} filed successfully!");
-    }
-
-    public function updateClaimStatus(Request $request, WarrantyClaim $claim)
-    {
-        $this->authorize('warranty.manage');
-
-        $request->validate([
-            'resolution_status' => 'required|in:pending,approved,rejected,resolved',
-            'resolution_notes' => 'nullable|string',
-        ]);
-
-        $claim->update([
-            'resolution_status' => $request->resolution_status,
-            'resolution_notes' => $request->resolution_notes,
-        ]);
-
-        return back()->with('success', 'Warranty claim status updated.');
+        return redirect()
+            ->route('warranty.index')
+            ->with('status_message', "Claim {$updated->claim_number} marked {$updated->status}.");
     }
 }

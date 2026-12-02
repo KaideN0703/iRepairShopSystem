@@ -1,0 +1,86 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+
+start
+:Access the Repair Shop Management System/
+
+if (Staff workspace access?) then (no - Public Customer Portal)
+  :Open public Customer Tracking Portal (/track)/
+  repeat
+    :Input ticket reference number and last 4 digits of mobile number/
+  backward:Display ticket verification error/
+  repeat while (Ticket found and digits match?) is (no)
+  ->yes;
+  
+  :Display repair status, progress, findings, quotation, photos and messages/
+  if (Send a message or photo to the shop?) then (yes)
+    :Save customer message and create unread portal notification for staff;
+  else (no)
+  endif
+  stop
+
+else (yes - Staff Authentication)
+  if (Forgot staff password?) then (yes)
+    :Display notice: passwords are reset internally by Administrator or Shop Manager/
+  else (no)
+  endif
+  
+  repeat
+    :Input staff email and password/
+  backward:Display authentication error message/
+  repeat while (Credentials valid and account active?) is (no)
+  ->yes;
+  
+  :Start authenticated session and record sign-in in Login History audit log;
+  :Display Dashboard KPIs, bench queue, low-stock alerts and QR scanner/
+  
+  repeat
+    if (Role is Administrator?) then (yes)
+      :Available functions: All modules (Users and Roles, Backups, Settings & SMTP, Technicians, Reports CSV, Audit Trail, and Operations)/
+    else (no)
+      if (Role is Shop Manager?) then (yes)
+        :Available functions: Operations, Technicians, Reports CSV, and Audit Trail (excludes Users & Roles, Backups, Settings)/
+      else (no)
+        if (Role is Technician?) then (yes)
+          :Available functions: Repairs, Devices, Customers, Parts Inventory, and Warranty/
+        else (no)
+          if (Role is Cashier?) then (yes)
+            :Available functions: Customers, Repairs, Devices, Job Orders and Invoices, and Warranty/
+          else (no - Inventory Staff)
+            :Available functions: Parts Inventory and Suppliers/
+          endif
+        endif
+      endif
+    endif
+    
+    :Select module from sidebar navigation/
+    if (Access allowed by RolePermission matrix?) then (yes)
+      if (Customer or Repair module selected?) then (yes)
+        :Customers, Devices and Repairs (intake, technician assignment, diagnosis, status updates, photos, and resend status email);
+      else (no)
+        if (Inventory or Supplier module selected?) then (yes)
+          :Parts Inventory and Suppliers (part catalog, QR labels, purchases, stock movements, and reorder alerts);
+        else (no)
+          if (Invoice or Warranty module selected?) then (yes)
+            :Job Orders, Invoices and Warranty (counter billing, payments, receipts, resend receipt email, and warranty claims);
+          else (no - Administration & Analytics)
+            :Administration and Analytics (Technicians, Reports CSV, Users CRUD, Audit Trail, Backups & S3, and Settings & SMTP);
+          endif
+        endif
+      endif
+      :Update database records, Monthly Revenue, Audit Trail, and System or Email Notifications (SMTP);
+    else (no)
+      :Deny request (HTTP 403) or hide menu item/
+    endif
+    
+  repeat while (Perform another staff task?) is (yes)
+  ->no;
+  
+  :Log out and terminate session;
+  stop
+endif
+@enduml

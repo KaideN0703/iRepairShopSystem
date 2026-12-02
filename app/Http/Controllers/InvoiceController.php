@@ -2,199 +2,214 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
-use App\Models\JobOrder;
-use App\Models\Payment;
-use App\Models\AuditLog;
-use Barryvdh\DomPDF\Facade\Pdf;
-use Illuminate\Support\Facades\Auth;
+use App\Models\RepairTicket;
+use App\Models\ShopSetting;
+use App\Services\EmailService;
+use App\Services\InvoicePaymentService;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 class InvoiceController extends Controller
 {
-    public function index(Request $request)
+    public function __construct(
+        public InvoicePaymentService $invoicePaymentService,
+        public EmailService $emailService,
+    ) {}
+
+    public function index(Request $request): View
     {
-        $this->authorize('invoices.manage');
+        Gate::authorize('viewAny', Invoice::class);
 
-        $status = $request->query('status');
-        $search = $request->query('search');
+        $user = $request->user();
+        $search = trim((string) $request->query('q', ''));
+        $searchLower = mb_strtolower($search);
 
-        $invoices = Invoice::with(['jobOrder.device', 'customer', 'payments'])
-            ->when($status, function ($q, $status) {
-                $q->where('payment_status', $status);
-            })
-            ->when($search, function ($q, $search) {
-                $q->where('invoice_number', 'like', "%{$search}%")
-                    ->orWhereHas('customer', function ($cq) use ($search) {
-                        $cq->where('name', 'like', "%{$search}%");
-                    })
-                    ->orWhereHas('jobOrder', function ($jq) use ($search) {
-                        $jq->where('ticket_number', 'like', "%{$search}%");
-                    });
-            })
-            ->latest()
-            ->paginate(15);
-
-        return view('invoices.index', compact('invoices', 'status', 'search'));
-    }
-
-    public function generateFromJob(JobOrder $jobOrder)
-    {
-        $this->authorize('invoices.manage');
-
-        if ($jobOrder->invoice) {
-            return redirect()->route('invoices.show', $jobOrder->invoice)->with('info', 'Invoice already exists for this job order.');
+        $defaultTab = $user->isCashier() ? 'queue' : 'all';
+        $requestedTab = (string) $request->query('tab', $defaultTab);
+        $tab = $requestedTab === 'receipts' ? 'history' : $requestedTab;
+        $validTabs = $user->isCashier() ? ['queue', 'history'] : ['all', 'queue', 'history'];
+        if (! in_array($tab, $validTabs, true)) {
+            $tab = $defaultTab;
         }
 
-        $latestInv = Invoice::latest('id')->first();
-        $nextId = $latestInv ? $latestInv->id + 1 : 1;
-        $invNumber = 'INV-' . date('Y') . '-' . str_pad($nextId, 4, '0', STR_PAD_LEFT);
+        $allInvoices = Invoice::query()
+            ->with(['customer', 'repairTicket.device', 'repairTicket.quotations', 'approvedQuotation', 'processedBy'])
+            ->latest('id')
+            ->get();
 
-        $invoice = Invoice::create([
-            'invoice_number' => $invNumber,
-            'job_order_id' => $jobOrder->id,
-            'customer_id' => $jobOrder->customer_id,
-            'issue_date' => now(),
-            'due_date' => now()->addDays(7),
-            'subtotal' => 0,
-            'tax_amount' => 0,
-            'discount_amount' => 0,
-            'total_amount' => 0,
-            'paid_amount' => 0,
-            'payment_status' => 'unpaid',
+        // Eligible payment queue: Ready for pickup + Approved quotation + Unpaid (plus Paid awaiting release handover).
+        $awaitingPayment = $allInvoices->filter(
+            static fn (Invoice $inv): bool => (bool) ($inv->repairTicket?->isEligibleForPayment())
+        )->values();
+
+        $awaitingRelease = $allInvoices->filter(
+            static fn (Invoice $inv): bool => (bool) ($inv->repairTicket?->isEligibleForRelease())
+        )->values();
+
+        $paidInvoices = $allInvoices->filter(
+            static fn (Invoice $inv): bool => $inv->isPaid()
+        )->values();
+
+        $visiblePool = match ($tab) {
+            'queue' => $awaitingPayment->concat($awaitingRelease)->values(),
+            'history' => $paidInvoices,
+            default => $user->isCashier() ? $awaitingPayment->concat($paidInvoices)->unique('id')->values() : $allInvoices,
+        };
+
+        $filtered = $searchLower === ''
+            ? $visiblePool
+            : $visiblePool->filter(static function (Invoice $inv) use ($searchLower): bool {
+                $hay = mb_strtolower(
+                    $inv->invoice_number.' '.($inv->repairTicket?->ticket_number ?? '').' '.($inv->customer?->name ?? '').' '.($inv->repairTicket?->device?->brand_model ?? '').' '.$inv->payment_status
+                );
+
+                return str_contains($hay, $searchLower);
+            })->values();
+
+        $paidTodayTotal = (float) $paidInvoices
+            ->filter(static fn (Invoice $inv): bool => $inv->paid_at !== null && $inv->paid_at->isToday())
+            ->sum('total_due');
+
+        return view('staff.invoices', [
+            'invoices' => $filtered,
+            'tab' => $tab,
+            'tabs' => $validTabs,
+            'totalInvoicesCount' => $user->isCashier() ? $awaitingPayment->count() + $paidInvoices->count() : $allInvoices->count(),
+            'awaitingPaymentCount' => $awaitingPayment->count(),
+            'awaitingReleaseCount' => $awaitingRelease->count(),
+            'paidCount' => $paidInvoices->count(),
+            'paidTodayTotal' => $paidTodayTotal,
+            'search' => $search,
         ]);
-
-        $subtotal = 0;
-
-        // 1. Labor Item
-        if ($jobOrder->labor_cost > 0) {
-            InvoiceItem::create([
-                'invoice_id' => $invoice->id,
-                'item_type' => 'labor',
-                'description' => "Repair Labor Fee ({$jobOrder->reported_issue})",
-                'quantity' => 1,
-                'unit_price' => $jobOrder->labor_cost,
-                'total_price' => $jobOrder->labor_cost,
-            ]);
-            $subtotal += $jobOrder->labor_cost;
-        }
-
-        // 2. Parts Items
-        foreach ($jobOrder->parts as $jPart) {
-            InvoiceItem::create([
-                'invoice_id' => $invoice->id,
-                'item_type' => 'part',
-                'description' => $jPart->part?->name ?? 'Replacement Part',
-                'quantity' => $jPart->quantity,
-                'unit_price' => $jPart->unit_price,
-                'total_price' => $jPart->total_price,
-            ]);
-            $subtotal += $jPart->total_price;
-        }
-
-        // 3. Service Fee Item
-        if ($jobOrder->service_fee > 0) {
-            InvoiceItem::create([
-                'invoice_id' => $invoice->id,
-                'item_type' => 'service_fee',
-                'description' => 'Diagnostic & Shop Service Charge',
-                'quantity' => 1,
-                'unit_price' => $jobOrder->service_fee,
-                'total_price' => $jobOrder->service_fee,
-            ]);
-            $subtotal += $jobOrder->service_fee;
-        }
-
-        // Discount calculation
-        $discount = 0;
-        if ($jobOrder->discount_type === 'percentage') {
-            $discount = ($subtotal * $jobOrder->discount_value) / 100;
-        } else {
-            $discount = $jobOrder->discount_value;
-        }
-
-        $total = max(0, $subtotal - $discount);
-
-        $invoice->update([
-            'subtotal' => $subtotal,
-            'discount_amount' => $discount,
-            'total_amount' => $total,
-        ]);
-
-        AuditLog::create([
-            'user_id' => Auth::id(),
-            'user_name' => Auth::user()?->name,
-            'action' => 'create',
-            'module' => 'Invoices',
-            'description' => "Generated invoice {$invNumber} for ticket #{$jobOrder->ticket_number}",
-            'ip_address' => request()->ip(),
-            'user_agent' => request()->userAgent(),
-        ]);
-
-        return redirect()->route('invoices.show', $invoice)->with('success', "Invoice {$invNumber} generated successfully!");
     }
 
-    public function show(Invoice $invoice)
+    public function forTicket(RepairTicket $repairTicket): RedirectResponse
     {
-        $this->authorize('invoices.manage');
-        $invoice->load(['jobOrder.device', 'customer', 'items', 'payments.user']);
-        return view('invoices.show', compact('invoice'));
+        Gate::authorize('viewAny', Invoice::class);
+
+        $invoice = $this->invoicePaymentService->syncInvoiceForTicket($repairTicket);
+
+        Gate::authorize('view', $invoice);
+
+        return redirect()->route('invoices.show', $invoice);
     }
 
-    public function recordPayment(Request $request, Invoice $invoice)
+    public function show(Invoice $invoice): View
     {
-        $this->authorize('invoices.manage');
+        Gate::authorize('view', $invoice);
 
-        $request->validate([
-            'amount' => 'required|numeric|min:0.01',
-            'payment_method' => 'required|string|in:Cash,Credit Card,GCash,Bank Transfer',
-            'reference_number' => 'nullable|string|max:100',
-            'notes' => 'nullable|string',
+        $invoice->load([
+            'items',
+            'customer',
+            'approvedQuotation',
+            'processedBy',
+            'repairTicket.device',
+            'repairTicket.technician',
+            'repairTicket.releasedBy',
+            'repairTicket.partsUsed',
         ]);
 
-        $latestPay = Payment::latest('id')->first();
-        $nextId = $latestPay ? $latestPay->id + 1 : 1;
-        $payNum = 'PAY-' . date('Y') . '-' . str_pad($nextId, 4, '0', STR_PAD_LEFT);
+        $warrantyDays = (int) ShopSetting::getValue('warranty_days', 90);
 
-        Payment::create([
-            'payment_number' => $payNum,
-            'invoice_id' => $invoice->id,
-            'amount' => $request->amount,
-            'payment_method' => $request->payment_method,
-            'payment_date' => now(),
-            'reference_number' => $request->reference_number,
-            'user_id' => Auth::id(),
-            'notes' => $request->notes,
+        return view('invoices.show', [
+            'invoice' => $invoice,
+            'ticket' => $invoice->repairTicket,
+            'warrantyDays' => $warrantyDays,
         ]);
-
-        $invoice->updatePaymentStatus();
-
-        AuditLog::create([
-            'user_id' => Auth::id(),
-            'user_name' => Auth::user()?->name,
-            'action' => 'process_payments',
-            'module' => 'Invoices',
-            'description' => "Recorded payment of \${$request->amount} for Invoice {$invoice->invoice_number}",
-            'ip_address' => $request->ip(),
-            'user_agent' => $request->userAgent(),
-        ]);
-
-        return back()->with('success', "Payment {$payNum} recorded successfully!");
     }
 
-    public function printReceipt(Invoice $invoice)
+    public function addItem(Request $request, Invoice $invoice): RedirectResponse
     {
-        $this->authorize('invoices.manage');
-        $invoice->load(['jobOrder.device', 'customer', 'items', 'payments.user']);
-        return view('invoices.receipt', compact('invoice'));
+        Gate::authorize('modifyItems', $invoice);
+
+        $validated = $request->validate([
+            'description' => ['required', 'string', 'max:255'],
+            'subtitle' => ['nullable', 'string', 'max:255'],
+            'quantity' => ['required', 'integer', 'min:1', 'max:99'],
+            'unit_price' => ['required', 'numeric', 'min:0'],
+        ]);
+
+        $this->invoicePaymentService->addCustomItem($invoice, $validated, $request->user());
+
+        return redirect()
+            ->route('invoices.show', $invoice)
+            ->with('status_message', 'Line item added to invoice.');
     }
 
-    public function downloadPdf(Invoice $invoice)
+    public function removeItem(Request $request, Invoice $invoice, InvoiceItem $item): RedirectResponse
     {
-        $this->authorize('invoices.manage');
-        $invoice->load(['jobOrder.device', 'customer', 'items', 'payments.user']);
-        $pdf = Pdf::loadView('invoices.pdf', compact('invoice'));
-        return $pdf->download("Official_Receipt_{$invoice->invoice_number}.pdf");
+        Gate::authorize('modifyItems', $invoice);
+
+        if ($item->invoice_id !== $invoice->id) {
+            abort(404);
+        }
+
+        $this->invoicePaymentService->removeCustomItem($item, $request->user());
+
+        return redirect()
+            ->route('invoices.show', $invoice)
+            ->with('status_message', 'Line item removed.');
+    }
+
+    public function recordPayment(Request $request, Invoice $invoice): RedirectResponse
+    {
+        Gate::authorize('recordPayment', $invoice);
+
+        $validated = $request->validate([
+            'payment_method' => ['required', 'in:Cash,GCash,Bank transfer'],
+            'amount_received' => ['required', 'numeric', 'min:0'],
+            'payment_reference' => ['nullable', 'string', 'max:150'],
+        ]);
+
+        $updated = $this->invoicePaymentService->recordPayment($invoice, $validated, $request->user());
+
+        return redirect()
+            ->route('invoices.show', ['invoice' => $updated->invoice_number, 'receipt' => $request->boolean('print_receipt') ? '1' : null])
+            ->with('status_message', "Payment recorded for {$updated->invoice_number}. Change to give: ₱".number_format((float) $updated->change_given, 2).'. Proceed to release device to customer.');
+    }
+
+    public function releaseDevice(Request $request, Invoice $invoice): RedirectResponse
+    {
+        Gate::authorize('releaseDevice', $invoice);
+
+        $validated = $request->validate([
+            'received_by_name' => ['nullable', 'string', 'max:255'],
+            'signature_svg_path' => ['nullable', 'string'],
+        ]);
+
+        $ticket = $this->invoicePaymentService->releaseDevice(
+            invoice: $invoice,
+            actor: $request->user(),
+            receivedByName: $validated['received_by_name'] ?? null,
+            signatureSvgPath: $validated['signature_svg_path'] ?? null,
+        );
+
+        return redirect()
+            ->route('invoices.show', $invoice)
+            ->with('status_message', "Device for {$ticket->ticket_number} has been released to {$ticket->signature_name}.");
+    }
+
+    public function emailReceipt(Request $request, Invoice $invoice): RedirectResponse
+    {
+        Gate::authorize('view', $invoice);
+
+        $customerEmail = $invoice->customer?->email;
+        $recipient = trim((string) $request->input('email', $customerEmail ?? ''));
+
+        if (! filter_var($recipient, FILTER_VALIDATE_EMAIL)) {
+            return back()->with('error_message', 'Please provide a valid recipient email address.');
+        }
+
+        $result = $this->emailService->resendPaymentReceipt($invoice, $recipient, $request->user());
+
+        if ($result['success']) {
+            return back()->with('status_message', $result['message']);
+        }
+
+        return back()->with('error_message', $result['message']);
     }
 }

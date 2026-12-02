@@ -2,70 +2,102 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
+#[Fillable([
+    'invoice_number',
+    'repair_ticket_id',
+    'customer_id',
+    'approved_quotation_id',
+    'subtotal',
+    'discount',
+    'total_due',
+    'amount_received',
+    'change_given',
+    'payment_status',
+    'payment_method',
+    'payment_reference',
+    'issued_at',
+    'paid_at',
+    'processed_by_user_id',
+])]
 class Invoice extends Model
 {
-    use HasFactory;
-
-    protected $fillable = [
-        'invoice_number',
-        'job_order_id',
-        'customer_id',
-        'issue_date',
-        'due_date',
-        'subtotal',
-        'tax_amount',
-        'discount_amount',
-        'total_amount',
-        'paid_amount',
-        'payment_status',
-    ];
-
-    protected $casts = [
-        'issue_date' => 'date',
-        'due_date' => 'date',
-        'subtotal' => 'decimal:2',
-        'tax_amount' => 'decimal:2',
-        'discount_amount' => 'decimal:2',
-        'total_amount' => 'decimal:2',
-        'paid_amount' => 'decimal:2',
-    ];
-
-    public function jobOrder()
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
     {
-        return $this->belongsTo(JobOrder::class);
+        return [
+            'subtotal' => 'decimal:2',
+            'discount' => 'decimal:2',
+            'total_due' => 'decimal:2',
+            'amount_received' => 'decimal:2',
+            'change_given' => 'decimal:2',
+            'issued_at' => 'datetime',
+            'paid_at' => 'datetime',
+        ];
     }
 
-    public function customer()
+    public function getRouteKeyName(): string
+    {
+        return 'invoice_number';
+    }
+
+    /**
+     * @return BelongsTo<RepairTicket, $this>
+     */
+    public function repairTicket(): BelongsTo
+    {
+        return $this->belongsTo(RepairTicket::class);
+    }
+
+    /**
+     * @return BelongsTo<Customer, $this>
+     */
+    public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
     }
 
-    public function items()
+    /**
+     * @return BelongsTo<RepairQuotation, $this>
+     */
+    public function approvedQuotation(): BelongsTo
+    {
+        return $this->belongsTo(RepairQuotation::class, 'approved_quotation_id');
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function processedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'processed_by_user_id');
+    }
+
+    /**
+     * @return HasMany<InvoiceItem, $this>
+     */
+    public function items(): HasMany
     {
         return $this->hasMany(InvoiceItem::class);
     }
 
-    public function payments()
+    public function isPaid(): bool
     {
-        return $this->hasMany(Payment::class);
+        return $this->payment_status === 'Paid';
     }
 
-    public function updatePaymentStatus()
+    public function balanceDue(): float
     {
-        $paid = $this->payments()->sum('amount');
-        $this->paid_amount = $paid;
-
-        if ($paid >= $this->total_amount) {
-            $this->payment_status = 'paid';
-        } elseif ($paid > 0) {
-            $this->payment_status = 'partial';
-        } else {
-            $this->payment_status = 'unpaid';
+        if ($this->isPaid()) {
+            return 0.0;
         }
 
-        $this->save();
+        return max(0.0, (float) $this->total_due - (float) $this->amount_received);
     }
 }

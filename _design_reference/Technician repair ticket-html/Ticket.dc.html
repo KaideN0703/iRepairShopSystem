@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Repair ticket RS-2041</title>
+<script src="./vendor/react.js"></script>
+<script src="./vendor/react-dom.js"></script>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&amp;family=Hanken+Grotesk:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+.app{font-family:'Hanken Grotesk',system-ui,sans-serif;font-size:14px;line-height:1.45;color:#15211D}
+.hd{font-family:'Archivo','Arial Narrow',sans-serif;font-weight:700;margin:0}
+.panel{background:#fff;border:1px solid #D8DDD6;border-radius:6px;padding:22px 24px;display:flex;flex-direction:column;gap:14px}
+.h2{font-size:22px;line-height:1.15}
+.hint{font-size:13px;color:#4F5D56}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 18px;border-radius:5px;font:600 14px 'Hanken Grotesk',sans-serif;cursor:pointer;white-space:nowrap}
+.btn-p{background:#F5A623;border:1px solid #F5A623;color:#111;font-weight:700}
+.btn-q{background:#fff;border:1px solid #B7C0B9;color:#15211D}
+.input{width:100%;height:44px;padding:0 12px;border:1px solid #98A59D;border-radius:5px;font:inherit;background:#fff;color:#15211D}
+textarea.input{height:auto;padding:10px 12px;resize:vertical}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label,legend{font-weight:600;font-size:13px}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:500}
+.chk input{width:18px;height:18px;margin:0;accent-color:#B86E00}
+.step{flex:1 1 120px;padding:10px 12px;border-radius:5px;border:1px solid #D8DDD6;background:#fff;font-weight:600;font-size:13px;color:#4F5D56}
+.done{background:#FFF3DA;border-color:#C77700;color:#15211D}
+.now{background:#111;border-color:#111;color:#F5A623}
+.log{border-left:2px solid #D8DDD6;padding-left:14px;display:flex;flex-direction:column;gap:2px}
+.r{text-align:right;font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div class="app" style="min-height: 1180px; background: #F1EFEA">
+  <div style="background: #0B0B0B; border-bottom: 3px solid #F5A623; padding: 10px 32px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between">
+    <span style="display: inline-flex; align-items: center; gap: 14px"><img src="./assets/20580a9c655f69630da07c46cc9fb87e.jpg" alt="iRepair Gadget Service Center logo" style="width: 52px; height: 52px; border-radius: 50%; display: block"><span style="display: flex; flex-direction: column"><span class="hd" style="font-size: 26px; line-height: 1; color: #F5A623">RepairLink</span><span style="font-size: 12px; color: #D9D4C7; margin-top: 3px">iRepair Gadget Service Center</span></span></span>
+    <a href="#" style="color: #F5C26B; font-weight: 600; min-height: 44px; display: inline-flex; align-items: center">Back to my repairs</a>
+  </div>
+  <main style="max-width: 1300px; padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 20px">
+    <header style="display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: flex-end; justify-content: space-between">
+      <div>
+        <h1 class="hd" style="font-size: 40px; line-height: 1.05">Repair ticket RS-2041</h1>
+        <p class="hint" style="margin: 6px 0 0; font-size: 14px">Samsung Galaxy A54 for Marites Dela Cruz. Due 30 Oct 2026, assigned to Jun Reyes.</p>
+      </div>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap">
+        <button class="btn btn-q">Print ticket label</button>
+        <button class="btn btn-q">View invoice</button>
+      </div>
+    </header>
+
+    <section aria-label="Repair progress" style="display: flex; flex-wrap: wrap; gap: 8px">
+      <div class="step done">1 Received</div>
+      <div class="step done">2 Diagnosing</div>
+      <div class="step now" aria-current="step">3 Under repair</div>
+      <div class="step">4 Testing</div>
+      <div class="step">5 Ready for pickup</div>
+      <div class="step">6 Completed</div>
+      <div class="step">7 Released</div>
+    </section>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+      <div style="flex: 1.6 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+
+        <section class="panel">
+          <h2 class="hd h2">Reported problem</h2>
+          <p style="margin: 0">Cracked display. [Customer's own words go here.]</p>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 4px 20px">
+            <label class="chk"><input type="checkbox" checked=""> Powers on</label>
+            <label class="chk"><input type="checkbox" checked=""> Charger and case received</label>
+            <label class="chk"><input type="checkbox"> SIM and memory card removed</label>
+            <label class="chk"><input type="checkbox" checked=""> Backup offered to customer</label>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2 class="hd h2">Diagnosis</h2>
+          <div class="field"><label for="find">Findings, for the shop</label><textarea class="input" id="find" rows="3">Cracked display on the Galaxy A54. [Technician findings go here.]</textarea></div>
+          <div class="field"><label for="plain">Plain explanation, shown to the customer</label><textarea class="input" id="plain" rows="3">The screen glass and the display underneath are broken. A new display assembly is being fitted.</textarea>
+          <span class="hint">Customers see this on their tracking page.</span></div>
+        </section>
+
+        <section class="panel">
+          <h2 class="hd h2">Parts used</h2>
+          <div style="display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; padding-bottom: 14px; border-bottom: 1px solid #E6EAE4">
+            <div><div style="font-weight: 600">Display assembly A54</div><div class="hint">In stock: 3 · Low-stock alert at 2</div></div>
+            <div style="display: flex; align-items: center; gap: 12px"><span class="r" style="font-weight: 600">Qty 1</span><button class="btn btn-q">Remove</button></div>
+          </div>
+          <div><button class="btn btn-q">Add part from inventory</button></div>
+          <p class="hint" style="margin: 0">Adding a part lowers stock and adds it to the invoice.</p>
+        </section>
+      </div>
+
+      <aside style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+        <section class="panel">
+          <h2 class="hd h2">Update status</h2>
+          <div class="field"><label for="st">Status</label>
+            <select class="input" id="st"><option>Received</option><option>Diagnosing</option><option>Waiting for parts</option><option selected="">Under repair</option><option>Testing</option><option>Ready for pickup</option><option>Completed</option><option>Released</option></select></div>
+          <div class="field"><label for="note">Note for the log</label><textarea class="input" id="note" rows="3" placeholder="What did you just do?"></textarea></div>
+          <label class="chk"><input type="checkbox" checked=""> Notify the customer in the system and by email</label>
+          <button class="btn btn-p">Save update</button>
+          <button class="btn btn-q">Mark ready for pickup</button>
+        </section>
+
+        <section class="panel">
+          <h2 class="hd h2">Activity</h2>
+          <div class="log"><span style="font-weight: 600">Repair started</span><span class="hint">29 Oct, 8:41 am · Jun Reyes</span></div>
+          <div class="log"><span style="font-weight: 600">Customer approved the quote</span><span class="hint">[Date and time] · Front desk</span></div>
+          <div class="log"><span style="font-weight: 600">Diagnosis saved</span><span class="hint">[Date and time] · Jun Reyes</span></div>
+          <div class="log"><span style="font-weight: 600">Device received</span><span class="hint">[Date and time] · Front desk</span></div>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1180}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

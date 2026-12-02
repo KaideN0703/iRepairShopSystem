@@ -1,0 +1,59 @@
+%%{init: {"theme": "base", "themeVariables": {"background": "#ffffff", "primaryColor": "#ffffff", "primaryTextColor": "#000000", "primaryBorderColor": "#000000", "lineColor": "#000000", "secondaryColor": "#ffffff", "tertiaryColor": "#ffffff", "clusterBkg": "#ffffff", "clusterBorder": "#000000", "edgeLabelBackground": "#ffffff", "fontFamily": "Arial, Helvetica, sans-serif", "fontSize": "13px"}, "flowchart": {"curve": "linear", "nodeSpacing": 30, "rankSpacing": 38, "padding": 10, "htmlLabels": true}}}%%
+%% ============================================================
+%% Figure 6. Customer Flowchart
+%% Source: CustomerPortalController, CustomerPortalService,
+%%         portal/track.blade.php, RepairTicketController,
+%%         InvoiceController, WarrantyService, EmailService
+%% ============================================================
+flowchart TD
+    S(["Start"]) --> A1[/"Bring faulty device to shop counter;<br>provide contact info and problem details"/]
+    A1 --> A2{"Initial estimate<br>quoted at intake?"}
+    A2 -->|Yes| A3{"Agree to initial<br>repair estimate?"}
+    A3 -->|No| A4{"Proceed with diagnostic<br>intake without upfront<br>estimate?"}
+    A4 -->|No| END_C(["End"])
+    A4 -->|Yes| A6
+    A3 -->|Yes| A5["Confirm estimate agreement<br>with counter staff"]
+    A2 -->|No| A6
+    A5 --> A6["Counter staff registers repair ticket<br>(status 'Received')"]
+    A6 --> A7[/"Receive repair slip with reference RS-XXXX,<br>last 4 mobile digits and Portal QR code"/]
+
+    %% ---------- Public Customer Tracking Portal ----------
+    A7 --> P1{"Track repair online<br>on Customer Portal?"}
+    P1 -->|Yes| P2[/"Scan QR code or open portal; input<br>reference RS-XXXX and last 4 mobile digits"/]
+    P2 --> P3{"Ticket found and<br>digits match?"}
+    P3 -->|No| P4[/"Display 'could not find repair' error"/]
+    P4 --> P2
+    P3 -->|Yes| P5[/"View Progress (status, percent, findings,<br>quotation), Photos and Messages tabs"/]
+    P5 --> P6{"Send a message or<br>photo to the shop?"}
+    P6 -->|Yes| P7[/"Input message text (or quick template)<br>and optional photo attachment"/]
+    P7 --> P8{"Message text or<br>photo provided?"}
+    P8 -->|No| P9[/"Display 'write a message or attach<br>a photo' alert"/]
+    P9 --> P7
+    P8 -->|Yes| P10["Save customer message and notify<br>shop staff in workspace"]
+    P10 --> P11[/"Display 'message sent' confirmation"/]
+    P11 --> R1
+    P6 -->|No| R1
+    P1 -->|No| R1
+
+    %% ---------- Pickup Notification and Counter Payment ----------
+    R1{"Is repair status<br>'Ready for pickup'?"}
+    R1 -->|No| R2[/"Wait for repair progress or email<br>updates from the shop"/]
+    R2 --> P1
+    R1 -->|Yes| R3[/"Receive Ready-for-Pickup alert<br>(portal status and email if on file)"/]
+    R3 --> C1[/"Visit shop counter and review<br>itemized repair invoice"/]
+    C1 --> C2[/"Pay total balance at counter via<br>Cash, GCash or Bank transfer"/]
+    C2 --> C3[/"Receive change (if cash), printed<br>official receipt and email receipt"/]
+    C3 --> C4[/"Sign release form at counter<br>(typed full name or drawn signature)"/]
+    C4 --> C5[/"Claim repaired device ('Released') with<br>active post-release warranty"/]
+
+    %% ---------- Post-Release Warranty ----------
+    C5 --> W1{"Recurring repair issue<br>after pickup?"}
+    W1 -->|No| END_C
+    W1 -->|Yes| W2[/"Return device to shop counter<br>for warranty check"/]
+    W2 --> W3{"Is warranty still<br>within active period?"}
+    W3 -->|No| W4[/"Display notice: warranty has expired"/]
+    W4 --> END_C
+    W3 -->|Yes| W5["Staff files warranty claim (WC-XXX)<br>and services covered repair"]
+    W5 --> END_C
+
+    classDef default fill:#ffffff,stroke:#000000,stroke-width:1.2px,color:#000000;

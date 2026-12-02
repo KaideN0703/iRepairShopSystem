@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Track your repair</title>
+<script src="./vendor/react.js"></script>
+<script src="./vendor/react-dom.js"></script>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&amp;family=Hanken+Grotesk:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+sc-if,sc-for{display:contents}
+.app{position:relative;font-family:'Hanken Grotesk',system-ui,sans-serif;font-size:15px;line-height:1.45;color:#15211D;background:#F4F2ED;min-height:900px}
+.hd{font-family:'Archivo','Arial Narrow',sans-serif;font-weight:700;margin:0}
+.hint{font-size:13px;color:#4F5D56}
+.card{background:#fff;border:1px solid #E3DFD5;border-radius:10px;box-shadow:0 1px 2px rgba(17,17,17,.06),0 6px 18px rgba(17,17,17,.04);padding:20px;display:flex;flex-direction:column;gap:14px}
+.input{width:100%;height:48px;padding:0 14px;border:1px solid #98A59D;border-radius:6px;font:inherit;background:#fff;color:#15211D}
+.ta{height:auto;min-height:84px;padding:10px 14px;resize:vertical}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:48px;padding:0 20px;border-radius:6px;border:1px solid #F5A623;background:#F5A623;color:#111;font:700 15px 'Hanken Grotesk',sans-serif;cursor:pointer}
+.btn-q{background:#fff;border-color:#B7C0B9;font-weight:600}
+.chipb{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid #B7C0B9;border-radius:22px;background:#fff;font:600 13px 'Hanken Grotesk',sans-serif;cursor:pointer;color:#15211D}
+.lkb{all:unset;cursor:pointer;color:#8A5200;font-weight:600;text-decoration:underline;min-height:44px;display:inline-flex;align-items:center}
+.ph{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;cursor:pointer;border:1px solid #E3DFD5;border-radius:8px;padding:8px;background:#FBFAF7}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #B86E00;outline-offset:2px}
+</style>
+</helmet>
+<div class="app">
+  <div style="background:#0B0B0B;border-bottom:3px solid #F5A623;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px">
+    <span style="display:flex;align-items:center;gap:12px"><img src="./assets/20580a9c655f69630da07c46cc9fb87e.jpg" alt="iRepair Gadget Service Center logo" style="width:48px;height:48px;border-radius:50%;box-shadow:0 0 0 2px #F5A623"><span><span class="hd" style="font-size:22px;line-height:1;color:#F5A623;display:block">iRepair</span><span style="font-size:12px;color:#D9D4C7;display:block;margin-top:3px">Gadget Service Center</span></span></span>
+    <sc-if value="{{found}}" hint-placeholder-val="{{ false }}"><button class="lkb" style="color:#F5C26B" onClick="{{leave}}">Track another</button></sc-if>
+  </div>
+  <main style="padding:24px 20px 40px;display:flex;flex-direction:column;gap:18px;max-width:720px;margin:0 auto">
+
+    <sc-if value="{{showLookup}}" hint-placeholder-val="{{ true }}">
+    <div><h1 class="hd" style="font-size:34px;line-height:1.1">Track your repair</h1><p class="hint" style="margin:6px 0 0;font-size:14px">Enter the reference number from your repair slip and the last 4 digits of your mobile number.</p></div>
+    <div class="card" style="gap:12px">
+      <label for="ref" style="font-weight:600;font-size:13px">Reference number</label>
+      <input class="input" id="ref" type="text" placeholder="For example: RS-2041" value="{{ref}}" onInput="{{onRef}}">
+      <label for="ph" style="font-weight:600;font-size:13px">Last 4 digits of your mobile number</label>
+      <input class="input" id="ph" type="text" inputmode="numeric" maxlength="4" placeholder="For example: 1234" value="{{phone}}" onInput="{{onPhone}}">
+      <button class="btn" onClick="{{track}}">Track repair</button>
+      
+      <sc-if value="{{notFound}}" hint-placeholder-val="{{ false }}"><div role="alert" style="padding:10px 14px;border-radius:6px;background:#F7D9D3;color:#6E1D12;font-weight:600">We could not find a repair with that reference number and mobile digits. Check your ticket and try again.</div></sc-if>
+      <div class="hint">Sample numbers to try: RS-2041, RS-2039, or RS-2040 with the digits 1234.</div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{found}}" hint-placeholder-val="{{ false }}">
+    <section class="card" aria-label="Repair summary" style="gap:12px">
+      <div><div class="hint">Hello, {{r.first}}</div><h1 class="hd" style="font-size:26px;line-height:1.1">{{r.device}}</h1><div class="hint">Repair {{r.id}} · Technician {{r.tech}}</div></div>
+      <div style="display:flex;align-items:center;gap:16px">
+        <div role="img" aria-label="{{r.pct}} percent complete" style="{{ringStyle}}"><div style="width:60px;height:60px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center"><span class="hd" style="font-size:20px">{{r.pct}}%</span></div></div>
+        <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px"><span><span style="display:inline-block;padding:4px 14px;border-radius:14px;background:#111;color:#F5A623;font-weight:700">{{r.status}}</span></span><div style="height:8px;border-radius:4px;background:#E3DFD5;overflow:hidden"><div style="{{barStyle}}"></div></div><div class="hint">Estimated completion: {{r.due}}</div></div>
+      </div>
+    </section>
+
+    <div role="tablist" aria-label="Repair details" style="display:flex;gap:6px;background:#E9E5DB;padding:4px;border-radius:12px">
+      <sc-for list="{{tabs}}" as="tb" hint-placeholder-count="3"><button role="tab" aria-selected="{{tb.on}}" style="{{tb.style}}" onClick="{{tb.pick}}">{{tb.label}}</button></sc-for>
+    </div>
+
+    <sc-if value="{{tProgress}}" hint-placeholder-val="{{ true }}">
+    <section class="card" aria-label="Repair steps" style="gap:10px">
+      <h2 class="hd" style="font-size:20px;line-height:1.15">Repair steps</h2>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px"><sc-for list="{{steps}}" as="st" hint-placeholder-count="8"><div style="{{st.style}}">{{st.label}}</div></sc-for></div>
+      <div class="hint">Progress is an estimate based on the current repair step.</div>
+    </section>
+    <section class="card" aria-label="What we found" style="gap:10px">
+      <h2 class="hd" style="font-size:20px;line-height:1.15">What we found</h2>
+      <div>{{r.explain}}</div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;padding:12px 14px;background:#111;color:#fff;border-radius:6px"><span style="font-weight:600">Repair quotation</span><span class="hd" style="font-size:22px;color:#F5A623">{{r.quote}}</span></div>
+    </section>
+    </sc-if>
+
+    <sc-if value="{{tPhotos}}" hint-placeholder-val="{{ false }}">
+    <section class="card" aria-label="Photo proof" style="gap:10px">
+      <h2 class="hd" style="font-size:20px;line-height:1.15">Photos of your device</h2>
+      <div class="hint">Our technician photographs your device before, during, and after the repair. Tap a photo to enlarge it.</div>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+        <sc-for list="{{photos}}" as="ph2" hint-placeholder-count="4">
+          <button class="ph" style="{{ph2.style}}" onClick="{{ph2.open}}" aria-label="{{ph2.aria}}">
+            <svg viewBox="0 0 120 150" width="100%" height="120" aria-hidden="true"><rect x="30" y="8" width="60" height="134" rx="9" fill="{{ph2.fill}}" stroke="#111" stroke-width="3"></rect><circle cx="60" cy="130" r="4" fill="#111"></circle>
+              <sc-if value="{{ph2.crack}}" hint-placeholder-val="{{ false }}"><path d="M40 28 L62 60 L52 78 L76 104 M62 60 L84 52 M52 78 L38 92" fill="none" stroke="#9A2A14" stroke-width="2.5" stroke-linecap="round"></path></sc-if>
+              <sc-if value="{{ph2.check}}" hint-placeholder-val="{{ false }}"><path d="M44 72 L56 86 L78 56" fill="none" stroke="#2E7D4F" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"></path></sc-if>
+              <sc-if value="{{ph2.tool}}" hint-placeholder-val="{{ false }}"><path d="M44 96 L76 50" fill="none" stroke="#C77700" stroke-width="6" stroke-linecap="round"></path><circle cx="78" cy="46" r="7" fill="none" stroke="#C77700" stroke-width="4"></circle></sc-if>
+            </svg>
+            <span style="font-weight:600;font-size:14px">{{ph2.label}}</span><span class="hint">{{ph2.note}}</span>
+          </button>
+        </sc-for>
+      </div>
+      <div class="hint">Sample illustrations shown. Real photos come from the technician's uploads.</div>
+    </section>
+    </sc-if>
+
+    <sc-if value="{{tMsgs}}" hint-placeholder-val="{{ false }}">
+    <section class="card" aria-label="Messages with the shop" style="gap:10px">
+      <h2 class="hd" style="font-size:20px;line-height:1.15">Messages with the shop</h2>
+      <div class="hint">Staff reply here, and we also email you. Sample conversation shown.</div>
+      <div style="display:flex;flex-direction:column;gap:10px;max-height:300px;overflow-y:auto;padding:4px 2px" role="log" aria-live="polite" tabindex="0">
+        <sc-for list="{{thread}}" as="m" hint-placeholder-count="3">
+          <div style="{{m.wrap}}"><span class="hint">{{m.who}} · {{m.when}}</span><div style="{{m.bubble}}">{{m.text}}</div>
+            <sc-if value="{{m.hasImg}}" hint-placeholder-val="{{ false }}"><img src="{{m.img}}" alt="Photo attached to a message" style="max-width:200px;border-radius:8px;border:1px solid #D8DDD6"></sc-if>
+          </div>
+        </sc-for>
+      </div>
+      <div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:2px"><sc-for list="{{quick}}" as="q" hint-placeholder-count="3"><button class="chipb" style="flex:none" onClick="{{q.pick}}">{{q.label}}</button></sc-for></div>
+      <label for="msg" style="font-weight:600;font-size:13px">Write a message</label>
+      <textarea class="input ta" id="msg" style="min-height:64px" placeholder="Type your message to the shop" value="{{draft}}" onInput="{{onDraft}}"></textarea>
+      <div><label for="att" style="font-weight:600;font-size:13px;display:block;margin-bottom:6px">Attach a photo (optional)</label><input id="att" type="file" accept="image/*" onChange="{{onAttach}}"></div>
+      <sc-if value="{{hasAttach}}" hint-placeholder-val="{{ false }}"><img src="{{attach}}" alt="Photo you are attaching" style="max-width:140px;border-radius:8px;border:1px solid #D8DDD6"></sc-if>
+      <sc-if value="{{emptyMsg}}" hint-placeholder-val="{{ false }}"><div role="alert" style="padding:10px 14px;border-radius:6px;background:#F7D9D3;color:#6E1D12;font-weight:600">Write a message before sending.</div></sc-if>
+      <sc-if value="{{sent}}" hint-placeholder-val="{{ false }}"><div role="status" style="padding:10px 14px;border-radius:6px;background:#DDF0E3;color:#17502F;font-weight:600">Message sent. The shop will reply here during opening hours.</div></sc-if>
+      <button class="btn" onClick="{{send}}">Send message</button>
+    </section>
+    </sc-if>
+    <p class="hint" style="margin:0">We will also tell you in the system and by email when your device is ready for pickup. Payment is made at the shop.</p>
+    </sc-if>
+  </main>
+
+  <sc-if value="{{showLb}}" hint-placeholder-val="{{ false }}">
+  <div style="position:absolute;inset:0;background:rgba(11,11,11,.8);z-index:5;display:flex;align-items:flex-start;justify-content:center;padding:80px 16px">
+    <section role="dialog" aria-label="Photo" style="background:#fff;border-radius:10px;padding:20px;width:100%;max-width:420px;display:flex;flex-direction:column;gap:12px;align-items:center">
+      <svg viewBox="0 0 120 150" width="220" height="270" role="img" aria-label="{{lb.label}}"><rect x="30" y="8" width="60" height="134" rx="9" fill="{{lb.fill}}" stroke="#111" stroke-width="3"></rect><circle cx="60" cy="130" r="4" fill="#111"></circle>
+        <sc-if value="{{lb.crack}}" hint-placeholder-val="{{ false }}"><path d="M40 28 L62 60 L52 78 L76 104 M62 60 L84 52 M52 78 L38 92" fill="none" stroke="#9A2A14" stroke-width="2.5" stroke-linecap="round"></path></sc-if>
+        <sc-if value="{{lb.check}}" hint-placeholder-val="{{ false }}"><path d="M44 72 L56 86 L78 56" fill="none" stroke="#2E7D4F" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"></path></sc-if>
+        <sc-if value="{{lb.tool}}" hint-placeholder-val="{{ false }}"><path d="M44 96 L76 50" fill="none" stroke="#C77700" stroke-width="6" stroke-linecap="round"></path><circle cx="78" cy="46" r="7" fill="none" stroke="#C77700" stroke-width="4"></circle></sc-if>
+      </svg>
+      <div style="font-weight:700">{{lb.label}}</div><div class="hint">{{lb.note}}</div>
+      <button class="btn btn-q" onClick="{{closeLb}}">Close</button>
+    </section>
+  </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":430,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      tab: 'progress', ref: '', phone: '', shown: '', shownPhone: '', tried: false, draft: '', attach: '', emptyMsg: false, sent: false, lb: null,
+      msgs: {
+        'RS-2041': [
+          { from: 'staff', who: 'Jun Reyes, technician', when: 'Today, 8:45', text: 'Hi Marites, we have started replacing the display of your Galaxy A54.' },
+          { from: 'you', who: 'You', when: 'Today, 9:10', text: 'Thank you. Can I pick it up tomorrow afternoon?' },
+          { from: 'staff', who: 'Lea Ramos, shop manager', when: 'Today, 9:20', text: 'Yes. It should be ready on Oct 30, and we will message you when it is.' }
+        ]
+      }
+    };
+  }
+  renderVals() {
+    const S = this.state;
+    const FLOW = ['Received', 'Diagnosing', 'Waiting for parts', 'Under repair', 'Testing', 'Ready for pickup', 'Completed', 'Released'];
+    const PCT = { 'Received': 10, 'Diagnosing': 25, 'Waiting for parts': 35, 'Under repair': 55, 'Testing': 75, 'Ready for pickup': 90, 'Completed': 95, 'Released': 100 };
+    const DB = {
+      'RS-2041': { first: 'Marites', tech: 'Jun Reyes', device: 'Samsung Galaxy A54', status: 'Under repair', due: 'Oct 30', explain: 'The screen glass and the display underneath are broken. A new display assembly is being fitted.', quote: '₱[0,000.00]' },
+      'RS-2039': { first: 'Grace', tech: 'Jun Reyes', device: 'iPhone 12', status: 'Ready for pickup', due: 'Today', explain: 'The repair is finished and tested. Bring your ticket and a valid ID to collect it.', quote: '₱[0,000.00]' },
+      'RS-2040': { first: 'Rolando', tech: 'Aileen Santos', device: 'Lenovo IdeaPad 3', status: 'Waiting for parts', due: 'Nov 2', explain: 'The fault is identified. We are waiting for the replacement part to arrive.', quote: '₱[0,000.00]' }
+    };
+    const key = S.shown.trim().toUpperCase();
+    const hit = DB[key] && S.shownPhone.trim() === '1234' ? DB[key] : undefined;
+    const idx = hit ? FLOW.indexOf(hit.status) : -1;
+    const pct = hit ? PCT[hit.status] : 0;
+    const P = [
+      { label: 'Before repair, front', at: 0, fill: '#E6EAE4', crack: true, note: 'Photo added by the technician' },
+      { label: 'Before repair, back', at: 0, fill: '#E6EAE4', note: 'Photo added by the technician' },
+      { label: 'During repair', at: 3, fill: '#FFF3DA', tool: true, note: 'Photo added by the technician' },
+      { label: 'After repair', at: 5, fill: '#DDF0E3', check: true, note: 'Photo added by the technician' }
+    ];
+    const photos = hit ? P.map((p) => {
+      const ok = idx >= p.at;
+      const v = { label: p.label, fill: p.fill, crack: ok && !!p.crack, check: ok && !!p.check, tool: ok && !!p.tool, note: ok ? p.note : 'Not available yet' };
+      return Object.assign(v, { aria: ok ? 'Enlarge photo: ' + p.label : p.label + ', not available yet', style: ok ? '' : 'opacity:.55;cursor:default', fill: ok ? p.fill : '#F1EFEA', open: () => { if (ok) this.setState({ lb: v }); } });
+    }) : [];
+    const base = hit ? (S.msgs[key] || [{ from: 'staff', who: 'The shop', when: 'Today', text: 'Hi ' + hit.first + ', you can write to us here about your repair.' }]) : [];
+    const thread = base.map((m) => ({ who: m.who, when: m.when, text: m.text, hasImg: !!m.img, img: m.img || '', wrap: 'display:flex;flex-direction:column;gap:4px;max-width:88%;' + (m.from === 'you' ? 'align-self:flex-end;align-items:flex-end' : 'align-self:flex-start'), bubble: 'padding:10px 14px;border-radius:12px;' + (m.from === 'you' ? 'background:#FFF3DA;color:#15211D' : 'background:#111;color:#fff') }));
+    const lb = S.lb || { label: '', fill: '#fff', note: '', crack: false, check: false, tool: false };
+    return {
+      ref: S.ref, onRef: (e) => this.setState({ ref: e.target.value }),
+      phone: S.phone, onPhone: (e) => this.setState({ phone: e.target.value }),
+      track: () => this.setState({ tab: 'progress', shown: S.ref, shownPhone: S.phone, tried: true, sent: false, emptyMsg: false }),
+      leave: () => this.setState({ tab: 'progress', shown: '', shownPhone: '', tried: false, phone: '', draft: '', attach: '', sent: false }),
+      tabs: [['progress', 'Progress'], ['photos', 'Photos'], ['messages', 'Messages (' + thread.length + ')']].map(([k, label]) => ({ label, on: S.tab === k, style: 'flex:1;height:44px;border:0;border-radius:9px;cursor:pointer;font:600 14px \'Hanken Grotesk\',sans-serif;' + (S.tab === k ? 'background:#111;color:#F5A623' : 'background:transparent;color:#15211D'), pick: () => this.setState({ tab: k }) })),
+      tProgress: S.tab === 'progress', tPhotos: S.tab === 'photos', tMsgs: S.tab === 'messages',
+      found: !!hit, showLookup: !hit, notFound: S.tried && !hit,
+      r: hit ? Object.assign({ id: key, pct }, hit) : { id: '', pct: 0, first: '', tech: '', device: '', status: '', due: '', explain: '', quote: '' },
+      ringStyle: 'width:72px;height:72px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:conic-gradient(#F5A623 ' + Math.round(pct * 3.6) + 'deg,#E3DFD5 0)',
+      barStyle: 'height:100%;width:' + pct + '%;background:linear-gradient(90deg,#F5A623,#C77700)',
+      steps: hit ? FLOW.map((f, i) => ({ label: (i + 1) + '. ' + f, style: i === idx ? 'padding:7px 10px;font-size:13px;border-radius:6px;background:#111;color:#F5A623;font-weight:700' : i < idx ? 'padding:7px 10px;font-size:13px;border-radius:6px;background:#FFF3DA' : 'padding:7px 10px;font-size:13px;border-radius:6px;border:1px solid #D8DDD6;color:#4F5D56' })) : [],
+      photos, showLb: !!S.lb, lb, closeLb: () => this.setState({ lb: null }),
+      thread,
+      quick: ['When will it be ready?', 'Can you call me?', 'I want to change my pickup date.'].map((t) => ({ label: t, pick: () => this.setState({ draft: t, emptyMsg: false, sent: false }) })),
+      draft: S.draft, onDraft: (e) => this.setState({ draft: e.target.value, emptyMsg: false, sent: false }),
+      attach: S.attach, hasAttach: !!S.attach,
+      onAttach: (e) => { const f = e.target.files && e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => this.setState({ attach: rd.result }); rd.readAsDataURL(f); },
+      emptyMsg: S.emptyMsg, sent: S.sent,
+      send: () => {
+        if (!S.draft.trim() && !S.attach) { this.setState({ emptyMsg: true, sent: false }); return; }
+        const list = (S.msgs[key] || base).concat([{ from: 'you', who: 'You', when: 'Just now', text: S.draft.trim() || 'Photo attached.', img: S.attach }]);
+        this.setState({ msgs: Object.assign({}, S.msgs, { [key]: list }), draft: '', attach: '', sent: true, emptyMsg: false });
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

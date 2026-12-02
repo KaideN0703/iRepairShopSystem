@@ -1,0 +1,79 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+
+start
+:Input Technician email and password/
+if (Credentials valid and account active?) then (yes)
+  :Start session and record sign-in in Audit Trail;
+  :Display Dashboard bench queue, open repairs and QR or code scanner/
+  
+  repeat
+    :Select Technician task/
+    if (Work on a repair ticket?) then (yes)
+      :Open repair ticket RS-XXXX and update status to 'Diagnosing';
+      :Complete checklist (powers on, sim/sd, backup); enter findings, explanation, labor and fee/
+      :Save diagnosis and synchronize Invoice and Customer Portal quotation;
+      
+      if (Are replacement parts required?) then (yes)
+        while (Sufficient part stock available?) is (no)
+          :Update status to 'Waiting for parts' and request part reorder;
+          :Restock part when available in Parts Inventory;
+        endwhile (yes)
+        :Attach part to ticket, deduct stock and synchronize Invoice items;
+        if (Stock at or below reorder level?) then (yes)
+          :Create low inventory notification and dispatch email alert if configured;
+        else (no)
+        endif
+      else (no)
+      endif
+      
+      repeat
+        :Update status to 'Under repair';
+        :Upload stage photos (before, during, after); add notes, reply to messages or resend status email/
+        :Update status to 'Testing' and verify device operation;
+      repeat while (Did the device pass testing?) is (no)
+      ->yes;
+      
+      :Update status to 'Ready for pickup' and notify customer via email and portal;
+      :Record Technician activity in Ticket Log and Audit Trail;
+      
+    else (no)
+      if (Manage Parts Inventory?) then (yes)
+        if (Add or edit a part record?) then (yes)
+          :Input part name, code, supplier, unit price, stock and reorder level/
+          :Save part record and link supplier;
+          :Record Technician activity in Ticket Log and Audit Trail;
+        else (no)
+          :Scan or select part to adjust stock (in or out), request reorder or print QR bin labels;
+          if (Stock out dropped to reorder level?) then (yes)
+            :Create low inventory notification and trigger email alert;
+          else (no)
+          endif
+          :Record Technician activity in Ticket Log and Audit Trail;
+        endif
+        
+      else (no)
+        if (Inspect or update warranty claim?) then (yes)
+          :View Warranty records and open claims (WC-XXX)/
+          :File claim on active warranty or toggle claim ('Open' or 'Resolved');
+          :Record Technician activity in Ticket Log and Audit Trail;
+        else (no)
+          :View or update Customer and Device records or Notifications/
+        endif
+      endif
+    endif
+    
+  repeat while (Perform another Technician task?) is (yes)
+  ->no;
+  :Log out and invalidate session;
+  stop
+
+else (no)
+  :Display authentication error message/
+  stop
+endif
+@enduml

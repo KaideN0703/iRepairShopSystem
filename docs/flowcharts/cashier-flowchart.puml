@@ -1,0 +1,104 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+
+start
+:Input Cashier email and password/
+if (Credentials valid and account active?) then (yes)
+  :Start session and record sign-in in Audit Trail;
+  :Display Dashboard, ready-for-pickup tickets and ticket code lookup/
+  
+  repeat
+    :Select Cashier operation/
+    if (Customer registration or repair intake?) then (yes)
+      if (Is customer already in database?) then (yes)
+        :Select existing customer (or click Intake Device with prefilled ID);
+      else (no)
+        :Input customer name, mobile number, email and address/
+        :Create customer record;
+      endif
+      
+      if (Register a new repair ticket?) then (yes)
+        repeat
+          :Input device details, problem, optional estimate, drop-off photo and assigned technician/
+        backward:Display error: confirm customer agreed to estimate/
+        repeat while (Estimate entered without agreement checkbox?) is (yes)
+        ->no;
+        :Create device, repair ticket ('Received') and unpaid invoice for Technician bench;
+        :Output reference RS-XXXX, portal QR slip and printable device tag/
+        :Record Cashier action in Audit Trail;
+      else (no)
+        :Record Cashier action in Audit Trail;
+      endif
+      
+    else (no)
+      if (Process invoice or counter payment?) then (yes)
+        :Open ticket invoice synchronized with parts, labor and service fee;
+        if (Manage line items or discount?) then (yes)
+          :Add retail add-on, remove custom item or apply customer discount/
+        else (no)
+        endif
+        :Input payment method (Cash, GCash or Bank transfer), amount received and reference number/
+        :Compute change, mark invoice 'Paid' and update Monthly Revenue;
+        if (Valid customer email on file?) then (yes)
+          :Email payment receipt (or use resend receipt button anytime)/
+        else (no)
+        endif
+        :Print official counter receipt/
+        :Record Cashier action in Audit Trail;
+        
+      else (no)
+        if (Release device or communicate with customer?) then (yes)
+          if (Select customer action?) then (Reply Portal)
+            :Input staff reply message/
+            :Save message, create notification and email customer if enabled;
+            :Record Cashier action in Audit Trail;
+          else if (Resend Status Email) then
+            :Click Resend Email in ticket drawer to dispatch latest status update/
+            :Record Cashier action in Audit Trail;
+          else (Release Device)
+            :Update ticket status to 'Completed';
+            repeat
+              :Input customer release signature (typed full name or drawn pad)/
+            backward:Display error: customer must sign before device release/
+            repeat while (Customer signature provided?) is (no)
+            ->yes;
+            :Update status to 'Released', save signature and generate Warranty record;
+            :Release device to customer and hand over warranty claim slip/
+            :Record Cashier action in Audit Trail;
+          endif
+          
+        else (no)
+          if (Manage warranty claim?) then (yes)
+            if (File a new warranty claim?) then (yes)
+              if (Is warranty expired?) then (yes)
+                :Display error: expired warranty cannot file a claim/
+              else (no)
+                :Input recurring issue description/
+                :Create WarrantyClaim ('Open') and log event on repair ticket;
+                :Record Cashier action in Audit Trail;
+              endif
+            else (no)
+              :Toggle existing claim status ('Open' or 'Resolved');
+              :Record Cashier action in Audit Trail;
+            endif
+          else (no)
+            :View Devices list or System Notifications/
+          endif
+        endif
+      endif
+    endif
+    
+  repeat while (Perform another Cashier task?) is (yes)
+  ->no;
+  :Log out and invalidate session;
+  stop
+
+else (no)
+  :Display authentication error message/
+  stop
+endif
+@enduml

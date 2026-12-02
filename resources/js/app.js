@@ -1,1 +1,1913 @@
-//
+import Alpine from 'alpinejs';
+
+window.Alpine = Alpine;
+
+Alpine.data('signaturePad', (initialPath = '') => ({
+    drawing: false,
+    sigPath: initialPath || '',
+    pointFromEvent(e) {
+        const rect = e.currentTarget.getBoundingClientRect();
+        const x = Math.round(((e.clientX - rect.left) * 520) / (rect.width || 520));
+        const y = Math.round(((e.clientY - rect.top) * 120) / (rect.height || 120));
+        return `${x} ${y}`;
+    },
+    startDraw(e) {
+        this.drawing = true;
+        const pt = this.pointFromEvent(e);
+        this.sigPath = `${this.sigPath} M${pt}`.trim();
+    },
+    moveDraw(e) {
+        if (!this.drawing) {
+            return;
+        }
+        const pt = this.pointFromEvent(e);
+        this.sigPath = `${this.sigPath} L${pt}`;
+    },
+    endDraw() {
+        this.drawing = false;
+    },
+    clearPad() {
+        this.sigPath = '';
+        if (typeof window.toast === 'function') {
+            window.toast('Customer signature cleared.', 'info', 'Signature Cleared');
+        }
+    },
+}));
+
+function playScanTone(ok = true) {
+    try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) {
+            return;
+        }
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = ok ? 'sine' : 'triangle';
+        osc.frequency.value = ok ? 920 : 280;
+        gain.gain.value = 0.05;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + (ok ? 0.09 : 0.16));
+        osc.onended = () => ctx.close().catch(() => {});
+    } catch (_) {
+        // Ignore audio restrictions
+    }
+}
+
+Alpine.data('barcodeScanner', () => ({
+    codeInput: '',
+    scanMode: 'lookup',
+}));
+
+Alpine.data('inventoryWorkbench', (config = {}) => ({
+    scanUrl: config.scanUrl || '',
+    csrfToken: config.csrfToken || '',
+    canManage: Boolean(config.canManage),
+    showValuation: Boolean(config.showValuation),
+    defaultMarkupPercent: Number(config.defaultMarkupPercent ?? 10),
+    partsMap: config.partsMap || {},
+    partMovementsMap: config.partMovementsMap || {},
+    summary: config.summary || {
+        total_tracked: 0,
+        total_units: 0,
+        battery_units: 0,
+        lcd_units: 0,
+        low_count: 0,
+        out_count: 0,
+        valuation: 0,
+    },
+    qty: 1,
+    scanMode: 'lookup',
+    scanCode: '',
+    scanReason: '',
+    scanning: false,
+    continuousFocus: true,
+    lastResult: null,
+    notFoundCode: '',
+    statusMessage: '',
+    statusTone: 'info',
+    recentScans: [],
+    partModal: false,
+    editPart: null,
+    draftCategory: 'Battery',
+    draftCode: '',
+    draftBarcode: '',
+    draftCostPrice: 0,
+    draftMarkupPercent: Number(config.defaultMarkupPercent ?? 10),
+    draftPriceOverridden: false,
+    draftOverridePrice: 0,
+    draftOverrideReason: '',
+    labelsModal: false,
+    labelFilter: 'all',
+    selectedLabelId: null,
+    // Dedicated operation modal (SCAN -> IDENTIFY -> SELECT OPERATION -> REVIEW -> CONFIRM)
+    opModal: false,
+    opType: 'receive',
+    opStep: 'form',
+    opPart: null,
+    opQty: 1,
+    opSupplier: '',
+    opUnitCost: 0,
+    opMarkup: Number(config.defaultMarkupPercent ?? 10),
+    opDirection: 'in',
+    opReason: '',
+    opNotes: '',
+    opTicketId: '',
+    opError: '',
+    // Per-part detail & movement history modals
+    detailModal: false,
+    detailPart: null,
+    historyModal: false,
+    historyPart: null,
+    openMenuId: null,
+    toggleRowMenu(id) {
+        this.openMenuId = this.openMenuId === id ? null : id;
+    },
+    closeRowMenu() {
+        this.openMenuId = null;
+    },
+    openDetail(part) {
+        this.closeRowMenu();
+        this.detailPart = this.partsMap[part.id] || part;
+        this.detailModal = true;
+    },
+    openHistory(part) {
+        this.closeRowMenu();
+        this.historyPart = this.partsMap[part.id] || part;
+        this.historyModal = true;
+    },
+    openOperation(type, part) {
+        this.closeRowMenu();
+        const live = this.partsMap[part.id] || part;
+        this.opType = type;
+        this.opStep = 'form';
+        this.opPart = live;
+        this.opQty = 1;
+        this.opSupplier = live.supplier_name || '';
+        this.opUnitCost = Number(live.cost_price ?? 0);
+        this.opMarkup = Number(live.markup_percent ?? this.defaultMarkupPercent);
+        this.opDirection = 'in';
+        this.opReason = '';
+        this.opNotes = '';
+        this.opTicketId = '';
+        this.opError = '';
+        this.opModal = true;
+    },
+    opTitle() {
+        return {
+            receive: 'Receive stock',
+            repair: 'Use part for repair',
+            damaged: 'Mark damaged / DOA',
+            return: 'Return unused parts',
+            adjust: 'Stock adjustment',
+        }[this.opType] || 'Inventory operation';
+    },
+    opPredictedStock() {
+        if (!this.opPart) return 0;
+        const current = Number(this.opPart.stock_quantity || 0);
+        const qty = Math.max(1, parseInt(this.opQty, 10) || 1);
+        const isAdd = this.opType === 'receive'
+            || this.opType === 'return'
+            || (this.opType === 'adjust' && this.opDirection === 'in');
+        return isAdd ? current + qty : current - qty;
+    },
+    opReceiveSellingPrice() {
+        const cost = Math.max(0, Number(this.opUnitCost) || 0);
+        const markup = Math.max(0, Number(this.opMarkup) || 0);
+        return Math.round(cost * (1 + markup / 100) * 100) / 100;
+    },
+    opReceiveTotalCost() {
+        const cost = Math.max(0, Number(this.opUnitCost) || 0);
+        const qty = Math.max(1, parseInt(this.opQty, 10) || 1);
+        return Math.round(cost * qty * 100) / 100;
+    },
+    opFormAction() {
+        if (!this.opPart) return '#';
+        if (this.opType === 'repair') {
+            return `/repairs/${this.opTicketId}/parts`;
+        }
+        return `/parts/${this.opPart.id}/stock`;
+    },
+    opBackendType() {
+        return {
+            receive: 'in',
+            damaged: 'damaged',
+            return: 'returned',
+            adjust: 'adjustment',
+        }[this.opType] || 'in';
+    },
+    advanceToConfirm() {
+        this.opError = '';
+        const qty = parseInt(this.opQty, 10) || 0;
+        if (qty < 1) {
+            this.opError = 'Quantity must be at least 1.';
+            return;
+        }
+        if (this.opType === 'repair' && !this.opTicketId) {
+            this.opError = 'Select an active approved repair ticket.';
+            return;
+        }
+        if ((this.opType === 'damaged' || this.opType === 'return' || this.opType === 'adjust') && !this.opReason.trim()) {
+            this.opError = 'Please enter a reason for this stock movement.';
+            return;
+        }
+        if (this.opPredictedStock() < 0) {
+            this.opError = `Cannot deduct ${qty} — only ${this.opPart.stock_quantity} available in stock.`;
+            return;
+        }
+        this.opStep = 'confirm';
+    },
+    calculatedSellingPrice() {
+        const cost = Math.max(0, Number(this.draftCostPrice) || 0);
+        const markup = Math.max(0, Number(this.draftMarkupPercent) || 0);
+        return Math.round(cost * (1 + markup / 100) * 100) / 100;
+    },
+    effectiveSellingPrice() {
+        if (this.draftPriceOverridden) {
+            return Math.max(0, Math.round((Number(this.draftOverridePrice) || 0) * 100) / 100);
+        }
+        return this.calculatedSellingPrice();
+    },
+    calculatedMarkupAmount() {
+        const cost = Math.max(0, Number(this.draftCostPrice) || 0);
+        return Math.round((this.effectiveSellingPrice() - cost) * 100) / 100;
+    },
+    calculatedProfitMargin() {
+        const sell = this.effectiveSellingPrice();
+        if (sell <= 0) {
+            return 0;
+        }
+        const cost = Math.max(0, Number(this.draftCostPrice) || 0);
+        return Math.round(((sell - cost) / sell) * 1000) / 10;
+    },
+    openAdd(prefillCode = '') {
+        this.editPart = null;
+        this.draftCategory = 'Battery';
+        this.draftCode = '';
+        this.draftBarcode = prefillCode ? String(prefillCode).toUpperCase() : '';
+        this.draftCostPrice = 0;
+        this.draftMarkupPercent = this.defaultMarkupPercent;
+        this.draftPriceOverridden = false;
+        this.draftOverridePrice = 0;
+        this.draftOverrideReason = '';
+        this.partModal = true;
+    },
+    openEdit(part) {
+        this.editPart = part;
+        this.draftCategory = part.category || 'LCD';
+        this.draftCode = part.code || '';
+        this.draftBarcode = part.barcode || '';
+        this.draftCostPrice = Number(part.cost_price ?? part.unit_price ?? 0);
+        this.draftMarkupPercent = part.markup_percent !== null && part.markup_percent !== undefined
+            ? Number(part.markup_percent)
+            : this.defaultMarkupPercent;
+        this.draftPriceOverridden = Boolean(part.is_price_overridden);
+        this.draftOverridePrice = Number(part.unit_price ?? this.calculatedSellingPrice());
+        this.draftOverrideReason = part.price_override_reason || '';
+        this.partModal = true;
+    },
+    openLabels(partId = null, filter = 'all') {
+        this.selectedLabelId = partId;
+        this.labelFilter = partId !== null ? 'single' : filter;
+        this.labelsModal = true;
+    },
+    shouldShowLabel(partId, category) {
+        if (this.labelFilter === 'single') {
+            return this.selectedLabelId === partId;
+        }
+        if (this.labelFilter === 'Battery' || this.labelFilter === 'LCD') {
+            return category === this.labelFilter;
+        }
+        return true;
+    },
+    focusScannerInput() {
+        this.$nextTick(() => {
+            if (this.$refs.scanInput) {
+                this.$refs.scanInput.focus();
+                this.$refs.scanInput.select();
+            }
+        });
+    },
+    formatCurrency(val) {
+        const num = Number(val || 0);
+        return `₱${num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    },
+    async submitScan(overrideMode = null, overrideCode = null, direction = null) {
+        const raw = String(overrideCode !== null ? overrideCode : this.scanCode).trim();
+        if (!raw || this.scanning) {
+            return;
+        }
+        // Safe-by-default: raw scans always perform lookup first; stock mutations require an explicit action.
+        const activeMode = overrideMode || 'lookup';
+        const activeQty = Math.max(1, Math.min(999, parseInt(this.qty, 10) || 1));
+
+        this.scanning = true;
+        this.notFoundCode = '';
+        this.statusMessage = '';
+
+        try {
+            const response = await fetch(this.scanUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': this.csrfToken,
+                },
+                body: JSON.stringify({
+                    code: raw,
+                    mode: activeMode,
+                    quantity: activeQty,
+                    reason: this.scanReason || undefined,
+                    direction: direction || undefined,
+                }),
+            });
+
+            const data = await response.json().catch(() => ({}));
+
+            if (response.ok && data.found && data.part) {
+                this.partsMap[data.part.id] = data.part;
+                if (data.summary) {
+                    this.summary = data.summary;
+                }
+                this.lastResult = data.part;
+                this.statusMessage = data.message || `Scanned ${data.part.name}.`;
+                this.statusTone = data.updated ? 'success' : 'info';
+                this.recentScans.unshift({
+                    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+                    code: data.part.code,
+                    name: data.part.name,
+                    category: data.part.category,
+                    mode: activeMode,
+                    qty: activeQty,
+                    stock: data.part.stock_quantity,
+                    updated: Boolean(data.updated),
+                });
+                if (this.recentScans.length > 8) {
+                    this.recentScans.pop();
+                }
+                playScanTone(true);
+                if (typeof window.toast === 'function') {
+                    window.toast(this.statusMessage, data.updated ? 'success' : 'info', data.updated ? 'Stock Updated' : 'Item Found');
+                }
+                if (overrideCode === null) {
+                    this.scanCode = '';
+                }
+            } else if (response.status === 404) {
+                this.lastResult = null;
+                this.notFoundCode = data.scanned_code || raw.toUpperCase();
+                this.statusMessage = data.message || `No Battery or LCD matches '${raw}'.`;
+                this.statusTone = 'warning';
+                playScanTone(false);
+                if (typeof window.toast === 'function') {
+                    window.toast(this.statusMessage, 'warning', 'Not Found');
+                }
+            } else {
+                if (data.part) {
+                    this.partsMap[data.part.id] = data.part;
+                    this.lastResult = data.part;
+                }
+                this.statusMessage = data.message || 'Could not process scanned code.';
+                this.statusTone = 'error';
+                playScanTone(false);
+                if (typeof window.toast === 'function') {
+                    window.toast(this.statusMessage, 'error', 'Scan Blocked');
+                }
+            }
+        } catch (_) {
+            this.statusMessage = 'Network error while looking up scanned code.';
+            this.statusTone = 'error';
+            playScanTone(false);
+        } finally {
+            this.scanning = false;
+            if (this.continuousFocus && !this.partModal && !this.labelsModal) {
+                this.focusScannerInput();
+            }
+        }
+    },
+}));
+
+const createEmptyIntakeDevice = () => ({
+    existing_device_id: '',
+    type: 'Phone',
+    brand_model: '',
+    serial_imei: '',
+    accessories: '',
+    problem_description: '',
+    agreed_estimate: '',
+    previewUrl: '',
+    has_previous_repair: 'no',
+    previous_problem: '',
+    previous_repair_performed: '',
+    previous_repair_date: '',
+    previous_repair_provider: '',
+    is_same_problem: '',
+    additional_info: '',
+});
+
+const formatPhilippineAddressPreview = ({
+    streetAddress = '',
+    barangayName = '',
+    cityMunicipalityName = '',
+    cityIsIndependent = false,
+    provinceName = '',
+    regionShortName = '',
+}) => {
+    const isPlaceholder = (val) => ['n/a', 'na', 'null', 'undefined', 'none', 'not applicable'].includes(String(val || '').trim().toLowerCase());
+    const parts = [];
+
+    const cleanStreet = String(streetAddress || '').replace(/\s+/g, ' ').trim().replace(/,+\s*$/, '');
+    if (cleanStreet && !isPlaceholder(cleanStreet)) {
+        parts.push(cleanStreet);
+    }
+
+    const cleanBrgy = String(barangayName || '').trim();
+    if (cleanBrgy && !isPlaceholder(cleanBrgy)) {
+        if (/^(barangay|brgy\.?)\b/i.test(cleanBrgy)) {
+            parts.push(cleanBrgy.replace(/^brgy\.?\s+/i, 'Barangay '));
+        } else {
+            parts.push(`Barangay ${cleanBrgy}`);
+        }
+    }
+
+    const cleanCity = String(cityMunicipalityName || '').trim();
+    if (cleanCity && !isPlaceholder(cleanCity)) {
+        parts.push(cleanCity);
+    }
+
+    const cleanProvince = String(provinceName || '').trim();
+    if (cleanProvince && !cityIsIndependent && !isPlaceholder(cleanProvince) && cleanProvince.toLowerCase() !== cleanCity.toLowerCase()) {
+        parts.push(cleanProvince);
+    }
+
+    const cleanRegion = String(regionShortName || '').trim();
+    if (cleanRegion && !isPlaceholder(cleanRegion)) {
+        parts.push(cleanRegion);
+    }
+
+    if (parts.length > 0) {
+        parts.push('Philippines');
+    }
+
+    const deduped = [];
+    let prev = '';
+    for (const part of parts) {
+        const cleaned = part.replace(/^[,\s]+|[,\s]+$/g, '');
+        if (!cleaned || isPlaceholder(cleaned)) {
+            continue;
+        }
+        const lower = cleaned.toLowerCase();
+        if (lower === prev) {
+            continue;
+        }
+        deduped.push(cleaned);
+        prev = lower;
+    }
+
+    return deduped.join(', ');
+};
+
+const extractCustomerAddressState = (customer) => {
+    if (!customer || typeof customer !== 'object') {
+        return {
+            region_id: null,
+            region_name: '',
+            region_short_name: '',
+            province_id: null,
+            province_name: '',
+            province_applicable: true,
+            city_municipality_id: null,
+            city_municipality_name: '',
+            city_is_independent: false,
+            barangay_id: null,
+            barangay_name: '',
+            street_address: '',
+            formatted_address: '',
+            address_needs_review: false,
+        };
+    }
+
+    const region = customer.region || null;
+    const province = customer.province || null;
+    const city = customer.city_municipality || customer.cityMunicipality || null;
+    const barangay = customer.barangay || null;
+    const cityIsIndep = Boolean(city?.is_independent);
+    const regionShort = region?.short_name || region?.name || '';
+    const provinceApplicable = city
+        ? (!cityIsIndep && Boolean(province || customer.province_id))
+        : (regionShort !== 'NCR');
+
+    const primaryAddr = Array.isArray(customer.addresses) && customer.addresses.length > 0
+        ? (customer.addresses.find((a) => Boolean(a.is_primary))?.address || customer.addresses[0]?.address || '')
+        : '';
+
+    return {
+        region_id: customer.region_id ?? region?.id ?? null,
+        region_name: region?.name || '',
+        region_short_name: regionShort,
+        province_id: cityIsIndep ? null : (customer.province_id ?? province?.id ?? null),
+        province_name: cityIsIndep ? '' : (province?.name || ''),
+        province_applicable: provinceApplicable,
+        city_municipality_id: customer.city_municipality_id ?? city?.id ?? null,
+        city_municipality_name: city?.name || '',
+        city_is_independent: cityIsIndep,
+        barangay_id: customer.barangay_id ?? barangay?.id ?? null,
+        barangay_name: barangay?.name || '',
+        street_address: customer.street_address || '',
+        formatted_address: customer.address || primaryAddr || '',
+        address_needs_review: Boolean(customer.address_needs_review),
+    };
+};
+
+Alpine.data('philippineAddressPicker', (config = {}) => {
+    const endpoints = config.endpoints || {};
+    const initial = config.initial || {};
+    const listenEvent = config.listenEvent || '';
+    const idPrefix = config.idPrefix || 'ph-addr';
+
+    return {
+        idPrefix,
+        required: config.required !== false,
+        endpoints,
+
+        // Selected PSGC IDs (submitted to backend)
+        regionId: initial.region_id || '',
+        provinceId: initial.province_id || '',
+        cityMunicipalityId: initial.city_municipality_id || '',
+        barangayId: initial.barangay_id || '',
+
+        // Displayed labels / search inputs
+        globalQuery: '',
+        regionQuery: initial.region_short_name || initial.region_name || '',
+        regionFullName: initial.region_name || '',
+        regionShortName: initial.region_short_name || initial.region_name || '',
+        provinceQuery: initial.province_name || '',
+        cityQuery: initial.city_municipality_name || '',
+        barangayQuery: initial.barangay_name || '',
+        streetAddress: initial.street_address || '',
+
+        // State flags
+        regionAutoSelected: false,
+        provinceAutoSelected: false,
+        provinceApplicable: initial.province_applicable !== false,
+        cityIsIndependent: Boolean(initial.city_is_independent),
+        legacyAddress: initial.formatted_address || '',
+        addressNeedsReview: Boolean(initial.address_needs_review),
+        barangayInvalidHint: false,
+
+        // Dropdown open / loading / results / highlight states
+        globalOpen: false,
+        globalLoading: false,
+        globalResults: [],
+        globalHighlight: -1,
+        globalSearched: false,
+
+        regionOpen: false,
+        regionLoading: false,
+        regionResults: [],
+        regionHighlight: -1,
+
+        provinceOpen: false,
+        provinceLoading: false,
+        provinceResults: [],
+        provinceHighlight: -1,
+
+        cityOpen: false,
+        cityLoading: false,
+        cityResults: [],
+        cityHighlight: -1,
+
+        barangayOpen: false,
+        barangayLoading: false,
+        barangayResults: [],
+        barangayHighlight: -1,
+
+        // Debounce timers, abort controllers, and sequence tokens for stale-response protection
+        _timers: {},
+        _controllers: {},
+        _seq: { global: 0, region: 0, province: 0, city: 0, barangay: 0 },
+        _hydrateHandler: null,
+
+        init() {
+            if (listenEvent) {
+                this._hydrateHandler = (event) => {
+                    this.hydrate(event?.detail || {});
+                };
+                window.addEventListener(listenEvent, this._hydrateHandler);
+            }
+        },
+
+        destroy() {
+            if (listenEvent && this._hydrateHandler) {
+                window.removeEventListener(listenEvent, this._hydrateHandler);
+            }
+            Object.values(this._timers).forEach((t) => clearTimeout(t));
+            Object.values(this._controllers).forEach((c) => c?.abort());
+        },
+
+        get hasAnyInput() {
+            return Boolean(
+                this.globalQuery
+                || this.regionId
+                || this.regionQuery
+                || this.provinceId
+                || this.provinceQuery
+                || this.cityMunicipalityId
+                || this.cityQuery
+                || this.barangayId
+                || this.barangayQuery
+                || this.streetAddress
+            );
+        },
+
+        get completeAddressPreview() {
+            if (!this.regionId && !this.cityMunicipalityId && !this.barangayId) {
+                return '';
+            }
+            return formatPhilippineAddressPreview({
+                streetAddress: this.streetAddress,
+                barangayName: this.barangayId ? this.barangayQuery : '',
+                cityMunicipalityName: this.cityMunicipalityId ? this.cityQuery : '',
+                cityIsIndependent: this.cityIsIndependent,
+                provinceName: (this.provinceApplicable && this.provinceId) ? this.provinceQuery : '',
+                regionShortName: this.regionId ? (this.regionShortName || this.regionQuery) : '',
+            });
+        },
+
+        get submittedAddressSnapshot() {
+            return this.completeAddressPreview || this.legacyAddress || '';
+        },
+
+        hydrate(state = {}) {
+            this.closeAllDropdowns();
+            this.globalQuery = '';
+            this.globalResults = [];
+            this.globalSearched = false;
+            this.regionId = state.region_id || '';
+            this.regionFullName = state.region_name || '';
+            this.regionShortName = state.region_short_name || state.region_name || '';
+            this.regionQuery = this.regionShortName;
+            this.cityIsIndependent = Boolean(state.city_is_independent);
+            this.provinceApplicable = state.province_applicable !== false && !this.cityIsIndependent;
+            this.provinceId = this.provinceApplicable ? (state.province_id || '') : '';
+            this.provinceQuery = this.provinceApplicable ? (state.province_name || '') : '';
+            this.cityMunicipalityId = state.city_municipality_id || '';
+            this.cityQuery = state.city_municipality_name || '';
+            this.barangayId = state.barangay_id || '';
+            this.barangayQuery = state.barangay_name || '';
+            this.streetAddress = state.street_address || '';
+            this.legacyAddress = state.formatted_address || '';
+            this.addressNeedsReview = Boolean(state.address_needs_review);
+            this.regionAutoSelected = false;
+            this.provinceAutoSelected = false;
+            this.barangayInvalidHint = false;
+        },
+
+        clearAll() {
+            this.hydrate({ province_applicable: true });
+            this.$nextTick(() => {
+                document.getElementById(`${this.idPrefix}-search`)?.focus();
+            });
+        },
+
+        closeAllDropdowns(except = '') {
+            if (except !== 'global') this.globalOpen = false;
+            if (except !== 'region') this.regionOpen = false;
+            if (except !== 'province') this.provinceOpen = false;
+            if (except !== 'city') this.cityOpen = false;
+            if (except !== 'barangay') this.barangayOpen = false;
+        },
+
+        _debounce(key, fn, delay = 280) {
+            if (this._timers[key]) {
+                clearTimeout(this._timers[key]);
+            }
+            this._timers[key] = setTimeout(fn, delay);
+        },
+
+        async _fetchJson(key, url) {
+            if (this._controllers[key]) {
+                this._controllers[key].abort();
+            }
+            const controller = new AbortController();
+            this._controllers[key] = controller;
+            this._seq[key] = (this._seq[key] || 0) + 1;
+            const currentSeq = this._seq[key];
+
+            try {
+                const res = await fetch(url, {
+                    headers: {
+                        Accept: 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    signal: controller.signal,
+                });
+                if (!res.ok) {
+                    return null;
+                }
+                const payload = await res.json();
+                if (currentSeq !== this._seq[key]) {
+                    return null;
+                }
+                return payload;
+            } catch (err) {
+                if (err?.name === 'AbortError') {
+                    return null;
+                }
+                return null;
+            }
+        },
+
+        // --- 1. Global Search Address ---
+        onGlobalInput() {
+            this.globalHighlight = -1;
+            const q = String(this.globalQuery || '').trim();
+            if (q.length < 2) {
+                this.globalResults = [];
+                this.globalLoading = false;
+                this.globalSearched = false;
+                this.globalOpen = false;
+                return;
+            }
+            this.closeAllDropdowns('global');
+            this.globalOpen = true;
+            this.globalLoading = true;
+            this._debounce('global', () => this.fetchGlobalResults(q), 280);
+        },
+
+        async fetchGlobalResults(query) {
+            if (!this.endpoints.search) {
+                this.globalLoading = false;
+                return;
+            }
+            const params = new URLSearchParams({ q: query, limit: '12' });
+            const json = await this._fetchJson('global', `${this.endpoints.search}?${params.toString()}`);
+            if (json === null) {
+                return;
+            }
+            this.globalResults = Array.isArray(json.data) ? json.data : [];
+            this.globalLoading = false;
+            this.globalSearched = true;
+            this.globalHighlight = this.globalResults.length > 0 ? 0 : -1;
+        },
+
+        selectGlobalItem(item) {
+            if (!item) {
+                return;
+            }
+            this.globalOpen = false;
+            this.globalHighlight = -1;
+            this.globalQuery = item.label || '';
+            this.barangayInvalidHint = false;
+            this.addressNeedsReview = false;
+
+            // Always populate region
+            this.regionId = item.region_id || '';
+            this.regionFullName = item.region_name || '';
+            this.regionShortName = item.region_short_name || item.region_name || '';
+            this.regionQuery = this.regionShortName;
+            this.regionAutoSelected = item.type !== 'region';
+
+            if (item.type === 'region') {
+                this.cityIsIndependent = false;
+                this.provinceApplicable = item.province_applicable !== false;
+                this.provinceId = '';
+                this.provinceQuery = '';
+                this.provinceAutoSelected = false;
+                this.cityMunicipalityId = '';
+                this.cityQuery = '';
+                this.barangayId = '';
+                this.barangayQuery = '';
+                this.$nextTick(() => {
+                    const nextId = this.provinceApplicable ? `${this.idPrefix}-province` : `${this.idPrefix}-city`;
+                    document.getElementById(nextId)?.focus();
+                });
+                return;
+            }
+
+            if (item.type === 'province') {
+                this.cityIsIndependent = false;
+                this.provinceApplicable = true;
+                this.provinceId = item.province_id || '';
+                this.provinceQuery = item.province_name || '';
+                this.provinceAutoSelected = false;
+                this.cityMunicipalityId = '';
+                this.cityQuery = '';
+                this.barangayId = '';
+                this.barangayQuery = '';
+                this.$nextTick(() => {
+                    document.getElementById(`${this.idPrefix}-city`)?.focus();
+                });
+                return;
+            }
+
+            if (item.type === 'city_municipality') {
+                this.cityIsIndependent = Boolean(item.city_is_independent);
+                this.provinceApplicable = !this.cityIsIndependent && Boolean(item.province_id);
+                this.provinceId = this.provinceApplicable ? (item.province_id || '') : '';
+                this.provinceQuery = this.provinceApplicable ? (item.province_name || '') : '';
+                this.provinceAutoSelected = this.provinceApplicable;
+                this.cityMunicipalityId = item.city_municipality_id || '';
+                this.cityQuery = item.city_municipality_name || item.label || '';
+                this.barangayId = '';
+                this.barangayQuery = '';
+                this.$nextTick(() => {
+                    document.getElementById(`${this.idPrefix}-barangay`)?.focus();
+                    this.openBarangayDropdown();
+                });
+                return;
+            }
+
+            if (item.type === 'barangay') {
+                this.cityIsIndependent = Boolean(item.city_is_independent);
+                this.provinceApplicable = !this.cityIsIndependent && Boolean(item.province_id);
+                this.provinceId = this.provinceApplicable ? (item.province_id || '') : '';
+                this.provinceQuery = this.provinceApplicable ? (item.province_name || '') : '';
+                this.provinceAutoSelected = this.provinceApplicable;
+                this.cityMunicipalityId = item.city_municipality_id || '';
+                this.cityQuery = item.city_municipality_name || '';
+                this.barangayId = item.barangay_id || '';
+                this.barangayQuery = item.barangay_name || item.label || '';
+                this.$nextTick(() => {
+                    document.getElementById(`${this.idPrefix}-street`)?.focus();
+                });
+            }
+        },
+
+        // --- 2. Region Combobox ---
+        openRegionDropdown() {
+            this.closeAllDropdowns('region');
+            this.regionOpen = true;
+            this.fetchRegions(this.regionId ? '' : this.regionQuery);
+        },
+
+        onRegionInput() {
+            this.regionId = '';
+            this.regionFullName = '';
+            this.regionShortName = '';
+            this.regionAutoSelected = false;
+            this.regionHighlight = -1;
+            this.closeAllDropdowns('region');
+            this.regionOpen = true;
+            this._debounce('region', () => this.fetchRegions(this.regionQuery), 220);
+        },
+
+        async fetchRegions(query = '') {
+            if (!this.endpoints.regions) {
+                return;
+            }
+            this.regionLoading = true;
+            const params = new URLSearchParams();
+            if (String(query || '').trim()) {
+                params.set('q', String(query).trim());
+            }
+            const json = await this._fetchJson('region', `${this.endpoints.regions}?${params.toString()}`);
+            if (json === null) {
+                return;
+            }
+            this.regionResults = Array.isArray(json.data) ? json.data : [];
+            this.regionLoading = false;
+            this.regionHighlight = this.regionResults.length > 0 ? 0 : -1;
+        },
+
+        selectRegion(region) {
+            if (!region) {
+                return;
+            }
+            const changed = String(this.regionId) !== String(region.id);
+            this.regionId = region.id;
+            this.regionFullName = region.name || '';
+            this.regionShortName = region.short_name || region.name || '';
+            this.regionQuery = this.regionShortName;
+            this.regionAutoSelected = false;
+            this.regionOpen = false;
+            this.regionHighlight = -1;
+
+            if (changed) {
+                this.cityIsIndependent = false;
+                this.provinceApplicable = region.has_provinces !== false;
+                this.provinceId = '';
+                this.provinceQuery = '';
+                this.provinceAutoSelected = false;
+                this.cityMunicipalityId = '';
+                this.cityQuery = '';
+                this.barangayId = '';
+                this.barangayQuery = '';
+                this.barangayInvalidHint = false;
+            }
+        },
+
+        // --- 3. Province Combobox ---
+        openProvinceDropdown() {
+            if (!this.provinceApplicable || !this.regionId) {
+                return;
+            }
+            this.closeAllDropdowns('province');
+            this.provinceOpen = true;
+            this.fetchProvinces(this.provinceId ? '' : this.provinceQuery);
+        },
+
+        onProvinceInput() {
+            if (!this.provinceApplicable || !this.regionId) {
+                return;
+            }
+            this.provinceId = '';
+            this.provinceAutoSelected = false;
+            this.provinceHighlight = -1;
+            this.closeAllDropdowns('province');
+            this.provinceOpen = true;
+            this._debounce('province', () => this.fetchProvinces(this.provinceQuery), 220);
+        },
+
+        async fetchProvinces(query = '') {
+            if (!this.endpoints.provinces || !this.regionId) {
+                return;
+            }
+            this.provinceLoading = true;
+            const params = new URLSearchParams({ region_id: String(this.regionId) });
+            if (String(query || '').trim()) {
+                params.set('q', String(query).trim());
+            }
+            const json = await this._fetchJson('province', `${this.endpoints.provinces}?${params.toString()}`);
+            if (json === null) {
+                return;
+            }
+            this.provinceResults = Array.isArray(json.data) ? json.data : [];
+            if (json.meta && json.meta.province_applicable === false) {
+                this.provinceApplicable = false;
+            }
+            this.provinceLoading = false;
+            this.provinceHighlight = this.provinceResults.length > 0 ? 0 : -1;
+        },
+
+        selectProvince(province) {
+            if (!province) {
+                return;
+            }
+            const changed = String(this.provinceId) !== String(province.id);
+            this.provinceId = province.id;
+            this.provinceQuery = province.name || '';
+            this.provinceAutoSelected = false;
+            this.provinceApplicable = true;
+            this.provinceOpen = false;
+            this.provinceHighlight = -1;
+
+            if (changed) {
+                this.cityIsIndependent = false;
+                this.cityMunicipalityId = '';
+                this.cityQuery = '';
+                this.barangayId = '';
+                this.barangayQuery = '';
+                this.barangayInvalidHint = false;
+            }
+        },
+
+        // --- 4. City / Municipality Combobox ---
+        openCityDropdown() {
+            this.closeAllDropdowns('city');
+            this.cityOpen = true;
+            this.fetchCities(this.cityMunicipalityId ? '' : this.cityQuery);
+        },
+
+        onCityInput() {
+            this.cityMunicipalityId = '';
+            this.cityIsIndependent = false;
+            this.barangayId = '';
+            this.barangayQuery = '';
+            this.barangayResults = [];
+            this.barangayInvalidHint = false;
+            this.cityHighlight = -1;
+            this.closeAllDropdowns('city');
+            this.cityOpen = true;
+            this._debounce('city', () => this.fetchCities(this.cityQuery), 240);
+        },
+
+        async fetchCities(query = '') {
+            if (!this.endpoints.cities) {
+                return;
+            }
+            const trimmed = String(query || '').trim();
+            if (!this.regionId && !this.provinceId && trimmed.length < 2) {
+                this.cityResults = [];
+                this.cityLoading = false;
+                return;
+            }
+            this.cityLoading = true;
+            const params = new URLSearchParams();
+            if (this.regionId) {
+                params.set('region_id', String(this.regionId));
+            }
+            if (this.provinceId && this.provinceApplicable) {
+                params.set('province_id', String(this.provinceId));
+            }
+            if (trimmed) {
+                params.set('q', trimmed);
+            }
+            const json = await this._fetchJson('city', `${this.endpoints.cities}?${params.toString()}`);
+            if (json === null) {
+                return;
+            }
+            this.cityResults = Array.isArray(json.data) ? json.data : [];
+            this.cityLoading = false;
+            this.cityHighlight = this.cityResults.length > 0 ? 0 : -1;
+        },
+
+        selectCity(city) {
+            if (!city) {
+                return;
+            }
+            const changed = String(this.cityMunicipalityId) !== String(city.id);
+            this.cityMunicipalityId = city.id;
+            this.cityQuery = city.name || '';
+            this.cityIsIndependent = Boolean(city.is_independent);
+            this.cityOpen = false;
+            this.cityHighlight = -1;
+
+            // Auto-populate parent Region & Province (or disable Province for independent cities / NCR)
+            if (city.region_id) {
+                const regionWasEmpty = !this.regionId;
+                this.regionId = city.region_id;
+                this.regionFullName = city.region_name || '';
+                this.regionShortName = city.region_short_name || city.region_name || '';
+                this.regionQuery = this.regionShortName;
+                if (regionWasEmpty) {
+                    this.regionAutoSelected = true;
+                }
+            }
+
+            if (this.cityIsIndependent || !city.province_id) {
+                this.provinceApplicable = false;
+                this.provinceId = '';
+                this.provinceQuery = '';
+                this.provinceAutoSelected = false;
+            } else {
+                const provWasEmpty = !this.provinceId;
+                this.provinceApplicable = true;
+                this.provinceId = city.province_id;
+                this.provinceQuery = city.province_name || '';
+                if (provWasEmpty) {
+                    this.provinceAutoSelected = true;
+                }
+            }
+
+            if (changed) {
+                this.barangayId = '';
+                this.barangayQuery = '';
+                this.barangayInvalidHint = false;
+                this.$nextTick(() => {
+                    document.getElementById(`${this.idPrefix}-barangay`)?.focus();
+                    this.openBarangayDropdown();
+                });
+            }
+        },
+
+        // --- 5. Barangay Combobox ---
+        openBarangayDropdown() {
+            if (!this.cityMunicipalityId) {
+                this.barangayOpen = true;
+                return;
+            }
+            this.closeAllDropdowns('barangay');
+            this.barangayOpen = true;
+            this.fetchBarangays(this.barangayId ? '' : this.barangayQuery);
+        },
+
+        onBarangayInput() {
+            this.barangayId = '';
+            this.barangayHighlight = -1;
+            this.barangayInvalidHint = Boolean(String(this.barangayQuery || '').trim());
+            if (!this.cityMunicipalityId) {
+                this.barangayOpen = true;
+                return;
+            }
+            this.closeAllDropdowns('barangay');
+            this.barangayOpen = true;
+            this._debounce('barangay', () => this.fetchBarangays(this.barangayQuery), 220);
+        },
+
+        async fetchBarangays(query = '') {
+            if (!this.endpoints.barangays || !this.cityMunicipalityId) {
+                this.barangayResults = [];
+                this.barangayLoading = false;
+                return;
+            }
+            this.barangayLoading = true;
+            const params = new URLSearchParams({
+                city_municipality_id: String(this.cityMunicipalityId),
+            });
+            if (String(query || '').trim()) {
+                params.set('q', String(query).trim());
+            }
+            const json = await this._fetchJson('barangay', `${this.endpoints.barangays}?${params.toString()}`);
+            if (json === null) {
+                return;
+            }
+            this.barangayResults = Array.isArray(json.data) ? json.data : [];
+            this.barangayLoading = false;
+            this.barangayHighlight = this.barangayResults.length > 0 ? 0 : -1;
+        },
+
+        selectBarangay(barangay) {
+            if (!barangay) {
+                return;
+            }
+            this.barangayId = barangay.id;
+            this.barangayQuery = barangay.name || '';
+            this.barangayInvalidHint = false;
+            this.addressNeedsReview = false;
+            this.barangayOpen = false;
+            this.barangayHighlight = -1;
+
+            // Keep Manila SubMun synchronized if parent Manila city was initially selected
+            if (barangay.city_municipality_id && String(barangay.city_municipality_id) !== String(this.cityMunicipalityId)) {
+                this.cityMunicipalityId = barangay.city_municipality_id;
+                this.cityQuery = barangay.city_municipality_name || this.cityQuery;
+            }
+        },
+
+        // --- Keyboard navigation helpers ---
+        moveHighlight(field, delta) {
+            const resultsKey = `${field}Results`;
+            const highlightKey = `${field}Highlight`;
+            const openKey = `${field}Open`;
+            const list = this[resultsKey] || [];
+            if (!list.length) {
+                this[highlightKey] = -1;
+                return;
+            }
+            this[openKey] = true;
+            const next = this[highlightKey] + delta;
+            this[highlightKey] = next < 0 ? list.length - 1 : (next >= list.length ? 0 : next);
+        },
+
+        confirmHighlight(field, event) {
+            const resultsKey = `${field}Results`;
+            const highlightKey = `${field}Highlight`;
+            const openKey = `${field}Open`;
+            const list = this[resultsKey] || [];
+            if (!this[openKey] || !list.length) {
+                return;
+            }
+            const idx = this[highlightKey] >= 0 ? this[highlightKey] : 0;
+            const item = list[idx];
+            if (!item) {
+                return;
+            }
+            event.preventDefault();
+            if (field === 'global') this.selectGlobalItem(item);
+            if (field === 'region') this.selectRegion(item);
+            if (field === 'province') this.selectProvince(item);
+            if (field === 'city') this.selectCity(item);
+            if (field === 'barangay') this.selectBarangay(item);
+        },
+    };
+});
+
+Alpine.data('intakeBuilder', (customersList, nextNumeric, prefillCustomer = null, oldState = null, prefillInquiry = null) => {
+    const restoredMode = oldState && (oldState.mode === 'new' || oldState.mode === 'existing')
+        ? oldState.mode
+        : (prefillInquiry && !prefillCustomer ? 'new' : 'existing');
+    const restoredCustomerId = oldState && oldState.customer_id
+        ? Number(oldState.customer_id) || oldState.customer_id
+        : (prefillCustomer ? prefillCustomer.id : '');
+    const matchedOldCustomer = restoredMode === 'existing' && restoredCustomerId
+        ? (customersList || []).find((c) => String(c.id) === String(restoredCustomerId)) || prefillCustomer
+        : prefillCustomer;
+
+    const initialDevice = createEmptyIntakeDevice();
+    if (prefillInquiry) {
+        initialDevice.type = ['Phone', 'Tablet', 'Laptop'].includes(prefillInquiry.device_type)
+            ? prefillInquiry.device_type
+            : 'Phone';
+        initialDevice.brand_model = [prefillInquiry.device_brand, prefillInquiry.device_model]
+            .filter(Boolean)
+            .join(' ')
+            .trim();
+        initialDevice.problem_description = prefillInquiry.problem_description || '';
+    }
+
+    return {
+        mode: prefillCustomer && !(oldState && oldState.mode) ? 'existing' : restoredMode,
+        searchQuery: '',
+        clientError: '',
+        selectedCustomerId: restoredMode === 'existing' ? restoredCustomerId : '',
+        selectedCustomerDevices: restoredMode === 'existing' && matchedOldCustomer && Array.isArray(matchedOldCustomer.devices)
+            ? matchedOldCustomer.devices
+            : [],
+        customerName: (oldState && oldState.name !== null && oldState.name !== undefined)
+            ? oldState.name
+            : (matchedOldCustomer ? matchedOldCustomer.name : (prefillInquiry ? (prefillInquiry.customer_name || '') : '')),
+        customerMobile: (oldState && oldState.mobile !== null && oldState.mobile !== undefined)
+            ? oldState.mobile
+            : (matchedOldCustomer ? (matchedOldCustomer.mobile || '') : (prefillInquiry ? (prefillInquiry.customer_phone || '') : '')),
+        customerEmail: (oldState && oldState.email !== null && oldState.email !== undefined)
+            ? oldState.email
+            : (matchedOldCustomer ? (matchedOldCustomer.email || '') : (prefillInquiry ? (prefillInquiry.customer_email || '') : '')),
+        technicianId: '',
+        estimateAgreed: false,
+        customers: customersList || [],
+        nextNum: Number(nextNumeric) || 2042,
+        devices: [initialDevice],
+        get filteredCustomers() {
+            const q = this.searchQuery.trim().toLowerCase();
+            return this.customers
+                .filter((c) => !q || c.name.toLowerCase().includes(q) || (c.mobile || '').includes(q) || (c.email || '').toLowerCase().includes(q))
+                .slice(0, 8);
+        },
+        get refsPreview() {
+            return `RS-${this.nextNum}`;
+        },
+        customerOpen: false,
+        customerHighlight: -1,
+        moveCustomerHighlight(delta) {
+            const list = this.filteredCustomers;
+            if (!list.length) {
+                this.customerHighlight = -1;
+                return;
+            }
+            this.customerOpen = true;
+            const next = this.customerHighlight + delta;
+            if (next < 0) {
+                this.customerHighlight = list.length - 1;
+            } else if (next >= list.length) {
+                this.customerHighlight = 0;
+            } else {
+                this.customerHighlight = next;
+            }
+        },
+        pickCustomer(cust) {
+            this.clientError = '';
+            this.customerOpen = false;
+            this.customerHighlight = -1;
+            this.searchQuery = cust.name;
+            this.selectedCustomerId = cust.id;
+            this.selectedCustomerDevices = Array.isArray(cust.devices) ? cust.devices : [];
+            this.customerName = cust.name;
+            this.customerMobile = cust.mobile || '';
+            this.customerEmail = cust.email || '';
+            window.dispatchEvent(new CustomEvent('intake-address-hydrate', {
+                detail: extractCustomerAddressState(cust),
+            }));
+            this.devices.forEach((d) => {
+                d.existing_device_id = '';
+            });
+            if (typeof window.toast === 'function') {
+                window.toast(`Customer selected: ${cust.name}`, 'info', 'Customer Selected');
+            }
+        },
+        pickExistingDevice(idx, devId) {
+            const target = this.devices[idx];
+            if (!target) {
+                return;
+            }
+            if (!devId) {
+                target.existing_device_id = '';
+                return;
+            }
+            const found = this.selectedCustomerDevices.find((d) => String(d.id) === String(devId));
+            if (found) {
+                target.existing_device_id = found.id;
+                target.type = found.type || 'Phone';
+                target.brand_model = found.brand_model || '';
+                target.serial_imei = found.serial_imei || '';
+                target.accessories = found.accessories || '';
+            }
+        },
+        setPreviousRepairAnswer(idx, answer) {
+            const target = this.devices[idx];
+            if (!target) {
+                return;
+            }
+            target.has_previous_repair = answer;
+            if (answer !== 'yes') {
+                target.previous_problem = '';
+                target.previous_repair_performed = '';
+                target.previous_repair_date = '';
+                target.previous_repair_provider = '';
+                target.is_same_problem = '';
+                target.additional_info = '';
+            }
+        },
+        switchMode(newMode) {
+            this.clientError = '';
+            this.mode = newMode;
+            this.selectedCustomerId = '';
+            this.selectedCustomerDevices = [];
+            this.customerName = '';
+            this.customerMobile = '';
+            this.customerEmail = '';
+            window.dispatchEvent(new CustomEvent('intake-address-hydrate', {
+                detail: extractCustomerAddressState(null),
+            }));
+            this.devices.forEach((d) => {
+                d.existing_device_id = '';
+            });
+        },
+        validateBeforeSubmit(event) {
+            this.clientError = '';
+            if (this.mode === 'existing' && !this.selectedCustomerId) {
+                event.preventDefault();
+                this.clientError = 'Select an existing customer above, or switch to Register new customer.';
+                const searchInput = document.getElementById('ic-f');
+                if (searchInput) {
+                    searchInput.focus();
+                }
+                return;
+            }
+            if (this.mode === 'new' && !String(this.customerName || '').trim()) {
+                event.preventDefault();
+                this.clientError = 'Enter the new customer\'s full name, or switch to Search existing customer.';
+                const nameInput = document.getElementById('ic-n');
+                if (nameInput) {
+                    nameInput.focus();
+                }
+            }
+        },
+        addDevice() {
+            this.devices.push(createEmptyIntakeDevice());
+            if (typeof window.toast === 'function') {
+                window.toast('Added another device row to intake.', 'info', 'Device Added');
+            }
+        },
+        removeDevice(index) {
+            if (this.devices.length > 1) {
+                this.devices.splice(index, 1);
+                if (typeof window.toast === 'function') {
+                    window.toast('Device removed from intake.', 'delete', 'Device Removed');
+                }
+            }
+        },
+        previewPhoto(event, index) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) {
+                this.devices[index].previewUrl = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                this.devices[index].previewUrl = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        },
+    };
+});
+
+Alpine.data('paymentCalculator', (initialBalance = 0, initialDiscount = 0, subtotal = 0) => ({
+    method: 'Cash',
+    discount: Number(initialDiscount) || 0,
+    subtotal: Number(subtotal) || 0,
+    amountReceived: Number(initialBalance) > 0 ? Number(initialBalance).toFixed(2) : '',
+    get effectiveBalance() {
+        return Math.max(0, this.subtotal - (Number(this.discount) || 0));
+    },
+    get changeToGive() {
+        const received = parseFloat(String(this.amountReceived).replace(/[^0-9.]/g, '')) || 0;
+        return Math.max(0, received - this.effectiveBalance);
+    },
+    formatPeso(val) {
+        return '₱' + (Number(val) || 0).toLocaleString('en-PH', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        });
+    },
+}));
+
+/**
+ * Global Toast Notification Helper & Manager
+ */
+window.toast = function (message, type = 'success', title = '') {
+    window.dispatchEvent(
+        new CustomEvent('app-toast', {
+            detail: { message, type, title },
+        })
+    );
+};
+
+Alpine.data('toastManager', (initialToasts = []) => ({
+    toasts: [],
+    liveAnnouncement: '',
+    priorFocus: null,
+    init() {
+        if (Array.isArray(initialToasts)) {
+            initialToasts.forEach((t) => this.pushToast(t));
+        }
+
+        window.addEventListener('app-toast', (e) => {
+            if (e.detail && e.detail.message) {
+                this.pushToast(e.detail);
+            }
+        });
+    },
+    announceToast(toast) {
+        const text = `${toast.title ? `${toast.title}: ` : ''}${toast.message}`;
+        if (typeof document.ariaNotify === 'function') {
+            document.ariaNotify(text);
+            return;
+        }
+        this.liveAnnouncement = '';
+        setTimeout(() => {
+            this.liveAnnouncement = text;
+        }, 40);
+    },
+    pushToast({ message, type = 'success', title = '', duration = 4500 }) {
+        // Per toast guidance, avoid surfacing background toasts while a modal dialog is open
+        if (document.querySelector('dialog[open]')) {
+            return;
+        }
+
+        const id = 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+
+        let finalTitle = title;
+        if (!finalTitle) {
+            if (type === 'delete') {
+                finalTitle = 'Item Removed';
+            } else if (type === 'error') {
+                finalTitle = 'Attention';
+            } else if (type === 'warning') {
+                finalTitle = 'Warning';
+            } else if (type === 'info') {
+                finalTitle = 'Notice';
+            } else {
+                finalTitle = 'Success';
+            }
+        }
+
+        const toast = {
+            id,
+            type,
+            title: finalTitle,
+            message,
+            duration: Number(duration) || 4500,
+            progress: 100,
+            paused: false,
+            interval: null,
+        };
+
+        this.toasts.push(toast);
+        this.announceToast(toast);
+        this.startCountdown(toast);
+    },
+    removeToast(id, fromKeyboardClick = false) {
+        const idx = this.toasts.findIndex((t) => t.id === id);
+        if (idx === -1) {
+            return;
+        }
+
+        const container = document.getElementById('toast-container');
+        const wasFocusedInside = Boolean(fromKeyboardClick && container && container.contains(document.activeElement));
+
+        const t = this.toasts[idx];
+        if (t.interval) {
+            clearInterval(t.interval);
+        }
+        this.toasts.splice(idx, 1);
+
+        if (wasFocusedInside) {
+            this.$nextTick(() => {
+                const nextBtn = container?.querySelector('button[data-toast-close]');
+                if (nextBtn) {
+                    nextBtn.focus();
+                } else if (this.priorFocus && typeof this.priorFocus.focus === 'function' && document.contains(this.priorFocus)) {
+                    this.priorFocus.focus();
+                    this.priorFocus = null;
+                }
+            });
+        }
+    },
+    captureFocusBeforeToast() {
+        const container = document.getElementById('toast-container');
+        if (!this.priorFocus && document.activeElement && (!container || !container.contains(document.activeElement))) {
+            this.priorFocus = document.activeElement;
+        }
+    },
+    pauseToast(toast) {
+        toast.paused = true;
+    },
+    resumeToast(toast) {
+        toast.paused = false;
+    },
+    startCountdown(toast) {
+        const total = toast.duration || 4500;
+        let remaining = total;
+        const step = 50;
+
+        toast.interval = setInterval(() => {
+            if (!toast.paused) {
+                remaining -= step;
+                toast.progress = Math.max(0, (remaining / total) * 100);
+
+                if (remaining <= 0) {
+                    clearInterval(toast.interval);
+                    this.removeToast(toast.id);
+                }
+            }
+        }, step);
+    },
+}));
+
+/**
+ * Contextual Skeleton & Slow-Network Controller
+ */
+(function initSkeletonLoader() {
+    const root = document.documentElement;
+    let slowTimer = null;
+    let safetyTimer = null;
+
+    function resolveVariant(pathname) {
+        const p = pathname || '/';
+        if (p === '/dashboard') {
+            return 'dashboard';
+        }
+        if (p === '/repairs/create' || p === '/settings' || p === '/backups') {
+            return 'form';
+        }
+        if ((p.startsWith('/repairs/') && p !== '/repairs/create') || p.startsWith('/invoices/')) {
+            return 'detail';
+        }
+        if (p.startsWith('/track')) {
+            return 'portal';
+        }
+        if (document.documentElement.getAttribute('data-skeleton-variant') === 'auth' || p === '/login' || p === '/forgot-password') {
+            return 'auth';
+        }
+        return 'table';
+    }
+
+    function isSlowConnection() {
+        const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+        return Boolean(conn && (conn.saveData || /^(slow-2g|2g|3g)$/.test(conn.effectiveType || '')));
+    }
+
+    function stopAllSkeletons() {
+        if (slowTimer) {
+            clearTimeout(slowTimer);
+            slowTimer = null;
+        }
+        if (safetyTimer) {
+            clearTimeout(safetyTimer);
+            safetyTimer = null;
+        }
+        root.classList.remove(
+            'is-skeleton-active',
+            'is-skeleton-navigating',
+            'is-drawer-loading',
+            'is-bar-loading',
+            'is-slow-network'
+        );
+        root.removeAttribute('data-has-ticket');
+    }
+
+    function armTimers(enableSlow = false) {
+        if (slowTimer) {
+            clearTimeout(slowTimer);
+            slowTimer = null;
+        }
+        if (safetyTimer) {
+            clearTimeout(safetyTimer);
+            safetyTimer = null;
+        }
+        if (enableSlow) {
+            const delay = isSlowConnection() ? 250 : 950;
+            slowTimer = setTimeout(() => {
+                root.classList.add('is-slow-network');
+            }, delay);
+        }
+        safetyTimer = setTimeout(stopAllSkeletons, 12000);
+    }
+
+    function activatePageSkeleton(targetUrl, clickedLink = null) {
+        root.setAttribute('data-skeleton-variant', resolveVariant(targetUrl.pathname));
+        const nextParams = new URLSearchParams(targetUrl.search);
+        if (nextParams.has('ticket')) {
+            root.setAttribute('data-has-ticket', '1');
+        } else {
+            root.removeAttribute('data-has-ticket');
+        }
+
+        if (clickedLink && clickedLink.classList.contains('ni')) {
+            document.querySelectorAll('.side .ni.on').forEach((el) => el.classList.remove('on'));
+            clickedLink.classList.add('on');
+        }
+
+        root.classList.remove('is-drawer-loading', 'is-bar-loading');
+        root.classList.add('is-skeleton-navigating');
+        armTimers(false);
+    }
+
+    function activateDrawerSkeleton() {
+        root.classList.remove('is-skeleton-navigating', 'is-bar-loading');
+        root.classList.add('is-drawer-loading');
+        armTimers(false);
+    }
+
+    function activateBarOnly(enableSlow = false) {
+        root.classList.remove('is-skeleton-navigating', 'is-drawer-loading');
+        root.classList.add('is-bar-loading');
+        armTimers(enableSlow);
+    }
+
+    document.addEventListener('click', (e) => {
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+            return;
+        }
+
+        const link = e.target.closest('a[href]');
+        if (!link) {
+            return;
+        }
+
+        if (
+            link.hasAttribute('download') ||
+            link.hasAttribute('data-no-skeleton') ||
+            (link.target && link.target !== '_self')
+        ) {
+            return;
+        }
+
+        const rawHref = (link.getAttribute('href') || '').trim();
+        if (
+            !rawHref ||
+            rawHref.startsWith('#') ||
+            rawHref.startsWith('javascript:') ||
+            rawHref.startsWith('mailto:') ||
+            rawHref.startsWith('tel:')
+        ) {
+            return;
+        }
+
+        let targetUrl;
+        try {
+            targetUrl = new URL(link.href, window.location.origin);
+        } catch (_) {
+            return;
+        }
+
+        if (targetUrl.origin !== window.location.origin) {
+            return;
+        }
+
+        if (targetUrl.pathname.endsWith('/reports/export')) {
+            return;
+        }
+
+        if (
+            targetUrl.pathname === window.location.pathname &&
+            targetUrl.search === window.location.search &&
+            targetUrl.hash
+        ) {
+            return;
+        }
+
+        const curParams = new URLSearchParams(window.location.search);
+        const nextParams = new URLSearchParams(targetUrl.search);
+
+        if (targetUrl.pathname === window.location.pathname && (nextParams.has('ticket') || curParams.has('ticket'))) {
+            activateBarOnly(false);
+            return;
+        }
+
+        activatePageSkeleton(targetUrl, link);
+    });
+
+    document.addEventListener('submit', (e) => {
+        if (e.defaultPrevented) {
+            return;
+        }
+
+        const form = e.target;
+        if (!(form instanceof HTMLFormElement)) {
+            return;
+        }
+
+        if (
+            form.hasAttribute('data-no-skeleton') ||
+            (form.target && form.target !== '_self')
+        ) {
+            return;
+        }
+
+        if (typeof form.checkValidity === 'function' && !form.checkValidity()) {
+            return;
+        }
+
+        // Form submissions (including email dispatch, backups, and ticket replies)
+        // should only display the top loading bar without replacing live content with
+        // skeleton placeholders or triggering slow-network warning banners.
+        activateBarOnly(false);
+    });
+
+    window.addEventListener('pageshow', stopAllSkeletons);
+    window.addEventListener('popstate', stopAllSkeletons);
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            stopAllSkeletons();
+        }
+    });
+
+    // Shimmer placeholder for slow-loading images
+    document.addEventListener('DOMContentLoaded', () => {
+        stopAllSkeletons();
+
+        document.querySelectorAll('img').forEach((img) => {
+            if (!img.complete) {
+                img.classList.add('img-loading-shimmer');
+                const clearImgShimmer = () => img.classList.remove('img-loading-shimmer');
+                img.addEventListener('load', clearImgShimmer, { once: true });
+                img.addEventListener('error', clearImgShimmer, { once: true });
+            }
+        });
+    });
+})();
+
+/**
+ * Native <dialog> synchronization directive (x-modal="expr")
+ * Bridges Alpine boolean state with showModal(), close(), and returnValue reset.
+ */
+Alpine.directive('modal', (el, { expression }, { evaluateLater, effect }) => {
+    if (!(el instanceof HTMLDialogElement)) {
+        return;
+    }
+
+    const getOpen = evaluateLater(expression);
+
+    effect(() => {
+        getOpen((shouldOpen) => {
+            if (shouldOpen && !el.open) {
+                el.showModal();
+            } else if (!shouldOpen && el.open) {
+                el.close();
+            }
+        });
+    });
+
+    el.addEventListener('close', () => {
+        el.returnValue = '';
+    });
+});
+
+/**
+ * Safari fallback for <dialog closedby="any"> & global returnValue cleanup
+ */
+function initNativeShopDialogs() {
+    const supportsClosedBy = typeof HTMLDialogElement !== 'undefined' && 'closedBy' in HTMLDialogElement.prototype;
+
+    const isOutsideDialog = (e, dialog) => {
+        const rect = dialog.getBoundingClientRect();
+        return (
+            e.clientX < rect.left ||
+            e.clientX > rect.right ||
+            e.clientY < rect.top ||
+            e.clientY > rect.bottom
+        );
+    };
+
+    document.querySelectorAll('dialog').forEach((dialog) => {
+        if (!dialog.dataset.returnClearBound) {
+            dialog.dataset.returnClearBound = '1';
+            dialog.addEventListener('close', () => {
+                dialog.returnValue = '';
+            });
+        }
+
+        if (!supportsClosedBy && dialog.getAttribute('closedby') === 'any' && !dialog.dataset.closedbyBound) {
+            dialog.dataset.closedbyBound = '1';
+            let pressedOutside = false;
+            dialog.addEventListener('pointerdown', (e) => {
+                pressedOutside = isOutsideDialog(e, dialog);
+            });
+            dialog.addEventListener('pointerup', (e) => {
+                if (pressedOutside && isOutsideDialog(e, dialog)) {
+                    dialog.close();
+                }
+                pressedOutside = false;
+            });
+        }
+    });
+}
+
+/**
+ * Keyboard arrow navigation & roving tabindex for [role="tablist"]
+ */
+function initAccessibleTablists() {
+    const syncTabindex = (tablist) => {
+        const tabs = [...tablist.querySelectorAll('[role="tab"]')].filter((t) => !t.disabled);
+        tabs.forEach((tab) => {
+            const selected = tab.getAttribute('aria-selected') === 'true';
+            tab.setAttribute('tabindex', selected ? '0' : '-1');
+        });
+    };
+
+    document.querySelectorAll('[role="tablist"]').forEach((tablist) => {
+        syncTabindex(tablist);
+
+        tablist.addEventListener('click', () => {
+            requestAnimationFrame(() => syncTabindex(tablist));
+        });
+
+        tablist.addEventListener('keydown', (e) => {
+            const tabs = [...tablist.querySelectorAll('[role="tab"]')].filter(
+                (t) => !t.disabled && t.offsetParent !== null
+            );
+            if (tabs.length < 2) {
+                return;
+            }
+            const currentIdx = tabs.indexOf(document.activeElement);
+            if (currentIdx === -1) {
+                return;
+            }
+
+            let nextIdx = -1;
+            if (e.key === 'ArrowRight') {
+                nextIdx = (currentIdx + 1) % tabs.length;
+            } else if (e.key === 'ArrowLeft') {
+                nextIdx = (currentIdx - 1 + tabs.length) % tabs.length;
+            } else if (e.key === 'Home') {
+                nextIdx = 0;
+            } else if (e.key === 'End') {
+                nextIdx = tabs.length - 1;
+            }
+
+            if (nextIdx !== -1) {
+                e.preventDefault();
+                const target = tabs[nextIdx];
+                target.click();
+                target.focus();
+                target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+                requestAnimationFrame(() => syncTabindex(tablist));
+            }
+        });
+    });
+}
+
+function initThemeToggle() {
+    const btn = document.getElementById('theme-toggle');
+    const meta = document.querySelector('meta[name="color-scheme"]');
+    if (!btn || !meta) {
+        return;
+    }
+
+    const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const getSystemScheme = () => (darkQuery.matches ? 'dark' : 'light');
+    const getRenderedScheme = () =>
+        meta.content === 'dark' || meta.content === 'light' ? meta.content : getSystemScheme();
+
+    const syncThemeTitle = () => {
+        const next = getRenderedScheme() === 'dark' ? 'light' : 'dark';
+        btn.setAttribute('title', `Switch to ${next} theme`);
+        btn.setAttribute('aria-label', `Switch to ${next} theme`);
+    };
+
+    const applyThemeWithTransition = (target) => {
+        const update = () => {
+            meta.content = target;
+            try {
+                localStorage.setItem('color-scheme', target);
+            } catch (_) {}
+            syncThemeTitle();
+        };
+
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!reducedMotion && typeof document.startViewTransition === 'function') {
+            document.startViewTransition(update);
+            return;
+        }
+
+        if (!reducedMotion) {
+            document.documentElement.classList.add('theme-transitioning');
+            update();
+            window.setTimeout(() => {
+                document.documentElement.classList.remove('theme-transitioning');
+            }, 260);
+            return;
+        }
+
+        update();
+    };
+
+    if (!btn.dataset.themeBound) {
+        btn.dataset.themeBound = '1';
+        btn.addEventListener('click', () => {
+            const target = getRenderedScheme() === 'dark' ? 'light' : 'dark';
+            applyThemeWithTransition(target);
+        });
+    }
+
+    window.addEventListener('storage', (e) => {
+        if (e.key === 'color-scheme') {
+            meta.content = e.newValue === 'dark' ? 'dark' : 'light';
+            syncThemeTitle();
+        }
+    });
+
+    darkQuery.addEventListener('change', syncThemeTitle);
+    syncThemeTitle();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    initNativeShopDialogs();
+    initAccessibleTablists();
+    initThemeToggle();
+});
+
+Alpine.start();

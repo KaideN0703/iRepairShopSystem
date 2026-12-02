@@ -2,29 +2,40 @@
 
 namespace App\Models;
 
+use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Spatie\Permission\Traits\HasRoles;
 
+#[Fillable([
+    'name',
+    'email',
+    'password',
+    'role',
+    'contact_number',
+    'specialty',
+    'is_active',
+])]
+#[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
-    use HasFactory, Notifiable, HasRoles;
+    /** @use HasFactory<UserFactory> */
+    use HasFactory, Notifiable;
 
-    protected $fillable = [
-        'name',
-        'email',
-        'password',
-        'phone',
-        'avatar',
-        'is_active',
+    public const ROLES = [
+        'Administrator',
+        'Shop Manager',
+        'Technician',
+        'Inventory Staff',
+        'Cashier',
     ];
 
-    protected $hidden = [
-        'password',
-        'remember_token',
-    ];
-
+    /**
+     * @return array<string, string>
+     */
     protected function casts(): array
     {
         return [
@@ -34,13 +45,69 @@ class User extends Authenticatable
         ];
     }
 
-    public function technician()
+    /**
+     * @return HasMany<RepairTicket, $this>
+     */
+    public function assignedRepairs(): HasMany
     {
-        return $this->hasOne(Technician::class);
+        return $this->hasMany(RepairTicket::class, 'technician_id');
     }
 
-    public function auditLogs()
+    /**
+     * @return HasMany<RepairTicket, $this>
+     */
+    public function receivedRepairs(): HasMany
     {
-        return $this->hasMany(AuditLog::class);
+        return $this->hasMany(RepairTicket::class, 'received_by_user_id');
+    }
+
+    /**
+     * @return HasMany<RepairTicket, $this>
+     */
+    public function diagnosedRepairs(): HasMany
+    {
+        return $this->hasMany(RepairTicket::class, 'diagnosed_by_user_id');
+    }
+
+    public function initials(): string
+    {
+        $parts = preg_split('/\s+/', trim($this->name)) ?: [];
+        $letters = array_map(fn (string $word): string => mb_strtoupper(mb_substr($word, 0, 1)), array_slice($parts, 0, 2));
+
+        return implode('', $letters) ?: 'ST';
+    }
+
+    public function isAdministrator(): bool
+    {
+        return $this->role === 'Administrator';
+    }
+
+    public function isManager(): bool
+    {
+        return $this->role === 'Shop Manager';
+    }
+
+    public function isCashier(): bool
+    {
+        return str_starts_with($this->role, 'Cashier');
+    }
+
+    public function isTechnician(): bool
+    {
+        return $this->role === 'Technician';
+    }
+
+    public function isInventoryStaff(): bool
+    {
+        return $this->role === 'Inventory Staff';
+    }
+
+    public function hasModuleAccess(string $module): bool
+    {
+        if ($this->isAdministrator()) {
+            return true;
+        }
+
+        return RolePermission::isAllowed($module, $this->role);
     }
 }

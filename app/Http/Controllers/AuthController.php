@@ -2,68 +2,57 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use App\Models\AuditLog;
 
 class AuthController extends Controller
 {
-    public function showLogin()
+    public function showLogin(): View|RedirectResponse
     {
         if (Auth::check()) {
             return redirect()->route('dashboard');
         }
+
         return view('auth.login');
     }
 
-    public function login(Request $request)
+    public function login(Request $request): RedirectResponse
     {
         $credentials = $request->validate([
-            'email' => 'required|email',
-            'password' => 'required',
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string'],
+        ], [
+            'email.required' => 'Enter your email address.',
+            'email.email' => 'Enter a valid email address.',
+            'password.required' => 'Enter your password.',
         ]);
 
-        if (Auth::attempt($credentials, $request->remember)) {
-            $request->session()->regenerate();
+        $remember = $request->boolean('remember');
 
-            $user = Auth::user();
-            AuditLog::create([
-                'user_id' => $user->id,
-                'user_name' => $user->name,
-                'action' => 'login',
-                'module' => 'Security',
-                'description' => "User {$user->email} logged in",
-                'ip_address' => $request->ip(),
-                'user_agent' => $request->userAgent(),
-            ]);
+        if (Auth::attempt(['email' => $credentials['email'], 'password' => $credentials['password'], 'is_active' => true], $remember)) {
+            $request->session()->regenerate();
 
             return redirect()->intended(route('dashboard'));
         }
 
-        return back()->withErrors([
-            'email' => 'The provided credentials do not match our records.',
-        ])->onlyInput('email');
+        return back()
+            ->withInput($request->only('email', 'remember'))
+            ->with('auth_error', 'Incorrect email or password. Try again, or ask your administrator to reset it.');
     }
 
-    public function logout(Request $request)
+    public function logout(Request $request): RedirectResponse
     {
-        $user = Auth::user();
-        if ($user) {
-            AuditLog::create([
-                'user_id' => $user->id,
-                'user_name' => $user->name,
-                'action' => 'logout',
-                'module' => 'Security',
-                'description' => "User {$user->email} logged out",
-                'ip_address' => $request->ip(),
-                'user_agent' => $request->userAgent(),
-            ]);
-        }
-
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
         return redirect()->route('login');
+    }
+
+    public function forgotPassword(): View
+    {
+        return view('auth.forgot-password');
     }
 }

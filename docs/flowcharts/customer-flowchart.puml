@@ -1,0 +1,68 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+
+start
+:Bring faulty device to shop counter; provide contact info and problem details/
+if (Initial estimate quoted at intake?) then (yes)
+  if (Agree to initial repair estimate?) then (yes)
+    :Confirm estimate agreement with counter staff;
+  else (no)
+    if (Proceed with diagnostic intake without upfront estimate?) then (yes)
+    else (no)
+      stop
+    endif
+  endif
+else (no)
+endif
+
+:Counter staff registers repair ticket (status 'Received');
+:Receive repair slip with reference RS-XXXX, last 4 mobile digits and Customer Portal QR code/
+
+repeat
+  if (Track repair online on Customer Portal?) then (yes)
+    repeat
+      :Scan QR code or open portal; input reference RS-XXXX and last 4 mobile digits/
+    backward:Display 'could not find repair' error/
+    repeat while (Ticket found and digits match?) is (no)
+    ->yes;
+    
+    :View Progress (status, percent, findings, quotation), Photos and Messages tabs/
+    if (Send a message or photo to the shop?) then (yes)
+      repeat
+        :Input message text (or quick template) and optional photo attachment/
+      backward:Display 'write a message or attach a photo' alert/
+      repeat while (Message text or photo provided?) is (no)
+      ->yes;
+      :Save customer message and notify shop staff in workspace;
+      :Display 'message sent' confirmation/
+    else (no)
+    endif
+  else (no)
+  endif
+  
+repeat while (Is repair status 'Ready for pickup'?) is (no)
+->yes;
+
+:Receive Ready-for-Pickup alert (portal status and email if on file)/
+:Visit shop counter and review itemized repair invoice/
+:Pay total balance at counter via Cash, GCash or Bank transfer/
+:Receive change (if cash), printed official receipt and email receipt/
+:Sign release form at counter (typed full name or drawn signature)/
+:Claim repaired device ('Released') with active post-release warranty/
+
+if (Recurring repair issue after pickup?) then (yes)
+  :Return device to shop counter for warranty check/
+  if (Is warranty still within active period?) then (yes)
+    :Staff files warranty claim (WC-XXX) and services covered repair;
+  else (no)
+    :Display notice: warranty has expired/
+  endif
+else (no)
+endif
+
+stop
+@enduml

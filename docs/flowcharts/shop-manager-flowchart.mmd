@@ -1,0 +1,66 @@
+%%{init: {"theme": "base", "themeVariables": {"background": "#ffffff", "primaryColor": "#ffffff", "primaryTextColor": "#000000", "primaryBorderColor": "#000000", "lineColor": "#000000", "secondaryColor": "#ffffff", "tertiaryColor": "#ffffff", "clusterBkg": "#ffffff", "clusterBorder": "#000000", "edgeLabelBackground": "#ffffff", "fontFamily": "Arial, Helvetica, sans-serif", "fontSize": "13px"}, "flowchart": {"curve": "linear", "nodeSpacing": 30, "rankSpacing": 38, "padding": 10, "htmlLabels": true}}}%%
+%% ============================================================
+%% Figure 7. Shop Manager Flowchart
+%% Source: TeamReportController, CustomerController, RepairTicketController,
+%%         InventoryController, SupplierController, InvoiceController,
+%%         WarrantyController, RolePermission::DEFAULT_MATRIX (Shop Manager)
+%% ============================================================
+flowchart TD
+    S(["Start"]) --> L1[/"Input Shop Manager email and password"/]
+    L1 --> L2{"Credentials valid and<br>account active?"}
+    L2 -->|No| L3[/"Display authentication error message"/]
+    L3 --> L1
+    L2 -->|Yes| L4["Start session and record sign-in<br>in Login History audit log"]
+    L4 --> DASH[/"Display Dashboard bench queue, ready-for-pickup<br>count, low-stock parts and YTD income"/]
+    DASH --> SEL[/"Select management or operational module"/]
+
+    %% ---------- 1. Team & Technician Management ----------
+    SEL --> D1{"Manage Technicians<br>or assignments?"}
+    D1 -->|Yes| T1[/"View technician profiles, active workload<br>and assigned jobs queue"/]
+    T1 --> T2{"Add or update<br>technician profile?"}
+    T2 -->|Yes| T3[/"Input name, email, contact number<br>and specialty"/]
+    T3 --> T4["Save technician profile and credentials"]
+    T4 --> LOG_ACT
+    T2 -->|No| T5["Assign or reassign technician to<br>open repair tickets"]
+    T5 --> LOG_ACT
+
+    %% ---------- 2. Reports & Analytics ----------
+    D1 -->|No| D2{"View Reports and<br>Business Analytics?"}
+    D2 -->|Yes| R1[/"Select report category (Repairs, Technicians,<br>Inventory, Best-selling parts, Income, Customers)<br>and period (YTD, 6 months, 3 months)"/]
+    R1 --> R2[/"Review data table, summaries and CSV preview"/]
+    R2 --> R3{"Export report<br>to CSV file?"}
+    R3 -->|Yes| R4[/"Download generated CSV export"/]
+    R4 --> NEXT_TASK
+    R3 -->|No| NEXT_TASK
+
+    %% ---------- 3. Repairs, Customers & Counter Billing ----------
+    D2 -->|No| D3{"Oversee Repairs, Customers<br>or Counter Billing?"}
+    D3 -->|Yes| OP1{"Process repair ticket<br>or customer intake?"}
+    OP1 -->|Yes| OP2["Register customer, create repair tickets (RS-XXXX),<br>update bench status, upload photos or resend status email"]
+    OP2 --> LOG_ACT
+    OP1 -->|No| OP3["Manage counter invoices, apply approved discounts,<br>record payments (Cash, GCash, Bank transfer),<br>issue official receipts and email receipts"]
+    OP3 --> LOG_ACT
+
+    %% ---------- 4. Inventory, Suppliers & Warranty ----------
+    D3 -->|No| D4{"Manage Inventory, Suppliers<br>or Warranty claims?"}
+    D4 -->|Yes| S1{"Manage Parts Inventory<br>or Suppliers?"}
+    S1 -->|Yes| S2["Review stock levels, adjust stock in/out,<br>request reorders and record supplier purchases"]
+    S2 --> LOG_ACT
+    S1 -->|No| S3["Inspect covered repairs, file warranty claims (WC-XXX)<br>or mark claims as resolved"]
+    S3 --> LOG_ACT
+
+    %% ---------- 5. Audit Trail & Restricted Admin Modules ----------
+    D4 -->|No| D5{"Inspect Audit<br>Trail logs?"}
+    D5 -->|Yes| A1[/"Filter User activity, Inventory changes,<br>Repair history or Login history logs"/]
+    A1 --> A2[/"Display chronological audit records"/]
+    A2 --> NEXT_TASK
+    D5 -->|No| SEC["Restricted Administration modules<br>(Users & Roles, Backups and Settings<br>restricted to Administrator by default)"]
+    SEC --> NEXT_TASK
+
+    %% ---------- Logging and Continuation ----------
+    LOG_ACT["Record manager action<br>in Audit Trail"] --> NEXT_TASK{"Perform another<br>task?"}
+    NEXT_TASK -->|Yes| DASH
+    NEXT_TASK -->|No| LO["Log out and invalidate session"]
+    LO --> E(["End"])
+
+    classDef default fill:#ffffff,stroke:#000000,stroke-width:1.2px,color:#000000;

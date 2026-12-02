@@ -1,0 +1,66 @@
+%%{init: {"theme": "base", "themeVariables": {"background": "#ffffff", "primaryColor": "#ffffff", "primaryTextColor": "#000000", "primaryBorderColor": "#000000", "lineColor": "#000000", "secondaryColor": "#ffffff", "tertiaryColor": "#ffffff", "clusterBkg": "#ffffff", "clusterBorder": "#000000", "edgeLabelBackground": "#ffffff", "fontFamily": "Arial, Helvetica, sans-serif", "fontSize": "13px"}, "flowchart": {"curve": "linear", "nodeSpacing": 30, "rankSpacing": 38, "padding": 10, "htmlLabels": true}}}%%
+%% ============================================================
+%% Figure 5. Technician Flowchart
+%% Source: RolePermission::DEFAULT_MATRIX (Technician),
+%%         RepairTicketController, RepairTicketService,
+%%         InventoryController, InventoryService, WarrantyController, EmailService
+%% ============================================================
+flowchart TD
+    S(["Start"]) --> L1[/"Input Technician email and password"/]
+    L1 --> L2{"Credentials valid and<br>account active?"}
+    L2 -->|No| L3[/"Display authentication error message"/]
+    L3 --> L1
+    L2 -->|Yes| L4["Start session and record sign-in<br>in Audit Trail"]
+    L4 --> DASH[/"Display Dashboard bench queue, open<br>repairs and QR or code scanner"/]
+    DASH --> SEL[/"Select Technician task"/]
+
+    %% ---------- 1. Repair Diagnosis, Parts Usage and Bench Progress ----------
+    SEL --> D1{"Work on a<br>repair ticket?"}
+    D1 -->|Yes| B1["Open repair ticket RS-XXXX and<br>update status to 'Diagnosing'"]
+    B1 --> B2[/"Complete checklist (powers on, sim/sd, backup);<br>enter findings, explanation, labor and fee"/]
+    B2 --> B3["Save diagnosis and synchronize<br>Invoice and Customer Portal quotation"]
+    B3 --> B4{"Are replacement<br>parts required?"}
+    B4 -->|Yes| B5{"Sufficient part<br>stock available?"}
+    B5 -->|No| B6["Update status to 'Waiting for parts'<br>and request part reorder"]
+    B6 --> B7["Restock part when available<br>in Parts Inventory"]
+    B7 --> B5
+    B5 -->|Yes| B8["Attach part to ticket, deduct stock<br>and synchronize Invoice items"]
+    B8 --> B9{"Stock at or below<br>reorder level?"}
+    B9 -->|Yes| B10["Create low inventory notification<br>and dispatch email alert if configured"]
+    B9 -->|No| B11
+    B10 --> B11
+    B4 -->|No| B11["Update status to 'Under repair'"]
+    B11 --> B12[/"Upload stage photos (before, during, after);<br>add notes, reply to messages or resend status email"/]
+    B12 --> B13["Update status to 'Testing'<br>and verify device operation"]
+    B13 --> B14{"Did the device<br>pass testing?"}
+    B14 -->|No| B11
+    B14 -->|Yes| B15["Update status to 'Ready for pickup'<br>and notify customer via email and portal"]
+    B15 --> LOG_ACT
+
+    %% ---------- 2. Parts Inventory Operations ----------
+    D1 -->|No| D2{"Manage Parts<br>Inventory?"}
+    D2 -->|Yes| INV1{"Add or edit a<br>part record?"}
+    INV1 -->|Yes| INV2[/"Input part name, code, supplier,<br>unit price, stock and reorder level"/]
+    INV2 --> INV3["Save part record and link supplier"]
+    INV3 --> LOG_ACT
+    INV1 -->|No| INV4["Scan or select part to adjust stock<br>(in or out), request reorder<br>or print QR bin labels"]
+    INV4 --> INV5{"Stock out dropped<br>to reorder level?"}
+    INV5 -->|Yes| INV6["Create low inventory notification<br>and trigger email alert"]
+    INV5 -->|No| LOG_ACT
+    INV6 --> LOG_ACT
+
+    %% ---------- 3. Warranty Claims and Customer Records ----------
+    D2 -->|No| W1{"Inspect or update<br>warranty claim?"}
+    W1 -->|Yes| W2[/"View Warranty records and<br>open claims (WC-XXX)"/]
+    W2 --> W3["File claim on active warranty or<br>toggle claim ('Open' or 'Resolved')"]
+    W3 --> LOG_ACT
+    W1 -->|No| C1[/"View or update Customer and<br>Device records or Notifications"/]
+    C1 --> NEXT_TASK
+
+    %% ---------- Audit Recording and Continuation ----------
+    LOG_ACT["Record Technician activity in<br>Ticket Log and Audit Trail"] --> NEXT_TASK{"Perform another<br>Technician task?"}
+    NEXT_TASK -->|Yes| DASH
+    NEXT_TASK -->|No| LO["Log out and invalidate session"]
+    LO --> E(["End"])
+
+    classDef default fill:#ffffff,stroke:#000000,stroke-width:1.2px,color:#000000;

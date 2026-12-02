@@ -1,124 +1,245 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AddressLookupController;
+use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
-use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\CustomerController;
-use App\Http\Controllers\DeviceController;
-use App\Http\Controllers\JobOrderController;
-use App\Http\Controllers\DiagnosisController;
-use App\Http\Controllers\InventoryController;
-use App\Http\Controllers\SupplierController;
-use App\Http\Controllers\TechnicianController;
-use App\Http\Controllers\InvoiceController;
-use App\Http\Controllers\WarrantyController;
-use App\Http\Controllers\ReportController;
-use App\Http\Controllers\UserController;
-use App\Http\Controllers\AuditLogController;
-use App\Http\Controllers\BackupController;
 use App\Http\Controllers\CustomerPortalController;
-use App\Http\Controllers\ProgressUpdateController;
-use App\Http\Controllers\CustomerApprovalController;
-use App\Http\Controllers\PhotoCommentController;
+use App\Http\Controllers\CustomerReviewController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\InquiryController;
+use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\RepairTicketController;
+use App\Http\Controllers\SupplierController;
+use App\Http\Controllers\TeamReportController;
+use App\Http\Controllers\WarrantyController;
+use App\Models\CustomerReview;
+use App\Models\Service;
+use App\Models\ShopSetting;
+use App\Services\CustomerReviewService;
+use Illuminate\Support\Facades\Route;
 
-// Public Customer Portal & Live Tracking Routes
-Route::get('/', function () {
-    return redirect()->route('dashboard');
+// Public Landing Page (iRepairLink)
+Route::get('/', function (CustomerReviewService $reviewService) {
+    $ratingSummary = $reviewService->summaryMetrics();
+
+    $customerReviews = CustomerReview::query()
+        ->published()
+        ->with([
+            'customer',
+            'repairTicket.device',
+            'repairTicket.latestQuotation',
+            'repairTicket.inquiry',
+            'images',
+        ])
+        ->latest('id')
+        ->limit(6)
+        ->get();
+
+    $services = Service::query()->active()->ordered()->get();
+    $shopAddresses = ShopSetting::shopAddressesList();
+
+    return view('welcome', [
+        'ratingSummary' => $ratingSummary,
+        'customerReviews' => $customerReviews,
+        'services' => $services,
+        'shopAddresses' => $shopAddresses,
+    ]);
+})->name('home');
+
+// Public Expanded Customer Reviews Collection
+Route::get('/customer-reviews', [CustomerReviewController::class, 'publicIndex'])->name('reviews.public');
+
+// Public Customer Tracking Portal (Mobile-first)
+Route::get('/track', [CustomerPortalController::class, 'show'])->name('portal.track');
+Route::post('/track/messages', [CustomerPortalController::class, 'sendMessage'])->name('portal.messages.store');
+Route::post('/track/reviews', [CustomerReviewController::class, 'store'])->middleware('throttle:10,1')->name('portal.reviews.store');
+Route::patch('/track/reviews/{review}', [CustomerReviewController::class, 'update'])->middleware('throttle:10,1')->name('portal.reviews.update');
+Route::get('/review-images/{reviewImage}', [CustomerReviewController::class, 'viewImage'])->name('reviews.images.view');
+Route::post('/track/quotations/{quotation}/decision', [CustomerPortalController::class, 'decideQuotation'])->name('portal.quotations.decision');
+Route::post('/track/inquiries', [InquiryController::class, 'store'])->middleware('throttle:10,1')->name('portal.inquiries.store');
+Route::get('/inquiry/track', [InquiryController::class, 'trackForm'])->name('inquiry.track');
+Route::post('/inquiry/track/otp', [InquiryController::class, 'requestOtp'])->middleware('throttle:5,1')->name('inquiry.track.otp');
+Route::post('/inquiry/track/verify', [InquiryController::class, 'verifyOtp'])->middleware('throttle:10,1')->name('inquiry.track.verify');
+Route::get('/inquiry/c/{token}', [InquiryController::class, 'customerConversation'])->name('inquiry.conversation');
+Route::post('/inquiry/c/{token}/messages', [InquiryController::class, 'customerReply'])->middleware('throttle:20,1')->name('inquiry.conversation.reply');
+Route::get('/inquiry/c/{token}/poll', [InquiryController::class, 'customerPoll'])->name('inquiry.conversation.poll');
+Route::post('/inquiry/c/{token}/typing', [InquiryController::class, 'customerTyping'])->middleware('throttle:60,1')->name('inquiry.conversation.typing');
+Route::get('/inquiry/c/{token}/attachments/{attachment}', [InquiryController::class, 'customerAttachment'])->name('inquiry.conversation.attachment');
+Route::get('/repair-photos-view/{photo}', [RepairTicketController::class, 'viewPhoto'])->name('repairs.photos.view');
+
+// Staff Authentication (Separate private URL known only to staff & admin)
+$staffLoginPath = trim((string) config('auth.staff_login_path', 'staff-portal'), '/') ?: 'staff-portal';
+
+Route::middleware('guest')->group(function () use ($staffLoginPath): void {
+    Route::get('/'.$staffLoginPath, [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/'.$staffLoginPath, [AuthController::class, 'login'])->middleware('throttle:5,1')->name('login.submit');
+    Route::get('/'.$staffLoginPath.'/forgot-password', [AuthController::class, 'forgotPassword'])->name('password.request');
 });
 
-Route::get('/status', [CustomerPortalController::class, 'index'])->name('status.index');
-Route::post('/status/lookup', [CustomerPortalController::class, 'lookup'])->name('status.lookup');
-Route::get('/status/{ticket_number}', [CustomerPortalController::class, 'show'])->name('status.show');
-Route::get('/track/{token}', [CustomerPortalController::class, 'track'])->name('track.show');
-Route::get('/track/{token}/progress-data', [CustomerPortalController::class, 'progressUpdates'])->name('track.progress_updates');
+Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
-// Public Customer Approval Response Route (No Auth Needed)
-Route::post('/track/{token}/respond/{approval_request}', [CustomerApprovalController::class, 'respond'])->name('customer.approval.respond');
-
-// Public Photo Comments Routes (Customer side & fetch)
-Route::post('/track/{token}/photo-comments', [PhotoCommentController::class, 'storeCustomerComment'])->name('customer.photo_comments.store');
-Route::get('/photo-comments/{photo_type}/{photo_id}', [PhotoCommentController::class, 'getPhotoComments'])->name('photo_comments.index');
-
-// Auth Routes
-Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-Route::post('/login', [AuthController::class, 'login']);
-
-Route::middleware(['auth'])->group(function () {
-    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
-
-    // Dashboard
+// Authenticated Staff Workspace
+Route::middleware('auth')->group(function (): void {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::post('/scan', [DashboardController::class, 'scanLookup'])->name('scan.lookup');
+
+    // Philippine Standard Geographic Code (PSGC) Address Autocomplete & Cascading Lookups
+    Route::prefix('api/addresses')->middleware('throttle:180,1')->name('addresses.')->group(function (): void {
+        Route::get('/search', [AddressLookupController::class, 'search'])->name('search');
+        Route::get('/regions', [AddressLookupController::class, 'regions'])->name('regions');
+        Route::get('/provinces', [AddressLookupController::class, 'provinces'])->name('provinces');
+        Route::get('/cities', [AddressLookupController::class, 'cities'])->name('cities');
+        Route::get('/barangays', [AddressLookupController::class, 'barangays'])->name('barangays');
+    });
+
+    // Customer Inquiries & Messaging Workspace
+    Route::get('/inquiries', [InquiryController::class, 'index'])->name('inquiries.index');
+    Route::get('/inquiries/{inquiry}/poll', [InquiryController::class, 'staffPoll'])->name('inquiries.poll');
+    Route::post('/inquiries/{inquiry}/typing', [InquiryController::class, 'staffTyping'])->middleware('throttle:60,1')->name('inquiries.typing');
+    Route::post('/inquiries/{inquiry}/messages', [InquiryController::class, 'staffReply'])->name('inquiries.messages.store');
+    Route::patch('/inquiries/{inquiry}/status', [InquiryController::class, 'updateStatus'])->name('inquiries.status');
+    Route::get('/inquiries/{inquiry}/convert', [InquiryController::class, 'convertToRepair'])->name('inquiries.convert');
+    Route::post('/inquiries/{inquiry}/convert', [InquiryController::class, 'convertStore'])->name('inquiries.convert.store');
+    Route::get('/inquiries/{inquiry}/attachments/{attachment}', [InquiryController::class, 'staffAttachment'])->name('inquiries.attachments.show');
+
+    // Manager Technician Assignment Queue
+    Route::get('/assignments', [RepairTicketController::class, 'assignmentsIndex'])->name('assignments.index');
+
+    // Repairs & Devices
+    Route::get('/repairs', [RepairTicketController::class, 'index'])->name('repairs.index');
+    Route::get('/repairs/create', [RepairTicketController::class, 'create'])->name('repairs.create');
+    Route::post('/repairs', [RepairTicketController::class, 'store'])->name('repairs.store');
+    Route::post('/repairs/quick', [RepairTicketController::class, 'quickStore'])->name('repairs.quick-store');
+    Route::get('/repairs/{repairTicket}', [RepairTicketController::class, 'show'])->name('repairs.show');
+    Route::post('/repairs/{repairTicket}/assign', [RepairTicketController::class, 'assignTechnician'])->name('repairs.assign');
+    Route::post('/repairs/{repairTicket}/cancel', [RepairTicketController::class, 'cancel'])->name('repairs.cancel');
+    Route::patch('/repairs/{repairTicket}/status', [RepairTicketController::class, 'updateStatus'])->name('repairs.status');
+    Route::patch('/repairs/{repairTicket}/devices/{ticketDevice}/status', [RepairTicketController::class, 'updateDeviceStatus'])->name('repairs.devices.status');
+    Route::patch('/repairs/{repairTicket}/details', [RepairTicketController::class, 'updateDetails'])->name('repairs.details');
+    Route::post('/repairs/{repairTicket}/quotations', [RepairTicketController::class, 'storeQuotation'])->name('repairs.quotations.store');
+    Route::post('/repairs/{repairTicket}/quotations/{quotation}/decision', [RepairTicketController::class, 'decideQuotation'])->name('repairs.quotations.decision');
+    Route::post('/repairs/{repairTicket}/parts', [RepairTicketController::class, 'attachPart'])->name('repairs.parts.attach');
+    Route::post('/repairs/{repairTicket}/parts/damaged', [RepairTicketController::class, 'reportDamagedPart'])->name('repairs.parts.damaged');
+    Route::delete('/repairs/{repairTicket}/parts/{ticketPart}', [RepairTicketController::class, 'removePart'])->name('repairs.parts.remove');
+    Route::post('/repairs/{repairTicket}/notes', [RepairTicketController::class, 'addNote'])->name('repairs.notes.store');
+    Route::post('/repairs/{repairTicket}/photos', [RepairTicketController::class, 'uploadPhoto'])->name('repairs.photos.store');
+    Route::delete('/repairs/{repairTicket}/photos/{photo}', [RepairTicketController::class, 'destroyPhoto'])->name('repairs.photos.destroy');
+    Route::post('/repairs/{repairTicket}/reply', [RepairTicketController::class, 'sendReply'])->name('repairs.messages.reply');
+    Route::post('/repairs/{repairTicket}/resend-email', [RepairTicketController::class, 'resendEmail'])->name('repairs.resend-email');
+
+    Route::get('/devices', [RepairTicketController::class, 'devices'])->name('devices.index');
 
     // Customers
-    Route::resource('customers', CustomerController::class);
+    Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
+    Route::post('/customers', [CustomerController::class, 'store'])->name('customers.store');
+    Route::patch('/customers/{customer}', [CustomerController::class, 'update'])->name('customers.update');
 
-    // Devices
-    Route::resource('devices', DeviceController::class);
+    // Parts Inventory & Suppliers
+    Route::get('/parts', [InventoryController::class, 'index'])->name('parts.index');
+    Route::post('/parts/scan', [InventoryController::class, 'scan'])->name('parts.scan');
+    Route::post('/parts', [InventoryController::class, 'store'])->name('parts.store');
+    Route::patch('/parts/{part}', [InventoryController::class, 'update'])->name('parts.update');
+    Route::delete('/parts/{part}', [InventoryController::class, 'destroy'])->name('parts.destroy');
+    Route::post('/parts/{part}/stock', [InventoryController::class, 'adjustStock'])->name('parts.stock');
+    Route::post('/parts/{part}/reorder', [InventoryController::class, 'requestReorder'])->name('parts.reorder');
+    Route::post('/parts/stock-counts', [InventoryController::class, 'startStockCount'])->name('parts.stock-counts.store');
+    Route::patch('/parts/stock-counts/{stockCount}', [InventoryController::class, 'saveStockCount'])->name('parts.stock-counts.update');
+    Route::post('/parts/stock-counts/{stockCount}/finalize', [InventoryController::class, 'finalizeStockCount'])->name('parts.stock-counts.finalize');
 
-    // Job Orders
-    Route::resource('job_orders', JobOrderController::class);
-    Route::patch('/job_orders/{job_order}/status', [JobOrderController::class, 'updateStatus'])->name('job_orders.update_status');
-    Route::post('/job_orders/{job_order}/assign_technician', [JobOrderController::class, 'assignTechnician'])->name('job_orders.assign_technician');
-    Route::post('/job_orders/{job_order}/parts', [JobOrderController::class, 'addPart'])->name('job_orders.add_part');
-    Route::delete('/job_orders/{job_order}/parts/{job_order_part}', [JobOrderController::class, 'removePart'])->name('job_orders.remove_part');
-    Route::patch('/job_orders/{job_order}/costs', [JobOrderController::class, 'updateCosts'])->name('job_orders.update_costs');
-    Route::get('/job_orders/{job_order}/receipt', [JobOrderController::class, 'printReceipt'])->name('job_orders.receipt');
-    Route::post('/job_orders/{job_order}/photos', [JobOrderController::class, 'uploadPhoto'])->name('job_orders.upload_photo');
-    Route::post('/job_orders/{job_order}/signature', [JobOrderController::class, 'saveSignature'])->name('job_orders.save_signature');
-    Route::post('/job_orders/{job_order}/resolve_declined/{approval_request}', [JobOrderController::class, 'resolveDeclinedApproval'])->name('job_orders.resolve_declined');
+    Route::get('/suppliers', [SupplierController::class, 'index'])->name('suppliers.index');
+    Route::post('/suppliers', [SupplierController::class, 'store'])->name('suppliers.store');
+    Route::post('/suppliers/purchases', [SupplierController::class, 'storePurchase'])->name('suppliers.purchases.store');
 
-    // Live Repair Progress Updates (Staff Side)
-    Route::post('/job_orders/{job_order}/progress_updates', [ProgressUpdateController::class, 'store'])->name('job_orders.progress_updates.store');
-    Route::get('/job_orders/{job_order}/progress_updates', [ProgressUpdateController::class, 'index'])->name('job_orders.progress_updates.index');
-    Route::post('/job_orders/{job_order}/photo-comments', [PhotoCommentController::class, 'storeStaffComment'])->name('job_orders.photo_comments.store');
-
-    // Diagnosis
-    Route::get('/job_orders/{job_order}/diagnosis/create', [DiagnosisController::class, 'create'])->name('diagnoses.create');
-    Route::post('/job_orders/{job_order}/diagnosis', [DiagnosisController::class, 'store'])->name('diagnoses.store');
-    Route::post('/job_orders/{job_order}/diagnosis/ai_suggestions', [DiagnosisController::class, 'getAiSuggestions'])->name('diagnoses.ai_suggestions');
-
-    // Inventory Parts
-    Route::resource('inventory', InventoryController::class)->parameters(['inventory' => 'part']);
-    Route::post('/inventory/{part}/stock', [InventoryController::class, 'adjustStock'])->name('inventory.adjust_stock');
-    Route::get('/inventory/{part}/barcode', [InventoryController::class, 'printBarcode'])->name('inventory.barcode');
-
-    // Suppliers
-    Route::resource('suppliers', SupplierController::class);
-    Route::get('/suppliers/{supplier}/purchase_orders/create', [SupplierController::class, 'createPurchaseOrder'])->name('suppliers.create_po');
-    Route::post('/suppliers/{supplier}/purchase_orders', [SupplierController::class, 'storePurchaseOrder'])->name('suppliers.store_po');
-
-    // Technicians
-    Route::get('/technicians-availability', [TechnicianController::class, 'availability'])->name('technicians.availability');
-    Route::get('/technicians-assignments', [TechnicianController::class, 'assignments'])->name('technicians.assignments');
-    Route::resource('technicians', TechnicianController::class);
-
-    // Invoices
+    // Job Orders, Invoices, Payments & Device Release
     Route::get('/invoices', [InvoiceController::class, 'index'])->name('invoices.index');
-    Route::post('/job_orders/{job_order}/generate_invoice', [InvoiceController::class, 'generateFromJob'])->name('invoices.generate');
+    Route::get('/repairs/{repairTicket}/invoice', [InvoiceController::class, 'forTicket'])->name('invoices.for-ticket');
     Route::get('/invoices/{invoice}', [InvoiceController::class, 'show'])->name('invoices.show');
-    Route::post('/invoices/{invoice}/payments', [InvoiceController::class, 'recordPayment'])->name('invoices.record_payment');
-    Route::get('/invoices/{invoice}/receipt', [InvoiceController::class, 'printReceipt'])->name('invoices.receipt');
-    Route::get('/invoices/{invoice}/pdf', [InvoiceController::class, 'downloadPdf'])->name('invoices.pdf');
+    Route::post('/invoices/{invoice}/items', [InvoiceController::class, 'addItem'])->name('invoices.items.store');
+    Route::delete('/invoices/{invoice}/items/{item}', [InvoiceController::class, 'removeItem'])->name('invoices.items.destroy');
+    Route::post('/invoices/{invoice}/pay', [InvoiceController::class, 'recordPayment'])->name('invoices.pay');
+    Route::post('/invoices/{invoice}/release', [InvoiceController::class, 'releaseDevice'])->name('invoices.release');
+    Route::post('/invoices/{invoice}/email-receipt', [InvoiceController::class, 'emailReceipt'])->name('invoices.email-receipt');
 
-    // Warranties
-    Route::get('/warranties', [WarrantyController::class, 'index'])->name('warranties.index');
-    Route::get('/warranties/{warranty}', [WarrantyController::class, 'show'])->name('warranties.show');
-    Route::post('/warranties/{warranty}/claims', [WarrantyController::class, 'fileClaim'])->name('warranties.file_claim');
-    Route::patch('/warranty_claims/{claim}', [WarrantyController::class, 'updateClaimStatus'])->name('warranty_claims.update_status');
+    // Warranty
+    Route::get('/warranty', [WarrantyController::class, 'index'])->name('warranty.index');
+    Route::post('/warranty/claims', [WarrantyController::class, 'storeClaim'])->name('warranty.claims.store');
+    Route::patch('/warranty/claims/{claim}/toggle', [WarrantyController::class, 'toggleClaim'])->name('warranty.claims.toggle');
 
-    // Reports & Analytics
-    Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+    // Team & Reports
+    Route::get('/technicians', [TeamReportController::class, 'technicians'])->name('technicians.index');
+    Route::post('/technicians', [TeamReportController::class, 'storeTechnician'])->name('technicians.store');
+    Route::patch('/technicians/{technician}', [TeamReportController::class, 'updateTechnician'])->name('technicians.update');
 
-    // Users Management
-    Route::resource('users', UserController::class);
+    Route::get('/reports', [TeamReportController::class, 'reports'])->name('reports.index');
+    Route::get('/reports/export', [TeamReportController::class, 'exportCsv'])->name('reports.export');
 
-    // Audit Trail Logs
-    Route::get('/audit_logs', [AuditLogController::class, 'index'])->name('audit_logs.index');
-    Route::post('/audit_logs/{audit_log}/revert', [AuditLogController::class, 'revert'])->name('audit_logs.revert');
+    // Admin & Manager (Notifications, Services, Customer Reviews, Users & Roles, Audit Trail, Backup & Restore, Settings)
+    Route::get('/notifications', [AdminController::class, 'notifications'])->name('notifications.index');
+    Route::post('/notifications/read-all', [AdminController::class, 'markAllNotificationsRead'])->name('notifications.read-all');
 
-    // Backup & Restore
-    Route::get('/backups', [BackupController::class, 'index'])->name('backups.index');
-    Route::post('/backups', [BackupController::class, 'createBackup'])->name('backups.create');
-    Route::get('/backups/{backup}/download', [BackupController::class, 'download'])->name('backups.download');
-    Route::post('/backups/{backup}/restore', [BackupController::class, 'restore'])->name('backups.restore');
+    Route::get('/services', [AdminController::class, 'services'])->name('services.index');
+    Route::post('/services', [AdminController::class, 'storeService'])->name('services.store');
+    Route::patch('/services/{service}', [AdminController::class, 'updateService'])->name('services.update');
+    Route::delete('/services/{service}', [AdminController::class, 'destroyService'])->name('services.destroy');
+
+    Route::get('/reviews', [CustomerReviewController::class, 'staffIndex'])->name('reviews.index');
+    Route::get('/gallery', [AdminController::class, 'gallery'])->name('gallery.index');
+
+    Route::get('/users', [AdminController::class, 'users'])->name('users.index');
+    Route::post('/users', [AdminController::class, 'storeUser'])->name('users.store');
+    Route::put('/users/{user}', [AdminController::class, 'updateUser'])->name('users.update');
+    Route::delete('/users/{user}', [AdminController::class, 'destroyUser'])->name('users.destroy');
+    Route::post('/users/permissions', [AdminController::class, 'togglePermission'])->name('users.permissions.toggle');
+
+    Route::get('/audit', [AdminController::class, 'audit'])->name('audit.index');
+
+    Route::get('/backups', [AdminController::class, 'backups'])->name('backups.index');
+    Route::post('/backups', [AdminController::class, 'createBackup'])->name('backups.store');
+    Route::post('/backups/offsite-now', [AdminController::class, 'runOffsiteBackupNow'])->name('backups.offsite-now');
+    Route::post('/backups/settings', [AdminController::class, 'updateBackupSettings'])->name('backups.settings');
+    Route::get('/backups/{backup}/download', [AdminController::class, 'downloadBackup'])->name('backups.download');
+    Route::post('/backups/{backup}/restore', [AdminController::class, 'restoreBackup'])->name('backups.restore');
+
+    Route::get('/settings', [AdminController::class, 'settings'])->name('settings.index');
+    Route::post('/settings', [AdminController::class, 'updateSettings'])->name('settings.update');
+    Route::post('/settings/test-email', [AdminController::class, 'sendTestEmail'])->name('settings.test-email');
 });
+
+// Fallback route to serve uploaded storage files when public/storage symlink is missing on online hosting
+Route::get('/storage/{path}', function (string $path) {
+    if (str_contains($path, '..') || str_starts_with($path, '/') || str_starts_with($path, '\\')) {
+        abort(404);
+    }
+
+    $basePath = realpath(storage_path('app/public'));
+    $targetPath = storage_path('app/public/'.$path);
+    $realTarget = realpath($targetPath);
+
+    if ($basePath !== false && $realTarget !== false && str_starts_with($realTarget, $basePath) && is_file($realTarget)) {
+        return response()->file($realTarget, [
+            'Cache-Control' => 'public, max-age=86400',
+        ]);
+    }
+
+    // If an uploaded photo file is missing on the server, return a sleek placeholder SVG instead of a broken-image cross
+    if (str_starts_with($path, 'repair-photos/')) {
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400">'
+            .'<rect width="600" height="400" fill="#F4F2ED"/>'
+            .'<rect x="230" y="60" width="140" height="240" rx="16" fill="#FFFFFF" stroke="#111111" stroke-width="4"/>'
+            .'<circle cx="300" cy="275" r="7" fill="#111111"/>'
+            .'<rect x="270" y="75" width="60" height="6" rx="3" fill="#D8DDD6"/>'
+            .'<circle cx="300" cy="160" r="32" fill="#FAF5EB" stroke="#F5A623" stroke-width="3"/>'
+            .'<path d="M290 160 L310 160 M300 150 L300 170" stroke="#F5A623" stroke-width="3" stroke-linecap="round"/>'
+            .'<text x="300" y="340" font-family="system-ui,-apple-system,sans-serif" font-size="15" font-weight="600" fill="#4A5568" text-anchor="middle">Device repair photo on record</text>'
+            .'</svg>';
+
+        return response($svg, 200, [
+            'Content-Type' => 'image/svg+xml',
+            'Cache-Control' => 'no-cache, private',
+        ]);
+    }
+
+    abort(404);
+})->where('path', '.*')->name('storage.fallback');

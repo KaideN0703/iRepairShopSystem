@@ -1,0 +1,1496 @@
+<?php
+
+namespace App\Services;
+
+use App\Events\CustomerMessageSent;
+use App\Events\RepairStatusUpdated;
+use App\Models\Customer;
+use App\Models\CustomerMessage;
+use App\Models\Device;
+use App\Models\DeviceRepairHistory;
+use App\Models\Part;
+use App\Models\RepairAssignment;
+use App\Models\RepairQuotation;
+use App\Models\RepairTicket;
+use App\Models\RepairTicketDevice;
+use App\Models\RepairTicketLog;
+use App\Models\RepairTicketPart;
+use App\Models\RepairTicketPhoto;
+use App\Models\SystemNotification;
+use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+
+class RepairTicketService
+{
+    public function __construct(
+        public AuditService $auditService,
+        public InventoryService $inventoryService,
+        public InvoicePaymentService $invoicePaymentService,
+    ) {}
+
+    /**
+     * @return list<string>
+     */
+    public function previewNextTicketNumbers(int $count = 1): array
+    {
+        $maxNum = RepairTicket::query()
+            ->pluck('ticket_number')
+            ->map(static function (string $num): int {
+                if (preg_match('/(\d+)/', $num, $matches) === 1) {
+                    return (int) $matches[1];
+                }
+
+                return 2041;
+            })
+            ->max() ?? 2041;
+
+        $start = max(2042, $maxNum + 1);
+        $refs = [];
+        for ($i = 0; $i < max(1, $count); $i++) {
+            $refs[] = 'RS-'.($start + $i);
+        }
+
+        return $refs;
+    }
+
+    /**
+     * @param  array{
+     *     mode: string,
+     *     customer_id?: ?int,
+     *     name: string,
+     *     mobile: string,
+     *     email?: ?string,
+     *     address?: ?string,
+     *     region_id?: ?int,
+     *     province_id?: ?int,
+     *     city_municipality_id?: ?int,
+     *     barangay_id?: ?int,
+     *     street_address?: ?string,
+     *     address_needs_review?: bool,
+     *     has_structured_address?: bool,
+     *     addresses?: list<array{label?: ?string, address: string, is_primary?: bool}>
+     * }  $customerData
+     * @param  list<array<string, mixed>>  $devicesData
+     * @return list<RepairTicket>
+     */
+    public function registerIntake(
+        array $customerData,
+        array $devicesData,
+        ?int $technicianId,
+        bool $estimateAgreed,
+        User $actor,
+    ): array {
+        return DB::transaction(function () use ($customerData, $devicesData, $estimateAgreed, $actor): array {
+            $mobile = trim($customerData['mobile']);
+            $email = trim((string) ($customerData['email'] ?? '')) ?: null;
+
+            $addressesInput = is_array($customerData['addresses'] ?? null) ? $customerData['addresses'] : [];
+            $normalizedAddresses = [];
+            foreach ($addressesInput as $addrRow) {
+                if (! is_array($addrRow)) {
+                    continue;
+                }
+                $addrVal = trim((string) ($addrRow['address'] ?? ''));
+                if ($addrVal === '') {
+                    continue;
+                }
+                $normalizedAddresses[] = [
+                    'label' => trim((string) ($addrRow['label'] ?? 'Home')) ?: 'Home',
+                    'address' => $addrVal,
+                    'is_primary' => (bool) ($addrRow['is_primary'] ?? false),
+                ];
+            }
+
+            $address = trim((string) ($customerData['address'] ?? '')) ?: null;
+            if ($normalizedAddresses !== []) {
+                $primaryEntry = collect($normalizedAddresses)->firstWhere('is_primary', true) ?? $normalizedAddresses[0];
+                $address = $primaryEntry['address'];
+            } elseif ($address !== null) {
+                $normalizedAddresses = [[
+                    'label' => 'Home',
+                    'address' => $address,
+                    'is_primary' => true,
+                ]];
+            }
+
+            $structuredAddressFields = [];
+            if (! empty($customerData['has_structured_address'])) {
+                $structuredAddressFields = [
+                    'region_id' => $customerData['region_id'] ?? null,
+                    'province_id' => $customerData['province_id'] ?? null,
+                    'city_municipality_id' => $customerData['city_municipality_id'] ?? null,
+                    'barangay_id' => $customerData['barangay_id'] ?? null,
+                    'street_address' => $customerData['street_address'] ?? null,
+                    'address_needs_review' => (bool) ($customerData['address_needs_review'] ?? false),
+                ];
+            }
+
+            $mode = $customerData['mode'] ?? 'new';
+
+            if ($mode === 'existing') {
+                if (empty($customerData['customer_id'])) {
+                    throw ValidationException::withMessages([
+                        'customer_id' => 'Select an existing customer or switch to Register new customer.',
+                    ]);
+                }
+
+                $customer = Customer::query()->findOrFail($customerData['customer_id']);
+                $customer->update(array_merge([
+                    'mobile' => $mobile,
+                    'email' => $email ?: $customer->email,
+                    'address' => $address ?: $customer->address,
+                ], $structuredAddressFields));
+            } else {
+                $customerName = trim((string) ($customerData['name'] ?? ''));
+                $normalizedDigits = preg_replace('/\D+/', '', $mobile) ?? '';
+                $existingCustomer = null;
+
+                if ($email !== null) {
+                    $existingCustomer = Customer::query()->whereRaw('LOWER(email) = ?', [mb_strtolower($email)])->first();
+                }
+
+                if ($existingCustomer === null && strlen($normalizedDigits) >= 7) {
+                    $existingCustomer = Customer::query()
+                        ->get()
+                        ->first(static fn (Customer $c): bool => (preg_replace('/\D+/', '', $c->mobile) ?? '') === $normalizedDigits);
+                }
+
+                if ($existingCustomer !== null) {
+                    $existingCustomer->update(array_merge([
+                        'mobile' => $mobile,
+                        'email' => $email ?: $existingCustomer->email,
+                        'address' => $address ?: $existingCustomer->address,
+                    ], $structuredAddressFields));
+                    $customer = $existingCustomer;
+                } else {
+                    if ($customerName === '') {
+                        throw ValidationException::withMessages([
+                            'name' => 'Enter the new customer\'s full name, or switch to Search existing customer.',
+                        ]);
+                    }
+
+                    $customer = Customer::query()->create(array_merge([
+                        'name' => $customerName,
+                        'mobile' => $mobile,
+                        'email' => $email,
+                        'address' => $address,
+                    ], $structuredAddressFields));
+                }
+            }
+
+            if ($normalizedAddresses !== []) {
+                $customer->syncAddresses($normalizedAddresses);
+            }
+
+            // Receiving devices creates ONE reference number for the entire repair order,
+            // while each device gets its own RepairTicketDevice row with an individual status.
+            $ticketNumber = $this->previewNextTicketNumbers(1)[0];
+
+            $preparedDevices = [];
+            $totalEstimate = 0.0;
+            $hasEstimate = false;
+
+            foreach ($devicesData as $devInput) {
+                $device = null;
+                if (! empty($devInput['existing_device_id'])) {
+                    $device = Device::query()
+                        ->where('id', (int) $devInput['existing_device_id'])
+                        ->where('customer_id', $customer->id)
+                        ->first();
+                }
+
+                if ($device === null) {
+                    $device = Device::query()->create([
+                        'customer_id' => $customer->id,
+                        'type' => ($devInput['type'] ?? '') ?: 'Phone',
+                        'brand_model' => trim((string) $devInput['brand_model']),
+                        'serial_imei' => trim((string) ($devInput['serial_imei'] ?? '')) ?: null,
+                        'accessories' => trim((string) ($devInput['accessories'] ?? '')) ?: null,
+                    ]);
+                } else {
+                    $updates = [];
+                    if (! empty($devInput['serial_imei']) && empty($device->serial_imei)) {
+                        $updates['serial_imei'] = trim((string) $devInput['serial_imei']);
+                    }
+                    if (! empty($devInput['accessories'])) {
+                        $updates['accessories'] = trim((string) $devInput['accessories']);
+                    }
+                    if ($updates !== []) {
+                        $device->update($updates);
+                    }
+                }
+
+                $devHasEstimate = isset($devInput['agreed_estimate']) && $devInput['agreed_estimate'] !== '' && $devInput['agreed_estimate'] !== null;
+                $devEstimate = $devHasEstimate ? max(0.0, (float) $devInput['agreed_estimate']) : null;
+                if ($devHasEstimate) {
+                    $hasEstimate = true;
+                    $totalEstimate += $devEstimate;
+                }
+
+                $preparedDevices[] = [
+                    'device' => $device,
+                    'input' => $devInput,
+                    'estimate' => $devEstimate,
+                ];
+            }
+
+            $firstEntry = $preparedDevices[0];
+            $firstDevice = $firstEntry['device'];
+
+            $initialStatus = RepairTicket::STATUS_RECEIVED;
+            $initialQuotationStatus = 'Pending';
+            if ($hasEstimate && $estimateAgreed) {
+                $initialStatus = RepairTicket::STATUS_AWAITING_TECHNICIAN_ASSIGNMENT;
+                $initialQuotationStatus = 'Approved';
+            } elseif ($hasEstimate) {
+                $initialStatus = RepairTicket::STATUS_AWAITING_CUSTOMER_APPROVAL;
+            }
+
+            $combinedProblems = count($preparedDevices) > 1
+                ? collect($preparedDevices)->map(static fn (array $entry): string => $entry['device']->brand_model.': '.trim((string) $entry['input']['problem_description']))->implode(' | ')
+                : trim((string) $firstEntry['input']['problem_description']);
+
+            $combinedCondition = collect($preparedDevices)
+                ->map(static function (array $entry) use ($preparedDevices): ?string {
+                    $cond = trim((string) ($entry['input']['physical_condition'] ?? ''));
+                    if ($cond === '') {
+                        return null;
+                    }
+
+                    return count($preparedDevices) > 1
+                        ? $entry['device']->brand_model.': '.$cond
+                        : $cond;
+                })
+                ->filter()
+                ->implode(' | ') ?: null;
+
+            $estimateAmount = $hasEstimate ? $totalEstimate : null;
+
+            $ticket = RepairTicket::query()->create([
+                'ticket_number' => $ticketNumber,
+                'customer_id' => $customer->id,
+                'device_id' => $firstDevice->id,
+                'received_by_user_id' => $actor->id,
+                'diagnosed_by_user_id' => $hasEstimate ? $actor->id : null,
+                'diagnosed_at' => $hasEstimate ? now() : null,
+                'technician_id' => null,
+                'problem_description' => $combinedProblems,
+                'physical_condition' => $combinedCondition,
+                'agreed_estimate' => $estimateAmount,
+                'estimate_agreed' => $hasEstimate && $estimateAgreed,
+                'quotation_status' => $initialQuotationStatus,
+                'approved_amount' => ($hasEstimate && $estimateAgreed) ? $estimateAmount : null,
+                'approved_quotation_version' => ($hasEstimate && $estimateAgreed) ? 1 : null,
+                'status' => $initialStatus,
+                'due_date' => now()->addDays(2)->toDateString(),
+                'powers_on' => array_key_exists('powers_on', $firstEntry['input']) ? (bool) $firstEntry['input']['powers_on'] : true,
+                'accessories_received' => collect($preparedDevices)->contains(static fn (array $entry): bool => ! empty($entry['device']->accessories)),
+                'sim_sd_removed' => array_key_exists('sim_sd_removed', $firstEntry['input']) ? (bool) $firstEntry['input']['sim_sd_removed'] : false,
+                'backup_offered' => array_key_exists('backup_offered', $firstEntry['input']) ? (bool) $firstEntry['input']['backup_offered'] : true,
+                'labor_cost' => $estimateAmount ?? 0.00,
+            ]);
+
+            foreach ($preparedDevices as $idx => $entry) {
+                $device = $entry['device'];
+                $devInput = $entry['input'];
+                $physicalCondition = trim((string) ($devInput['physical_condition'] ?? '')) ?: null;
+
+                RepairTicketDevice::query()->create([
+                    'repair_ticket_id' => $ticket->id,
+                    'device_id' => $device->id,
+                    'problem_description' => trim((string) $devInput['problem_description']),
+                    'physical_condition' => $physicalCondition,
+                    'status' => $initialStatus,
+                    'estimated_cost' => $entry['estimate'],
+                ]);
+
+                // Save customer-reported previous repair history separately from technical diagnosis.
+                $hasPrev = (string) ($devInput['has_previous_repair'] ?? 'no');
+                if (! in_array($hasPrev, DeviceRepairHistory::ANSWERS, true)) {
+                    $hasPrev = 'no';
+                }
+
+                $isSameProblem = $hasPrev === 'yes' ? trim((string) ($devInput['is_same_problem'] ?? '')) : null;
+                if ($isSameProblem !== null && ! in_array($isSameProblem, DeviceRepairHistory::ANSWERS, true)) {
+                    $isSameProblem = null;
+                }
+
+                DeviceRepairHistory::query()->create([
+                    'device_id' => $device->id,
+                    'repair_ticket_id' => $ticket->id,
+                    'reported_by_user_id' => $actor->id,
+                    'has_previous_repair' => $hasPrev,
+                    'previous_problem' => $hasPrev === 'yes' ? (trim((string) ($devInput['previous_problem'] ?? '')) ?: null) : null,
+                    'previous_repair_performed' => $hasPrev === 'yes' ? (trim((string) ($devInput['previous_repair_performed'] ?? '')) ?: null) : null,
+                    'previous_repair_date' => $hasPrev === 'yes' ? (trim((string) ($devInput['previous_repair_date'] ?? '')) ?: null) : null,
+                    'previous_repair_provider' => $hasPrev === 'yes' ? (trim((string) ($devInput['previous_repair_provider'] ?? '')) ?: null) : null,
+                    'is_same_problem' => $isSameProblem,
+                    'additional_info' => $hasPrev === 'yes' ? (trim((string) ($devInput['additional_info'] ?? '')) ?: null) : null,
+                ]);
+
+                if (isset($devInput['photo']) && $devInput['photo'] instanceof UploadedFile) {
+                    $stage = $idx === 0 ? 'before_front' : ($idx === 1 ? 'before_back' : 'during');
+                    $this->uploadPhoto($ticket, $stage, $devInput['photo'], $actor, "Condition recorded at drop-off ({$device->brand_model})");
+                }
+            }
+
+            if ($hasEstimate) {
+                $quotation = RepairQuotation::query()->create([
+                    'repair_ticket_id' => $ticket->id,
+                    'version' => 1,
+                    'created_by_user_id' => $actor->id,
+                    'identified_problem' => $combinedProblems,
+                    'recommended_repair' => 'Initial estimate',
+                    'parts_cost' => 0.00,
+                    'labor_cost' => $estimateAmount ?? 0.00,
+                    'service_fee' => 0.00,
+                    'discount' => 0.00,
+                    'estimated_total' => $estimateAmount ?? 0.00,
+                    'approval_status' => $estimateAgreed ? 'Approved' : 'Pending',
+                    'decided_at' => $estimateAgreed ? now() : null,
+                    'decision_method' => $estimateAgreed ? 'Staff Assisted' : null,
+                    'recorded_by_user_id' => $estimateAgreed ? $actor->id : null,
+                ]);
+
+                if ($estimateAgreed) {
+                    $this->invoicePaymentService->syncInvoiceForTicket($ticket, $quotation);
+                }
+            }
+
+            $deviceNames = collect($preparedDevices)->map(static fn (array $e): string => $e['device']->brand_model)->implode(', ');
+            $estNote = ($hasEstimate && $estimateAgreed)
+                ? ' Initial estimate (v1) approved by customer; awaiting manager technician assignment.'
+                : ($hasEstimate ? ' Initial estimate (v1) prepared; awaiting customer approval.' : ' Ready for technician diagnosis.');
+
+            $this->auditService->logTicketEvent(
+                ticket: $ticket,
+                eventText: 'Received '.count($preparedDevices).' device'.(count($preparedDevices) === 1 ? '' : 's')." ({$deviceNames}) by {$actor->name}.{$estNote}",
+                user: $actor,
+            );
+
+            $this->auditService->log(
+                category: 'user',
+                actionText: "{$actor->name} received repair {$ticket->ticket_number} ({$deviceNames}) for {$customer->name}.",
+                ticketNumber: $ticket->ticket_number,
+                user: $actor,
+            );
+
+            return [
+                $ticket->load(['customer.addresses', 'device', 'ticketDevices.device', 'receivedBy', 'diagnosedBy', 'technician', 'previousRepairHistory', 'quotations']),
+            ];
+        });
+    }
+
+    /**
+     * @param  array{customer_name: string, device_model: string, problem_description?: ?string, technician_id?: ?int}  $data
+     */
+    public function quickCreate(array $data, User $actor): RepairTicket
+    {
+        return DB::transaction(function () use ($data, $actor): RepairTicket {
+            $customer = Customer::query()->firstOrCreate(
+                ['name' => trim($data['customer_name'])],
+                ['mobile' => '09170001234']
+            );
+
+            $device = Device::query()->create([
+                'customer_id' => $customer->id,
+                'type' => 'Phone',
+                'brand_model' => trim($data['device_model']),
+            ]);
+
+            $ticketNumber = $this->previewNextTicketNumbers(1)[0];
+
+            $ticket = RepairTicket::query()->create([
+                'ticket_number' => $ticketNumber,
+                'customer_id' => $customer->id,
+                'device_id' => $device->id,
+                'received_by_user_id' => $actor->id,
+                'technician_id' => null,
+                'problem_description' => trim((string) ($data['problem_description'] ?? '')) ?: 'Noted at intake',
+                'quotation_status' => 'Pending',
+                'status' => RepairTicket::STATUS_RECEIVED,
+                'due_date' => now()->addDays(3)->toDateString(),
+            ]);
+
+            RepairTicketDevice::query()->create([
+                'repair_ticket_id' => $ticket->id,
+                'device_id' => $device->id,
+                'problem_description' => $ticket->problem_description,
+                'status' => RepairTicket::STATUS_RECEIVED,
+            ]);
+
+            DeviceRepairHistory::query()->create([
+                'device_id' => $device->id,
+                'repair_ticket_id' => $ticket->id,
+                'reported_by_user_id' => $actor->id,
+                'has_previous_repair' => 'not_sure',
+            ]);
+
+            $this->auditService->logTicketEvent($ticket, "Device received by {$actor->name}. Ready for diagnosis.", $actor);
+            $this->auditService->log(
+                category: 'user',
+                actionText: "{$actor->name} received {$ticket->ticket_number} for {$customer->name}.",
+                ticketNumber: $ticket->ticket_number,
+                user: $actor,
+            );
+
+            return $ticket;
+        });
+    }
+
+    /**
+     * Prepare an initial or revised repair quotation (Steps 5 & 8).
+     *
+     * @param  array{identified_problem?: ?string, recommended_repair?: ?string, parts_summary?: ?string, diagnosis_notes?: ?string, parts_cost?: float|string|null, labor_cost?: float|string|null, service_fee?: float|string|null, discount?: float|string|null, revision_reason?: ?string}  $data
+     */
+    public function createQuotation(RepairTicket $ticket, array $data, User $actor): RepairQuotation
+    {
+        if ($ticket->isClosed()) {
+            throw ValidationException::withMessages([
+                'quotation' => 'Closed repairs cannot receive new quotations.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($ticket, $data, $actor): RepairQuotation {
+            $lockedTicket = RepairTicket::query()->whereKey($ticket->id)->lockForUpdate()->firstOrFail();
+            $nextVersion = ((int) $lockedTicket->quotations()->max('version')) + 1;
+
+            if ($nextVersion > 1 && trim((string) ($data['revision_reason'] ?? '')) === '') {
+                throw ValidationException::withMessages([
+                    'revision_reason' => 'Explain the additional problem or reason for this revised quotation.',
+                ]);
+            }
+
+            $partsCost = max(0.0, (float) ($data['parts_cost'] ?? 0));
+            $laborCost = max(0.0, (float) ($data['labor_cost'] ?? 0));
+            $serviceFee = max(0.0, (float) ($data['service_fee'] ?? 0));
+            $discount = max(0.0, (float) ($data['discount'] ?? 0));
+            $estimatedTotal = max(0.0, $partsCost + $laborCost + $serviceFee - $discount);
+
+            $identifiedProblem = trim((string) ($data['identified_problem'] ?? $lockedTicket->findings ?? ''));
+            $recommendedRepair = trim((string) ($data['recommended_repair'] ?? $lockedTicket->recommended_repair ?? ''));
+            $diagnosisNotes = trim((string) ($data['diagnosis_notes'] ?? '')) ?: null;
+
+            $quotation = RepairQuotation::query()->create([
+                'repair_ticket_id' => $lockedTicket->id,
+                'version' => $nextVersion,
+                'created_by_user_id' => $actor->id,
+                'identified_problem' => $identifiedProblem ?: null,
+                'recommended_repair' => $recommendedRepair ?: null,
+                'parts_summary' => trim((string) ($data['parts_summary'] ?? '')) ?: null,
+                'diagnosis_notes' => $diagnosisNotes,
+                'parts_cost' => $partsCost,
+                'labor_cost' => $laborCost,
+                'service_fee' => $serviceFee,
+                'discount' => $discount,
+                'estimated_total' => $estimatedTotal,
+                'revision_reason' => trim((string) ($data['revision_reason'] ?? '')) ?: null,
+                'approval_status' => 'Pending',
+            ]);
+
+            $ticketUpdates = [
+                'status' => RepairTicket::STATUS_AWAITING_CUSTOMER_APPROVAL,
+                'quotation_status' => 'Pending',
+                'diagnosed_by_user_id' => $lockedTicket->diagnosed_by_user_id ?: $actor->id,
+                'diagnosed_at' => $lockedTicket->diagnosed_at ?: now(),
+            ];
+            if ($identifiedProblem !== '' && empty($lockedTicket->findings)) {
+                $ticketUpdates['findings'] = $identifiedProblem;
+            }
+            if ($recommendedRepair !== '' && empty($lockedTicket->recommended_repair)) {
+                $ticketUpdates['recommended_repair'] = $recommendedRepair;
+            }
+            $lockedTicket->update($ticketUpdates);
+
+            $lockedTicket->ticketDevices()
+                ->whereIn('status', [RepairTicket::STATUS_RECEIVED, RepairTicket::STATUS_DIAGNOSING, 'Pending Diagnosis'])
+                ->update(['status' => RepairTicket::STATUS_AWAITING_CUSTOMER_APPROVAL]);
+
+            $kind = $nextVersion > 1 ? "Revised quotation v{$nextVersion}" : 'Quotation v1';
+            $formatted = number_format($estimatedTotal, 2);
+
+            $this->auditService->logTicketEvent(
+                ticket: $lockedTicket,
+                eventText: "{$kind} prepared (₱{$formatted}). Awaiting customer approval.",
+                user: $actor,
+            );
+
+            $this->auditService->log(
+                category: 'user',
+                actionText: "{$actor->name} prepared {$kind} (₱{$formatted}) for {$lockedTicket->ticket_number}.",
+                ticketNumber: $lockedTicket->ticket_number,
+                user: $actor,
+            );
+
+            return $quotation;
+        });
+    }
+
+    /**
+     * Record customer approval or decline on a pending quotation (Steps 3 & 7).
+     */
+    public function recordQuotationDecision(
+        RepairTicket $ticket,
+        RepairQuotation $quotation,
+        string $decision,
+        ?string $notes,
+        ?User $actor,
+        string $decisionMethod = 'Staff Assisted',
+    ): RepairQuotation {
+        if ($quotation->repair_ticket_id !== $ticket->id) {
+            throw ValidationException::withMessages([
+                'quotation' => 'Quotation does not belong to this repair ticket.',
+            ]);
+        }
+
+        if (! in_array($decision, ['Approved', 'Declined'], true)) {
+            throw ValidationException::withMessages([
+                'decision' => 'Choose either Approved or Declined.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($ticket, $quotation, $decision, $notes, $actor, $decisionMethod): RepairQuotation {
+            $lockedTicket = RepairTicket::query()->whereKey($ticket->id)->lockForUpdate()->firstOrFail();
+            $lockedQuotation = RepairQuotation::query()->whereKey($quotation->id)->lockForUpdate()->firstOrFail();
+
+            if (! $lockedQuotation->isPending()) {
+                throw ValidationException::withMessages([
+                    'decision' => "Quotation v{$lockedQuotation->version} has already been {$lockedQuotation->approval_status}.",
+                ]);
+            }
+
+            $cleanNotes = trim((string) $notes) ?: null;
+            $actorLabel = $actor ? $actor->name : ($lockedTicket->customer?->name ?? 'Customer');
+
+            $lockedQuotation->update([
+                'approval_status' => $decision,
+                'decided_at' => now(),
+                'decision_method' => $decisionMethod,
+                'recorded_by_user_id' => $actor?->id,
+                'decision_notes' => $cleanNotes,
+            ]);
+
+            $previousStatus = $lockedTicket->status;
+            $formatted = number_format((float) $lockedQuotation->estimated_total, 2);
+
+            if ($decision === 'Approved') {
+                // Initial approval moves to Awaiting Technician Assignment unless a repair technician is already assigned.
+                $nextStatus = $lockedTicket->technician_id !== null
+                    ? RepairTicket::STATUS_IN_PROGRESS
+                    : RepairTicket::STATUS_AWAITING_TECHNICIAN_ASSIGNMENT;
+
+                $lockedTicket->update([
+                    'quotation_status' => 'Approved',
+                    'approved_amount' => $lockedQuotation->estimated_total,
+                    'approved_quotation_version' => $lockedQuotation->version,
+                    'agreed_estimate' => $lockedQuotation->estimated_total,
+                    'estimate_agreed' => true,
+                    'labor_cost' => $lockedQuotation->labor_cost,
+                    'service_fee' => $lockedQuotation->service_fee,
+                    'discount' => $lockedQuotation->discount,
+                    'status' => $nextStatus,
+                ]);
+
+                $lockedTicket->ticketDevices()
+                    ->whereIn('status', [
+                        RepairTicket::STATUS_RECEIVED,
+                        RepairTicket::STATUS_DIAGNOSING,
+                        RepairTicket::STATUS_AWAITING_CUSTOMER_APPROVAL,
+                        RepairTicket::STATUS_ESTIMATE_DECLINED,
+                        'Pending Diagnosis',
+                        'Awaiting Approval',
+                    ])
+                    ->update(['status' => $nextStatus]);
+
+                $this->invoicePaymentService->syncInvoiceForTicket($lockedTicket->fresh(), $lockedQuotation);
+
+                $this->auditService->logTicketEvent(
+                    ticket: $lockedTicket,
+                    eventText: "Customer approved Quotation v{$lockedQuotation->version} (₱{$formatted}) via {$decisionMethod}."
+                        .($nextStatus === RepairTicket::STATUS_AWAITING_TECHNICIAN_ASSIGNMENT ? ' Awaiting manager technician assignment.' : ' Repair authorized to resume.'),
+                    user: $actor,
+                );
+
+                $this->auditService->log(
+                    category: 'user',
+                    actionText: "{$actorLabel} recorded customer approval ({$decisionMethod}) for {$lockedTicket->ticket_number} Quotation v{$lockedQuotation->version} (₱{$formatted}).",
+                    ticketNumber: $lockedTicket->ticket_number,
+                    user: $actor,
+                );
+            } else {
+                $priorApproved = $lockedTicket->quotations()
+                    ->where('approval_status', 'Approved')
+                    ->where('id', '!=', $lockedQuotation->id)
+                    ->orderByDesc('version')
+                    ->first();
+
+                if ($priorApproved !== null) {
+                    $resumeStatus = $lockedTicket->technician_id !== null
+                        ? RepairTicket::STATUS_IN_PROGRESS
+                        : RepairTicket::STATUS_AWAITING_TECHNICIAN_ASSIGNMENT;
+
+                    $lockedTicket->update([
+                        'quotation_status' => 'Approved',
+                        'approved_amount' => $priorApproved->estimated_total,
+                        'approved_quotation_version' => $priorApproved->version,
+                        'agreed_estimate' => $priorApproved->estimated_total,
+                        'estimate_agreed' => true,
+                        'status' => $resumeStatus,
+                    ]);
+
+                    $this->invoicePaymentService->syncInvoiceForTicket($lockedTicket->fresh(), $priorApproved);
+
+                    $priorAmt = number_format((float) $priorApproved->estimated_total, 2);
+                    $this->auditService->logTicketEvent(
+                        ticket: $lockedTicket,
+                        eventText: "Customer declined revised Quotation v{$lockedQuotation->version} via {$decisionMethod}. Preserving approved Quotation v{$priorApproved->version} (₱{$priorAmt}); additional work will not be performed.",
+                        user: $actor,
+                    );
+
+                    $this->auditService->log(
+                        category: 'user',
+                        actionText: "{$actorLabel} recorded decline ({$decisionMethod}) for {$lockedTicket->ticket_number} revision v{$lockedQuotation->version}. Original approved amount ₱{$priorAmt} preserved.",
+                        ticketNumber: $lockedTicket->ticket_number,
+                        user: $actor,
+                    );
+                } else {
+                    $lockedTicket->update([
+                        'quotation_status' => 'Declined',
+                        'approved_amount' => null,
+                        'approved_quotation_version' => null,
+                        'estimate_agreed' => false,
+                        'status' => RepairTicket::STATUS_ESTIMATE_DECLINED,
+                    ]);
+
+                    $lockedTicket->ticketDevices()
+                        ->whereNotIn('status', [RepairTicket::STATUS_CANCELLED])
+                        ->update(['status' => RepairTicket::STATUS_ESTIMATE_DECLINED]);
+
+                    $this->auditService->logTicketEvent(
+                        ticket: $lockedTicket,
+                        eventText: "Customer declined Quotation v{$lockedQuotation->version} (₱{$formatted}) via {$decisionMethod}. Device ready for return without repair charge.",
+                        user: $actor,
+                    );
+
+                    $this->auditService->log(
+                        category: 'user',
+                        actionText: "{$actorLabel} recorded customer decline ({$decisionMethod}) for {$lockedTicket->ticket_number} Quotation v{$lockedQuotation->version}.",
+                        ticketNumber: $lockedTicket->ticket_number,
+                        user: $actor,
+                    );
+                }
+            }
+
+            event(new RepairStatusUpdated(
+                ticket: $lockedTicket->fresh(),
+                previousStatus: $previousStatus,
+                notifyCustomer: true,
+                actorName: $actorLabel,
+            ));
+
+            return $lockedQuotation->fresh() ?? $lockedQuotation;
+        });
+    }
+
+    /**
+     * Manager assigns or reassigns the repair technician after customer estimate approval.
+     * Uses pessimistic row locking to prevent concurrent conflicting assignments.
+     */
+    public function assignTechnician(
+        RepairTicket $ticket,
+        int $technicianId,
+        User $manager,
+        ?string $reason = null,
+    ): RepairAssignment {
+        return DB::transaction(function () use ($ticket, $technicianId, $manager, $reason): RepairAssignment {
+            $lockedTicket = RepairTicket::query()->whereKey($ticket->id)->lockForUpdate()->firstOrFail();
+
+            if ($lockedTicket->isClosed()) {
+                throw ValidationException::withMessages([
+                    'technician_id' => 'Closed repairs cannot be assigned.',
+                ]);
+            }
+
+            if (! $lockedTicket->hasApprovedQuotation() || $lockedTicket->hasPendingRevision()) {
+                throw ValidationException::withMessages([
+                    'technician_id' => 'Customer approval on the active estimate is required before assigning a repair technician.',
+                ]);
+            }
+
+            $technician = User::query()
+                ->whereKey($technicianId)
+                ->where('role', 'Technician')
+                ->where('is_active', true)
+                ->first();
+
+            if ($technician === null) {
+                throw ValidationException::withMessages([
+                    'technician_id' => 'Select an active technician account.',
+                ]);
+            }
+
+            $previousTechId = $lockedTicket->technician_id;
+            if ($previousTechId === $technician->id) {
+                throw ValidationException::withMessages([
+                    'technician_id' => "{$technician->name} is already the active assigned technician for {$lockedTicket->ticket_number}.",
+                ]);
+            }
+
+            $cleanReason = trim((string) $reason) ?: null;
+            if ($previousTechId !== null && $cleanReason === null) {
+                throw ValidationException::withMessages([
+                    'reason' => 'Provide a reason when reassigning an existing repair assignment.',
+                ]);
+            }
+
+            // Close any existing active primary assignment so there is never more than one active assignment.
+            RepairAssignment::query()
+                ->where('repair_ticket_id', $lockedTicket->id)
+                ->where('status', RepairAssignment::STATUS_ACTIVE)
+                ->update([
+                    'status' => RepairAssignment::STATUS_REASSIGNED,
+                    'ended_at' => now(),
+                ]);
+
+            $assignment = RepairAssignment::query()->create([
+                'repair_ticket_id' => $lockedTicket->id,
+                'previous_technician_id' => $previousTechId,
+                'assigned_technician_id' => $technician->id,
+                'assigned_by_user_id' => $manager->id,
+                'reason' => $cleanReason,
+                'status' => RepairAssignment::STATUS_ACTIVE,
+                'assigned_at' => now(),
+            ]);
+
+            $previousStatus = $lockedTicket->status;
+            $nextStatus = in_array($lockedTicket->status, [
+                RepairTicket::STATUS_AWAITING_TECHNICIAN_ASSIGNMENT,
+                RepairTicket::STATUS_RECEIVED,
+                RepairTicket::STATUS_DIAGNOSING,
+                RepairTicket::STATUS_AWAITING_CUSTOMER_APPROVAL,
+                'Pending Diagnosis',
+                'Awaiting Approval',
+            ], true) ? RepairTicket::STATUS_ASSIGNED : $lockedTicket->status;
+
+            $lockedTicket->update([
+                'technician_id' => $technician->id,
+                'status' => $nextStatus,
+            ]);
+
+            if ($nextStatus === RepairTicket::STATUS_ASSIGNED) {
+                $lockedTicket->ticketDevices()
+                    ->whereIn('status', [
+                        RepairTicket::STATUS_AWAITING_TECHNICIAN_ASSIGNMENT,
+                        RepairTicket::STATUS_RECEIVED,
+                        RepairTicket::STATUS_DIAGNOSING,
+                        RepairTicket::STATUS_AWAITING_CUSTOMER_APPROVAL,
+                        'Pending Diagnosis',
+                        'Awaiting Approval',
+                    ])
+                    ->update(['status' => RepairTicket::STATUS_ASSIGNED]);
+            }
+
+            $prevName = $previousTechId ? (User::query()->find($previousTechId)?->name ?? 'Unassigned') : null;
+            $eventText = $prevName
+                ? "Reassigned repair from {$prevName} to {$technician->name} by {$manager->name}. Reason: {$cleanReason}"
+                : "Assigned repair technician {$technician->name} by {$manager->name}.";
+
+            $this->auditService->logTicketEvent($lockedTicket, $eventText, $manager);
+            $this->auditService->log(
+                category: 'user',
+                actionText: "{$manager->name} ".($prevName ? "reassigned {$lockedTicket->ticket_number} from {$prevName} to {$technician->name}" : "assigned {$lockedTicket->ticket_number} to {$technician->name}").'.',
+                ticketNumber: $lockedTicket->ticket_number,
+                user: $manager,
+            );
+
+            SystemNotification::query()->create([
+                'type' => 'Technician Assigned',
+                'channel' => 'System',
+                'message' => "{$lockedTicket->ticket_number} ({$lockedTicket->device?->brand_model}) assigned to {$technician->name} by {$manager->name}.",
+                'repair_ticket_id' => $lockedTicket->id,
+                'is_read' => false,
+            ]);
+
+            event(new RepairStatusUpdated(
+                ticket: $lockedTicket->fresh(),
+                previousStatus: $previousStatus,
+                notifyCustomer: true,
+                actorName: $manager->name,
+            ));
+
+            return $assignment->load(['assignedTechnician', 'previousTechnician', 'assignedBy']);
+        });
+    }
+
+    /**
+     * @param  array{completion_summary?: ?string, work_performed?: ?string, completion_notes?: ?string}  $completionData
+     */
+    public function updateStatus(
+        RepairTicket $ticket,
+        string $newStatus,
+        User $actor,
+        ?string $note = null,
+        bool $notifyCustomer = true,
+        ?string $signatureName = null,
+        ?string $signatureSvgPath = null,
+        array $completionData = [],
+    ): RepairTicket {
+        // Normalize legacy status aliases if passed
+        $newStatus = match ($newStatus) {
+            'Awaiting Approval' => RepairTicket::STATUS_AWAITING_CUSTOMER_APPROVAL,
+            'Ready for pickup', 'Completed' => RepairTicket::STATUS_READY_FOR_PICKUP,
+            'Waiting for parts' => RepairTicket::STATUS_ON_HOLD,
+            'Declined / Closed' => RepairTicket::STATUS_ESTIMATE_DECLINED,
+            default => $newStatus,
+        };
+
+        if ($newStatus === RepairTicket::STATUS_RELEASED) {
+            throw ValidationException::withMessages([
+                'status' => 'Device release must be completed by the Cashier after payment is recorded.',
+            ]);
+        }
+
+        if ($newStatus === RepairTicket::STATUS_CANCELLED) {
+            return $this->cancelTicket($ticket, (string) $note, $actor, $notifyCustomer);
+        }
+
+        if ($ticket->isClosed()) {
+            throw ValidationException::withMessages([
+                'status' => 'Closed repair tickets cannot be modified.',
+            ]);
+        }
+
+        if (! $ticket->canTransitionTo($newStatus)) {
+            throw ValidationException::withMessages([
+                'status' => "Invalid status transition from {$ticket->status} to {$newStatus}.",
+            ]);
+        }
+
+        if ($newStatus === RepairTicket::STATUS_AWAITING_CUSTOMER_APPROVAL
+            && ! $ticket->quotations()->where('approval_status', 'Pending')->exists()) {
+            throw ValidationException::withMessages([
+                'status' => 'Prepare a repair estimate first before moving the ticket to Awaiting Customer Approval.',
+            ]);
+        }
+
+        if (in_array($newStatus, RepairTicket::APPROVAL_REQUIRED_STATUSES, true)) {
+            if (! $ticket->hasApprovedQuotation() || $ticket->hasPendingRevision()) {
+                throw ValidationException::withMessages([
+                    'status' => 'Customer approval on the latest estimate is required before starting or advancing repair work.',
+                ]);
+            }
+        }
+
+        if (in_array($newStatus, RepairTicket::ASSIGNMENT_REQUIRED_STATUSES, true) && $ticket->technician_id === null) {
+            throw ValidationException::withMessages([
+                'status' => 'A Manager must assign a repair technician before repair work can start.',
+            ]);
+        }
+
+        if ($newStatus === RepairTicket::STATUS_READY_FOR_PICKUP) {
+            $workPerformed = trim((string) ($completionData['work_performed'] ?? $ticket->work_performed ?? ''));
+            $completionSummary = trim((string) ($completionData['completion_summary'] ?? $ticket->completion_summary ?? ''));
+
+            if ($workPerformed === '' && $completionSummary === '') {
+                throw ValidationException::withMessages([
+                    'work_performed' => 'Record the work performed or completion summary before marking the repair Ready for Pickup.',
+                ]);
+            }
+        }
+
+        return DB::transaction(function () use ($ticket, $newStatus, $actor, $note, $notifyCustomer, $completionData): RepairTicket {
+            $lockedTicket = RepairTicket::query()->whereKey($ticket->id)->lockForUpdate()->firstOrFail();
+            $previousStatus = $lockedTicket->status;
+
+            $lockedTicket->status = $newStatus;
+
+            if ($newStatus === RepairTicket::STATUS_DIAGNOSING && $lockedTicket->diagnosed_by_user_id === null) {
+                $lockedTicket->diagnosed_by_user_id = $actor->id;
+                $lockedTicket->diagnosed_at = now();
+            }
+
+            if ($newStatus === RepairTicket::STATUS_READY_FOR_PICKUP) {
+                $workPerformed = trim((string) ($completionData['work_performed'] ?? $lockedTicket->work_performed ?? ''));
+                $completionSummary = trim((string) ($completionData['completion_summary'] ?? $lockedTicket->completion_summary ?? ''));
+                $completionNotes = trim((string) ($completionData['completion_notes'] ?? $lockedTicket->completion_notes ?? ''));
+
+                $lockedTicket->work_performed = $workPerformed ?: ($completionSummary ?: null);
+                $lockedTicket->completion_summary = $completionSummary ?: ($workPerformed ?: null);
+                $lockedTicket->completion_notes = $completionNotes ?: null;
+                $lockedTicket->completed_at = now();
+                $lockedTicket->completed_by_user_id = $actor->id;
+
+                RepairAssignment::query()
+                    ->where('repair_ticket_id', $lockedTicket->id)
+                    ->where('status', RepairAssignment::STATUS_ACTIVE)
+                    ->update([
+                        'status' => RepairAssignment::STATUS_COMPLETED,
+                        'ended_at' => now(),
+                    ]);
+            }
+
+            $lockedTicket->save();
+
+            $devicesCount = $lockedTicket->ticketDevices()->count();
+            if ($devicesCount === 1) {
+                $lockedTicket->ticketDevices()->update([
+                    'status' => $newStatus,
+                    'completed_at' => $newStatus === RepairTicket::STATUS_READY_FOR_PICKUP ? now() : null,
+                ]);
+            } elseif ($devicesCount > 1) {
+                if ($newStatus === RepairTicket::STATUS_READY_FOR_PICKUP) {
+                    $lockedTicket->ticketDevices()
+                        ->whereNotIn('status', [RepairTicket::STATUS_CANCELLED, RepairTicket::STATUS_ESTIMATE_DECLINED, RepairTicket::STATUS_RELEASED, 'Declined / Closed'])
+                        ->update([
+                            'status' => RepairTicket::STATUS_READY_FOR_PICKUP,
+                            'completed_at' => now(),
+                        ]);
+                } elseif (in_array($newStatus, [RepairTicket::STATUS_DIAGNOSING, RepairTicket::STATUS_IN_PROGRESS], true)) {
+                    $lockedTicket->ticketDevices()
+                        ->whereIn('status', [RepairTicket::STATUS_RECEIVED, RepairTicket::STATUS_ASSIGNED, RepairTicket::STATUS_ON_HOLD, 'Pending Diagnosis', 'Waiting for parts'])
+                        ->update(['status' => $newStatus]);
+                }
+            }
+
+            if ($newStatus === RepairTicket::STATUS_READY_FOR_PICKUP && $lockedTicket->hasApprovedQuotation()) {
+                $this->invoicePaymentService->syncInvoiceForTicket($lockedTicket);
+            }
+
+            $logMessage = trim((string) $note) !== ''
+                ? "{$newStatus} — ".trim((string) $note)
+                : "Status updated to {$newStatus}.";
+
+            $this->auditService->logTicketEvent($lockedTicket, $logMessage, $actor);
+
+            $userAudit = match ($newStatus) {
+                RepairTicket::STATUS_READY_FOR_PICKUP => "{$lockedTicket->customer?->name} was notified that {$lockedTicket->ticket_number} is Ready for Pickup and queued for cashier payment.",
+                RepairTicket::STATUS_ON_HOLD => "{$lockedTicket->ticket_number} was placed On Hold.",
+                RepairTicket::STATUS_ESTIMATE_DECLINED => "{$lockedTicket->ticket_number} was closed as Estimate Declined.",
+                default => "{$actor->name} moved {$lockedTicket->ticket_number} to {$newStatus}.",
+            };
+
+            $this->auditService->log(
+                category: 'user',
+                actionText: $userAudit,
+                ticketNumber: $lockedTicket->ticket_number,
+                user: $actor,
+            );
+
+            event(new RepairStatusUpdated(
+                ticket: $lockedTicket,
+                previousStatus: $previousStatus,
+                notifyCustomer: $notifyCustomer,
+                actorName: $actor->name,
+            ));
+
+            return $lockedTicket->fresh(['customer', 'device', 'ticketDevices.device', 'receivedBy', 'diagnosedBy', 'technician', 'partsUsed', 'logs', 'invoice', 'quotations', 'assignments']) ?? $lockedTicket;
+        });
+    }
+
+    public function updateDeviceStatus(
+        RepairTicket $ticket,
+        RepairTicketDevice $ticketDevice,
+        string $newStatus,
+        User $actor,
+        ?string $findings = null,
+        ?string $workPerformed = null,
+        ?string $note = null,
+        bool $notifyCustomer = true,
+    ): RepairTicketDevice {
+        if ($ticketDevice->repair_ticket_id !== $ticket->id) {
+            throw ValidationException::withMessages([
+                'device' => 'This device does not belong to the selected repair ticket.',
+            ]);
+        }
+
+        $newStatus = match ($newStatus) {
+            'Awaiting Approval' => RepairTicket::STATUS_AWAITING_CUSTOMER_APPROVAL,
+            'Ready for pickup', 'Completed' => RepairTicket::STATUS_READY_FOR_PICKUP,
+            'Waiting for parts' => RepairTicket::STATUS_ON_HOLD,
+            'Declined / Closed' => RepairTicket::STATUS_ESTIMATE_DECLINED,
+            default => $newStatus,
+        };
+
+        if ($newStatus === RepairTicket::STATUS_RELEASED) {
+            throw ValidationException::withMessages([
+                'status' => 'Device release must be completed by the Cashier after payment is recorded.',
+            ]);
+        }
+
+        if ($ticket->isClosed()) {
+            throw ValidationException::withMessages([
+                'status' => 'Closed repair tickets cannot be modified.',
+            ]);
+        }
+
+        if (in_array($newStatus, RepairTicket::APPROVAL_REQUIRED_STATUSES, true)) {
+            if (! $ticket->hasApprovedQuotation() || $ticket->hasPendingRevision()) {
+                throw ValidationException::withMessages([
+                    'status' => 'Customer approval on the active estimate is required before advancing device repair work.',
+                ]);
+            }
+        }
+
+        if (in_array($newStatus, RepairTicket::ASSIGNMENT_REQUIRED_STATUSES, true) && $ticket->technician_id === null) {
+            throw ValidationException::withMessages([
+                'status' => 'A Manager must assign a repair technician before repair work can start.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($ticket, $ticketDevice, $newStatus, $actor, $findings, $workPerformed, $note, $notifyCustomer): RepairTicketDevice {
+            $lockedTicket = RepairTicket::query()->whereKey($ticket->id)->lockForUpdate()->firstOrFail();
+            $lockedDevice = RepairTicketDevice::query()->with('device')->whereKey($ticketDevice->id)->lockForUpdate()->firstOrFail();
+
+            $previousTicketStatus = $lockedTicket->status;
+            $previousDeviceStatus = $lockedDevice->status;
+
+            $updates = ['status' => $newStatus];
+            if ($findings !== null && trim($findings) !== '') {
+                $updates['findings'] = trim($findings);
+            }
+            if ($workPerformed !== null && trim($workPerformed) !== '') {
+                $updates['work_performed'] = trim($workPerformed);
+            }
+            if ($newStatus === RepairTicket::STATUS_READY_FOR_PICKUP) {
+                $updates['completed_at'] = now();
+            }
+
+            $lockedDevice->update($updates);
+
+            if ($newStatus === RepairTicket::STATUS_DIAGNOSING && $lockedTicket->diagnosed_by_user_id === null) {
+                $lockedTicket->update([
+                    'diagnosed_by_user_id' => $actor->id,
+                    'diagnosed_at' => now(),
+                ]);
+            }
+
+            $nextOverallStatus = $lockedTicket->syncOverallStatusFromDevices();
+
+            if ($nextOverallStatus === RepairTicket::STATUS_READY_FOR_PICKUP) {
+                if (! $lockedTicket->completed_by_user_id) {
+                    $combinedWork = $lockedTicket->ticketDevices()
+                        ->get()
+                        ->map(static fn (RepairTicketDevice $td): ?string => $td->work_performed ? ($td->device?->brand_model.': '.$td->work_performed) : null)
+                        ->filter()
+                        ->implode(' | ');
+
+                    $lockedTicket->update([
+                        'work_performed' => $lockedTicket->work_performed ?: ($combinedWork ?: 'All devices repaired and quality-checked.'),
+                        'completion_summary' => $lockedTicket->completion_summary ?: ($combinedWork ?: 'All devices repaired and ready for pickup.'),
+                        'completed_at' => $lockedTicket->completed_at ?? now(),
+                        'completed_by_user_id' => $actor->id,
+                    ]);
+                }
+
+                RepairAssignment::query()
+                    ->where('repair_ticket_id', $lockedTicket->id)
+                    ->where('status', RepairAssignment::STATUS_ACTIVE)
+                    ->update([
+                        'status' => RepairAssignment::STATUS_COMPLETED,
+                        'ended_at' => now(),
+                    ]);
+
+                if ($lockedTicket->hasApprovedQuotation()) {
+                    $this->invoicePaymentService->syncInvoiceForTicket($lockedTicket->fresh());
+                }
+            }
+
+            $deviceLabel = $lockedDevice->device?->brand_model ?? 'Device';
+            $notePart = trim((string) $note) !== '' ? ' — '.trim((string) $note) : '';
+            $this->auditService->logTicketEvent(
+                ticket: $lockedTicket,
+                eventText: "{$deviceLabel}: {$previousDeviceStatus} -> {$newStatus}{$notePart}.",
+                user: $actor,
+            );
+
+            $this->auditService->log(
+                category: 'user',
+                actionText: "{$actor->name} updated {$deviceLabel} on {$lockedTicket->ticket_number} to {$newStatus}.",
+                ticketNumber: $lockedTicket->ticket_number,
+                user: $actor,
+            );
+
+            if ($nextOverallStatus !== $previousTicketStatus) {
+                event(new RepairStatusUpdated(
+                    ticket: $lockedTicket->fresh(),
+                    previousStatus: $previousTicketStatus,
+                    notifyCustomer: $notifyCustomer,
+                    actorName: $actor->name,
+                ));
+            }
+
+            return $lockedDevice->fresh('device') ?? $lockedDevice;
+        });
+    }
+
+    public function cancelTicket(
+        RepairTicket $ticket,
+        string $reason,
+        User $actor,
+        bool $notifyCustomer = true,
+    ): RepairTicket {
+        $cleanReason = trim($reason);
+        if ($cleanReason === '') {
+            throw ValidationException::withMessages([
+                'reason' => 'Provide a reason for cancelling this repair ticket.',
+            ]);
+        }
+
+        if ($ticket->status === RepairTicket::STATUS_RELEASED) {
+            throw ValidationException::withMessages([
+                'status' => 'Released repair tickets cannot be cancelled.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($ticket, $cleanReason, $actor, $notifyCustomer): RepairTicket {
+            $lockedTicket = RepairTicket::query()->whereKey($ticket->id)->lockForUpdate()->firstOrFail();
+            $previousStatus = $lockedTicket->status;
+
+            $lockedTicket->update([
+                'status' => RepairTicket::STATUS_CANCELLED,
+                'cancelled_at' => now(),
+                'cancelled_by_user_id' => $actor->id,
+                'cancellation_reason' => $cleanReason,
+            ]);
+
+            $lockedTicket->ticketDevices()->update(['status' => RepairTicket::STATUS_CANCELLED]);
+
+            RepairAssignment::query()
+                ->where('repair_ticket_id', $lockedTicket->id)
+                ->where('status', RepairAssignment::STATUS_ACTIVE)
+                ->update([
+                    'status' => RepairAssignment::STATUS_REASSIGNED,
+                    'ended_at' => now(),
+                ]);
+
+            $this->auditService->logTicketEvent($lockedTicket, "Repair cancelled by {$actor->name}. Reason: {$cleanReason}", $actor);
+            $this->auditService->log(
+                category: 'user',
+                actionText: "{$actor->name} cancelled {$lockedTicket->ticket_number}. Reason: {$cleanReason}",
+                ticketNumber: $lockedTicket->ticket_number,
+                user: $actor,
+            );
+
+            event(new RepairStatusUpdated(
+                ticket: $lockedTicket->fresh(),
+                previousStatus: $previousStatus,
+                notifyCustomer: $notifyCustomer,
+                actorName: $actor->name,
+            ));
+
+            return $lockedTicket->fresh() ?? $lockedTicket;
+        });
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public function updateDetails(RepairTicket $ticket, array $data, User $actor): RepairTicket
+    {
+        return DB::transaction(function () use ($ticket, $data, $actor): RepairTicket {
+            $updates = [];
+
+            foreach (['due_label', 'physical_condition', 'findings', 'customer_explanation', 'recommended_repair', 'technician_remarks', 'completion_summary', 'work_performed', 'completion_notes'] as $strField) {
+                if (array_key_exists($strField, $data)) {
+                    $updates[$strField] = $data[$strField] !== null ? trim((string) $data[$strField]) : null;
+                }
+            }
+
+            if (array_key_exists('due_date', $data) && $data['due_date']) {
+                $updates['due_date'] = $data['due_date'];
+            }
+
+            foreach (['powers_on', 'accessories_received', 'sim_sd_removed', 'backup_offered'] as $boolField) {
+                if (array_key_exists($boolField, $data)) {
+                    $updates[$boolField] = (bool) $data[$boolField];
+                }
+            }
+
+            // Saving technical diagnosis on a newly received ticket moves it cleanly into Diagnosing.
+            $hasDiagnosisInput = ! empty($updates['findings']) || ! empty($updates['recommended_repair']);
+            if ($hasDiagnosisInput) {
+                if ($ticket->diagnosed_by_user_id === null) {
+                    $updates['diagnosed_by_user_id'] = $actor->id;
+                    $updates['diagnosed_at'] = now();
+                }
+                if (in_array($ticket->status, [RepairTicket::STATUS_RECEIVED, 'Pending Diagnosis'], true)) {
+                    $updates['status'] = RepairTicket::STATUS_DIAGNOSING;
+                }
+            }
+
+            // Do not allow silently overriding an already-approved quotation's pricing via details form.
+            if (! $ticket->hasApprovedQuotation()) {
+                foreach (['labor_cost', 'service_fee', 'discount'] as $moneyField) {
+                    if (array_key_exists($moneyField, $data) && $data[$moneyField] !== null && $data[$moneyField] !== '') {
+                        $updates[$moneyField] = max(0.0, (float) $data[$moneyField]);
+                    }
+                }
+            }
+
+            if ($updates !== []) {
+                $ticket->update($updates);
+            }
+
+            if (array_key_exists('findings', $data) || array_key_exists('recommended_repair', $data) || array_key_exists('customer_explanation', $data)) {
+                $this->auditService->logTicketEvent($ticket, 'Technical inspection & diagnosis saved.', $actor);
+            }
+
+            return $ticket->fresh(['customer', 'device', 'receivedBy', 'diagnosedBy', 'technician', 'partsUsed', 'invoice', 'quotations', 'previousRepairHistory', 'assignments']) ?? $ticket;
+        });
+    }
+
+    public function attachPart(RepairTicket $ticket, Part $part, int $quantity, User $actor): RepairTicketPart
+    {
+        if (! $ticket->hasApprovedQuotation() || $ticket->hasPendingRevision() || $ticket->isDeclined() || $ticket->isCancelled()) {
+            throw ValidationException::withMessages([
+                'part_id' => 'Parts can only be used after customer approval of the active estimate.',
+            ]);
+        }
+
+        if ($ticket->technician_id === null) {
+            throw ValidationException::withMessages([
+                'part_id' => 'A repair technician must be assigned before recording parts used.',
+            ]);
+        }
+
+        $qty = max(1, $quantity);
+
+        return DB::transaction(function () use ($ticket, $part, $qty, $actor): RepairTicketPart {
+            $updatedPart = $this->inventoryService->adjustStock(
+                part: $part,
+                type: 'used',
+                quantity: $qty,
+                actor: $actor,
+                ticket: $ticket,
+                reason: 'Used in repair',
+            );
+
+            $existing = RepairTicketPart::query()
+                ->where('repair_ticket_id', $ticket->id)
+                ->where('part_id', $part->id)
+                ->first();
+
+            if ($existing) {
+                $existing->increment('quantity', $qty);
+                $ticketPart = $existing->fresh() ?? $existing;
+            } else {
+                $ticketPart = RepairTicketPart::query()->create([
+                    'repair_ticket_id' => $ticket->id,
+                    'part_id' => $part->id,
+                    'part_name' => $part->name,
+                    'part_code' => $part->code,
+                    'unit_cost' => $part->cost_price,
+                    'unit_price' => $part->unit_price,
+                    'quantity' => $qty,
+                ]);
+            }
+
+            $this->invoicePaymentService->syncInvoiceForTicket($ticket);
+
+            $this->auditService->logTicketEvent(
+                ticket: $ticket,
+                eventText: "{$part->name} used (x{$qty}). Stock now {$updatedPart->stock_quantity}.",
+                user: $actor,
+            );
+
+            return $ticketPart;
+        });
+    }
+
+    public function removePart(RepairTicket $ticket, RepairTicketPart $ticketPart, User $actor, ?string $reason = null): void
+    {
+        DB::transaction(function () use ($ticket, $ticketPart, $actor, $reason): void {
+            if ($ticketPart->part) {
+                $this->inventoryService->adjustStock(
+                    part: $ticketPart->part,
+                    type: 'returned',
+                    quantity: $ticketPart->quantity,
+                    actor: $actor,
+                    ticket: $ticket,
+                    reason: $reason ?: 'Unused part returned to stock',
+                );
+            }
+
+            $partName = $ticketPart->part_name;
+            $ticketPart->delete();
+
+            $this->invoicePaymentService->syncInvoiceForTicket($ticket);
+            $this->auditService->logTicketEvent($ticket, "{$partName} returned to stock.", $actor);
+        });
+    }
+
+    public function reportDamagedPart(RepairTicket $ticket, Part $part, int $quantity, string $reason, User $actor, ?string $notes = null): Part
+    {
+        if (! $ticket->hasApprovedQuotation() || $ticket->hasPendingRevision() || $ticket->isDeclined() || $ticket->isCancelled()) {
+            throw ValidationException::withMessages([
+                'part_id' => 'Damaged parts can only be recorded on an active approved repair.',
+            ]);
+        }
+
+        if ($ticket->technician_id === null) {
+            throw ValidationException::withMessages([
+                'part_id' => 'A repair technician must be assigned before recording damaged parts.',
+            ]);
+        }
+
+        $qty = max(1, $quantity);
+        $cleanReason = trim($reason) !== '' ? trim($reason) : 'Damaged / DOA during repair';
+
+        return DB::transaction(function () use ($ticket, $part, $qty, $cleanReason, $notes, $actor): Part {
+            $updatedPart = $this->inventoryService->adjustStock(
+                part: $part,
+                type: 'damaged',
+                quantity: $qty,
+                actor: $actor,
+                ticket: $ticket,
+                reason: $cleanReason,
+                notes: $notes,
+            );
+
+            $this->auditService->logTicketEvent(
+                ticket: $ticket,
+                eventText: "Damaged/DOA part recorded: {$part->name} (x{$qty}) — {$cleanReason}. Not billed to customer.",
+                user: $actor,
+            );
+
+            return $updatedPart;
+        });
+    }
+
+    public function addNote(RepairTicket $ticket, string $note, User $actor): RepairTicketLog
+    {
+        return $this->auditService->logTicketEvent(
+            ticket: $ticket,
+            eventText: 'Note: '.trim($note),
+            user: $actor,
+        );
+    }
+
+    public function uploadPhoto(
+        RepairTicket $ticket,
+        string $stage,
+        UploadedFile $file,
+        User $actor,
+        ?string $caption = null,
+    ): RepairTicketPhoto {
+        $path = $file->store('repair-photos', 'public');
+
+        try {
+            $directPublicDir = public_path('repair-photos');
+            if (! is_dir($directPublicDir)) {
+                @mkdir($directPublicDir, 0775, true);
+            }
+            @copy(storage_path('app/public/'.$path), public_path('repair-photos/'.basename($path)));
+
+            $publicDir = public_path('storage/repair-photos');
+            if (! is_dir($publicDir)) {
+                @mkdir($publicDir, 0775, true);
+            }
+            @copy(storage_path('app/public/'.$path), public_path('storage/'.$path));
+        } catch (\Throwable) {
+        }
+
+        $photo = RepairTicketPhoto::query()->updateOrCreate(
+            ['repair_ticket_id' => $ticket->id, 'stage' => $stage],
+            [
+                'file_path' => '/storage/'.$path,
+                'caption' => $caption ?: ucfirst(str_replace('_', ' ', $stage)).' photo added by '.$actor->name,
+                'uploaded_by' => $actor->id,
+            ]
+        );
+
+        $this->auditService->logTicketEvent($ticket, "Uploaded {$stage} photo.", $actor);
+
+        return $photo;
+    }
+
+    public function attachLocalFileAsPhoto(
+        RepairTicket $ticket,
+        string $localStoragePath,
+        User $actor,
+        string $stage = 'before_front',
+        string $caption = 'Condition photo from customer inquiry',
+    ): ?RepairTicketPhoto {
+        if ($localStoragePath === '' || ! Storage::disk('local')->exists($localStoragePath)) {
+            return null;
+        }
+
+        if ($ticket->photos()->where('stage', $stage)->exists()) {
+            return null;
+        }
+
+        $ext = pathinfo($localStoragePath, PATHINFO_EXTENSION) ?: 'jpg';
+        $targetRelative = 'repair-photos/inq_'.$ticket->id.'_'.uniqid().'.'.$ext;
+        $contents = Storage::disk('local')->get($localStoragePath);
+        Storage::disk('public')->put($targetRelative, $contents);
+
+        try {
+            $directPublicDir = public_path('repair-photos');
+            if (! is_dir($directPublicDir)) {
+                @mkdir($directPublicDir, 0775, true);
+            }
+            @file_put_contents(public_path('repair-photos/'.basename($targetRelative)), $contents);
+        } catch (\Throwable) {
+        }
+
+        return RepairTicketPhoto::query()->create([
+            'repair_ticket_id' => $ticket->id,
+            'stage' => $stage,
+            'file_path' => '/storage/'.$targetRelative,
+            'caption' => $caption,
+            'uploaded_by' => $actor->id,
+        ]);
+    }
+
+    public function deletePhoto(RepairTicket $ticket, RepairTicketPhoto $photo, User $actor): void
+    {
+        $stage = $photo->stage;
+        $rawPath = (string) $photo->file_path;
+        $rel = ltrim(str_replace('/storage/', '', $rawPath), '/');
+        $filename = basename($rawPath);
+
+        $candidates = [
+            storage_path('app/public/'.$rel),
+            public_path('storage/'.$rel),
+            public_path('repair-photos/'.$filename),
+            storage_path('app/public/repair-photos/'.$filename),
+        ];
+
+        foreach ($candidates as $filePath) {
+            if (is_file($filePath)) {
+                @unlink($filePath);
+            }
+        }
+
+        $photo->delete();
+
+        $this->auditService->logTicketEvent($ticket, "Deleted {$stage} photo.", $actor);
+    }
+
+    public function sendStaffReply(RepairTicket $ticket, string $body, User $actor): CustomerMessage
+    {
+        $roleLabel = strtolower($actor->role);
+        $message = CustomerMessage::query()->create([
+            'repair_ticket_id' => $ticket->id,
+            'sender_type' => 'staff',
+            'sender_name' => "{$actor->name}, {$roleLabel}",
+            'body' => trim($body),
+            'is_read' => true,
+        ]);
+
+        $this->auditService->logTicketEvent($ticket, 'Replied to the customer.', $actor);
+        $this->auditService->log(
+            category: 'user',
+            actionText: "Reply sent to {$ticket->customer?->name} on {$ticket->ticket_number}. The customer is emailed.",
+            ticketNumber: $ticket->ticket_number,
+            user: $actor,
+        );
+
+        event(new CustomerMessageSent($ticket, $message));
+
+        return $message;
+    }
+}

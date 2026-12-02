@@ -1,0 +1,125 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+
+start
+:Input Administrator email and password/
+if (Credentials valid and account active?) then (yes)
+  :Start session and record sign-in in Login History audit log;
+  :Display Dashboard KPIs, bench queue, low-stock parts and YTD income/
+  
+  repeat
+    :Select administrative or shop module/
+    if (Manage Users and Roles?) then (yes)
+      if (Select user action?) then (Add Staff)
+        :Input name, email, role, contact, specialty and password/
+        :Create active user account and assign default role permissions;
+      else if (Edit User) then
+        :Edit name, email, role, contact, specialty, active status or reset password/
+        if (Demoting sole active Administrator?) then (yes)
+          :Display error: at least one active Administrator must remain/
+        else (no)
+          :Update user record and audit changes;
+        endif
+      else if (Delete User) then
+        if (Is target user self or sole Administrator?) then (yes)
+          :Display error: cannot delete self or sole Administrator/
+        else (no)
+          :Unassign repairs from user and delete account;
+        endif
+      else (Permissions Matrix)
+        :Select module (including Settings) and role in RolePermission matrix/
+        :Toggle module permission (enable or disable for role);
+      endif
+      :Record administrative action in Audit Trail;
+      
+    else (no)
+      if (Manage Technicians or view Reports?) then (yes)
+        if (Open Technicians module?) then (yes)
+          :Display technician workload, assigned jobs and performance/
+          if (Add or update technician profile?) then (yes)
+            :Input name, email, contact number and specialty/
+            :Save technician account or profile changes;
+            :Record administrative action in Audit Trail;
+          else (no)
+          endif
+        else (no - Reports)
+          :Select report tab and period (Repairs, Tech, Inventory, Best-selling, Income, Customers, Analytics)/
+          :Display report metrics and CSV preview/
+          if (Export report to CSV?) then (yes)
+            :Download generated CSV file/
+          else (no)
+          endif
+        endif
+        
+      else (no)
+        if (Review Audit Trail or Notifications?) then (yes)
+          if (Open Audit Trail?) then (yes)
+            :Filter User activity, Inventory changes, Repair history or Login history/
+            :Display matching audit records/
+          else (no - Notifications)
+            :Display System Notifications by category/
+            if (Mark all alerts as read?) then (yes)
+              :Update unread notifications to read;
+            else (no)
+            endif
+          endif
+          
+        else (no)
+          if (Manage Database Backups?) then (yes)
+            if (Select backup operation?) then (Manual Snapshot)
+              :Select destination: Local, Email, Amazon S3, or Both (Email + S3)/
+              :Generate database snapshot, dispatch offsite and record backup entry;
+              :Record administrative action in Audit Trail;
+            else if (Auto-Backup Settings) then
+              :Configure daily auto-backup time, channel, recipient email and retention days/
+              :Save settings; scheduler runs daily and prunes expired snapshots;
+              :Record administrative action in Audit Trail;
+            else if (Download Backup) then
+              :Select backup and download .sqlite / .sql snapshot file/
+            else (Restore Snapshot)
+              :Select existing backup to restore/
+              if (Confirm database restore?) then (yes)
+                :Restore database file and preserve backup metadata registry;
+                :Record administrative action in Audit Trail;
+              else (no)
+              endif
+            endif
+            
+          else (no)
+            if (Configure Shop Settings or Email Delivery?) then (yes)
+              if (Update Settings or test email?) then (Save Settings)
+                :Input shop name, contact, warranty days, reorder level and mail configuration (SMTP host, port, credentials)/
+                :Save configuration in ShopSetting and reconfigure mailer transport;
+                :Record administrative action in Audit Trail;
+              else (Test Email)
+                :Enter recipient email and click Send Test Email (or artisan mail:test)/
+                if (SMTP connection successful?) then (yes)
+                  :Display success: test email accepted by host/
+                  :Record administrative action in Audit Trail;
+                else (no)
+                  :Display error: connection or authentication failure/
+                endif
+              endif
+            else (no - Permitted Operations)
+              :Execute permitted shop operations: Customers, Repairs (resend status email), Inventory, Suppliers, Invoices (email receipt), Warranty;
+              :Record administrative action in Audit Trail;
+            endif
+          endif
+        endif
+      endif
+    endif
+    
+  repeat while (Perform another task?) is (yes)
+  ->no;
+  :Log out and invalidate session;
+  stop
+
+else (no)
+  :Display authentication error message/
+  stop
+endif
+@enduml

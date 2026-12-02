@@ -1,0 +1,78 @@
+%%{init: {"theme": "base", "themeVariables": {"background": "#ffffff", "primaryColor": "#ffffff", "primaryTextColor": "#000000", "primaryBorderColor": "#000000", "lineColor": "#000000", "secondaryColor": "#ffffff", "tertiaryColor": "#ffffff", "clusterBkg": "#ffffff", "clusterBorder": "#000000", "edgeLabelBackground": "#ffffff", "fontFamily": "Arial, Helvetica, sans-serif", "fontSize": "13px"}, "flowchart": {"curve": "linear", "nodeSpacing": 32, "rankSpacing": 40, "padding": 12, "htmlLabels": true}}}%%
+%% ============================================================
+%% Figure 1. Overall System Flowchart
+%% iRepair Gadget Service Center - Repair Shop Management System
+%% Source: routes/web.php, routes/console.php, AuthController, RolePermission,
+%%         BackupService, EmailService, CustomerPortalController
+%% ============================================================
+flowchart TD
+    S(["Start"]) --> A{"User type?"}
+
+    %% ---------- Customer path (public portal, no account) ----------
+    A -->|Customer| C1[/"Open public Customer Tracking Portal (/track)"/]
+    C1 --> C2[/"Enter ticket reference number and<br/>last 4 digits of mobile number"/]
+    C2 --> C3{"Ticket found and<br/>digits match?"}
+    C3 -->|No| C4[/"Display 'repair not found' message"/]
+    C4 --> C2
+    C3 -->|Yes| C5[/"Display status, progress percentage, findings,<br/>quotation, stage photos and message history"/]
+    C5 --> C6{"Send message or photo<br/>to the shop?"}
+    C6 -->|Yes| C7["Save customer message and trigger<br/>staff workspace notification"]
+    C6 -->|No| CE(["End"])
+    C7 --> CE
+
+    %% ---------- Staff path (authenticated workspace) ----------
+    A -->|Staff| L0{"Forgot password?"}
+    L0 -->|Yes| LF[/"Display notice: passwords are managed<br/>internally by Administrator or Shop Manager"/]
+    LF --> L1
+    L0 -->|No| L1[/"Enter email and password<br/>on the login page (/login)"/]
+    L1 --> L2{"Credentials valid and<br/>account active?"}
+    L2 -->|No| L3[/"Display 'incorrect email or password'<br/>or inactive account error"/]
+    L3 --> L1
+    L2 -->|Yes| L4["Start session and record sign-in<br>in Login History audit log"]
+    L4 --> D[/"Display Dashboard KPIs, bench queue,<br>low-stock alerts and QR scanner"/]
+    D --> R{"User role?"}
+
+    R -->|Administrator| RA["All modules: Users & Roles, Backups,<br/>Settings & SMTP, Technicians, Reports,<br/>Audit Trail and Shop Operations"]
+    R -->|Shop Manager| RM["Operations, Technicians, Reports CSV,<br/>and Audit Trail (excludes Users & Roles,<br/>Backups, and Settings)"]
+    R -->|Technician| RT["Repairs, Devices, Customers,<br/>Parts Inventory, and Warranty"]
+    R -->|Inventory Staff| RI["Parts Inventory and Suppliers<br/>(purchases and stock movements)"]
+    R -->|Cashier| RC["Customers, Repairs, Devices, Invoices<br/>and Counter Payments, and Warranty"]
+
+    RA --> SEL
+    RM --> SEL
+    RT --> SEL
+    RI --> SEL
+    RC --> SEL
+
+    SEL[/"Select module from sidebar navigation"/] --> P{"Module allowed in<br/>RolePermission matrix?"}
+    P -->|No| P1[/"Hide menu item or reject<br/>unauthorized request (HTTP 403)"/]
+    P1 --> D
+    P -->|Yes| M["Execute module operation"]
+    M --> N["Update database, write Audit Log,<br/>and dispatch System or Email Notifications"]
+    N --> O{"Perform another task?"}
+    O -->|Yes| D
+    O -->|No| LO["Log out and terminate session"]
+    LO --> SE(["End"])
+
+    %% ---------- Module interaction (data flow between modules) ----------
+    subgraph MOD["Module Data Flow and Architecture"]
+        direction TB
+        MC["Customers"] -->|"customer & device records"| MR["Repairs and Devices"]
+        MT["Technicians"] -->|"technician assignment"| MR
+        MPO["Customer Portal (/track)"] <-->|"ticket telemetry & messages"| MR
+        MR -->|"parts consumed & returned"| MPI["Parts Inventory"]
+        MS["Suppliers"] -->|"restocking & purchases"| MPI
+        MR -->|"billable parts, labor & fees"| MIV["Invoices and Payments"]
+        MR -->|"completed ticket & signature"| MW["Warranty and Claims"]
+        MR -->|"status updates & resend action"| MN["Notifications & Email (SMTP)"]
+        MIV -->|"payment receipt & resend"| MN
+        MPI -->|"low inventory alerts"| MN
+        MIV -->|"revenue tracking"| MRP["Reports and Dashboard"]
+        MR -->|"operational history"| MA["Audit Trail (4 categories)"]
+        MBK["Automated Scheduler & Backups"] -->|"daily cron / manual snapshot"| MST["Storage (Local / S3 / Email)"]
+    end
+
+    %% Invisible link: layout separation
+    SE ~~~ MOD
+
+    classDef default fill:#ffffff,stroke:#000000,stroke-width:1.2px,color:#000000;

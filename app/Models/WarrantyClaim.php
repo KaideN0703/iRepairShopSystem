@@ -2,34 +2,34 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+#[Fillable(['claim_number', 'warranty_id', 'repair_ticket_id', 'customer_id', 'issue_description', 'status'])]
 class WarrantyClaim extends Model
 {
-    use HasFactory;
-
-    protected $fillable = [
-        'claim_number',
-        'warranty_id',
-        'job_order_id',
-        'claim_date',
-        'issue_description',
-        'resolution_status',
-        'resolution_notes',
-    ];
-
-    protected $casts = [
-        'claim_date' => 'date',
-    ];
-
-    public function warranty()
+    /**
+     * @return BelongsTo<Warranty, $this>
+     */
+    public function warranty(): BelongsTo
     {
         return $this->belongsTo(Warranty::class);
     }
 
-    public function jobOrder()
+    /**
+     * @return BelongsTo<RepairTicket, $this>
+     */
+    public function repairTicket(): BelongsTo
     {
-        return $this->belongsTo(JobOrder::class);
+        return $this->belongsTo(RepairTicket::class);
+    }
+
+    /**
+     * @return BelongsTo<Customer, $this>
+     */
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
     }
 }

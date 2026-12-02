@@ -2,41 +2,40 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
+#[Fillable(['customer_id', 'type', 'brand_model', 'serial_imei', 'accessories'])]
 class Device extends Model
 {
     use HasFactory;
 
-    protected $fillable = [
-        'customer_id',
-        'device_type',
-        'brand',
-        'model',
-        'serial_number',
-        'color',
-        'passcode_pattern',
-        'notes',
-    ];
+    public const TYPES = ['Phone', 'Tablet', 'Laptop', 'Other'];
 
-    public function customer()
+    /**
+     * @return BelongsTo<Customer, $this>
+     */
+    public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
     }
 
-    public function jobOrders()
+    /**
+     * @return HasMany<RepairTicket, $this>
+     */
+    public function repairTickets(): HasMany
     {
-        return $this->hasMany(JobOrder::class);
+        return $this->hasMany(RepairTicket::class);
     }
 
-    public function warranties()
+    /**
+     * @return HasMany<DeviceRepairHistory, $this>
+     */
+    public function repairHistories(): HasMany
     {
-        return $this->hasMany(Warranty::class);
-    }
-
-    public function attachments()
-    {
-        return $this->morphMany(Attachment::class, 'attachable');
+        return $this->hasMany(DeviceRepairHistory::class)->latest('id');
     }
 }

@@ -2,143 +2,279 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Models\Customer;
 use App\Models\Device;
-use App\Models\AuditLog;
-use Illuminate\Support\Facades\Auth;
+use App\Services\AuditService;
+use App\Services\PhilippineAddressService;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 class CustomerController extends Controller
 {
-    public function index(Request $request)
+    public function __construct(
+        public AuditService $auditService,
+        public PhilippineAddressService $addressService,
+    ) {}
+
+    public function index(Request $request): View
     {
-        $user = Auth::user();
-        abort_unless($user->can('customers.view') || $user->can('customers.view.scoped'), 403);
+        Gate::authorize('viewAny', Customer::class);
 
-        $search = $request->query('search');
+        $search = trim((string) $request->query('q', ''));
+        $searchLower = mb_strtolower($search);
 
-        $customers = Customer::withCount(['devices', 'jobOrders', 'warranties'])
-            ->when(!$user->can('customers.view'), function ($query) use ($user) {
-                $query->whereHas('devices.jobOrders', function ($q) use ($user) {
-                    $q->where('technician_id', $user->technician?->id);
-                });
-            })
-            ->when($search, function ($query, $search) {
-                $query->where('name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('phone', 'like', "%{$search}%")
-                    ->orWhere('customer_code', 'like', "%{$search}%");
-            })
-            ->latest()
-            ->paginate(15);
+        $customers = Customer::query()
+            ->with([
+                'region',
+                'province',
+                'cityMunicipality',
+                'barangay',
+                'devices.repairHistories',
+                'addresses',
+                'repairTickets.device',
+                'repairTickets.ticketDevices.device',
+                'warranties.repairTicket',
+            ])
+            ->orderBy('name')
+            ->get();
 
-        return view('customers.index', compact('customers', 'search'));
+        if ($searchLower !== '') {
+            $customers = $customers->filter(
+                static fn (Customer $c): bool => str_contains(
+                    mb_strtolower(
+                        $c->name.' '.$c->mobile.' '.($c->email ?? '').' '.($c->address ?? '').' '.$c->addresses->pluck('address')->implode(' ')
+                    ),
+                    $searchLower
+                )
+            )->values();
+        }
+
+        $viewId = $request->query('view_customer');
+        $selectedCustomer = $viewId
+            ? Customer::query()->with([
+                'region',
+                'province',
+                'cityMunicipality',
+                'barangay',
+                'devices.repairHistories',
+                'addresses',
+                'repairTickets.device',
+                'repairTickets.ticketDevices.device',
+                'warranties.repairTicket',
+            ])->find($viewId)
+            : null;
+
+        return view('staff.customers', [
+            'customers' => $customers,
+            'selectedCustomer' => $selectedCustomer,
+            'search' => $search,
+        ]);
     }
 
-    public function create()
+    public function store(Request $request): RedirectResponse
     {
-        $this->authorize('customers.manage');
-        return view('customers.create');
-    }
-
-    public function store(Request $request)
-    {
-        $this->authorize('customers.manage');
+        Gate::authorize('create', Customer::class);
 
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'nullable|email|max:255',
-            'phone' => 'required|string|max:50',
-            'address' => 'nullable|string',
-            'notes' => 'nullable|string',
+            'name' => ['required', 'string', 'max:255'],
+            'mobile' => ['required', 'string', 'max:40'],
+            'email' => ['nullable', 'email', 'max:255'],
+            'address' => ['nullable', 'string', 'max:500'],
+            'region_id' => ['nullable', 'integer'],
+            'province_id' => ['nullable', 'integer'],
+            'city_municipality_id' => ['nullable', 'integer'],
+            'barangay_id' => ['nullable', 'integer'],
+            'street_address' => ['nullable', 'string', 'max:255'],
+            'municipality_city' => ['nullable', 'string', 'max:180'],
+            'barangay' => ['nullable', 'string', 'max:180'],
+            'addresses' => ['nullable', 'array'],
+            'addresses.*.label' => ['nullable', 'string', 'max:60'],
+            'addresses.*.address' => ['nullable', 'string', 'max:500'],
+            'primary_address_index' => ['nullable', 'integer', 'min:0'],
+            'device_owned' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $latestCustomer = Customer::latest('id')->first();
-        $nextId = $latestCustomer ? $latestCustomer->id + 1 : 1001;
-        $validated['customer_code'] = 'CUST-' . str_pad($nextId, 4, '0', STR_PAD_LEFT);
+        $resolvedPsgc = $this->addressService->validateAndResolve($validated);
 
-        $customer = Customer::create($validated);
+        $mobile = trim($validated['mobile']);
+        $email = trim((string) ($validated['email'] ?? '')) ?: null;
+        $normalizedDigits = preg_replace('/\D+/', '', $mobile) ?? '';
 
-        AuditLog::create([
-            'user_id' => Auth::id(),
-            'user_name' => Auth::user()?->name,
-            'action' => 'create',
-            'module' => 'Customers',
-            'description' => "Created customer profile {$customer->customer_code} - {$customer->name}",
-            'ip_address' => $request->ip(),
-            'user_agent' => $request->userAgent(),
+        $existing = null;
+        if ($email !== null) {
+            $existing = Customer::query()->whereRaw('LOWER(email) = ?', [mb_strtolower($email)])->first();
+        }
+
+        if ($existing === null && strlen($normalizedDigits) >= 7) {
+            $existing = Customer::query()
+                ->get()
+                ->first(static fn (Customer $c): bool => (preg_replace('/\D+/', '', $c->mobile) ?? '') === $normalizedDigits);
+        }
+
+        if ($existing !== null) {
+            return redirect()
+                ->route('repairs.create', ['customer_id' => $existing->id])
+                ->with('status_message', "Existing customer {$existing->name} found — reused to avoid duplicate records.");
+        }
+
+        $composed = implode(', ', array_filter([
+            trim((string) ($validated['barangay'] ?? '')),
+            trim((string) ($validated['municipality_city'] ?? '')),
+        ], static fn (string $v): bool => $v !== ''));
+
+        $addressesPayload = $this->extractAddressesPayload($validated);
+        $primaryAddress = $resolvedPsgc['has_structured']
+            ? $resolvedPsgc['formatted_address']
+            : ($composed !== ''
+                ? $composed
+                : ($addressesPayload !== [] ? $addressesPayload[0]['address'] : (trim((string) ($validated['address'] ?? '')) ?: null)));
+
+        $customer = Customer::query()->create([
+            'name' => trim($validated['name']),
+            'mobile' => $mobile,
+            'email' => $email,
+            'address' => $primaryAddress,
+            'region_id' => $resolvedPsgc['region_id'],
+            'province_id' => $resolvedPsgc['province_id'],
+            'city_municipality_id' => $resolvedPsgc['city_municipality_id'],
+            'barangay_id' => $resolvedPsgc['barangay_id'],
+            'street_address' => $resolvedPsgc['street_address'],
+            'address_needs_review' => $resolvedPsgc['address_needs_review'],
         ]);
 
-        return redirect()->route('customers.show', $customer)->with('success', 'Customer registered successfully!');
+        if ($addressesPayload !== [] && ! $resolvedPsgc['has_structured'] && $composed === '') {
+            $customer->syncAddresses($addressesPayload);
+        } elseif ($primaryAddress !== null) {
+            $customer->syncAddresses([['label' => 'Primary', 'address' => $primaryAddress, 'is_primary' => true]]);
+        }
+
+        if (! empty($validated['device_owned'])) {
+            Device::query()->create([
+                'customer_id' => $customer->id,
+                'type' => 'Phone',
+                'brand_model' => trim($validated['device_owned']),
+            ]);
+        }
+
+        $this->auditService->log('user', "{$request->user()->name} registered customer {$customer->name}.", user: $request->user());
+
+        return redirect()
+            ->route('repairs.create', ['customer_id' => $customer->id])
+            ->with('status_message', "Customer {$customer->name} registered. Proceed with new repair intake.");
     }
 
-    public function show(Customer $customer)
+    public function update(Request $request, Customer $customer): RedirectResponse
     {
-        $this->authorize('customers.view.scoped', $customer);
-
-        $customer->load([
-            'devices.jobOrders',
-            'jobOrders.device',
-            'jobOrders.technician',
-            'invoices',
-            'warranties.device',
-            'warranties.jobOrder'
-        ]);
-
-        return view('customers.show', compact('customer'));
-    }
-
-    public function edit(Customer $customer)
-    {
-        $this->authorize('customers.manage');
-        return view('customers.edit', compact('customer'));
-    }
-
-    public function update(Request $request, Customer $customer)
-    {
-        $this->authorize('customers.manage');
+        Gate::authorize('update', $customer);
 
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'nullable|email|max:255',
-            'phone' => 'required|string|max:50',
-            'address' => 'nullable|string',
-            'notes' => 'nullable|string',
+            'name' => ['required', 'string', 'max:255'],
+            'mobile' => ['required', 'string', 'max:40'],
+            'email' => ['nullable', 'email', 'max:255'],
+            'address' => ['nullable', 'string', 'max:500'],
+            'region_id' => ['nullable', 'integer'],
+            'province_id' => ['nullable', 'integer'],
+            'city_municipality_id' => ['nullable', 'integer'],
+            'barangay_id' => ['nullable', 'integer'],
+            'street_address' => ['nullable', 'string', 'max:255'],
+            'municipality_city' => ['nullable', 'string', 'max:180'],
+            'barangay' => ['nullable', 'string', 'max:180'],
+            'addresses' => ['nullable', 'array'],
+            'addresses.*.label' => ['nullable', 'string', 'max:60'],
+            'addresses.*.address' => ['nullable', 'string', 'max:500'],
+            'primary_address_index' => ['nullable', 'integer', 'min:0'],
+            'device_owned' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $customer->update($validated);
+        $resolvedPsgc = $this->addressService->validateAndResolve($validated);
 
-        AuditLog::create([
-            'user_id' => Auth::id(),
-            'user_name' => Auth::user()?->name,
-            'action' => 'update',
-            'module' => 'Customers',
-            'description' => "Updated customer profile {$customer->customer_code}",
-            'ip_address' => $request->ip(),
-            'user_agent' => $request->userAgent(),
-        ]);
+        $composed = implode(', ', array_filter([
+            trim((string) ($validated['barangay'] ?? '')),
+            trim((string) ($validated['municipality_city'] ?? '')),
+        ], static fn (string $v): bool => $v !== ''));
 
-        return redirect()->route('customers.show', $customer)->with('success', 'Customer profile updated successfully!');
+        $addressesPayload = $this->extractAddressesPayload($validated);
+        $fallbackAddress = $resolvedPsgc['has_structured']
+            ? $resolvedPsgc['formatted_address']
+            : ($composed !== ''
+                ? $composed
+                : (trim((string) ($validated['address'] ?? '')) ?: null));
+
+        $updatePayload = [
+            'name' => trim($validated['name']),
+            'mobile' => trim($validated['mobile']),
+            'email' => trim((string) ($validated['email'] ?? '')) ?: null,
+            'address' => ($addressesPayload !== [] && ! $resolvedPsgc['has_structured'] && $composed === '')
+                ? $addressesPayload[0]['address']
+                : ($fallbackAddress ?? $customer->address),
+        ];
+
+        if ($resolvedPsgc['has_structured']) {
+            $updatePayload['region_id'] = $resolvedPsgc['region_id'];
+            $updatePayload['province_id'] = $resolvedPsgc['province_id'];
+            $updatePayload['city_municipality_id'] = $resolvedPsgc['city_municipality_id'];
+            $updatePayload['barangay_id'] = $resolvedPsgc['barangay_id'];
+            $updatePayload['street_address'] = $resolvedPsgc['street_address'];
+            $updatePayload['address_needs_review'] = false;
+        }
+
+        $customer->update($updatePayload);
+
+        if ($addressesPayload !== [] && ! $resolvedPsgc['has_structured'] && $composed === '') {
+            $customer->syncAddresses($addressesPayload);
+        } elseif ($fallbackAddress !== null) {
+            $customer->syncAddresses([['label' => 'Primary', 'address' => $fallbackAddress, 'is_primary' => true]]);
+        }
+
+        if (! empty($validated['device_owned'])) {
+            Device::query()->create([
+                'customer_id' => $customer->id,
+                'type' => 'Phone',
+                'brand_model' => trim($validated['device_owned']),
+            ]);
+        }
+
+        $this->auditService->log('user', "Customer {$customer->name} was updated.", user: $request->user());
+
+        return redirect()
+            ->route('customers.index', ['view_customer' => $customer->id])
+            ->with('status_message', "Customer {$customer->name} updated.");
     }
 
-    public function destroy(Request $request, Customer $customer)
+    /**
+     * @param  array<string, mixed>  $validated
+     * @return list<array{label: string, address: string, is_primary: bool}>
+     */
+    private function extractAddressesPayload(array $validated): array
     {
-        $this->authorize('customers.manage');
+        $raw = $validated['addresses'] ?? null;
+        if (! is_array($raw) || $raw === []) {
+            return [];
+        }
 
-        $code = $customer->customer_code;
-        $name = $customer->name;
-        $customer->delete();
+        $primaryIdx = isset($validated['primary_address_index']) ? (int) $validated['primary_address_index'] : 0;
+        $entries = [];
+        foreach (array_values($raw) as $idx => $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            $addr = trim((string) ($row['address'] ?? ''));
+            if ($addr === '') {
+                continue;
+            }
+            $entries[] = [
+                'label' => trim((string) ($row['label'] ?? 'Home')) ?: 'Home',
+                'address' => $addr,
+                'is_primary' => $idx === $primaryIdx,
+            ];
+        }
 
-        AuditLog::create([
-            'user_id' => Auth::id(),
-            'user_name' => Auth::user()?->name,
-            'action' => 'delete',
-            'module' => 'Customers',
-            'description' => "Deleted customer profile {$code} ({$name})",
-            'ip_address' => $request->ip(),
-            'user_agent' => $request->userAgent(),
-        ]);
+        if ($entries !== [] && ! collect($entries)->contains('is_primary', true)) {
+            $entries[0]['is_primary'] = true;
+        }
 
-        return redirect()->route('customers.index')->with('success', 'Customer deleted successfully!');
+        return $entries;
     }
 }
