@@ -188,13 +188,53 @@
                             <button type="submit" class="btn btn-p h-12 px-7 rounded-xl text-[15px] shrink-0">Search</button>
                         </div>
 
-                        @if(($tried && ! $ticket) || session('portal_error'))
+                        @if(session('portal_error'))
                             <div role="alert" class="px-4 py-2.5 rounded-lg bg-[var(--status-danger-bg)] text-[var(--status-danger-fg)] font-semibold text-sm text-center">
-                                {{ session('portal_error') ?: 'We could not find a repair or inquiry with that reference number. Please check your reference number and try again.' }}
+                                {{ session('portal_error') }}
                             </div>
                         @endif
                     </form>
                 </search>
+
+                @if($tried)
+                    <section class="panel w-full max-w-[700px] p-5" aria-labelledby="verify-repair-heading">
+                        <h2 id="verify-repair-heading" class="hd text-xl m-0">Verify {{ $isInquiry ? 'your inquiry' : 'your repair' }}</h2>
+                        <p class="hint mt-1 mb-4">Reference {{ $ref }}</p>
+                        @if($isInquiry)
+                            @if(session('otp_sent'))
+                                <p role="status">If the reference and email match, we sent a verification code.</p>
+                                <form action="{{ route('inquiry.track.verify') }}" method="POST" class="fld gap-3" aria-labelledby="verify-repair-heading">
+                                    @csrf
+                                    <input type="hidden" name="reference_number" value="{{ $ref }}">
+                                    <input type="hidden" name="email" value="{{ session('inquiry_verification_email') }}">
+                                    <label for="inquiry-otp">Six-digit code</label>
+                                    <input id="inquiry-otp" name="otp" class="input-box" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+                                    @error('otp') <p role="alert" class="text-[var(--status-danger-fg)] m-0">{{ $message }}</p> @enderror
+                                    <button class="btn btn-p self-start">Verify inquiry</button>
+                                </form>
+                            @else
+                                <form action="{{ route('inquiry.track.otp') }}" method="POST" class="fld gap-3" aria-labelledby="verify-repair-heading">
+                                    @csrf
+                                    <input type="hidden" name="reference_number" value="{{ $ref }}">
+                                    <label for="inquiry-email-verification">Email used for this inquiry</label>
+                                    <input id="inquiry-email-verification" name="email" class="input-box" type="email" autocomplete="email" required>
+                                    @error('email') <p role="alert" class="text-[var(--status-danger-fg)] m-0">{{ $message }}</p> @enderror
+                                    <button class="btn btn-p self-start">Send verification code</button>
+                                </form>
+                            @endif
+                        @else
+                            <form action="{{ route('portal.verify') }}" method="POST" class="fld gap-3" aria-labelledby="verify-repair-heading">
+                                @csrf
+                                <input type="hidden" name="ref" value="{{ $ref }}">
+                                <label for="repair-phone">Last four digits of the mobile number you gave the shop</label>
+                                <input id="repair-phone" name="phone" class="input-box max-w-40" type="text" inputmode="numeric" autocomplete="off" pattern="[0-9]{4}" maxlength="4" required
+                                    @error('phone') aria-invalid="true" aria-describedby="repair-phone-error" @enderror>
+                                @error('phone') <p id="repair-phone-error" role="alert" class="text-[var(--status-danger-fg)] m-0">{{ $message }}</p> @enderror
+                                <button class="btn btn-p self-start">Track my devices</button>
+                            </form>
+                        @endif
+                    </section>
+                @else
 
                 {{-- CENTERED HERO BLOCK --}}
                 <div class="text-center flex flex-col items-center max-w-[540px] px-2">
@@ -206,7 +246,7 @@
                         Enter the <strong class="font-semibold text-[var(--ink-primary)]">reference number</strong> printed on your repair slip or sent to your Gmail.
                     </p>
                     <p class="hint text-xs mt-3 mb-0">
-                        No account required — just your reference number
+                        Verify with the last four digits of your mobile number.
                     </p>
                 </div>
 
@@ -233,7 +273,7 @@
                             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                         </span>
                         <h2 class="hd text-[15px] m-0">Direct reference code</h2>
-                        <p class="hint text-xs leading-relaxed m-0">No login or app needed. Open your repair progress anytime using only your ticket number.</p>
+                        <p class="hint text-xs leading-relaxed m-0">Use one repair order reference to see all devices registered on that visit.</p>
                     </div>
 
                     <div class="panel p-5 flex flex-col gap-2.5">
@@ -390,8 +430,35 @@
                         </div>
                     </form>
                 </section>
+                @endif
             </div>
         @else
+            @if($order)
+                <section class="panel p-5 sm:p-6 flex flex-col gap-4" aria-labelledby="tracking-order-heading">
+                    <div>
+                        <h1 id="tracking-order-heading" class="hd text-2xl m-0">Repair order {{ $order->reference_number }}</h1>
+                        <p class="hint m-0 mt-1">Received {{ $order->created_at->format('M j, Y') }} · {{ $orderSummary['status'] }}</p>
+                    </div>
+                    <p class="m-0 text-sm">{{ $orderSummary['devices'] }} {{ Str::plural('device', $orderSummary['devices']) }} · {{ $orderSummary['ongoing'] }} ongoing · {{ $orderSummary['ready'] }} ready for pickup · {{ $orderSummary['released'] }} released</p>
+                    @if($order->jobs->count() > 1)
+                        <ul class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-5 list-none m-0 p-0">
+                            @foreach($order->jobs as $job)
+                                <li class="flex items-start justify-between gap-3 py-3 border-t border-[var(--border-row)]">
+                                    <div class="min-w-0">
+                                        <div class="font-semibold wrap-break-word">{{ $job->deviceSummaryLabel() }} <span class="hint text-xs">(Device {{ $loop->iteration }})</span></div>
+                                        <div class="hint text-sm">{{ $job->released_at && $job->isReturnOutcome() ? 'Returned' : $job->portalStatusLabel() }}</div>
+                                    </div>
+                                    @if($job->is($ticket))
+                                        <span class="hint text-sm shrink-0">Viewing details</span>
+                                    @else
+                                        <a class="btn btn-q shrink-0" href="{{ route('portal.track', ['ref' => $ref, 'device' => $job->id]) }}" aria-label="View details for device {{ $loop->iteration }}">View details</a>
+                                    @endif
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </section>
+            @endif
             {{-- FOUND TICKET PORTAL --}}
             @if(session('portal_decision_message'))
                 <div role="status" class="px-4 py-3 rounded-lg bg-[var(--status-success-bg)] text-[var(--status-success-fg)] border border-[var(--border-panel)] text-sm font-semibold">
@@ -469,7 +536,7 @@
                         <div class="flex flex-wrap items-start justify-between gap-3">
                             <div>
                                 <span class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--ink-muted)] block">Repair ticket</span>
-                                <span class="hd text-lg sm:text-xl tabular-nums block mt-0.5">{{ $ticket->ticket_number }}</span>
+                                <span class="hd text-lg sm:text-xl tabular-nums block mt-0.5">{{ $ticket->trackingReference() }}</span>
                             </div>
                             <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[var(--status-warn-bg)] border border-[var(--accent-amber)]/35 text-[var(--status-warn-fg)] font-bold text-xs sm:text-sm shrink-0">
                                 <span class="w-2 h-2 rounded-full bg-[var(--accent-amber)]" aria-hidden="true"></span>
@@ -665,7 +732,8 @@
                                       method="POST"
                                       class="p-4 rounded-lg bg-[var(--status-warn-bg)] border border-[var(--accent-amber)]/35 flex flex-col gap-3">
                                     @csrf
-                                    <input type="hidden" name="ref" value="{{ $ticket->ticket_number }}">
+                                    <input type="hidden" name="ref" value="{{ $ticket->trackingReference() }}">
+                                    @if($order)<input type="hidden" name="device" value="{{ $ticket->id }}">@endif
                                     <input type="hidden" name="decision" x-ref="decisionInput" value="">
 
                                     <div class="text-sm font-semibold text-[var(--ink-primary)]">
@@ -797,7 +865,8 @@
 
                     <form action="{{ route('portal.messages.store') }}" method="POST" enctype="multipart/form-data" class="pt-3.5 border-t border-[var(--border-row)] flex flex-col gap-3.5">
                         @csrf
-                        <input type="hidden" name="ref" value="{{ $ticket->ticket_number }}">
+                        <input type="hidden" name="ref" value="{{ $ticket->trackingReference() }}">
+                                    @if($order)<input type="hidden" name="device" value="{{ $ticket->id }}">@endif
 
                         <div>
                             <label for="msg" class="font-semibold text-[13px] block mb-1">Write a message</label>
@@ -884,9 +953,9 @@
                                                         @click="lightbox = @js([
                                                             'label' => 'Your repair review photo',
                                                             'note' => $submittedReview->repairServiceLabel(),
-                                                            'url' => $rImg->url($ticket->ticket_number),
+                                                            'url' => $rImg->url($ticket->trackingReference()),
                                                         ])">
-                                                    <img src="{{ $rImg->url($ticket->ticket_number) }}" alt="Uploaded repair review photo" class="w-20 h-20 object-cover block" loading="lazy">
+                                                    <img src="{{ $rImg->url($ticket->trackingReference()) }}" alt="Uploaded repair review photo" class="w-20 h-20 object-cover block" loading="lazy">
                                                 </button>
                                             @endforeach
                                         </div>
@@ -914,7 +983,8 @@
                                 @if($submittedReview)
                                     @method('PATCH')
                                 @endif
-                                <input type="hidden" name="ref" value="{{ $ticket->ticket_number }}">
+                                <input type="hidden" name="ref" value="{{ $ticket->trackingReference() }}">
+                                    @if($order)<input type="hidden" name="device" value="{{ $ticket->id }}">@endif
 
                                 {{-- Overall rating --}}
                                 <div class="flex flex-col gap-2">
@@ -991,7 +1061,7 @@
                                             @foreach($submittedReview->images as $existingImg)
                                                 <div class="relative p-1 border border-[var(--border-panel)] rounded-lg bg-[var(--surface-subtle)]"
                                                      :class="removedExistingIds.includes({{ $existingImg->id }}) ? 'opacity-45' : ''">
-                                                    <img src="{{ $existingImg->url($ticket->ticket_number) }}" alt="Previously uploaded photo" class="w-20 h-20 object-cover rounded block">
+                                                    <img src="{{ $existingImg->url($ticket->trackingReference()) }}" alt="Previously uploaded photo" class="w-20 h-20 object-cover rounded block">
                                                     <button type="button"
                                                             @click="toggleRemoveExistingPhoto({{ $existingImg->id }})"
                                                             class="mt-1 w-full text-[11px] font-semibold px-2 py-1 rounded border-0 cursor-pointer bg-transparent text-[var(--status-danger-fg)] hover:bg-[var(--status-danger-bg)]"

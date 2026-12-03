@@ -11,6 +11,9 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable([
     'ticket_number',
+    'repair_order_id',
+    'repair_order_release_id',
+    'intake_accessories',
     'customer_id',
     'device_id',
     'received_by_user_id',
@@ -71,6 +74,10 @@ class RepairTicket extends Model
 
     public const STATUS_ON_HOLD = 'On Hold';
 
+    public const STATUS_QUALITY_CHECK = 'Testing';
+
+    public const STATUS_UNREPAIRABLE = 'Unrepairable';
+
     public const STATUS_READY_FOR_PICKUP = 'Ready for Pickup';
 
     public const STATUS_RELEASED = 'Released';
@@ -86,9 +93,11 @@ class RepairTicket extends Model
         self::STATUS_ASSIGNED,
         self::STATUS_IN_PROGRESS,
         self::STATUS_ON_HOLD,
+        self::STATUS_QUALITY_CHECK,
         self::STATUS_READY_FOR_PICKUP,
         self::STATUS_RELEASED,
         self::STATUS_CANCELLED,
+        self::STATUS_UNREPAIRABLE,
     ];
 
     public const PORTAL_STEPS = [
@@ -100,13 +109,14 @@ class RepairTicket extends Model
         self::STATUS_ASSIGNED,
         self::STATUS_IN_PROGRESS,
         self::STATUS_ON_HOLD,
+        self::STATUS_QUALITY_CHECK,
         self::STATUS_READY_FOR_PICKUP,
         self::STATUS_RELEASED,
         self::STATUS_CANCELLED,
         'Pending Diagnosis',
         'Awaiting Approval',
         'Waiting for parts',
-        'Testing',
+        self::STATUS_UNREPAIRABLE,
         'Ready for pickup',
         'Under repair',
         'Completed',
@@ -126,21 +136,22 @@ class RepairTicket extends Model
 
     public const STATUS_TRANSITIONS = [
         self::STATUS_RECEIVED => [self::STATUS_DIAGNOSING, self::STATUS_AWAITING_CUSTOMER_APPROVAL, self::STATUS_CANCELLED],
-        self::STATUS_DIAGNOSING => [self::STATUS_AWAITING_CUSTOMER_APPROVAL, self::STATUS_CANCELLED],
+        self::STATUS_DIAGNOSING => [self::STATUS_AWAITING_CUSTOMER_APPROVAL, self::STATUS_UNREPAIRABLE, self::STATUS_CANCELLED],
         self::STATUS_AWAITING_CUSTOMER_APPROVAL => [self::STATUS_AWAITING_TECHNICIAN_ASSIGNMENT, self::STATUS_ESTIMATE_DECLINED, self::STATUS_CANCELLED],
         self::STATUS_ESTIMATE_DECLINED => [self::STATUS_AWAITING_CUSTOMER_APPROVAL, self::STATUS_CANCELLED],
         self::STATUS_AWAITING_TECHNICIAN_ASSIGNMENT => [self::STATUS_ASSIGNED, self::STATUS_CANCELLED],
         self::STATUS_ASSIGNED => [self::STATUS_IN_PROGRESS, self::STATUS_ON_HOLD, self::STATUS_AWAITING_CUSTOMER_APPROVAL, self::STATUS_CANCELLED],
-        self::STATUS_IN_PROGRESS => [self::STATUS_ON_HOLD, self::STATUS_AWAITING_CUSTOMER_APPROVAL, self::STATUS_READY_FOR_PICKUP, self::STATUS_CANCELLED],
-        self::STATUS_ON_HOLD => [self::STATUS_IN_PROGRESS, self::STATUS_AWAITING_CUSTOMER_APPROVAL, self::STATUS_READY_FOR_PICKUP, self::STATUS_CANCELLED],
+        self::STATUS_IN_PROGRESS => [self::STATUS_ON_HOLD, self::STATUS_AWAITING_CUSTOMER_APPROVAL, self::STATUS_QUALITY_CHECK, self::STATUS_READY_FOR_PICKUP, self::STATUS_UNREPAIRABLE, self::STATUS_CANCELLED],
+        self::STATUS_ON_HOLD => [self::STATUS_IN_PROGRESS, self::STATUS_AWAITING_CUSTOMER_APPROVAL, self::STATUS_QUALITY_CHECK, self::STATUS_READY_FOR_PICKUP, self::STATUS_UNREPAIRABLE, self::STATUS_CANCELLED],
         self::STATUS_READY_FOR_PICKUP => [self::STATUS_RELEASED, self::STATUS_IN_PROGRESS, self::STATUS_CANCELLED],
         self::STATUS_RELEASED => [],
         self::STATUS_CANCELLED => [],
+        self::STATUS_UNREPAIRABLE => [],
         // Legacy status transitions for existing records
         'Pending Diagnosis' => [self::STATUS_DIAGNOSING, self::STATUS_AWAITING_CUSTOMER_APPROVAL, self::STATUS_CANCELLED],
         'Awaiting Approval' => [self::STATUS_AWAITING_TECHNICIAN_ASSIGNMENT, self::STATUS_ESTIMATE_DECLINED, self::STATUS_CANCELLED],
         'Waiting for parts' => [self::STATUS_IN_PROGRESS, self::STATUS_ON_HOLD, self::STATUS_READY_FOR_PICKUP, self::STATUS_CANCELLED],
-        'Testing' => [self::STATUS_READY_FOR_PICKUP, self::STATUS_IN_PROGRESS, self::STATUS_CANCELLED],
+        self::STATUS_QUALITY_CHECK => [self::STATUS_READY_FOR_PICKUP, self::STATUS_IN_PROGRESS, self::STATUS_UNREPAIRABLE, self::STATUS_CANCELLED],
         'Ready for pickup' => [self::STATUS_RELEASED, self::STATUS_IN_PROGRESS, self::STATUS_CANCELLED],
         'Under repair' => [self::STATUS_ON_HOLD, self::STATUS_READY_FOR_PICKUP, self::STATUS_CANCELLED],
         'Completed' => [self::STATUS_RELEASED, self::STATUS_CANCELLED],
@@ -152,7 +163,9 @@ class RepairTicket extends Model
         self::STATUS_AWAITING_CUSTOMER_APPROVAL,
         self::STATUS_IN_PROGRESS,
         self::STATUS_ON_HOLD,
+        self::STATUS_QUALITY_CHECK,
         self::STATUS_READY_FOR_PICKUP,
+        self::STATUS_UNREPAIRABLE,
     ];
 
     public const APPROVAL_REQUIRED_STATUSES = [
@@ -160,10 +173,10 @@ class RepairTicket extends Model
         self::STATUS_ASSIGNED,
         self::STATUS_IN_PROGRESS,
         self::STATUS_ON_HOLD,
+        self::STATUS_QUALITY_CHECK,
         self::STATUS_READY_FOR_PICKUP,
         'Under repair',
         'Waiting for parts',
-        'Testing',
         'Ready for pickup',
         'Completed',
     ];
@@ -171,10 +184,10 @@ class RepairTicket extends Model
     public const ASSIGNMENT_REQUIRED_STATUSES = [
         self::STATUS_IN_PROGRESS,
         self::STATUS_ON_HOLD,
+        self::STATUS_QUALITY_CHECK,
         self::STATUS_READY_FOR_PICKUP,
         'Under repair',
         'Waiting for parts',
-        'Testing',
         'Ready for pickup',
         'Completed',
     ];
@@ -199,6 +212,7 @@ class RepairTicket extends Model
         'Completed' => self::STATUS_READY_FOR_PICKUP,
         self::STATUS_RELEASED => self::STATUS_RELEASED,
         self::STATUS_CANCELLED => self::STATUS_CANCELLED,
+        self::STATUS_UNREPAIRABLE => self::STATUS_UNREPAIRABLE,
     ];
 
     public const PROGRESS_MAP = [
@@ -258,6 +272,7 @@ class RepairTicket extends Model
         self::STATUS_ESTIMATE_DECLINED => 'chip dc',
         'Declined / Closed' => 'chip dc',
         self::STATUS_CANCELLED => 'chip dc',
+        self::STATUS_UNREPAIRABLE => 'chip dc',
     ];
 
     public const PORTAL_LABELS = [
@@ -280,6 +295,7 @@ class RepairTicket extends Model
         'Completed' => 'Ready for Pickup',
         self::STATUS_RELEASED => 'Released to Customer',
         self::STATUS_CANCELLED => 'Repair Cancelled',
+        self::STATUS_UNREPAIRABLE => 'Unrepairable',
     ];
 
     /**
@@ -310,6 +326,26 @@ class RepairTicket extends Model
     public function getRouteKeyName(): string
     {
         return 'ticket_number';
+    }
+
+    protected static function booted(): void
+    {
+        static::updating(function (self $ticket): void {
+            if ($ticket->isDirty(['ticket_number', 'repair_order_id']) || ($ticket->repair_order_id && $ticket->isDirty(['customer_id', 'device_id']))) {
+                throw new \LogicException('Repair job identity cannot be changed.');
+            }
+        });
+    }
+
+    /** @return BelongsTo<RepairOrder, $this> */
+    public function repairOrder(): BelongsTo
+    {
+        return $this->belongsTo(RepairOrder::class);
+    }
+
+    public function trackingReference(): string
+    {
+        return $this->repairOrder?->reference_number ?? $this->ticket_number;
     }
 
     /**
@@ -602,12 +638,18 @@ class RepairTicket extends Model
         return $this->status === self::STATUS_CANCELLED;
     }
 
+    public function isReturnOutcome(): bool
+    {
+        return in_array($this->statusGroup(), [self::STATUS_CANCELLED, self::STATUS_ESTIMATE_DECLINED, self::STATUS_UNREPAIRABLE], true);
+    }
+
     public function isClosed(): bool
     {
         return in_array($this->status, [
             self::STATUS_RELEASED,
             self::STATUS_ESTIMATE_DECLINED,
             self::STATUS_CANCELLED,
+            self::STATUS_UNREPAIRABLE,
             'Declined / Closed',
         ], true);
     }
@@ -631,6 +673,7 @@ class RepairTicket extends Model
     {
         return $this->isReadyForPickup()
             && $this->hasApprovedQuotation()
+            && ! $this->hasPendingRevision()
             && ($this->invoice?->isPaid() ?? false);
     }
 

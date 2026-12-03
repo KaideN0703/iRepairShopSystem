@@ -3138,7 +3138,7 @@
             </span>
             <h2 id="track-repair-heading">Track your repair</h2>
             <p class="track-hero-lead">Enter the <strong>reference number</strong> printed on your repair slip or sent to your Gmail.</p>
-            <p class="track-hero-note">No account required — just your reference number</p>
+            <p class="track-hero-note">Use your reference number and the last four digits of your mobile number.</p>
           </div>
 
           <div class="track-highlights">

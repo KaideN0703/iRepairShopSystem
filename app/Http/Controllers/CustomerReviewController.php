@@ -63,6 +63,7 @@ class CustomerReviewController extends Controller
     {
         $validated = $request->validate([
             'ref' => ['required', 'string', 'max:50'],
+            'device' => ['nullable', 'integer', 'min:1'],
             'rating' => ['required', 'integer', 'min:1', 'max:5'],
             'feedback' => ['nullable', 'string', 'max:1000'],
             'publication_consent' => ['nullable', 'boolean'],
@@ -79,7 +80,7 @@ class CustomerReviewController extends Controller
             'photos.*.max' => 'Each photograph must be 5 MB or smaller.',
         ]);
 
-        $ticket = $this->customerPortalService->lookupTicket($validated['ref']);
+        $ticket = $this->customerPortalService->verifiedTicket($request, $validated['ref'], isset($validated['device']) ? (int) $validated['device'] : null);
         if ($ticket === null) {
             return redirect()
                 ->route('portal.track', ['ref' => $validated['ref']])
@@ -105,7 +106,7 @@ class CustomerReviewController extends Controller
         );
 
         return redirect()
-            ->route('portal.track', ['ref' => $ticket->ticket_number])
+            ->route('portal.track', ['ref' => $ticket->trackingReference(), 'device' => $ticket->repair_order_id ? $ticket->id : null])
             ->with('review_submitted_message', 'Thank you for sharing your experience! Your feedback helps us improve our services.');
     }
 
@@ -128,7 +129,7 @@ class CustomerReviewController extends Controller
             'photos.*.max' => 'Each photograph must be 5 MB or smaller.',
         ]);
 
-        $ticket = $this->customerPortalService->lookupTicket($validated['ref']);
+        $ticket = $this->customerPortalService->verifiedTicket($request, $validated['ref'], $review->repair_ticket_id);
         if ($ticket === null || $review->repair_ticket_id !== $ticket->id || $review->customer_id !== $ticket->customer_id) {
             abort(403, 'You cannot modify a review belonging to another transaction or customer.');
         }
@@ -147,7 +148,7 @@ class CustomerReviewController extends Controller
         );
 
         return redirect()
-            ->route('portal.track', ['ref' => $ticket->ticket_number])
+            ->route('portal.track', ['ref' => $ticket->trackingReference(), 'device' => $ticket->repair_order_id ? $ticket->id : null])
             ->with('review_submitted_message', 'Thank you for sharing your experience! Your updated review has been saved.');
     }
 
@@ -234,7 +235,7 @@ class CustomerReviewController extends Controller
 
         if (! $authorized) {
             $ref = strtoupper(trim((string) $request->query('ref', '')));
-            if ($ref !== '' && $review->repairTicket !== null && strtoupper($review->repairTicket->ticket_number) === $ref) {
+            if ($ref !== '' && $this->customerPortalService->verifiedTicket($request, $ref, $review->repair_ticket_id) !== null) {
                 $authorized = true;
             }
         }

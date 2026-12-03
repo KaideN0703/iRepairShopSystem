@@ -30,7 +30,7 @@ class AuditService
         ]);
     }
 
-    public function logTicketEvent(RepairTicket $ticket, string $eventText, ?User $user = null, ?string $actorName = null): RepairTicketLog
+    public function logTicketEvent(RepairTicket $ticket, string $eventText, ?User $user = null, ?string $actorName = null, ?string $previousStatus = null): RepairTicketLog
     {
         $resolvedUser = $user ?? auth()->user();
         $resolvedActor = $actorName ?? $resolvedUser?->name ?? 'Front desk';
@@ -40,6 +40,8 @@ class AuditService
             'user_id' => $resolvedUser?->id,
             'actor_name' => $resolvedActor,
             'event_text' => $eventText,
+            'previous_status' => $previousStatus,
+            'new_status' => $previousStatus === null ? null : $ticket->status,
         ]);
 
         $this->log(

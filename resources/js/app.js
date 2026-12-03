@@ -1164,7 +1164,7 @@ Alpine.data('philippineAddressPicker', (config = {}) => {
     };
 });
 
-Alpine.data('intakeBuilder', (customersList, nextNumeric, prefillCustomer = null, oldState = null, prefillInquiry = null) => {
+Alpine.data('intakeBuilder', (customersList, prefillCustomer = null, oldState = null, prefillInquiry = null) => {
     const restoredMode = oldState && (oldState.mode === 'new' || oldState.mode === 'existing')
         ? oldState.mode
         : (prefillInquiry && !prefillCustomer ? 'new' : 'existing');
@@ -1187,6 +1187,15 @@ Alpine.data('intakeBuilder', (customersList, nextNumeric, prefillCustomer = null
         initialDevice.problem_description = prefillInquiry.problem_description || '';
     }
 
+    let nextDeviceKey = 0;
+    const makeDevice = (values = {}) => ({
+        ...createEmptyIntakeDevice(),
+        ...values,
+        agreed_estimate: values.agreed_estimate ?? '',
+        estimate_agreed: String(values.estimate_agreed ?? '') === '1',
+        key: ++nextDeviceKey,
+    });
+
     return {
         mode: prefillCustomer && !(oldState && oldState.mode) ? 'existing' : restoredMode,
         searchQuery: '',
@@ -1204,19 +1213,14 @@ Alpine.data('intakeBuilder', (customersList, nextNumeric, prefillCustomer = null
         customerEmail: (oldState && oldState.email !== null && oldState.email !== undefined)
             ? oldState.email
             : (matchedOldCustomer ? (matchedOldCustomer.email || '') : (prefillInquiry ? (prefillInquiry.customer_email || '') : '')),
-        technicianId: '',
-        estimateAgreed: false,
+        submitting: false,
         customers: customersList || [],
-        nextNum: Number(nextNumeric) || 2042,
-        devices: [initialDevice],
+        devices: oldState?.devices?.length ? oldState.devices.map(makeDevice) : [makeDevice(initialDevice)],
         get filteredCustomers() {
             const q = this.searchQuery.trim().toLowerCase();
             return this.customers
-                .filter((c) => !q || c.name.toLowerCase().includes(q) || (c.mobile || '').includes(q) || (c.email || '').toLowerCase().includes(q))
+                .filter((c) => !q || c.name.toLowerCase().includes(q) || String(c.id) === q || (c.mobile || '').includes(q) || (c.email || '').toLowerCase().includes(q))
                 .slice(0, 8);
-        },
-        get refsPreview() {
-            return `RS-${this.nextNum}`;
         },
         customerOpen: false,
         customerHighlight: -1,
@@ -1305,6 +1309,10 @@ Alpine.data('intakeBuilder', (customersList, nextNumeric, prefillCustomer = null
             });
         },
         validateBeforeSubmit(event) {
+            if (this.submitting) {
+                event.preventDefault();
+                return;
+            }
             this.clientError = '';
             if (this.mode === 'existing' && !this.selectedCustomerId) {
                 event.preventDefault();
@@ -1322,10 +1330,14 @@ Alpine.data('intakeBuilder', (customersList, nextNumeric, prefillCustomer = null
                 if (nameInput) {
                     nameInput.focus();
                 }
+                return;
             }
+            this.submitting = true;
         },
         addDevice() {
-            this.devices.push(createEmptyIntakeDevice());
+            if (this.devices.length >= 25) return;
+            this.devices.push(makeDevice());
+            this.$nextTick(() => document.getElementById('dm-' + (this.devices.length - 1))?.focus());
             if (typeof window.toast === 'function') {
                 window.toast('Added another device row to intake.', 'info', 'Device Added');
             }
@@ -1339,14 +1351,15 @@ Alpine.data('intakeBuilder', (customersList, nextNumeric, prefillCustomer = null
             }
         },
         previewPhoto(event, index) {
+            const device = this.devices[index];
             const file = event.target.files && event.target.files[0];
             if (!file) {
-                this.devices[index].previewUrl = '';
+                device.previewUrl = '';
                 return;
             }
             const reader = new FileReader();
             reader.onload = (e) => {
-                this.devices[index].previewUrl = e.target.result;
+                device.previewUrl = e.target.result;
             };
             reader.readAsDataURL(file);
         },

@@ -4,24 +4,67 @@ namespace App\Services;
 
 use App\Events\CustomerMessageSent;
 use App\Models\CustomerMessage;
+use App\Models\RepairOrder;
 use App\Models\RepairTicket;
+use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 
 class CustomerPortalService
 {
-    public function lookupTicket(string $reference, ?string $mobileLast4 = null): ?RepairTicket
+    public function normalizeReference(string $reference): string
     {
         $cleaned = preg_replace('/[\s\x{200B}-\x{200D}\x{FEFF}]+/u', '', $reference) ?? $reference;
-        $normalizedRef = strtoupper(trim($cleaned));
 
-        if ($normalizedRef === '') {
+        return strtoupper(trim($cleaned));
+    }
+
+    public function findReference(string $reference): ?RepairTicket
+    {
+        $ref = $this->normalizeReference($reference);
+        if ($ref === '' || strlen($ref) > 50 || str_starts_with($ref, 'JOB-')) {
             return null;
         }
 
         return RepairTicket::query()
-            ->with(['customer', 'device', 'ticketDevices.device', 'technician', 'photos', 'messages', 'invoice', 'partsUsed', 'latestQuotation', 'approvedQuotation', 'review.images'])
-            ->whereRaw('UPPER(ticket_number) = ?', [$normalizedRef])
+            ->with(['repairOrder', 'customer'])
+            ->where(function ($query) use ($ref): void {
+                $query->whereHas('repairOrder', fn ($order) => $order->where('reference_number', $ref))
+                    ->orWhere(fn ($legacy) => $legacy->whereNull('repair_order_id')->where('ticket_number', $ref));
+            })
+            ->orderBy('id')
             ->first();
+    }
+
+    public function grantAccess(Request $request, RepairTicket $ticket): void
+    {
+        $request->session()->regenerate();
+        $request->session()->put($this->accessKey($ticket), now()->addHours(2)->timestamp);
+    }
+
+    public function hasAccess(Request $request, RepairTicket $ticket): bool
+    {
+        return (int) $request->session()->get($this->accessKey($ticket), 0) > now()->timestamp;
+    }
+
+    private function accessKey(RepairTicket $ticket): string
+    {
+        return 'repair_access_'.hash('sha256', $ticket->trackingReference().':'.$ticket->customer_id.':'.$ticket->customer?->mobile);
+    }
+
+    public function verifiedTicket(Request $request, string $reference, ?int $jobId = null): ?RepairTicket
+    {
+        $ticket = $this->findReference($reference);
+        if ($ticket === null || ! $this->hasAccess($request, $ticket)) {
+            return null;
+        }
+
+        if ($jobId !== null && $jobId !== $ticket->id) {
+            $order = $ticket->repairOrder;
+            $ticket = $order?->jobs()->where('customer_id', $order->customer_id)->find($jobId);
+            $ticket?->setRelation('repairOrder', $order);
+        }
+
+        return $ticket;
     }
 
     public function sendCustomerMessage(

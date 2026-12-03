@@ -100,6 +100,8 @@ class InquiryController extends Controller
     {
         $ref = trim((string) $request->query('ref', ''));
 
+        $request->session()->reflash();
+
         return redirect()->route('portal.track', $ref !== '' ? ['ref' => $ref] : []);
     }
 
@@ -121,9 +123,8 @@ class InquiryController extends Controller
         return redirect()
             ->route('inquiry.track', [
                 'ref' => strtoupper(trim($validated['reference_number'])),
-                'email' => trim($validated['email']),
             ])
-            ->with('otp_sent', true);
+            ->with(['otp_sent' => true, 'inquiry_verification_email' => trim($validated['email'])]);
     }
 
     /**
@@ -147,9 +148,8 @@ class InquiryController extends Controller
             return redirect()
                 ->route('inquiry.track', [
                     'ref' => strtoupper(trim($validated['reference_number'])),
-                    'email' => trim($validated['email']),
-                ])
-                ->with('otp_sent', true)
+                    ])
+                ->with(['otp_sent' => true, 'inquiry_verification_email' => trim($validated['email'])])
                 ->withErrors(['otp' => 'Invalid or expired verification code. Please check your email and try again.']);
         }
 

@@ -181,8 +181,8 @@
 
             @if($inquiry->isConverted() && $inquiry->convertedRepair)
                 <div class="px-4 py-3 rounded-lg bg-[var(--status-warn-bg)] border border-[var(--accent-amber)]/35 text-sm flex flex-wrap items-center justify-between gap-3">
-                    <span><strong>Repair Ticket:</strong> {{ $inquiry->convertedRepair->ticket_number }} ({{ $inquiry->convertedRepair->status }})</span>
-                    <a href="{{ route('portal.track', ['ref' => $inquiry->convertedRepair->ticket_number]) }}"
+                    <span><strong>Repair Ticket:</strong> {{ $inquiry->convertedRepair->trackingReference() }} ({{ $inquiry->convertedRepair->status }})</span>
+                    <a href="{{ route('portal.track', ['ref' => $inquiry->convertedRepair->trackingReference()]) }}"
                        class="btn btn-p text-xs">
                         Track repair
                     </a>

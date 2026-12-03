@@ -9,6 +9,7 @@ use App\Models\Inquiry;
 use App\Models\InquiryStatusHistory;
 use App\Models\Part;
 use App\Models\RepairAssignment;
+use App\Models\RepairOrder;
 use App\Models\RepairQuotation;
 use App\Models\RepairTicket;
 use App\Models\RepairTicketDevice;
@@ -21,11 +22,13 @@ use App\Services\PhilippineAddressService;
 use App\Services\QrCodeService;
 use App\Services\RepairTicketService;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -228,10 +231,12 @@ class RepairTicketController extends Controller
         $registeredTickets = collect();
 
         if ($registeredParam !== '') {
-            $codes = array_filter(array_map('trim', explode(',', $registeredParam)));
             $ticketsQuery = RepairTicket::query()
-                ->with(['customer.addresses', 'device', 'ticketDevices.device', 'previousRepairHistory', 'receivedBy'])
-                ->whereIn('ticket_number', $codes);
+                ->with(['repairOrder', 'customer.addresses', 'device', 'ticketDevices.device', 'previousRepairHistory', 'receivedBy'])
+                ->where(function ($query) use ($registeredParam): void {
+                    $query->whereHas('repairOrder', fn ($orderQuery) => $orderQuery->where('reference_number', $registeredParam))
+                        ->orWhere('ticket_number', $registeredParam);
+                });
 
             if ($request->user()->isTechnician()) {
                 $user = $request->user();
@@ -270,8 +275,6 @@ class RepairTicketController extends Controller
             ]);
 
         $technicians = User::query()->where('role', 'Technician')->where('is_active', true)->orderBy('name')->get();
-        $nextNumberBase = $this->repairTicketService->previewNextTicketNumbers(1)[0];
-        $nextNumeric = (int) preg_replace('/\D+/', '', $nextNumberBase);
 
         $prefillCustomerId = $request->query('customer_id');
         $prefillCustomer = $prefillCustomerId
@@ -319,7 +322,7 @@ class RepairTicketController extends Controller
         return view('staff.intake', [
             'customers' => $customers,
             'technicians' => $technicians,
-            'nextNumeric' => $nextNumeric,
+            'intakeKey' => (string) Str::uuid(),
             'registeredTickets' => $registeredTickets,
             'prefillCustomer' => $prefillCustomer,
             'prefillInquiry' => $prefillInquiry,
@@ -335,6 +338,7 @@ class RepairTicketController extends Controller
 
         $validated = $request->validate([
             'inquiry_id' => ['nullable', 'integer', 'exists:inquiries,id'],
+            'intake_key' => ['nullable', 'uuid'],
             'customer_mode' => ['required', 'in:new,existing'],
             'customer_id' => ['required_if:customer_mode,existing', 'nullable', 'integer', 'exists:customers,id'],
             'name' => ['required_if:customer_mode,new', 'nullable', 'string', 'max:255'],
@@ -355,7 +359,7 @@ class RepairTicketController extends Controller
             'primary_address_index' => ['nullable', 'integer', 'min:0'],
             'technician_id' => ['nullable', 'integer', 'exists:users,id'],
             'estimate_agreed' => ['nullable', 'boolean'],
-            'devices' => ['required', 'array', 'min:1'],
+            'devices' => ['required', 'array', 'min:1', 'max:25'],
             'devices.*.existing_device_id' => ['nullable', 'integer', 'exists:devices,id'],
             'devices.*.type' => ['required', 'string', 'in:Phone,Tablet,Laptop'],
             'devices.*.brand_model' => ['required', 'string', 'max:255'],
@@ -363,7 +367,8 @@ class RepairTicketController extends Controller
             'devices.*.accessories' => ['nullable', 'string', 'max:255'],
             'devices.*.problem_description' => ['required', 'string', 'max:2000'],
             'devices.*.physical_condition' => ['nullable', 'string', 'max:2000'],
-            'devices.*.agreed_estimate' => ['nullable', 'numeric', 'min:0'],
+            'devices.*.agreed_estimate' => ['nullable', 'numeric', 'min:0', 'max:9999999', 'decimal:0,2'],
+            'devices.*.estimate_agreed' => ['nullable', 'boolean'],
             'devices.*.photo' => ['nullable', 'image', 'max:5120'],
             'devices.*.has_previous_repair' => ['nullable', 'string', 'in:'.implode(',', DeviceRepairHistory::ANSWERS)],
             'devices.*.previous_problem' => ['nullable', 'string', 'max:1000'],
@@ -422,8 +427,15 @@ class RepairTicketController extends Controller
 
         $inquiryId = $validated['inquiry_id'] ?? null;
         $convertedInquiry = null;
+        $intakeKey = isset($validated['intake_key'])
+            ? hash('sha256', $request->user()->id.':'.$validated['intake_key'])
+            : null;
 
-        $created = DB::transaction(function () use ($validated, $resolvedPsgc, $resolvedAddress, $addressesPayload, $devicesPayload, $request, $inquiryId, &$convertedInquiry): array {
+        try {
+            $created = DB::transaction(function () use ($validated, $resolvedPsgc, $resolvedAddress, $addressesPayload, $devicesPayload, $request, $inquiryId, $intakeKey, &$convertedInquiry): array {
+            if ($intakeKey !== null && ($existingOrder = RepairOrder::query()->where('intake_key', $intakeKey)->first())) {
+                return $existingOrder->jobs->all();
+            }
             $lockedInquiry = null;
             if ($inquiryId !== null) {
                 $lockedInquiry = Inquiry::query()->lockForUpdate()->findOrFail($inquiryId);
@@ -455,6 +467,7 @@ class RepairTicketController extends Controller
                 technicianId: null,
                 estimateAgreed: $request->boolean('estimate_agreed'),
                 actor: $request->user(),
+                intakeKey: $intakeKey,
             );
 
             if ($lockedInquiry !== null && isset($tickets[0])) {
@@ -490,7 +503,15 @@ class RepairTicketController extends Controller
             }
 
             return $tickets;
-        });
+            }, attempts: 3);
+        } catch (UniqueConstraintViolationException $exception) {
+            $existingOrder = $intakeKey === null ? null : RepairOrder::query()->where('intake_key', $intakeKey)->first();
+            if ($existingOrder === null) {
+                throw $exception;
+            }
+
+            $created = $existingOrder->jobs->all();
+        }
 
         if ($convertedInquiry !== null && isset($created[0])) {
             $this->emailService->sendInquiryConverted(
@@ -500,11 +521,11 @@ class RepairTicketController extends Controller
             );
         }
 
-        $codes = collect($created)->pluck('ticket_number')->implode(',');
+        $reference = $created[0]->trackingReference();
 
         return redirect()
-            ->route('repairs.create', ['registered' => $codes])
-            ->with('status_message', "Repair ticket created: {$codes}.");
+            ->route('repairs.create', ['registered' => $reference])
+            ->with('status_message', "Repair order registered: {$reference}.");
     }
 
     public function quickStore(Request $request): RedirectResponse
@@ -529,6 +550,7 @@ class RepairTicketController extends Controller
         Gate::authorize('view', $repairTicket);
 
         $repairTicket->load([
+            'repairOrder',
             'customer.addresses',
             'device.repairHistories.repairTicket',
             'device.repairTickets.technician',

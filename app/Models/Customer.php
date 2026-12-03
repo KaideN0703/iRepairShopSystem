@@ -138,6 +138,12 @@ class Customer extends Model
         return $this->hasMany(RepairTicket::class);
     }
 
+    /** @return HasMany<RepairOrder, $this> */
+    public function repairOrders(): HasMany
+    {
+        return $this->hasMany(RepairOrder::class);
+    }
+
     /**
      * @return HasMany<Invoice, $this>
      */

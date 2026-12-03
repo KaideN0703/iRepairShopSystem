@@ -7,9 +7,13 @@ use App\Events\RepairStatusUpdated;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\MonthlyRevenue;
+use App\Models\RepairOrder;
+use App\Models\RepairOrderPayment;
+use App\Models\RepairOrderRelease;
 use App\Models\RepairQuotation;
 use App\Models\RepairTicket;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -217,11 +221,12 @@ class InvoicePaymentService
      *
      * @param  array{payment_method: string, amount_received: float|string, payment_reference?: ?string}  $data
      */
-    public function recordPayment(Invoice $invoice, array $data, User $actor): Invoice
+    public function recordPayment(Invoice $invoice, array $data, User $actor, ?RepairOrderPayment $payment = null): Invoice
     {
-        return DB::transaction(function () use ($invoice, $data, $actor): Invoice {
+        return DB::transaction(function () use ($invoice, $data, $actor, $payment): Invoice {
+            $ticket = RepairTicket::query()->with('latestQuotation')->lockForUpdate()->findOrFail($invoice->repair_ticket_id);
             $lockedInvoice = Invoice::query()
-                ->with(['repairTicket.quotations', 'customer', 'approvedQuotation'])
+                ->with(['customer', 'approvedQuotation'])
                 ->lockForUpdate()
                 ->findOrFail($invoice->id);
 
@@ -231,8 +236,8 @@ class InvoicePaymentService
                 ]);
             }
 
-            $ticket = $lockedInvoice->repairTicket;
-            if ($ticket === null || ! $ticket->isEligibleForPayment()) {
+            $ticket->setRelation('invoice', $lockedInvoice);
+            if (! $ticket->isEligibleForPayment()) {
                 throw ValidationException::withMessages([
                     'payment_method' => 'Only Ready-for-Pickup repairs with an approved quotation and unpaid status can be paid.',
                 ]);
@@ -247,7 +252,7 @@ class InvoicePaymentService
             }
 
             $totalDue = (float) $lockedInvoice->total_due;
-            $amountReceived = (float) $data['amount_received'];
+            $amountReceived = round((float) $data['amount_received'], 2);
 
             if ($amountReceived + 0.001 < $totalDue) {
                 throw ValidationException::withMessages([
@@ -257,7 +262,16 @@ class InvoicePaymentService
 
             $changeGiven = max(0.0, $amountReceived - $totalDue);
 
+            $notifyCustomer = $payment === null;
+            $payment ??= $ticket->repairOrder?->payments()->create([
+                'processed_by_user_id' => $actor->id,
+                'payment_method' => $data['payment_method'],
+                'payment_reference' => $data['payment_reference'] ?? null,
+                'amount_received' => $amountReceived,
+                'change_given' => $changeGiven,
+            ]);
             $lockedInvoice->update([
+                'repair_order_payment_id' => $payment?->id,
                 'payment_status' => 'Paid',
                 'payment_method' => $data['payment_method'],
                 'payment_reference' => trim((string) ($data['payment_reference'] ?? '')) ?: null,
@@ -282,15 +296,92 @@ class InvoicePaymentService
                 user: $actor,
             );
 
-            event(new PaymentRecorded($lockedInvoice, $actor->name));
+            if ($notifyCustomer) {
+                event(new PaymentRecorded($lockedInvoice, $actor->name));
+            }
 
             return $lockedInvoice->fresh(['items', 'customer', 'repairTicket.device', 'repairTicket.technician', 'approvedQuotation', 'processedBy']) ?? $lockedInvoice;
         });
     }
 
     /**
-     * Complete device pickup handover after payment has been recorded (Step 11).
+     * @param  list<int>  $jobIds
+     * @param  array{payment_method: string, payment_reference?: ?string, amount_received: numeric-string|float|int}  $data
      */
+    public function recordOrderPayment(RepairOrder $order, array $jobIds, array $data, User $actor): RepairOrderPayment
+    {
+        return DB::transaction(function () use ($order, $jobIds, $data, $actor): RepairOrderPayment {
+            $jobs = $this->lockJobs($order, $jobIds);
+            $dueInCents = 0;
+            foreach ($jobs as $job) {
+                if (! $job->isEligibleForPayment() || $job->invoice === null) {
+                    throw ValidationException::withMessages(['payment_jobs' => 'A selected device is no longer eligible for payment. Refresh and try again.']);
+                }
+
+                $dueInCents += (int) round((float) ($job->approved_amount ?? $job->invoice->total_due) * 100);
+            }
+
+            $receivedInCents = (int) round((float) $data['amount_received'] * 100);
+            if ($receivedInCents < $dueInCents) {
+                throw ValidationException::withMessages(['amount_received' => 'Amount received is less than the total due for the selected devices.']);
+            }
+
+            $payment = $order->payments()->create([
+                'processed_by_user_id' => $actor->id,
+                'payment_method' => $data['payment_method'],
+                'payment_reference' => $data['payment_reference'] ?? null,
+                'amount_received' => $receivedInCents / 100,
+                'change_given' => ($receivedInCents - $dueInCents) / 100,
+            ]);
+
+            foreach ($jobs as $job) {
+                $this->recordPayment($job->invoice, [
+                    ...$data,
+                    'amount_received' => $job->approved_amount ?? $job->invoice->total_due,
+                ], $actor, $payment);
+            }
+
+            return $payment;
+        }, attempts: 3);
+    }
+
+    /**
+     * @param  list<int>  $jobIds
+     */
+    public function releaseOrderDevices(RepairOrder $order, array $jobIds, User $actor, string $recipient, ?string $notes): RepairOrderRelease
+    {
+        return DB::transaction(function () use ($order, $jobIds, $actor, $recipient, $notes): RepairOrderRelease {
+            $jobs = $this->lockJobs($order, $jobIds);
+            $release = $order->releases()->create([
+                'released_by_user_id' => $actor->id,
+                'recipient' => $recipient,
+                'notes' => $notes,
+            ]);
+
+            foreach ($jobs as $job) {
+                $this->recordRelease($job, $actor, $recipient, null, $release);
+            }
+
+            return $release;
+        }, attempts: 3);
+    }
+
+    /**
+     * @param  list<int>  $jobIds
+     * @return Collection<int, RepairTicket>
+     */
+    private function lockJobs(RepairOrder $order, array $jobIds): Collection
+    {
+        $jobs = $order->jobs()->where('customer_id', $order->customer_id)->whereKey($jobIds)
+            ->with(['customer', 'device', 'invoice', 'quotations'])->lockForUpdate()->get();
+
+        if ($jobs->isEmpty() || $jobs->count() !== count($jobIds)) {
+            throw ValidationException::withMessages(['devices' => 'The selected devices must belong to this repair order.']);
+        }
+
+        return $jobs;
+    }
+
     public function releaseDevice(
         Invoice $invoice,
         User $actor,
@@ -298,75 +389,66 @@ class InvoicePaymentService
         ?string $signatureSvgPath = null,
     ): RepairTicket {
         return DB::transaction(function () use ($invoice, $actor, $receivedByName, $signatureSvgPath): RepairTicket {
-            $lockedInvoice = Invoice::query()
-                ->with(['repairTicket.customer', 'repairTicket.device'])
-                ->lockForUpdate()
-                ->findOrFail($invoice->id);
+            $job = RepairTicket::query()->with(['customer', 'invoice', 'quotations'])->lockForUpdate()->findOrFail($invoice->repair_ticket_id);
+            $recipient = trim((string) $receivedByName) ?: ($job->customer?->name ?? 'Customer');
 
-            $ticket = $lockedInvoice->repairTicket;
-            if ($ticket === null) {
-                throw ValidationException::withMessages([
-                    'release' => 'No repair ticket is linked to this invoice.',
-                ]);
-            }
+            return $this->recordRelease($job, $actor, $recipient, $signatureSvgPath);
+        }, attempts: 3);
+    }
 
-            if (! $lockedInvoice->isPaid()) {
-                throw ValidationException::withMessages([
-                    'release' => 'Payment must be recorded and marked Paid before the device can be released.',
-                ]);
-            }
+    private function recordRelease(
+        RepairTicket $job,
+        User $actor,
+        string $recipient,
+        ?string $signatureSvgPath,
+        ?RepairOrderRelease $release = null,
+    ): RepairTicket {
+        if ($job->released_at !== null || $job->status === RepairTicket::STATUS_RELEASED) {
+            throw ValidationException::withMessages(['release' => 'This device has already been released.']);
+        }
 
-            if ($ticket->status === 'Released') {
-                throw ValidationException::withMessages([
-                    'release' => 'This device has already been released.',
-                ]);
-            }
+        $return = $job->isReturnOutcome();
+        if (! $return && ! $job->isEligibleForRelease()) {
+            throw ValidationException::withMessages(['release' => 'Only Ready-for-Pickup repairs with an approved quotation and paid invoice can be released.']);
+        }
 
-            if (! $ticket->isReadyForPickup() || ! $ticket->hasApprovedQuotation()) {
-                throw ValidationException::withMessages([
-                    'release' => 'Only Ready-for-Pickup repairs with an approved quotation and paid invoice can be released.',
-                ]);
-            }
+        $notifyCustomer = $release === null;
+        $release ??= $job->repairOrder?->releases()->create([
+            'released_by_user_id' => $actor->id,
+            'recipient' => $recipient,
+        ]);
+        $previousStatus = $job->status;
+        $job->update([
+            'status' => $return ? $job->status : RepairTicket::STATUS_RELEASED,
+            'repair_order_release_id' => $release?->id,
+            'released_at' => now(),
+            'released_by_user_id' => $actor->id,
+            'signature_name' => $recipient,
+            'signature_svg_path' => trim((string) $signatureSvgPath) ?: null,
+        ]);
 
-            $previousStatus = $ticket->status;
-            $recipient = trim((string) $receivedByName) ?: ($ticket->customer?->name ?? 'Customer');
-
-            $ticket->update([
-                'status' => 'Released',
-                'released_at' => now(),
-                'released_by_user_id' => $actor->id,
-                'signature_name' => $recipient,
-                'signature_svg_path' => trim((string) $signatureSvgPath) ?: null,
-            ]);
-
-            $ticket->ticketDevices()
+        if (! $return) {
+            $job->ticketDevices()
                 ->whereNotIn('status', [RepairTicket::STATUS_CANCELLED, RepairTicket::STATUS_ESTIMATE_DECLINED, 'Declined / Closed'])
-                ->update([
-                    'status' => RepairTicket::STATUS_RELEASED,
-                    'completed_at' => now(),
-                ]);
+                ->update(['status' => RepairTicket::STATUS_RELEASED, 'completed_at' => now()]);
+        }
 
-            $this->auditService->logTicketEvent(
-                ticket: $ticket,
-                eventText: "Device released to {$recipient} after payment ({$lockedInvoice->invoice_number}).",
-                user: $actor,
-            );
+        $this->auditService->logTicketEvent(
+            ticket: $job,
+            eventText: "Device handed over to {$recipient}.",
+            user: $actor,
+            previousStatus: $previousStatus,
+        );
 
-            $this->auditService->log(
-                category: 'user',
-                actionText: "{$actor->name} released {$ticket->ticket_number} to {$recipient} after payment ({$lockedInvoice->invoice_number}).",
-                ticketNumber: $ticket->ticket_number,
-                user: $actor,
-            );
-
+        if (! $return && $notifyCustomer) {
             event(new RepairStatusUpdated(
-                ticket: $ticket->fresh(),
+                ticket: $job->fresh(),
                 previousStatus: $previousStatus,
                 notifyCustomer: true,
                 actorName: $actor->name,
             ));
+        }
 
-            return $ticket->fresh(['customer', 'device', 'technician', 'invoice', 'warranty']) ?? $ticket;
-        });
+        return $job->fresh(['customer', 'device', 'technician', 'invoice', 'warranty']) ?? $job;
     }
 }

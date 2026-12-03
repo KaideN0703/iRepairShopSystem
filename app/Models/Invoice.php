@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable([
     'invoice_number',
     'repair_ticket_id',
+    'repair_order_payment_id',
     'customer_id',
     'approved_quotation_id',
     'subtotal',

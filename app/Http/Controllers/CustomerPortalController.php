@@ -11,12 +11,14 @@ use App\Models\SystemNotification;
 use App\Services\AuditService;
 use App\Services\CustomerPortalService;
 use App\Services\InquiryService;
+use App\Services\RepairOrderService;
 use App\Services\RepairTicketService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 
 class CustomerPortalController extends Controller
 {
@@ -25,89 +27,101 @@ class CustomerPortalController extends Controller
         public RepairTicketService $repairTicketService,
         public AuditService $auditService,
         public InquiryService $inquiryService,
+        public RepairOrderService $repairOrderService,
     ) {}
 
     public function show(Request $request): View|JsonResponse|RedirectResponse
     {
-        $rawRef = (string) $request->query('ref', '');
-        $ref = trim((string) preg_replace('/[\s\x{200B}-\x{200D}\x{FEFF}]+/u', '', $rawRef));
+        $ref = $this->customerPortalService->normalizeReference((string) $request->query('ref', ''));
         $tab = (string) $request->query('tab', 'progress');
         if (! in_array($tab, ['progress', 'photos', 'messages'], true)) {
             $tab = 'progress';
         }
 
-        $tried = $request->has('ref');
+        $isInquiry = str_starts_with($ref, 'INQ-');
+
+        $order = null;
+        $summary = null;
         $ticket = null;
-        $inquiryRedirectUrl = null;
-
-        if ($ref !== '') {
-            $ticket = $this->customerPortalService->lookupTicket($ref);
-
-            if (! $ticket) {
-                $inquiry = Inquiry::query()
-                    ->with('convertedRepair')
-                    ->whereRaw('UPPER(reference_number) = ?', [strtoupper($ref)])
-                    ->first();
-
-                if ($inquiry !== null) {
-                    if ($inquiry->convertedRepair !== null) {
-                        $inquiryRedirectUrl = route('portal.track', ['ref' => $inquiry->convertedRepair->ticket_number], false);
-                    } else {
-                        $fullConversationUrl = $this->inquiryService->conversationUrlFor($inquiry);
-                        $inquiryRedirectUrl = (string) (parse_url($fullConversationUrl, PHP_URL_PATH) ?: $fullConversationUrl);
-                    }
+        if ($ref !== '' && ! $isInquiry && ! $request->expectsJson()) {
+            $anchor = $this->customerPortalService->verifiedTicket($request, $ref);
+            if ($anchor !== null) {
+                $order = $anchor->repairOrder;
+                $jobId = $request->query('device');
+                if ($jobId !== null) {
+                    abort_unless(is_string($jobId) && ctype_digit($jobId), 404);
+                    $ticket = $this->customerPortalService->verifiedTicket($request, $ref, (int) $jobId);
+                    abort_if($ticket === null, 404);
+                } else {
+                    $ticket = $anchor;
                 }
+
+                if ($order !== null) {
+                    $order->load(['jobs.device', 'jobs.invoice', 'jobs.latestQuotation', 'jobs.ticketDevices']);
+                    $summary = $this->repairOrderService->summary($order);
+                }
+
+                $ticket->loadMissing([
+                    'customer', 'device', 'ticketDevices.device', 'technician', 'diagnosedBy', 'photos', 'messages',
+                    'invoice', 'latestQuotation', 'approvedQuotation', 'review.images', 'logs',
+                ]);
             }
         }
 
         if ($request->expectsJson()) {
-            if ($inquiryRedirectUrl !== null) {
-                return response()->json([
-                    'found' => true,
-                    'redirect_url' => $inquiryRedirectUrl,
-                ]);
-            }
-
-            if (! $ticket) {
-                return response()->json([
-                    'found' => false,
-                    'message' => 'We could not find a repair or inquiry with that reference number. Please check your reference number and try again.',
-                ], 404);
-            }
-
-            return response()->json([
-                'found' => true,
-                'redirect_url' => route('portal.track', ['ref' => $ticket->ticket_number], false),
-            ]);
-        }
-
-        if ($inquiryRedirectUrl !== null) {
-            return redirect()->to($inquiryRedirectUrl);
-        }
-
-        if ($tried && ! $ticket && $request->query('from') === 'home') {
-            return redirect(route('home').'#track-repair')
-                ->with('track_error', 'We could not find a repair or inquiry with that reference number. Please check your reference number and try again.')
-                ->with('track_ref', $ref);
+            return $ref === ''
+                ? response()->json(['found' => false, 'message' => 'Enter a repair or inquiry reference number.'], 422)
+                : response()->json(['found' => true, 'redirect_url' => route('portal.track', ['ref' => $ref], false)]);
         }
 
         return view('portal.track', [
             'ref' => $ref,
             'tab' => $tab,
-            'tried' => $tried,
+            'tried' => $ref !== '',
             'ticket' => $ticket,
+            'order' => $order,
+            'orderSummary' => $summary,
+            'isInquiry' => $isInquiry,
         ]);
+    }
+
+    public function verify(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'ref' => ['required', 'string', 'max:50'],
+            'phone' => ['required', 'digits:4'],
+        ]);
+
+        $reference = $this->customerPortalService->normalizeReference($validated['ref']);
+        $key = 'repair-verification:'.hash('sha256', $reference);
+        $ticket = null;
+        if (! RateLimiter::tooManyAttempts($key, 8)) {
+            RateLimiter::hit($key, 600);
+            $ticket = $this->customerPortalService->findReference($reference);
+        }
+
+        $phone = preg_replace('/\D/', '', (string) $ticket?->customer?->mobile);
+        if ($ticket === null || $phone === '09170001234' || ! hash_equals(substr($phone, -4), (string) $validated['phone'])) {
+            return redirect()->route('portal.track', ['ref' => $reference])
+                ->withErrors(['phone' => 'We could not verify this repair. Check the reference and the last four digits, or try again in a few minutes.']);
+        }
+
+        RateLimiter::clear($key);
+        $this->customerPortalService->grantAccess($request, $ticket);
+
+        return redirect()->route('portal.track', ['ref' => $reference]);
     }
 
     public function sendMessage(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'ref' => ['required', 'string', 'max:50'],
+            'device' => ['nullable', 'integer', 'min:1'],
             'body' => ['nullable', 'string', 'max:2000'],
             'attachment' => ['nullable', 'image', 'max:5120'],
         ]);
 
-        $ticket = $this->customerPortalService->lookupTicket($validated['ref']);
+        $ticket = $this->customerPortalService->verifiedTicket($request, $validated['ref'], isset($validated['device']) ? (int) $validated['device'] : null);
         if (! $ticket) {
             return redirect()
                 ->route('portal.track', ['ref' => $validated['ref']])
@@ -120,7 +134,8 @@ class CustomerPortalController extends Controller
         if ($body === '' && $attachment === null) {
             return redirect()
                 ->route('portal.track', [
-                    'ref' => $ticket->ticket_number,
+                    'ref' => $ticket->trackingReference(),
+                    'device' => $ticket->repair_order_id ? $ticket->id : null,
                     'tab' => 'messages',
                 ])
                 ->with('portal_empty_msg', true);
@@ -130,7 +145,8 @@ class CustomerPortalController extends Controller
 
         return redirect()
             ->route('portal.track', [
-                'ref' => $ticket->ticket_number,
+                'ref' => $ticket->trackingReference(),
+                    'device' => $ticket->repair_order_id ? $ticket->id : null,
                 'tab' => 'messages',
             ])
             ->with('portal_sent', true);
@@ -144,7 +160,7 @@ class CustomerPortalController extends Controller
             'decision_notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $ticket = $this->customerPortalService->lookupTicket($validated['ref']);
+        $ticket = $this->customerPortalService->verifiedTicket($request, $validated['ref'], $quotation->repair_ticket_id);
         if (! $ticket || $quotation->repair_ticket_id !== $ticket->id) {
             return redirect()
                 ->route('portal.track', ['ref' => $validated['ref']])
@@ -166,7 +182,8 @@ class CustomerPortalController extends Controller
 
         return redirect()
             ->route('portal.track', [
-                'ref' => $ticket->ticket_number,
+                'ref' => $ticket->trackingReference(),
+                    'device' => $ticket->repair_order_id ? $ticket->id : null,
                 'tab' => 'progress',
             ])
             ->with('portal_decision_message', $msg);

@@ -28,30 +28,15 @@
                 Give the customer this reference number to track their repair on the customer portal.
             </p>
 
-            <div class="flex flex-col gap-3">
-                @foreach($registeredTickets as $regTk)
-                    <div class="flex justify-between items-center gap-3 px-4 py-3.5 bg-[#111] rounded-lg flex-wrap">
-                        <span class="hd text-3xl leading-none text-[#F5A623]">{{ $regTk->ticket_number }}</span>
-                        <div class="text-right">
-                            <span class="text-white font-semibold block">{{ $regTk->deviceSummaryLabel() }}</span>
-                            <span class="text-xs text-[#D9D4C7]">Overall status: {{ $regTk->status }} &middot; Quotation: {{ $regTk->quotation_status }}</span>
-                        </div>
-                    </div>
-                    @if($regTk->ticketDevices->isNotEmpty())
-                        <div class="border border-[#E3DFD5] rounded-lg divide-y divide-[#E3DFD5] bg-[#FBFAF7]">
-                            @foreach($regTk->ticketDevices as $tDev)
-                                <div class="px-4 py-2.5 flex items-center justify-between gap-2 text-sm flex-wrap">
-                                    <div>
-                                        <span class="font-semibold">{{ $tDev->device?->brand_model ?? 'Device' }}</span>
-                                        <span class="hint text-xs ml-1">{{ $tDev->problem_description }}</span>
-                                    </div>
-                                    <span class="{{ $tDev->chipClass() }}">{{ $tDev->status }}</span>
-                                </div>
-                            @endforeach
-                        </div>
-                    @endif
+            <p class="hd text-3xl m-0">{{ $registeredTickets->first()->trackingReference() }}</p>
+            <ul class="m-0 p-0 list-none divide-y divide-[var(--border-row)]">
+                @foreach($registeredTickets as $job)
+                    <li class="flex justify-between items-start gap-3 py-2">
+                        <span>{{ $job->deviceSummaryLabel() }}</span>
+                        <span class="{{ $job->chipClass() }}">{{ $job->status }}</span>
+                    </li>
                 @endforeach
-            </div>
+            </ul>
 
             <div class="flex gap-4 items-center flex-wrap">
                 <svg viewBox="{{ $portalQr['viewBox'] }}" width="120" height="120" role="img" aria-label="QR code for customer portal" class="shrink-0 bg-white rounded p-1">
@@ -60,13 +45,17 @@
                 <div class="text-sm">
                     <div class="font-semibold">Customer tracking portal</div>
                     <div class="hint">{{ $portalUrl }}</div>
-                    <div class="hint mt-1">Next step: open the repair workbench to inspect, diagnose, and prepare the repair quotation for customer approval.</div>
+                    <div class="hint mt-1">The customer verifies their order with the last four digits of their mobile number.</div>
                 </div>
             </div>
 
             <div class="flex flex-wrap gap-2.5 no-print">
-                <a href="{{ route('repairs.show', $registeredTickets->first()) }}" class="btn btn-p">Inspect &amp; diagnose ticket</a>
-                <button type="button" class="btn btn-q" onclick="window.print()">Print customer slip</button>
+                @if($order = $registeredTickets->first()->repairOrder)
+                    <a href="{{ route('repair-orders.show', $order) }}" class="btn btn-p">View repair order</a>
+                    <a href="{{ route('repair-orders.receipt', $order) }}" class="btn btn-q">Print intake receipt</a>
+                @else
+                    <a href="{{ route('repairs.show', $registeredTickets->first()) }}" class="btn btn-p">View repair job</a>
+                @endif
                 <a href="{{ route('repairs.create') }}" class="btn btn-q">Register another repair</a>
             </div>
         </section>
@@ -78,6 +67,7 @@
                 'name' => old('name'),
                 'mobile' => old('mobile'),
                 'email' => old('email'),
+                'devices' => array_values((array) old('devices', [])),
             ];
         @endphp
         @if(!empty($prefillInquiry))
@@ -91,22 +81,20 @@
         @endif
 
         <form action="{{ route('repairs.store') }}" method="POST" enctype="multipart/form-data"
-              x-data="intakeBuilder(@js($customers), {{ $nextNumeric }}, @js($prefillCustomer), @js($oldIntakeState), @js($prefillInquiry ?? null))"
+              x-data="intakeBuilder(@js($customers), @js($prefillCustomer), @js($oldIntakeState), @js($prefillInquiry ?? null))"
               @submit="validateBeforeSubmit($event)"
+              @pageshow.window="submitting = false"
               class="workbench-grid">
             @csrf
+            <input type="hidden" name="intake_key" value="{{ old('intake_key', $intakeKey) }}">
             <input type="hidden" name="inquiry_id" value="{{ old('inquiry_id', $prefillInquiry?->id) }}">
             <input type="hidden" name="customer_mode" :value="mode">
             <input type="hidden" name="customer_id" :value="selectedCustomerId">
-            @unless(auth()->user()->isTechnician())
-                <input type="hidden" name="technician_id" :value="technicianId">
-            @endunless
-
             <div class="min-w-0 flex flex-col gap-5">
                 {{-- 1. CUSTOMER SEARCH / REGISTRATION --}}
                 <section class="panel p-5 sm:p-6 flex flex-col gap-3.5">
                     <div>
-                        <h2 class="hd h2">1. Customer</h2>
+                        <h2 class="hd h2">Customer information</h2>
                     </div>
                     <div class="flex flex-wrap gap-2">
                         <button type="button" class="tab-pill" :aria-pressed="(mode === 'existing').toString()" :class="mode === 'existing' ? 'active' : ''" @click="switchMode('existing')">Search existing customer</button>
@@ -188,21 +176,21 @@
                 {{-- 2. DEVICES & PREVIOUS REPAIR HISTORY --}}
                 <section class="panel p-5 sm:p-6 flex flex-col gap-4">
                     <div>
-                        <h2 class="hd h2">2. Device details &amp; previous repair history</h2>
+                        <h2 class="hd h2">Devices for repair</h2>
                     </div>
 
-                    <template x-for="(dev, idx) in devices" :key="idx">
+                    <template x-for="(dev, idx) in devices" :key="dev.key">
                         <div class="border border-[#E3DFD5] rounded-lg p-4 flex flex-col gap-3.5 bg-[#FBFAF7]">
                             <div class="flex justify-between items-center">
                                 <span class="font-semibold text-base" x-text="'Device ' + (idx + 1)"></span>
-                                <button type="button" class="sb" x-show="devices.length > 1" @click="removeDevice(idx)">Remove</button>
+                                <button type="button" class="sb" x-show="devices.length > 1" :aria-label="'Remove device ' + (idx + 1)" @click="removeDevice(idx)">Remove</button>
                             </div>
 
                             <input type="hidden" :name="`devices[${idx}][existing_device_id]`" :value="dev.existing_device_id">
 
                             <div x-show="mode === 'existing' && selectedCustomerDevices.length > 0" x-cloak class="fld">
                                 <label :for="'ed-' + idx">Returning device (optional)</label>
-                                <select class="input-box" :id="'ed-' + idx" @change="pickExistingDevice(idx, $event.target.value)">
+                                <select class="input-box" :id="'ed-' + idx" :value="dev.existing_device_id" @change="pickExistingDevice(idx, $event.target.value)">
                                     <option value="">Register as a new device for this customer</option>
                                     <template x-for="existingDev in selectedCustomerDevices" :key="existingDev.id">
                                         <option :value="existingDev.id" x-text="existingDev.brand_model + ' (' + existingDev.type + (existingDev.serial_imei ? ' · ' + existingDev.serial_imei : '') + ')'"></option>
@@ -226,6 +214,24 @@
                                 <label :for="'dp-' + idx">Problem reported by the customer</label>
                                 <textarea class="input-box" :id="'dp-' + idx" :name="`devices[${idx}][problem_description]`" x-model="dev.problem_description" required></textarea>
                             </div>
+
+                            <details class="border border-[var(--border-row)] rounded-md px-3.5 py-2.5">
+                                <summary class="font-semibold cursor-pointer">Condition and accessories</summary>
+                                <div class="grid sm:grid-cols-2 gap-3 mt-3">
+                                    <div class="fld">
+                                        <label :for="'serial-' + idx">Serial number or IMEI</label>
+                                        <input class="input-box" :id="'serial-' + idx" :name="`devices[${idx}][serial_imei]`" type="text" x-model="dev.serial_imei" maxlength="120">
+                                    </div>
+                                    <div class="fld">
+                                        <label :for="'accessories-' + idx">Accessories received</label>
+                                        <input class="input-box" :id="'accessories-' + idx" :name="`devices[${idx}][accessories]`" type="text" x-model="dev.accessories" maxlength="255">
+                                    </div>
+                                    <div class="fld sm:col-span-2">
+                                        <label :for="'condition-' + idx">Physical condition and existing damage</label>
+                                        <textarea class="input-box" :id="'condition-' + idx" :name="`devices[${idx}][physical_condition]`" x-model="dev.physical_condition" maxlength="2000"></textarea>
+                                    </div>
+                                </div>
+                            </details>
 
                             {{-- PREVIOUS REPAIR HISTORY (CUSTOMER-REPORTED) --}}
                             <div class="border border-[#E3DFD5] rounded-lg p-4 bg-white flex flex-col gap-3">
@@ -299,52 +305,27 @@
                                 <div class="fld mt-3">
                                     <label :for="'de-' + idx">Initial estimate in pesos (optional)</label>
                                     <input class="input-box" :id="'de-' + idx" :name="`devices[${idx}][agreed_estimate]`" type="number" step="0.01" min="0" placeholder="Leave blank for technician diagnosis" x-model="dev.agreed_estimate">
+                                    <div class="flex gap-2 items-center">
+                                        <input type="checkbox" :id="'approval-' + idx" :name="`devices[${idx}][estimate_agreed]`" value="1" x-model="dev.estimate_agreed" :disabled="dev.agreed_estimate === ''">
+                                        <label :for="'approval-' + idx">Customer approved this estimate in person</label>
+                                    </div>
                                 </div>
                             </details>
                         </div>
                     </template>
 
                     <div>
-                        <button type="button" class="btn btn-q" @click="addDevice()">Add another device</button>
+                        <button type="button" class="btn btn-q" @click="addDevice()" :disabled="devices.length >= 25">Add another device</button>
                     </div>
                 </section>
             </div>
 
             {{-- 3. REGISTER ASIDE --}}
             <aside class="panel flex-[1_1_320px] min-w-0 p-5 sm:p-6 flex flex-col gap-3.5">
-                <h2 class="hd h2">3. Register ticket</h2>
-
-                @if(auth()->user()->isTechnician())
-                    <div class="p-3.5 rounded-md bg-[#FBFAF7] border border-[#E3DFD5]">
-                        <div class="hint">Assigned technician</div>
-                        <div class="font-semibold mt-0.5">{{ auth()->user()->name }} (your account)</div>
-                    </div>
-                @else
-                    <div class="fld">
-                        <span class="font-semibold text-[13px]">Assign a technician</span>
-                        <div class="flex flex-wrap gap-2">
-                            <button type="button" class="tab-pill" :aria-pressed="(technicianId === '').toString()" :class="technicianId === '' ? 'active' : ''" @click="technicianId = ''">Unassigned</button>
-                            @foreach($technicians as $tech)
-                                <button type="button" class="tab-pill" :aria-pressed="(technicianId === '{{ $tech->id }}').toString()" :class="technicianId === '{{ $tech->id }}' ? 'active' : ''" @click="technicianId = '{{ $tech->id }}'">{{ $tech->name }}</button>
-                            @endforeach
-                        </div>
-                    </div>
-                @endif
-
-                <template x-if="devices.some(d => d.agreed_estimate !== '' && Number(d.agreed_estimate) > 0)">
-                    <label class="flex gap-2.5 items-center min-h-[44px] font-semibold cursor-pointer text-sm">
-                        <input type="checkbox" name="estimate_agreed" value="1" class="w-[18px] h-[18px] accent-[#C77700]" x-model="estimateAgreed">
-                        Customer already approved the pre-quoted estimate
-                    </label>
-                </template>
-
-                <div class="bg-[#F1EFEA] rounded-md p-3.5">
-                    <div class="hint">Reference number to be created</div>
-                    <div class="hd text-2xl mt-0.5" x-text="refsPreview"></div>
-                    <div class="hint text-xs mt-1" x-text="devices.length + ' device' + (devices.length === 1 ? '' : 's') + ' (individual repair status per device)'"></div>
-                </div>
-
-                <button type="submit" class="btn btn-p w-full" :disabled="mode === 'existing' && !selectedCustomerId">Register repair</button>
+                <h2 class="hd h2">Register repair order</h2>
+                <p class="m-0" x-text="devices.length + (devices.length === 1 ? ' device' : ' devices') + ' under one tracking reference'"></p>
+                <p class="hint text-sm m-0">Technicians are assigned to devices individually.</p>
+                <button type="submit" class="btn btn-p w-full" :disabled="submitting || (mode === 'existing' && !selectedCustomerId)" x-text="submitting ? 'Registering…' : 'Register repair order'">Register repair order</button>
             </aside>
         </form>
     @endif

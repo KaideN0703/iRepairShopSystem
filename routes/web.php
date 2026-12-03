@@ -10,6 +10,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InquiryController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\RepairOrderController;
 use App\Http\Controllers\RepairTicketController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\TeamReportController;
@@ -53,11 +54,12 @@ Route::get('/customer-reviews', [CustomerReviewController::class, 'publicIndex']
 
 // Public Customer Tracking Portal (Mobile-first)
 Route::get('/track', [CustomerPortalController::class, 'show'])->name('portal.track');
-Route::post('/track/messages', [CustomerPortalController::class, 'sendMessage'])->name('portal.messages.store');
+Route::post('/track/verify', [CustomerPortalController::class, 'verify'])->middleware('throttle:12,1')->name('portal.verify');
+Route::post('/track/messages', [CustomerPortalController::class, 'sendMessage'])->middleware('throttle:20,1')->name('portal.messages.store');
 Route::post('/track/reviews', [CustomerReviewController::class, 'store'])->middleware('throttle:10,1')->name('portal.reviews.store');
 Route::patch('/track/reviews/{review}', [CustomerReviewController::class, 'update'])->middleware('throttle:10,1')->name('portal.reviews.update');
 Route::get('/review-images/{reviewImage}', [CustomerReviewController::class, 'viewImage'])->name('reviews.images.view');
-Route::post('/track/quotations/{quotation}/decision', [CustomerPortalController::class, 'decideQuotation'])->name('portal.quotations.decision');
+Route::post('/track/quotations/{quotation}/decision', [CustomerPortalController::class, 'decideQuotation'])->middleware('throttle:20,1')->name('portal.quotations.decision');
 Route::post('/track/inquiries', [InquiryController::class, 'store'])->middleware('throttle:10,1')->name('portal.inquiries.store');
 Route::get('/inquiry/track', [InquiryController::class, 'trackForm'])->name('inquiry.track');
 Route::post('/inquiry/track/otp', [InquiryController::class, 'requestOtp'])->middleware('throttle:5,1')->name('inquiry.track.otp');
@@ -112,6 +114,12 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/repairs/create', [RepairTicketController::class, 'create'])->name('repairs.create');
     Route::post('/repairs', [RepairTicketController::class, 'store'])->name('repairs.store');
     Route::post('/repairs/quick', [RepairTicketController::class, 'quickStore'])->name('repairs.quick-store');
+    Route::get('/repair-orders/{repairOrder}', [RepairOrderController::class, 'show'])->name('repair-orders.show');
+    Route::get('/repair-orders/{repairOrder}/receipt', [RepairOrderController::class, 'receipt'])->name('repair-orders.receipt');
+    Route::post('/repair-orders/{repairOrder}/payments', [RepairOrderController::class, 'pay'])->name('repair-orders.pay');
+    Route::get('/repair-orders/{repairOrder}/payments/{payment}', [RepairOrderController::class, 'paymentReceipt'])->whereNumber('payment')->name('repair-orders.payment-receipt');
+    Route::post('/repair-orders/{repairOrder}/releases', [RepairOrderController::class, 'release'])->name('repair-orders.release');
+    Route::get('/repair-orders/{repairOrder}/releases/{release}', [RepairOrderController::class, 'releaseReceipt'])->whereNumber('release')->name('repair-orders.release-receipt');
     Route::get('/repairs/{repairTicket}', [RepairTicketController::class, 'show'])->name('repairs.show');
     Route::post('/repairs/{repairTicket}/assign', [RepairTicketController::class, 'assignTechnician'])->name('repairs.assign');
     Route::post('/repairs/{repairTicket}/cancel', [RepairTicketController::class, 'cancel'])->name('repairs.cancel');
