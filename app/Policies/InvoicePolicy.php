@@ -41,6 +41,6 @@ class InvoicePolicy
 
     public function modifyItems(User $user, Invoice $invoice): bool
     {
-        return $user->isAdministrator() && ! $invoice->isPaid();
+        return $user->isAdministrator() && ! $invoice->isPaid() && $invoice->approved_quotation_id === null;
     }
 }

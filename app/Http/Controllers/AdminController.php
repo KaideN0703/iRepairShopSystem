@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
 use App\Models\DatabaseBackup;
-use App\Models\GalleryPost;
 use App\Models\Part;
 use App\Models\RepairTicket;
 use App\Models\RepairTicketLog;
@@ -21,9 +20,11 @@ use App\Services\ReportAnalyticsService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -67,7 +68,7 @@ class AdminController extends Controller
         $searchLower = mb_strtolower($search);
 
         $allNotifications = SystemNotification::query()
-            ->with('repairTicket.invoice')
+            ->with(['repairTicket.invoice', 'readByUsers'])
             ->visibleTo($user)
             ->latest('id')
             ->get();
@@ -104,10 +105,30 @@ class AdminController extends Controller
 
     public function markAllNotificationsRead(Request $request): RedirectResponse
     {
-        SystemNotification::query()
-            ->visibleTo($request->user())
-            ->where('is_read', false)
-            ->update(['is_read' => true]);
+        $user = $request->user();
+
+        if (Schema::hasTable('notification_reads')) {
+            $unreadIds = SystemNotification::query()
+                ->visibleTo($user)
+                ->unreadFor($user)
+                ->pluck('id');
+
+            if ($unreadIds->isNotEmpty()) {
+                $now = now();
+                $rows = $unreadIds->map(static fn (int $id): array => [
+                    'system_notification_id' => $id,
+                    'user_id' => $user->id,
+                    'read_at' => $now,
+                ])->all();
+
+                DB::table('notification_reads')->insertOrIgnore($rows);
+            }
+        } else {
+            SystemNotification::query()
+                ->visibleTo($user)
+                ->where('is_read', false)
+                ->update(['is_read' => true]);
+        }
 
         return redirect()
             ->back(fallback: route('notifications.index'))
@@ -168,21 +189,27 @@ class AdminController extends Controller
 
         $email = $validated['email'] ?? (Str::slug($validated['name'], '.').'.'.random_int(10, 99).'@irepair.com');
 
+        $usedCustomPassword = $request->filled('password');
+
         $newUser = User::query()->create([
             'name' => trim($validated['name']),
             'email' => $email,
             'role' => $validated['role'],
             'contact_number' => ! empty($validated['contact_number']) ? trim($validated['contact_number']) : null,
             'specialty' => ! empty($validated['specialty']) ? trim($validated['specialty']) : null,
-            'password' => Hash::make($validated['password'] ?? 'password'),
+            'password' => Hash::make($usedCustomPassword ? (string) $validated['password'] : 'password'),
             'is_active' => true,
         ]);
 
         $this->auditService->log('user', "User {$newUser->name} was added as {$newUser->role}.", user: $request->user());
 
+        $message = $usedCustomPassword
+            ? "User {$newUser->name} ({$newUser->email}) added."
+            : "User {$newUser->name} ({$newUser->email}) added with a temporary password — instruct them to change it after signing in.";
+
         return redirect()
             ->route('users.index')
-            ->with('status_message', "User {$newUser->name} ({$newUser->email}) added. Default password: password");
+            ->with('status_message', $message);
     }
 
     public function updateUser(Request $request, User $user): RedirectResponse
@@ -264,21 +291,38 @@ class AdminController extends Controller
             }
         }
 
+        $openAssignedCount = $user->assignedRepairs()
+            ->whereNotIn('status', [
+                RepairTicket::STATUS_RELEASED,
+                RepairTicket::STATUS_ESTIMATE_DECLINED,
+                RepairTicket::STATUS_CANCELLED,
+                RepairTicket::STATUS_UNREPAIRABLE,
+                'Completed',
+                'Declined / Closed',
+            ])
+            ->count();
+
+        if ($openAssignedCount > 0) {
+            return redirect()
+                ->route('users.index')
+                ->with('error_message', "Cannot delete {$user->name}: {$openAssignedCount} active repair ".Str::plural('job', $openAssignedCount).' are still assigned. Reassign them first.');
+        }
+
         $userName = $user->name;
         $userEmail = $user->email;
 
-        $user->assignedRepairs()->update(['technician_id' => null]);
+        $user->update(['is_active' => false]);
         $user->delete();
 
         $this->auditService->log(
             'user',
-            "User {$userName} ({$userEmail}) was deleted by {$request->user()->name}.",
+            "User {$userName} ({$userEmail}) was archived by {$request->user()->name}.",
             user: $request->user()
         );
 
         return redirect()
             ->route('users.index')
-            ->with('status_message', "User {$userName} has been deleted.");
+            ->with('status_message', "User {$userName} has been archived.");
     }
 
     public function togglePermission(Request $request): RedirectResponse
@@ -358,17 +402,19 @@ class AdminController extends Controller
                 ['n' => RepairTicket::query()->where('status', 'Released')->count(), 'label' => 'Released'],
             ];
         } elseif ($tab === 'Login history') {
-            $heads = ['Date and time', 'User', 'Event'];
+            $heads = ['Date and time', 'User', 'Event', 'IP address'];
             $llogs = AuditLog::query()->where('category', 'login')->latest('id')->get();
+            $failedAttempts = $llogs->filter(static fn (AuditLog $l): bool => str_starts_with($l->action_text, 'Failed sign-in'))->count();
             $rows = $llogs->map(static fn (AuditLog $l): array => [
                 $l->created_at?->format('M j, Y g:i a') ?? 'Recently',
                 $l->actor_name,
                 $l->action_text,
+                $l->ip_address ?: '—',
             ])->all();
             $tiles = [
-                ['n' => $llogs->count(), 'label' => 'Logins recorded'],
-                ['n' => 0, 'label' => 'Failed attempts'],
-                ['n' => User::query()->count(), 'label' => 'Users'],
+                ['n' => $llogs->count() - $failedAttempts, 'label' => 'Auth events recorded'],
+                ['n' => $failedAttempts, 'label' => 'Failed attempts'],
+                ['n' => User::query()->count(), 'label' => 'Active users'],
             ];
         } else {
             $ulogs = AuditLog::query()->where('category', 'user')->latest('id')->get();
@@ -393,12 +439,25 @@ class AdminController extends Controller
 
         $csvPreview = $this->reportAnalyticsService->toCsv($heads, $rows);
 
+        $perPage = 30;
+        $currentPage = max(1, (int) $request->query('page', 1));
+        $filteredTotal = count($rows);
+        $pagedRows = array_slice($rows, ($currentPage - 1) * $perPage, $perPage);
+        $paginator = new LengthAwarePaginator(
+            $pagedRows,
+            $filteredTotal,
+            $perPage,
+            $currentPage,
+            ['path' => $request->url(), 'query' => $request->query()]
+        );
+
         return view('staff.audit', [
             'tab' => $tab,
             'tabs' => $tabs,
             'heads' => $heads,
-            'rows' => $rows,
-            'totalRows' => $totalRows,
+            'rows' => $pagedRows,
+            'paginator' => $paginator,
+            'totalRows' => $filteredTotal,
             'tiles' => $tiles,
             'csvPreview' => $csvPreview,
             'search' => $search,
@@ -529,12 +588,18 @@ class AdminController extends Controller
             ->with('status_message', 'Automated off-site backup configuration updated successfully.');
     }
 
-    public function downloadBackup(DatabaseBackup $backup): BinaryFileResponse
+    public function downloadBackup(Request $request, DatabaseBackup $backup): BinaryFileResponse
     {
         Gate::authorize('manageBackups', User::class);
 
         $filePath = $this->backupService->getBackupFilePath($backup);
         abort_unless($filePath && file_exists($filePath), 404, 'Backup file not found on disk.');
+
+        $this->auditService->log(
+            category: 'user',
+            actionText: "{$request->user()->name} downloaded database backup '{$backup->filename}'.",
+            user: $request->user(),
+        );
 
         return response()->download($filePath, $backup->filename);
     }
@@ -799,129 +864,5 @@ class AdminController extends Controller
         abort_unless($request->user()->hasModuleAccess('Customer reviews'), 403);
 
         return redirect()->route('reviews.index');
-    }
-
-    public function storeGalleryPost(Request $request): RedirectResponse
-    {
-        abort_unless($request->user()->hasModuleAccess('Gallery'), 403);
-
-        $validated = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'tag' => ['required', 'string', 'max:60'],
-            'service_name' => ['nullable', 'string', 'max:255'],
-            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
-            'image_path' => ['nullable', 'string', 'max:500'],
-            'description' => ['nullable', 'string', 'max:1000'],
-            'customer_name' => ['required', 'string', 'max:255'],
-            'social_platform' => ['required', 'string', Rule::in(GalleryPost::SOCIAL_PLATFORMS)],
-            'social_handle' => ['nullable', 'string', 'max:120'],
-            'social_post_url' => ['nullable', 'url', 'max:500'],
-            'rating' => ['required', 'integer', 'min:1', 'max:5'],
-            'customer_quote' => ['required', 'string', 'max:1000'],
-            'posted_at_label' => ['nullable', 'string', 'max:60'],
-        ]);
-
-        $imagePath = trim((string) ($validated['image_path'] ?? ''));
-        if ($request->hasFile('photo')) {
-            $stored = $request->file('photo')->store('gallery-posts', 'public');
-            $imagePath = '/storage/'.$stored;
-        }
-
-        if ($imagePath === '') {
-            $imagePath = '/images/release-iphone-1.jpg';
-        }
-
-        $maxOrder = (int) (GalleryPost::query()->max('sort_order') ?? 0);
-
-        $post = GalleryPost::query()->create([
-            'title' => trim($validated['title']),
-            'tag' => trim($validated['tag']),
-            'service_name' => trim((string) ($validated['service_name'] ?? '')) ?: null,
-            'image_path' => $imagePath,
-            'description' => trim((string) ($validated['description'] ?? '')) ?: null,
-            'customer_name' => trim($validated['customer_name']),
-            'social_platform' => $validated['social_platform'],
-            'social_handle' => trim((string) ($validated['social_handle'] ?? '')) ?: null,
-            'social_post_url' => trim((string) ($validated['social_post_url'] ?? '')) ?: null,
-            'rating' => (int) $validated['rating'],
-            'customer_quote' => trim($validated['customer_quote']),
-            'posted_at_label' => trim((string) ($validated['posted_at_label'] ?? '')) ?: now()->format('M j, Y'),
-            'is_active' => true,
-            'sort_order' => $maxOrder + 1,
-        ]);
-
-        $this->auditService->log('user', "{$request->user()->name} added gallery social review '{$post->title}' ({$post->rating}/5 from {$post->social_platform}).", user: $request->user());
-
-        return redirect()
-            ->route('gallery.index')
-            ->with('status_message', "Gallery item '{$post->title}' added.");
-    }
-
-    public function updateGalleryPost(Request $request, GalleryPost $galleryPost): RedirectResponse
-    {
-        abort_unless($request->user()->hasModuleAccess('Gallery'), 403);
-
-        $validated = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'tag' => ['required', 'string', 'max:60'],
-            'service_name' => ['nullable', 'string', 'max:255'],
-            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
-            'description' => ['nullable', 'string', 'max:1000'],
-            'customer_name' => ['required', 'string', 'max:255'],
-            'social_platform' => ['required', 'string', Rule::in(GalleryPost::SOCIAL_PLATFORMS)],
-            'social_handle' => ['nullable', 'string', 'max:120'],
-            'social_post_url' => ['nullable', 'url', 'max:500'],
-            'rating' => ['required', 'integer', 'min:1', 'max:5'],
-            'customer_quote' => ['required', 'string', 'max:1000'],
-            'posted_at_label' => ['nullable', 'string', 'max:60'],
-            'is_active' => ['nullable', 'boolean'],
-        ]);
-
-        $imagePath = $galleryPost->image_path;
-        if ($request->hasFile('photo')) {
-            $stored = $request->file('photo')->store('gallery-posts', 'public');
-            $imagePath = '/storage/'.$stored;
-        }
-
-        $galleryPost->update([
-            'title' => trim($validated['title']),
-            'tag' => trim($validated['tag']),
-            'service_name' => trim((string) ($validated['service_name'] ?? '')) ?: null,
-            'image_path' => $imagePath,
-            'description' => trim((string) ($validated['description'] ?? '')) ?: null,
-            'customer_name' => trim($validated['customer_name']),
-            'social_platform' => $validated['social_platform'],
-            'social_handle' => trim((string) ($validated['social_handle'] ?? '')) ?: null,
-            'social_post_url' => trim((string) ($validated['social_post_url'] ?? '')) ?: null,
-            'rating' => (int) $validated['rating'],
-            'customer_quote' => trim($validated['customer_quote']),
-            'posted_at_label' => trim((string) ($validated['posted_at_label'] ?? '')) ?: $galleryPost->posted_at_label,
-            'is_active' => $request->has('is_active') ? $request->boolean('is_active') : $galleryPost->is_active,
-        ]);
-
-        $this->auditService->log('user', "{$request->user()->name} updated gallery social review '{$galleryPost->title}'.", user: $request->user());
-
-        return redirect()
-            ->route('gallery.index')
-            ->with('status_message', "Gallery item '{$galleryPost->title}' updated.");
-    }
-
-    public function destroyGalleryPost(Request $request, GalleryPost $galleryPost): RedirectResponse
-    {
-        abort_unless($request->user()->hasModuleAccess('Gallery'), 403);
-
-        if (str_starts_with($galleryPost->image_path, '/storage/gallery-posts/')) {
-            $rel = ltrim(str_replace('/storage/', '', $galleryPost->image_path), '/');
-            Storage::disk('public')->delete($rel);
-        }
-
-        $title = $galleryPost->title;
-        $galleryPost->delete();
-
-        $this->auditService->log('user', "{$request->user()->name} removed gallery item '{$title}'.", user: $request->user());
-
-        return redirect()
-            ->route('gallery.index')
-            ->with('status_message', "Gallery item '{$title}' deleted.");
     }
 }

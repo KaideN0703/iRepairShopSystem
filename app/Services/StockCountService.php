@@ -25,6 +25,12 @@ class StockCountService
         }
 
         return DB::transaction(function () use ($actor, $cleanCategory, $notes): StockCount {
+            if (StockCount::query()->where('status', StockCount::STATUS_IN_PROGRESS)->lockForUpdate()->exists()) {
+                throw ValidationException::withMessages([
+                    'stock_count' => 'Finalize the current in-progress stock count before starting a new one.',
+                ]);
+            }
+
             $partsQuery = Part::query()->orderBy('category')->orderBy('code');
             if ($cleanCategory !== null) {
                 $partsQuery->where('category', $cleanCategory);
@@ -67,14 +73,15 @@ class StockCountService
      */
     public function saveCounts(StockCount $stockCount, array $itemsPayload): StockCount
     {
-        if (! $stockCount->isInProgress()) {
-            throw ValidationException::withMessages([
-                'stock_count' => 'Only in-progress stock counts can be updated.',
-            ]);
-        }
-
         return DB::transaction(function () use ($stockCount, $itemsPayload): StockCount {
-            $items = $stockCount->items()->get()->keyBy('id');
+            $lockedCount = StockCount::query()->whereKey($stockCount->id)->lockForUpdate()->firstOrFail();
+            if (! $lockedCount->isInProgress()) {
+                throw ValidationException::withMessages([
+                    'stock_count' => 'Only in-progress stock counts can be updated.',
+                ]);
+            }
+
+            $items = $lockedCount->items()->get()->keyBy('id');
 
             foreach ($itemsPayload as $itemId => $entry) {
                 $item = $items->get((int) $itemId);
@@ -94,20 +101,21 @@ class StockCountService
                 ]);
             }
 
-            return $stockCount->fresh(['items.part']) ?? $stockCount;
+            return $lockedCount->fresh(['items.part']) ?? $lockedCount;
         });
     }
 
     public function finalizeCount(StockCount $stockCount, User $actor): StockCount
     {
-        if (! $stockCount->isInProgress()) {
-            throw ValidationException::withMessages([
-                'stock_count' => 'This stock count has already been finalized or cancelled.',
-            ]);
-        }
-
         return DB::transaction(function () use ($stockCount, $actor): StockCount {
-            $items = $stockCount->items()->with('part')->get();
+            $lockedCount = StockCount::query()->whereKey($stockCount->id)->lockForUpdate()->firstOrFail();
+            if (! $lockedCount->isInProgress()) {
+                throw ValidationException::withMessages([
+                    'stock_count' => 'This stock count has already been finalized or cancelled.',
+                ]);
+            }
+
+            $items = $lockedCount->items()->with('part')->get();
             $adjustedCount = 0;
 
             foreach ($items as $item) {
@@ -132,16 +140,16 @@ class StockCountService
                         type: StockMovement::TYPE_STOCK_COUNT,
                         quantity: abs($delta),
                         actor: $actor,
-                        reason: "Physical stock count {$stockCount->reference_number}",
+                        reason: "Physical stock count {$lockedCount->reference_number}",
                         notes: $item->notes,
-                        stockCount: $stockCount,
+                        stockCount: $lockedCount,
                         direction: $delta > 0 ? 'in' : 'out',
                     );
                     $adjustedCount++;
                 }
             }
 
-            $stockCount->update([
+            $lockedCount->update([
                 'status' => StockCount::STATUS_FINALIZED,
                 'finalized_by' => $actor->id,
                 'finalized_at' => now(),
@@ -149,12 +157,12 @@ class StockCountService
 
             $this->auditService->log(
                 category: 'inventory',
-                actionText: "Physical stock count {$stockCount->reference_number} finalized ({$adjustedCount} variance adjustments posted).",
+                actionText: "Physical stock count {$lockedCount->reference_number} finalized ({$adjustedCount} variance adjustments posted).",
                 user: $actor,
             );
 
-            return $stockCount->fresh(['items.part', 'conductor', 'finalizer']) ?? $stockCount;
-        });
+            return $lockedCount->fresh(['items.part', 'conductor', 'finalizer']) ?? $lockedCount;
+        }, attempts: 3);
     }
 
     private function generateReferenceNumber(): string

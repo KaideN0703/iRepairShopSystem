@@ -90,7 +90,7 @@
                         </a>
                         <a href="{{ route('repairs.index', ['scope' => 'diagnoses']) }}" class="ni {{ (request()->routeIs('repairs.index') && request()->query('scope') === 'diagnoses') ? 'on' : '' }}">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg>
-                            <span class="flex-1">My Diagnoses</span>
+                            <span class="flex-1">Intake &amp; Diagnoses</span>
                             @if(($myDiagnosesCount ?? 0) > 0)<span class="bd">{{ $myDiagnosesCount }}</span>@endif
                         </a>
 
@@ -100,13 +100,30 @@
                             <span class="flex-1">Assigned Repairs</span>
                             @if(($assignedRepairsCount ?? 0) > 0)<span class="bd">{{ $assignedRepairsCount }}</span>@endif
                         </a>
+                        <a href="{{ route('devices.index') }}" class="ni {{ request()->routeIs('devices.*') ? 'on' : '' }}" @if(request()->routeIs('devices.*')) aria-current="page" @endif>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"></rect><path d="M11 18h2"></path></svg>
+                            <span class="flex-1">Devices</span>
+                        </a>
                         <a href="{{ route('repairs.index', ['status' => 'history']) }}" class="ni {{ (request()->routeIs('repairs.index') && request()->query('status') === 'history') ? 'on' : '' }}">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
                             <span class="flex-1">Repair History</span>
                         </a>
+                        @if($canWarrantyNav)
+                            <a href="{{ route('warranty.index') }}" class="ni {{ request()->routeIs('warranty.*') ? 'on' : '' }}" @if(request()->routeIs('warranty.*')) aria-current="page" @endif>
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"></path><path d="M8.5 12l2.5 2.5L16 9.5"></path></svg>
+                                <span class="flex-1">Warranty Claims</span>
+                                @if(($warrantyClaimsNavCount ?? 0) > 0)<span class="bd">{{ $warrantyClaimsNavCount }}</span>@endif
+                            </a>
+                        @endif
                     @endif
 
                     <div class="grp">Reference</div>
+                    @if($canCustomersNav)
+                        <a href="{{ route('customers.index') }}" class="ni {{ request()->routeIs('customers.*') ? 'on' : '' }}" @if(request()->routeIs('customers.*')) aria-current="page" @endif>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.5-3.5 3.2-5.5 6.5-5.5s6 2 6.5 5.5"></path><path d="M16 4.7a3.5 3.5 0 0 1 0 6.6M18 14.8c2 .6 3.2 2.3 3.5 5.2"></path></svg>
+                            <span class="flex-1">Customers</span>
+                        </a>
+                    @endif
                     @if($canPartsNav)
                         <a href="{{ route('parts.index') }}" class="ni {{ request()->routeIs('parts.*') ? 'on' : '' }}" @if(request()->routeIs('parts.*')) aria-current="page" @endif>
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"></path><path d="M3 8l9 5 9-5M12 13v8"></path></svg>
@@ -141,7 +158,7 @@
                             $cashierOnHistory = (request()->routeIs('invoices.index') && in_array(request()->query('tab'), ['history', 'receipts'], true))
                                 || (request()->routeIs('invoices.show') && $routeInvoice?->repairTicket?->status === 'Released');
                         @endphp
-                        <a href="{{ route('invoices.index', ['tab' => 'queue']) }}" class="ni {{ $cashierOnQueue ? 'on' : '' }}"{!! $cashierOnQueue ? ' aria-current="page"' : '' !!}>
+                        <a href="{{ route('invoices.index', ['tab' => 'queue']) }}" class="ni {{ ($cashierOnQueue || request()->routeIs('repair-orders.*')) ? 'on' : '' }}"{!! ($cashierOnQueue || request()->routeIs('repair-orders.*')) ? ' aria-current="page"' : '' !!}>
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H6z"></path><path d="M14 3v5h5M9 13h7M9 17h7"></path></svg>
                             <span class="flex-1">Ready for Pickup</span>
                             @if(($paymentQueueCount ?? 0) > 0)<span class="bd">{{ $paymentQueueCount }}</span>@endif
@@ -154,7 +171,8 @@
                     @if($canWarrantyNav)
                         <a href="{{ route('warranty.index') }}" class="ni {{ request()->routeIs('warranty.*') ? 'on' : '' }}" @if(request()->routeIs('warranty.*')) aria-current="page" @endif>
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"></path><path d="M8.5 12l2.5 2.5L16 9.5"></path></svg>
-                            <span class="flex-1">Warranty</span>
+                            <span class="flex-1">Warranty Claims</span>
+                            @if(($warrantyClaimsNavCount ?? 0) > 0)<span class="bd">{{ $warrantyClaimsNavCount }}</span>@endif
                         </a>
                     @endif
 
@@ -177,8 +195,15 @@
                         <span class="flex-1">Technician Assignments</span>
                         @if(($awaitingAssignmentNavCount ?? 0) > 0)<span class="bd">{{ $awaitingAssignmentNavCount }}</span>@endif
                     </a>
+                    @if($canWarrantyNav)
+                        <a href="{{ route('warranty.index') }}" class="ni {{ request()->routeIs('warranty.*') ? 'on' : '' }}" @if(request()->routeIs('warranty.*')) aria-current="page" @endif>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"></path><path d="M8.5 12l2.5 2.5L16 9.5"></path></svg>
+                            <span class="flex-1">Warranty Claims</span>
+                            @if(($warrantyClaimsNavCount ?? 0) > 0)<span class="bd">{{ $warrantyClaimsNavCount }}</span>@endif
+                        </a>
+                    @endif
                     @if($canRepairsNav)
-                        <a href="{{ route('repairs.index') }}" class="ni {{ (request()->routeIs('repairs.index') && !request()->has('status')) || request()->routeIs('repairs.show') ? 'on' : '' }}">
+                        <a href="{{ route('repairs.index') }}" class="ni {{ (request()->routeIs('repairs.index') && !request()->has('status')) || request()->routeIs('repairs.show') || request()->routeIs('repair-orders.*') ? 'on' : '' }}">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"></path></svg>
                             <span class="flex-1">All Repair Jobs</span>
                             @if(($openRepairsCount ?? 0) > 0)<span class="bd">{{ $openRepairsCount }}</span>@endif
@@ -201,7 +226,30 @@
                         </a>
                     @endif
 
-                    @if($canTechsNav || $canReportsNav || $navUser->hasModuleAccess('Customer reviews'))
+                    @if($canCustomersNav || $canPartsNav || $canInvoicesNav)
+                        <div class="grp">Shop Oversight</div>
+                        @if($canCustomersNav)
+                            <a href="{{ route('customers.index') }}" class="ni {{ request()->routeIs('customers.*') ? 'on' : '' }}" @if(request()->routeIs('customers.*')) aria-current="page" @endif>
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.5-3.5 3.2-5.5 6.5-5.5s6 2 6.5 5.5"></path><path d="M16 4.7a3.5 3.5 0 0 1 0 6.6M18 14.8c2 .6 3.2 2.3 3.5 5.2"></path></svg>
+                                <span class="flex-1">Customers</span>
+                            </a>
+                        @endif
+                        @if($canPartsNav)
+                            <a href="{{ route('parts.index') }}" class="ni {{ request()->routeIs('parts.*') ? 'on' : '' }}" @if(request()->routeIs('parts.*')) aria-current="page" @endif>
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"></path><path d="M3 8l9 5 9-5M12 13v8"></path></svg>
+                                <span class="flex-1">Parts inventory</span>
+                                @if(($lowStockCount ?? 0) > 0)<span class="bd">{{ $lowStockCount }}</span>@endif
+                            </a>
+                        @endif
+                        @if($canInvoicesNav)
+                            <a href="{{ route('invoices.index') }}" class="ni {{ request()->routeIs('invoices.*') ? 'on' : '' }}" @if(request()->routeIs('invoices.*')) aria-current="page" @endif>
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H6z"></path><path d="M14 3v5h5M9 13h7M9 17h7"></path></svg>
+                                <span class="flex-1">Invoices &amp; Payments</span>
+                            </a>
+                        @endif
+                    @endif
+
+                    @if($canTechsNav || $canReportsNav || $navUser->hasModuleAccess('Customer reviews') || $navUser->hasModuleAccess('Audit trail'))
                         <div class="grp">Team &amp; Reports</div>
                         @if($canTechsNav)
                             <a href="{{ route('technicians.index') }}" class="ni {{ request()->routeIs('technicians.*') ? 'on' : '' }}" @if(request()->routeIs('technicians.*')) aria-current="page" @endif>
@@ -219,6 +267,12 @@
                             <a href="{{ route('reviews.index') }}" class="ni {{ request()->routeIs('reviews.*') ? 'on' : '' }}" @if(request()->routeIs('reviews.*')) aria-current="page" @endif>
                                 <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
                                 <span class="flex-1">Customer reviews</span>
+                            </a>
+                        @endif
+                        @if($navUser->hasModuleAccess('Audit trail'))
+                            <a href="{{ route('audit.index') }}" class="ni {{ request()->routeIs('audit.*') ? 'on' : '' }}" @if(request()->routeIs('audit.*')) aria-current="page" @endif>
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"></rect><path d="M9 4h6v3H9zM9 12h6M9 16h6"></path></svg>
+                                <span class="flex-1">Activity Logs</span>
                             </a>
                         @endif
                     @endif
@@ -243,8 +297,15 @@
                             <span class="flex-1">Device Intake</span>
                         </a>
                     @endif
+                    @if($navUser->isAdministrator())
+                        <a href="{{ route('assignments.index') }}" class="ni {{ request()->routeIs('assignments.*') ? 'on' : '' }}" @if(request()->routeIs('assignments.*')) aria-current="page" @endif>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="m16 11 2 2 4-4"></path></svg>
+                            <span class="flex-1">Technician Assignments</span>
+                            @if(($awaitingAssignmentNavCount ?? 0) > 0)<span class="bd">{{ $awaitingAssignmentNavCount }}</span>@endif
+                        </a>
+                    @endif
                     @if($canRepairsNav)
-                        <a href="{{ route('repairs.index') }}" class="ni {{ (request()->routeIs('repairs.index') || request()->routeIs('repairs.show')) ? 'on' : '' }}" @if(request()->routeIs('repairs.index')) aria-current="page" @endif>
+                        <a href="{{ route('repairs.index') }}" class="ni {{ (request()->routeIs('repairs.index') || request()->routeIs('repairs.show') || request()->routeIs('repair-orders.*')) ? 'on' : '' }}" @if(request()->routeIs('repairs.index')) aria-current="page" @endif>
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"></path></svg>
                             <span class="flex-1">All Repair Jobs</span>
                             @if(($openRepairsCount ?? 0) > 0)<span class="bd">{{ $openRepairsCount }}</span>@endif
@@ -289,7 +350,8 @@
                         @if($canWarrantyNav)
                             <a href="{{ route('warranty.index') }}" class="ni {{ request()->routeIs('warranty.*') ? 'on' : '' }}" @if(request()->routeIs('warranty.*')) aria-current="page" @endif>
                                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"></path><path d="M8.5 12l2.5 2.5L16 9.5"></path></svg>
-                                <span class="flex-1">Warranty</span>
+                                <span class="flex-1">Warranty Claims</span>
+                                @if(($warrantyClaimsNavCount ?? 0) > 0)<span class="bd">{{ $warrantyClaimsNavCount }}</span>@endif
                             </a>
                         @endif
                     @endif
@@ -326,7 +388,7 @@
                                 || request()->routeIs('backups.*')
                                 || request()->routeIs('settings.*');
                         @endphp
-                        <div class="grp">{{ $isManager ? 'Logs' : 'Admin' }}</div>
+                        <div class="grp">Admin</div>
                         <div x-data="{ adminOpen: @js($isAdminNavActive) }">
                             <button type="button"
                                     class="ni w-full text-left border-0 bg-transparent cursor-pointer {{ $isAdminNavActive ? 'on' : '' }}"
@@ -334,7 +396,7 @@
                                     :aria-expanded="adminOpen.toString()"
                                     aria-controls="staff-admin-subnav">
                                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l7 4v6c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z"></path><circle cx="12" cy="11" r="2.5"></circle></svg>
-                                <span class="flex-1">{{ $isManager ? 'Activity & Logs' : 'Admin' }}</span>
+                                <span class="flex-1">Admin</span>
                                 <svg class="w-4 h-4 shrink-0 transition-transform duration-150" :class="adminOpen ? 'rotate-180' : ''" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
                             </button>
                             <div id="staff-admin-subnav" x-show="adminOpen" x-cloak class="mt-1 pl-3 ml-3 border-l border-[#2A2A2A] flex flex-col gap-0.5">
@@ -359,7 +421,7 @@
                                 @if($navUser->hasModuleAccess('Audit trail'))
                                     <a href="{{ route('audit.index') }}" class="ni {{ request()->routeIs('audit.*') ? 'on' : '' }}" @if(request()->routeIs('audit.*')) aria-current="page" @endif>
                                         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"></rect><path d="M9 4h6v3H9zM9 12h6M9 16h6"></path></svg>
-                                        <span class="flex-1">{{ $isManager ? 'Activity Logs' : 'Audit trail' }}</span>
+                                        <span class="flex-1">Audit trail</span>
                                     </a>
                                 @endif
                                 @if($navUser->hasModuleAccess('Backup and restore'))
@@ -465,6 +527,7 @@
                         <div class="max-h-[320px] overflow-y-auto divide-y divide-[#E6EAE4]">
                             @forelse(($topbarNotifications ?? collect()) as $tn)
                                 @php
+                                    $tnRead = $tn->isReadBy($navUser);
                                     $tnUrl = null;
                                     if ($tn->type === 'Customer Review' && $navUser?->hasModuleAccess('Customer reviews')) {
                                         $tnUrl = route('reviews.index');
@@ -473,12 +536,14 @@
                                     } elseif ($tn->repairTicket && $navUser?->can('view', $tn->repairTicket)) {
                                         $tnUrl = route('repairs.show', $tn->repairTicket);
                                     } elseif ($tn->type === 'Low inventory alert' && $navUser?->hasModuleAccess('Parts inventory')) {
-                                        $tnUrl = route('parts.index', ['low' => 1]);
-                                    } elseif ($tn->type === 'Customer Inquiry' && $navUser?->hasModuleAccess('Inquiries')) {
+                                        $tnUrl = route('parts.index', ['status' => 'low']);
+                                    } elseif (in_array($tn->type, ['Customer Inquiry', 'Inquiry Reply'], true) && $navUser?->hasModuleAccess('Inquiries')) {
                                         $tnUrl = route('inquiries.index');
+                                    } elseif (str_starts_with($tn->type, 'Warranty') && $navUser?->hasModuleAccess('Warranty')) {
+                                        $tnUrl = route('warranty.index');
                                     }
                                 @endphp
-                                <div class="px-4 py-2.5 text-xs transition-colors {{ ! $tn->is_read ? 'bg-[#FFFDF6] border-l-4 border-l-[#F5A623]' : '' }}">
+                                <div class="px-4 py-2.5 text-xs transition-colors {{ ! $tnRead ? 'bg-[#FFFDF6] border-l-4 border-l-[#F5A623]' : '' }}">
                                     <div class="flex items-center justify-between gap-2">
                                         <span class="font-semibold text-[#15211D]">{{ $tn->type }}</span>
                                         <span class="hint text-[11px] whitespace-nowrap">{{ $tn->created_at?->diffForHumans(short: true) ?? 'Now' }}</span>

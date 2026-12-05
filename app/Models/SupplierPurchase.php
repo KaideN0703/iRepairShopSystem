@@ -34,6 +34,6 @@ class SupplierPurchase extends Model
      */
     public function part(): BelongsTo
     {
-        return $this->belongsTo(Part::class);
+        return $this->belongsTo(Part::class)->withTrashed();
     }
 }

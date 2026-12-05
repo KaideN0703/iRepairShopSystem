@@ -5,7 +5,7 @@
 
 ## Foundational Context
 
-This application is a Laravel application running on PHP 8.4. Always use the APIs that match the installed major version of each package — do not assume a version.
+This application is a Laravel application running on PHP 8.5. Always use the APIs that match the installed major version of each package — do not assume a version.
 
 Before relying on a package's API, confirm its installed version:
 - PHP packages: run `composer show --direct` to list direct dependencies with versions, or `composer show <vendor/package>` for a single package.
@@ -98,6 +98,16 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - Laravel can be deployed using [Laravel Cloud](https://cloud.laravel.com/), which is the fastest way to deploy and scale production Laravel applications.
 - Activate the `deploying-to-cloud` skill whenever deploying to Laravel Cloud, configuring Cloud environments or resources, using the Cloud CLI, or troubleshooting Cloud deployments.
 
+=== tests rules ===
+
+# Test Enforcement
+
+- Add or update tests for behavior and logic changes when a test provides meaningful regression coverage.
+- Pure copy, styling, and layout-only changes do not require new or updated tests.
+- When test coverage applies, run the affected tests and ensure they pass.
+- Test the changed behavior and its important failure modes, but do not add tests beyond them.
+- Read the `testing-best-practices` skill before writing tests.
+
 === laravel/core rules ===
 
 # Do Things the Laravel Way
@@ -146,3 +156,9 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - Run `vendor/bin/phpunit` to call the test runner directly. It accepts the same file path and `--filter=testName` arguments.
 
 </laravel-boost-guidelines>
+
+## Project skill routing
+
+- Select skills from their names and descriptions. Open the smallest set that covers the task, including skills named by the user or required by applicable instructions. Prefer the project-local skill when the same skill is installed at multiple levels. Load referenced material only as needed.
+- For public or staff UI, Blade, navigation, and user-facing workflows, open `.agents/skills/ui-redundancy-review/SKILL.md`. Apply its standards for duplicate UI, overlapping actions, unnecessary steps, business logic and repair status ownership, reusable Blade components, accessible and consistent role-based screens, browser verification, and relevant tests.
+- Add specialist skills when the affected work calls for them. Use `laravel-best-practices` for backend PHP, `tailwindcss-development` for Tailwind styling, `repair-shop-inventory-expert` for inventory and parts use, `webapp-testing` for browser verification, and `testing-best-practices` for Laravel coverage. Use `infer-conventions` when explicitly asked to infer project conventions and `deploying-to-cloud` for Laravel Cloud work.

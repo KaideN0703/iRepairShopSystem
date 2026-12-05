@@ -20,17 +20,24 @@
             <thead><tr><th scope="col">Device</th><th scope="col">Invoice</th><th scope="col">Amount paid</th></tr></thead>
             <tbody>
                 @foreach($payment->invoices as $allocation)
-                    <tr><td>{{ $allocation->repairTicket->deviceSummaryLabel() }}</td><td>{{ $allocation->invoice_number }}</td><td>₱{{ number_format((float) $allocation->total_due, 2) }}</td></tr>
+                    <tr><td>{{ $allocation->paid_device_label ?? $allocation->repairTicket->deviceSummaryLabel() }}</td><td>{{ $allocation->invoice_number }}</td><td>₱{{ number_format((float) $allocation->total_due, 2) }}</td></tr>
                 @endforeach
             </tbody>
+            <tfoot><tr><th scope="row" colspan="2">Total paid</th><td>₱{{ number_format((float) $payment->invoices->sum('total_due'), 2) }}</td></tr></tfoot>
         </table>
         <p>Method {{ $payment->payment_method }} · Received ₱{{ number_format((float) $payment->amount_received, 2) }} · Change ₱{{ number_format((float) $payment->change_given, 2) }}</p>
     @else
-        <p>Received by {{ $release->recipient }}</p>
+        <p>Received by {{ $release->recipient }}@if($release->releasedBy) · Handed over by {{ $release->releasedBy->name }}@endif</p>
         <ul>
+            @if($release->device_receipt)
+                @foreach($release->device_receipt as $device)
+                    <li>{{ $device['device'] }} <small>{{ $device['job'] }}</small></li>
+                @endforeach
+            @else
             @foreach($release->jobs as $job)
-                <li>{{ $job->deviceSummaryLabel() }} · {{ ($job->intake_accessories ?? $job->device?->accessories) ?: 'No accessories recorded at intake' }}</li>
+                <li>{{ $job->deviceSummaryLabel() }}</li>
             @endforeach
+            @endif
         </ul>
         @if($release->notes)<p>{{ $release->notes }}</p>@endif
     @endif

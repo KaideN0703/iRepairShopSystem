@@ -194,14 +194,15 @@ class CustomerReviewService
                     ]);
                 }
 
+                $keepHidden = $review->status === CustomerReview::STATUS_HIDDEN;
                 $review->update([
                     'rating' => $rating,
                     'feedback' => $cleanFeedback !== '' ? $cleanFeedback : null,
                     'publication_consent' => $publicationConsent,
-                    'status' => CustomerReview::STATUS_PUBLISHED,
-                    'moderation_reason' => null,
-                    'moderated_by' => null,
-                    'moderated_at' => null,
+                    'status' => $keepHidden ? CustomerReview::STATUS_HIDDEN : CustomerReview::STATUS_PUBLISHED,
+                    'moderation_reason' => $keepHidden ? $review->moderation_reason : null,
+                    'moderated_by' => $keepHidden ? $review->moderated_by : null,
+                    'moderated_at' => $keepHidden ? $review->moderated_at : null,
                 ]);
 
                 $this->auditService->logTicketEvent(

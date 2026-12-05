@@ -19,7 +19,7 @@
             <search>
                 <form action="{{ route('devices.index') }}" method="GET" class="flex gap-2 flex-wrap">
                     <label for="devices-search" class="visually-hidden">Search devices</label>
-                    <input id="devices-search" class="input-box w-full sm:w-[260px]" type="search" name="q" value="{{ $search }}" placeholder="Search model, IMEI, owner">
+                    <input id="devices-search" class="input-box w-full sm:w-[260px]" type="search" name="q" value="{{ $search }}" placeholder="Search model or owner">
                     <button type="submit" class="btn btn-q">Search</button>
                     @if($search !== '')
                         <a href="{{ route('devices.index') }}" class="btn btn-q">Clear</a>
@@ -32,7 +32,7 @@
         </div>
     </header>
 
-    <section class="grid grid-cols-1 sm:grid-cols-3 gap-3" aria-label="Device summary">
+    <section class="grid grid-cols-1 sm:grid-cols-2 gap-3" aria-label="Device summary">
         <div class="panel px-5 py-4">
             <span class="hd text-3xl leading-none block tabular-nums">{{ $totalDevices }}</span>
             <span class="font-semibold block mt-1 text-sm">Devices registered</span>
@@ -41,22 +41,16 @@
             <span class="hd text-3xl leading-none block tabular-nums">{{ $repairedMultiple }}</span>
             <span class="font-semibold block mt-1 text-sm">With prior repair history</span>
         </div>
-        <div class="panel px-5 py-4">
-            <span class="hd text-3xl leading-none block tabular-nums">{{ $withAccessories }}</span>
-            <span class="font-semibold block mt-1 text-sm">With accessories left</span>
-        </div>
     </section>
 
     <section class="panel">
         <div class="table-scroll-wrap" tabindex="0" role="region" aria-labelledby="devices-table-caption">
-            <table class="shop-table min-w-[880px]">
+            <table class="shop-table min-w-[680px]">
                 <caption id="devices-table-caption" class="visually-hidden">Registered devices</caption>
                 <thead>
                     <tr>
                         <th scope="col">Device</th>
                         <th scope="col">Owner</th>
-                        <th scope="col">Serial or IMEI</th>
-                        <th scope="col">Accessories left</th>
                         <th scope="col">Shop visits</th>
                         <th scope="col">Latest ticket</th>
                         <th scope="col">Status</th>
@@ -76,8 +70,6 @@
                                 </div>
                             </td>
                             <td>{{ $row['owner'] }}</td>
-                            <td class="font-mono text-xs">{{ $row['serial'] }}</td>
-                            <td>{{ $row['accessories'] }}</td>
                             <td class="tabular-nums">{{ $row['repairs_count'] }}</td>
                             <td>
                                 @if($row['latest_ticket'])
@@ -105,7 +97,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="p-6 hint">Nothing matches this search.</td>
+                            <td colspan="6" class="p-6 hint">Nothing matches this search.</td>
                         </tr>
                     @endforelse
                 </tbody>

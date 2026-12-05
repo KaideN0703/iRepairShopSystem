@@ -392,8 +392,9 @@ const createEmptyIntakeDevice = () => ({
     existing_device_id: '',
     type: 'Phone',
     brand_model: '',
-    serial_imei: '',
-    accessories: '',
+    physical_condition: '',
+    color: '',
+    intake_notes: '',
     problem_description: '',
     agreed_estimate: '',
     previewUrl: '',
@@ -1164,20 +1165,19 @@ Alpine.data('philippineAddressPicker', (config = {}) => {
     };
 });
 
-Alpine.data('intakeBuilder', (customersList, prefillCustomer = null, oldState = null, prefillInquiry = null) => {
+Alpine.data('intakeBuilder', (customerLookupUrl, prefillCustomer = null, oldState = null, prefillInquiry = null) => {
     const restoredMode = oldState && (oldState.mode === 'new' || oldState.mode === 'existing')
         ? oldState.mode
         : (prefillInquiry && !prefillCustomer ? 'new' : 'existing');
     const restoredCustomerId = oldState && oldState.customer_id
         ? Number(oldState.customer_id) || oldState.customer_id
         : (prefillCustomer ? prefillCustomer.id : '');
-    const matchedOldCustomer = restoredMode === 'existing' && restoredCustomerId
-        ? (customersList || []).find((c) => String(c.id) === String(restoredCustomerId)) || prefillCustomer
-        : prefillCustomer;
+    const matchedOldCustomer = prefillCustomer;
+    let customerSearchRequest;
 
     const initialDevice = createEmptyIntakeDevice();
     if (prefillInquiry) {
-        initialDevice.type = ['Phone', 'Tablet', 'Laptop'].includes(prefillInquiry.device_type)
+        initialDevice.type = ['Phone', 'Tablet', 'Laptop', 'Other'].includes(prefillInquiry.device_type)
             ? prefillInquiry.device_type
             : 'Phone';
         initialDevice.brand_model = [prefillInquiry.device_brand, prefillInquiry.device_model]
@@ -1214,13 +1214,32 @@ Alpine.data('intakeBuilder', (customersList, prefillCustomer = null, oldState = 
             ? oldState.email
             : (matchedOldCustomer ? (matchedOldCustomer.email || '') : (prefillInquiry ? (prefillInquiry.customer_email || '') : '')),
         submitting: false,
-        customers: customersList || [],
+        customers: [],
+        customerLoading: false,
+        customerLookupFailed: false,
         devices: oldState?.devices?.length ? oldState.devices.map(makeDevice) : [makeDevice(initialDevice)],
         get filteredCustomers() {
-            const q = this.searchQuery.trim().toLowerCase();
-            return this.customers
-                .filter((c) => !q || c.name.toLowerCase().includes(q) || String(c.id) === q || (c.mobile || '').includes(q) || (c.email || '').toLowerCase().includes(q))
-                .slice(0, 8);
+            return this.customers;
+        },
+        async searchCustomers() {
+            customerSearchRequest?.abort();
+            const request = new AbortController();
+            customerSearchRequest = request;
+            const search = this.searchQuery.trim();
+            this.customerLookupFailed = false;
+            this.customerLoading = true;
+            try {
+                const url = new URL(customerLookupUrl, window.location.origin);
+                if (search) url.searchParams.set('q', search);
+                const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: request.signal });
+                if (!response.ok) throw new Error('Customer lookup failed');
+                const customers = await response.json();
+                if (this.searchQuery.trim() === search && this.customerOpen) this.customers = customers;
+            } catch (error) {
+                if (!request.signal.aborted) this.customerLookupFailed = true;
+            } finally {
+                if (customerSearchRequest === request) this.customerLoading = false;
+            }
         },
         customerOpen: false,
         customerHighlight: -1,
@@ -1239,6 +1258,7 @@ Alpine.data('intakeBuilder', (customersList, prefillCustomer = null, oldState = 
             } else {
                 this.customerHighlight = next;
             }
+            this.$nextTick(() => document.getElementById('customer-option-' + this.customerHighlight)?.scrollIntoView({ block: 'nearest' }));
         },
         pickCustomer(cust) {
             this.clientError = '';
@@ -1274,8 +1294,6 @@ Alpine.data('intakeBuilder', (customersList, prefillCustomer = null, oldState = 
                 target.existing_device_id = found.id;
                 target.type = found.type || 'Phone';
                 target.brand_model = found.brand_model || '';
-                target.serial_imei = found.serial_imei || '';
-                target.accessories = found.accessories || '';
             }
         },
         setPreviousRepairAnswer(idx, answer) {
@@ -1424,11 +1442,6 @@ Alpine.data('toastManager', (initialToasts = []) => ({
         }, 40);
     },
     pushToast({ message, type = 'success', title = '', duration = 4500 }) {
-        // Per toast guidance, avoid surfacing background toasts while a modal dialog is open
-        if (document.querySelector('dialog[open]')) {
-            return;
-        }
-
         const id = 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
 
         let finalTitle = title;
@@ -1660,7 +1673,11 @@ Alpine.data('toastManager', (initialToasts = []) => ({
             return;
         }
 
-        if (targetUrl.pathname.endsWith('/reports/export')) {
+        if (
+            targetUrl.pathname.endsWith('/reports/export') ||
+            /\/backups\/\d+\/download$/.test(targetUrl.pathname) ||
+            link.hasAttribute('download')
+        ) {
             return;
         }
 
@@ -1693,14 +1710,25 @@ Alpine.data('toastManager', (initialToasts = []) => ({
             return;
         }
 
+        if (typeof form.checkValidity === 'function' && !form.checkValidity()) {
+            return;
+        }
+
+        if (form.hasAttribute('data-lock-submit')) {
+            if (form.dataset.isSubmitting === '1') {
+                e.preventDefault();
+                return;
+            }
+            form.dataset.isSubmitting = '1';
+            form.querySelectorAll('button[type="submit"], button:not([type])').forEach((btn) => {
+                btn.disabled = true;
+            });
+        }
+
         if (
             form.hasAttribute('data-no-skeleton') ||
             (form.target && form.target !== '_self')
         ) {
-            return;
-        }
-
-        if (typeof form.checkValidity === 'function' && !form.checkValidity()) {
             return;
         }
 
@@ -1710,7 +1738,15 @@ Alpine.data('toastManager', (initialToasts = []) => ({
         activateBarOnly(false);
     });
 
-    window.addEventListener('pageshow', stopAllSkeletons);
+    window.addEventListener('pageshow', () => {
+        stopAllSkeletons();
+        document.querySelectorAll('form[data-lock-submit]').forEach((form) => {
+            delete form.dataset.isSubmitting;
+            form.querySelectorAll('button[type="submit"], button:not([type])').forEach((btn) => {
+                btn.disabled = false;
+            });
+        });
+    });
     window.addEventListener('popstate', stopAllSkeletons);
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
@@ -1813,12 +1849,19 @@ function initAccessibleTablists() {
 
     document.querySelectorAll('[role="tablist"]').forEach((tablist) => {
         syncTabindex(tablist);
+        if (tablist.dataset.tablistBound === '1') {
+            return;
+        }
+        tablist.dataset.tablistBound = '1';
 
         tablist.addEventListener('click', () => {
             requestAnimationFrame(() => syncTabindex(tablist));
         });
 
         tablist.addEventListener('keydown', (e) => {
+            if (e.defaultPrevented) {
+                return;
+            }
             const tabs = [...tablist.querySelectorAll('[role="tab"]')].filter(
                 (t) => !t.disabled && t.offsetParent !== null
             );

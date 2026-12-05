@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'invoice_number',
     'repair_ticket_id',
     'repair_order_payment_id',
+    'paid_device_label',
     'customer_id',
     'approved_quotation_id',
     'subtotal',

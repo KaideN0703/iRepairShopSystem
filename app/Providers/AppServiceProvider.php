@@ -7,6 +7,7 @@ use App\Models\Part;
 use App\Models\RepairTicket;
 use App\Models\ShopSetting;
 use App\Models\SystemNotification;
+use App\Models\WarrantyClaim;
 use App\Services\EmailService;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
@@ -47,6 +48,7 @@ class AppServiceProvider extends ServiceProvider
                 RepairTicket::STATUS_RELEASED,
                 RepairTicket::STATUS_ESTIMATE_DECLINED,
                 RepairTicket::STATUS_CANCELLED,
+                RepairTicket::STATUS_UNREPAIRABLE,
                 'Completed',
                 'Declined / Closed',
             ];
@@ -60,7 +62,8 @@ class AppServiceProvider extends ServiceProvider
                 if ($user->isTechnician()) {
                     $myDiagnosesCount = RepairTicket::query()
                         ->where(static function ($q) use ($user): void {
-                            $q->where('received_by_user_id', $user->id)
+                            $q->whereNull('technician_id')
+                                ->orWhere('received_by_user_id', $user->id)
                                 ->orWhere('diagnosed_by_user_id', $user->id);
                         })
                         ->whereIn('status', [
@@ -96,6 +99,7 @@ class AppServiceProvider extends ServiceProvider
             $paymentQueueCount = 0;
             if ($canInvoices) {
                 $paymentQueueCount = RepairTicket::query()
+                    ->whereNull('released_at')
                     ->whereIn('status', [RepairTicket::STATUS_READY_FOR_PICKUP, 'Ready for pickup', 'Completed'])
                     ->where('quotation_status', 'Approved')
                     ->whereHas('invoice', static fn ($q) => $q->where('payment_status', '!=', 'Paid'))
@@ -109,13 +113,13 @@ class AppServiceProvider extends ServiceProvider
             $unreadNotificationsCount = $user !== null
                 ? SystemNotification::query()
                     ->visibleTo($user)
-                    ->where('is_read', false)
+                    ->unreadFor($user)
                     ->count()
                 : 0;
 
             $topbarNotifications = $user !== null
                 ? SystemNotification::query()
-                    ->with('repairTicket.invoice')
+                    ->with(['repairTicket.invoice', 'readByUsers'])
                     ->visibleTo($user)
                     ->latest('id')
                     ->limit(15)
@@ -152,6 +156,30 @@ class AppServiceProvider extends ServiceProvider
                     ->count();
             }
 
+            $warrantyClaimsNavCount = 0;
+            if ($user !== null && $user->hasModuleAccess('Warranty') && Schema::hasTable('warranty_claims')) {
+                $warrantyClaimsNavCount = match (true) {
+                    $user->isCashier() => WarrantyClaim::query()
+                        ->whereIn('status', WarrantyClaim::RELEASE_QUEUE_STATUSES)
+                        ->whereNull('released_at')
+                        ->count(),
+                    $user->isManager() => WarrantyClaim::query()
+                        ->where('status', WarrantyClaim::STATUS_PENDING_MANAGER_APPROVAL)
+                        ->count(),
+                    $user->isTechnician() => WarrantyClaim::query()
+                        ->whereIn('status', [
+                            WarrantyClaim::STATUS_PENDING_INSPECTION,
+                            WarrantyClaim::STATUS_UNDER_INSPECTION,
+                            WarrantyClaim::STATUS_APPROVED,
+                            WarrantyClaim::STATUS_IN_PROGRESS,
+                        ])
+                        ->count(),
+                    default => WarrantyClaim::query()
+                        ->whereNotIn('status', WarrantyClaim::CLOSED_STATUSES)
+                        ->count(),
+                };
+            }
+
             $view->with([
                 'shopSettings' => $shopSettings,
                 'openRepairsCount' => $openRepairsCount,
@@ -162,6 +190,7 @@ class AppServiceProvider extends ServiceProvider
                 'lowStockCount' => $lowStockCount,
                 'unreadNotificationsCount' => $unreadNotificationsCount,
                 'unreadInquiriesCount' => $unreadInquiriesCount,
+                'warrantyClaimsNavCount' => $warrantyClaimsNavCount,
                 'topbarNotifications' => $topbarNotifications,
                 'drawerTicket' => $drawerTicket,
             ]);

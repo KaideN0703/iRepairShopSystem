@@ -4,10 +4,10 @@ namespace App\Services;
 
 use App\Events\CustomerMessageSent;
 use App\Models\CustomerMessage;
-use App\Models\RepairOrder;
 use App\Models\RepairTicket;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 
 class CustomerPortalService
 {
@@ -37,7 +37,6 @@ class CustomerPortalService
 
     public function grantAccess(Request $request, RepairTicket $ticket): void
     {
-        $request->session()->regenerate();
         $request->session()->put($this->accessKey($ticket), now()->addHours(2)->timestamp);
     }
 
@@ -54,7 +53,7 @@ class CustomerPortalService
     public function verifiedTicket(Request $request, string $reference, ?int $jobId = null): ?RepairTicket
     {
         $ticket = $this->findReference($reference);
-        if ($ticket === null || ! $this->hasAccess($request, $ticket)) {
+        if ($ticket === null) {
             return null;
         }
 
@@ -67,6 +66,29 @@ class CustomerPortalService
         return $ticket;
     }
 
+    /** @return list<array{label: string, date: Carbon}> */
+    public function timeline(RepairTicket $ticket): array
+    {
+        $events = [['label' => 'Device received', 'date' => $ticket->created_at]];
+        foreach ($ticket->logs->sortBy('id') as $log) {
+            if ($log->new_status !== null && $log->new_status !== $log->previous_status) {
+                $events[] = [
+                    'label' => RepairTicket::PORTAL_LABELS[$log->new_status] ?? $log->new_status,
+                    'date' => $log->created_at,
+                ];
+            }
+        }
+
+        if ($ticket->quality_checked_at) {
+            $events[] = ['label' => 'Quality check passed', 'date' => $ticket->quality_checked_at];
+        }
+        if ($ticket->released_at && $ticket->isReturnOutcome()) {
+            $events[] = ['label' => 'Device returned', 'date' => $ticket->released_at];
+        }
+
+        return array_values(array_filter($events, fn (array $event): bool => $event['date'] !== null));
+    }
+
     public function sendCustomerMessage(
         RepairTicket $ticket,
         ?string $body,
@@ -75,8 +97,8 @@ class CustomerPortalService
     ): CustomerMessage {
         $attachmentUrl = null;
         if ($attachment instanceof UploadedFile) {
-            $stored = $attachment->store('portal-attachments', 'public');
-            $attachmentUrl = '/storage/'.$stored;
+            $stored = $attachment->store('portal-attachments', 'local');
+            $attachmentUrl = $stored ?: null;
         }
 
         $ticket->loadMissing('customer');

@@ -1,13 +1,15 @@
 @extends('emails.layouts.plain')
 
-@section('title', 'Message Regarding Repair ' . $ticket->ticket_number)
+@section('title', 'Message Regarding Repair ' . $ticket->trackingReference())
 
 @section('content')
 @php
     $customerName = $ticket->customer?->name ?? 'Customer';
     $deviceInfo = $ticket->device?->brand_model ?? 'Device';
+    $reference = $ticket->trackingReference();
     $messagesUrl = route('portal.track', [
-        'ref' => $ticket->ticket_number,
+        'ref' => $reference,
+        'device' => $ticket->repair_order_id ? $ticket->id : null,
         'tab' => 'messages',
     ]);
 @endphp
@@ -17,7 +19,7 @@
 </p>
 
 <p style="margin: 0 0 20px; font-size: 15px; color: #374151;">
-    Our service team has sent a message regarding your <strong>{{ $deviceInfo }}</strong> under ticket <strong>{{ $ticket->ticket_number }}</strong>:
+    Our service team has sent a message regarding your <strong>{{ $deviceInfo }}</strong> under repair reference <strong>{{ $reference }}</strong>:
 </p>
 
 <div style="border-left: 2px solid #D1D5DB; padding: 4px 0 4px 14px; margin: 0 0 22px;">

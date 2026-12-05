@@ -293,6 +293,8 @@
                             <td>
                                 <div class="flex items-center justify-end gap-2">
                                     <a href="{{ route('backups.download', $bk) }}"
+                                       download
+                                       data-no-skeleton
                                        class="sb inline-flex items-center gap-1"
                                        title="Download snapshot file to your local computer">
                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">

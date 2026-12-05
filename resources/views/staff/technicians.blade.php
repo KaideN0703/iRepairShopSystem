@@ -73,8 +73,8 @@
                     <tbody>
                         @forelse($technicians as $tech)
                             @php
-                                $openJobs = $tech->assignedRepairs->whereNotIn('status', ['Completed', 'Released', 'Declined / Closed'])->count();
-                                $readyJobs = $tech->assignedRepairs->where('status', 'Ready for pickup')->count();
+                                $openJobs = $tech->assignedRepairs->filter(static fn (\App\Models\RepairTicket $t): bool => ! $t->isClosed())->count();
+                                $readyJobs = $tech->assignedRepairs->filter(static fn (\App\Models\RepairTicket $t): bool => $t->isReadyForPickup())->count();
                             @endphp
                             <tr>
                                 <td class="font-semibold">
@@ -156,10 +156,10 @@
                         @forelse($technicians as $tech)
                             <tr>
                                 <td class="font-semibold">{{ $tech->name }}</td>
-                                <td class="tabular-nums">{{ $tech->assignedRepairs->whereNotIn('status', ['Completed', 'Released', 'Declined / Closed'])->count() }}</td>
-                                <td class="tabular-nums">{{ $tech->assignedRepairs->whereIn('status', ['Ready for pickup', 'Completed'])->count() }}</td>
-                                <td class="tabular-nums">{{ $tech->assignedRepairs->where('status', 'Released')->count() }}</td>
-                                <td class="tabular-nums">{{ $tech->assignedRepairs->where('status', 'Declined / Closed')->count() }}</td>
+                                <td class="tabular-nums">{{ $tech->assignedRepairs->filter(static fn (\App\Models\RepairTicket $t): bool => ! $t->isClosed())->count() }}</td>
+                                <td class="tabular-nums">{{ $tech->assignedRepairs->filter(static fn (\App\Models\RepairTicket $t): bool => $t->isReadyForPickup())->count() }}</td>
+                                <td class="tabular-nums">{{ $tech->assignedRepairs->where('status', \App\Models\RepairTicket::STATUS_RELEASED)->count() }}</td>
+                                <td class="tabular-nums">{{ $tech->assignedRepairs->filter(static fn (\App\Models\RepairTicket $t): bool => $t->isReturnOutcome())->count() }}</td>
                             </tr>
                         @empty
                             <tr>
@@ -175,9 +175,9 @@
     {{-- TECHNICIAN PROFILE MODAL --}}
     @if($selectedTech)
         @php
-            $tvOpen = $selectedTech->assignedRepairs->whereNotIn('status', ['Completed', 'Released', 'Declined / Closed']);
-            $tvReadyCount = $selectedTech->assignedRepairs->where('status', 'Ready for pickup')->count();
-            $tvDoneCount = $selectedTech->assignedRepairs->whereIn('status', ['Completed', 'Released'])->count();
+            $tvOpen = $selectedTech->assignedRepairs->filter(static fn (\App\Models\RepairTicket $t): bool => ! $t->isClosed());
+            $tvReadyCount = $selectedTech->assignedRepairs->filter(static fn (\App\Models\RepairTicket $t): bool => $t->isReadyForPickup())->count();
+            $tvDoneCount = $selectedTech->assignedRepairs->where('status', \App\Models\RepairTicket::STATUS_RELEASED)->count();
             $loadCount = $tvOpen->count();
             $loadPct = min(100, $loadCount * 25);
             $loadLabel = $loadCount >= 4 ? 'Heavy ('.$loadCount.' active)' : ($loadCount >= 2 ? 'Moderate ('.$loadCount.' active)' : 'Light ('.$loadCount.' active)');

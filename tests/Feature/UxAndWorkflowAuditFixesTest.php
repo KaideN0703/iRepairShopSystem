@@ -277,17 +277,21 @@ class UxAndWorkflowAuditFixesTest extends TestCase
             ->post(route('notifications.read-all'))
             ->assertRedirect();
 
-        $this->assertDatabaseHas('system_notifications', [
-            'message' => 'SCOPE-TECH2 pickup ready notice',
-            'is_read' => true,
+        $pickupNotif = SystemNotification::query()->where('message', 'SCOPE-TECH2 pickup ready notice')->sole();
+        $techNotif = SystemNotification::query()->where('message', 'SCOPE-TECH1 status notice')->sole();
+        $lowNotif = SystemNotification::query()->where('message', 'SCOPE-LOWSTOCK alert notice')->sole();
+
+        $this->assertDatabaseHas('notification_reads', [
+            'system_notification_id' => $pickupNotif->id,
+            'user_id' => $cashier->id,
         ]);
-        $this->assertDatabaseHas('system_notifications', [
-            'message' => 'SCOPE-TECH1 status notice',
-            'is_read' => false,
+        $this->assertDatabaseMissing('notification_reads', [
+            'system_notification_id' => $techNotif->id,
+            'user_id' => $cashier->id,
         ]);
-        $this->assertDatabaseHas('system_notifications', [
-            'message' => 'SCOPE-LOWSTOCK alert notice',
-            'is_read' => false,
+        $this->assertDatabaseMissing('notification_reads', [
+            'system_notification_id' => $lowNotif->id,
+            'user_id' => $cashier->id,
         ]);
     }
 
@@ -442,7 +446,8 @@ class UxAndWorkflowAuditFixesTest extends TestCase
             ->assertOk()
             ->assertDontSee('Sample numbers:');
 
-        $this->get(route('portal.track', ['ref' => $ticket->ticket_number, 'phone' => '7890']))
+        $this->verifyRepairTracking($ticket);
+        $this->get(route('portal.track', ['ref' => $ticket->trackingReference()]))
             ->assertOk()
             ->assertSee('Degraded battery cells and loose flex connector')
             ->assertSee('Install OEM battery and reseat power connector')
@@ -474,7 +479,7 @@ class UxAndWorkflowAuditFixesTest extends TestCase
             ->get(route('repairs.show', $ticket))
             ->assertOk()
             ->assertSee('Screen replaced 8 months ago')
-            ->assertSee('Customer slip');
+            ->assertSee($ticket->trackingReference());
 
         $this->actingAs($tech)
             ->post(route('repairs.parts.attach', $ticket), [
@@ -489,6 +494,7 @@ class UxAndWorkflowAuditFixesTest extends TestCase
         $this->actingAs($tech)
             ->patch(route('repairs.status', $ticket), [
                 'status' => 'Ready for Pickup',
+                'quality_checked' => '1',
                 'work_performed' => 'Installed OEM battery and reseated power connector.',
             ])
             ->assertRedirect();
@@ -514,7 +520,7 @@ class UxAndWorkflowAuditFixesTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $this->actingAs($cashier)
-            ->post(route('invoices.release', $invoice))
+            ->post(route('invoices.release', $invoice), ['identity_confirmed' => '1'])
             ->assertRedirect()
             ->assertSessionHasNoErrors();
 

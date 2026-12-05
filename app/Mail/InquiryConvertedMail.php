@@ -25,7 +25,7 @@ class InquiryConvertedMail extends Mailable
     {
         $shopName = (string) ShopSetting::getValue('shop_name', 'iRepair Gadget Service Center');
 
-        return new Envelope(subject: "Inquiry {$this->inquiry->reference_number} Converted to Repair {$this->ticket->ticket_number} — {$shopName}");
+        return new Envelope(subject: "Inquiry {$this->inquiry->reference_number} Converted to Repair {$this->ticket->trackingReference()} — {$shopName}");
     }
 
     public function content(): Content

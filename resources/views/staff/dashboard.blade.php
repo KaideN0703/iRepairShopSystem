@@ -7,6 +7,10 @@
     {{-- ===================================================================== --}}
     {{-- CASHIER DASHBOARD — PAYMENT QUEUE & DEVICE RELEASE ONLY               --}}
     {{-- ===================================================================== --}}
+    @if($ordersReceivedToday !== null)
+        <p class="hint m-0">{{ $ordersReceivedToday }} repair orders received today · {{ $devicesReceivedToday }} devices received today</p>
+    @endif
+
     @if($isCashier)
         <header class="flex flex-wrap gap-4 items-start justify-between">
             <div>
@@ -43,7 +47,7 @@
             <div class="panel px-5 py-4">
                 <span class="hd text-3xl leading-none block tabular-nums">₱{{ number_format($paymentsTodayTotal, 2) }}</span>
                 <span class="font-semibold block mt-1 text-sm">Payments received today</span>
-                <span class="hint text-xs">{{ $todayTransactions->count() }} transaction{{ $todayTransactions->count() === 1 ? '' : 's' }}</span>
+                <span class="hint text-xs">{{ $paymentTransactionsToday }} {{ Str::plural('transaction', $paymentTransactionsToday) }}</span>
             </div>
             <div class="panel px-5 py-4">
                 <span class="hd text-3xl leading-none block tabular-nums">₱{{ number_format($outstandingPaymentsTotal, 2) }}</span>
@@ -94,7 +98,7 @@
                                             <span class="chip wp">Awaiting payment</span>
                                         </td>
                                         <td>
-                                            <a href="{{ route('invoices.show', $inv) }}" class="btn btn-p h-9 px-3.5 text-xs">Collect payment</a>
+                                            <a href="{{ $inv->repairTicket?->repairOrder ? route('repair-orders.show', $inv->repairTicket->repairOrder) : route('invoices.show', $inv) }}" class="btn btn-p h-9 px-3.5 text-xs">Collect payment</a>
                                         </td>
                                     </tr>
                                 @empty
@@ -142,7 +146,7 @@
                                             <div class="hint text-xs">{{ $relInv->payment_method ?: 'Cash' }}</div>
                                         </td>
                                         <td>
-                                            <a href="{{ route('invoices.show', $relInv) }}" class="btn btn-q h-9 px-3.5 text-xs">Release device</a>
+                                            <a href="{{ $relInv->repairTicket?->repairOrder ? route('repair-orders.show', $relInv->repairTicket->repairOrder) : route('invoices.show', $relInv) }}" class="btn btn-q h-9 px-3.5 text-xs">Release device</a>
                                         </td>
                                     </tr>
                                 @empty

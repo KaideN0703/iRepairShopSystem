@@ -19,7 +19,8 @@ class RepairTicketPolicy
         }
 
         if ($user->isTechnician()) {
-            return $repairTicket->technician_id === $user->id
+            return $repairTicket->technician_id === null
+                || $repairTicket->technician_id === $user->id
                 || $repairTicket->received_by_user_id === $user->id
                 || $repairTicket->diagnosed_by_user_id === $user->id;
         }
@@ -44,9 +45,9 @@ class RepairTicketPolicy
         }
 
         if ($user->isTechnician()) {
-            return $repairTicket->technician_id === $user->id
-                || $repairTicket->received_by_user_id === $user->id
-                || $repairTicket->diagnosed_by_user_id === $user->id;
+            return $repairTicket->technician_id !== null
+                ? $repairTicket->technician_id === $user->id
+                : true;
         }
 
         return $user->isAdministrator();
@@ -62,9 +63,10 @@ class RepairTicketPolicy
             return true;
         }
 
-        // Before technician assignment, the receiving or diagnosing technician handles diagnosis & estimate.
+        // Before technician assignment, any active technician handles diagnosis & estimate for unassigned intake devices.
         if (! $repairTicket->hasApprovedQuotation()) {
-            return $repairTicket->received_by_user_id === $user->id
+            return $repairTicket->technician_id === null
+                || $repairTicket->received_by_user_id === $user->id
                 || $repairTicket->diagnosed_by_user_id === $user->id
                 || $repairTicket->technician_id === $user->id;
         }
@@ -89,7 +91,7 @@ class RepairTicketPolicy
         }
 
         if ($user->isTechnician() && $user->hasModuleAccess('Repairs')) {
-            return $this->view($user, $repairTicket);
+            return $this->update($user, $repairTicket);
         }
 
         return false;
@@ -111,6 +113,15 @@ class RepairTicketPolicy
 
         // Only the Manager-assigned repair technician may perform repair actions and consume parts.
         return $user->isTechnician() && $repairTicket->technician_id === $user->id;
+    }
+
+    public function claim(User $user, RepairTicket $repairTicket): bool
+    {
+        return $user->isTechnician() && $user->is_active && $user->hasModuleAccess('Repairs')
+            && $repairTicket->technician_id === null
+            && $repairTicket->status === RepairTicket::STATUS_AWAITING_TECHNICIAN_ASSIGNMENT
+            && $repairTicket->hasApprovedQuotation()
+            && ! $repairTicket->hasPendingRevision();
     }
 
     public function assignTechnician(User $user, RepairTicket $repairTicket): bool

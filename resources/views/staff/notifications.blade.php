@@ -69,14 +69,15 @@
                 <tbody>
                     @php $navUser = auth()->user(); @endphp
                     @forelse($notifications as $notif)
-                        <tr class="{{ ! $notif->is_read ? 'bg-[#FFFDF6] border-l-4 border-l-[#F5A623]' : '' }}">
+                        @php $isNotifRead = $notif->isReadBy($navUser); @endphp
+                        <tr class="{{ ! $isNotifRead ? 'bg-[#FFFDF6] border-l-4 border-l-[#F5A623]' : '' }}">
                             <td class="hint whitespace-nowrap">{{ $notif->created_at?->diffForHumans() ?? 'Recently' }}</td>
                             <td class="font-semibold">{{ $notif->type }}</td>
                             <td>{{ $notif->channel }}</td>
                             <td>{{ $notif->message }}</td>
                             <td>
-                                <span class="{{ $notif->is_read ? 'chip cp' : 'chip dg' }}">
-                                    {{ $notif->is_read ? 'Read' : 'Unread' }}
+                                <span class="{{ $isNotifRead ? 'chip cp' : 'chip dg' }}">
+                                    {{ $isNotifRead ? 'Read' : 'Unread' }}
                                 </span>
                             </td>
                             <td class="whitespace-nowrap">
@@ -87,7 +88,11 @@
                                 @elseif($notif->repairTicket && $navUser?->can('view', $notif->repairTicket))
                                     <a href="{{ route('repairs.show', $notif->repairTicket) }}" class="sb">Open ticket →</a>
                                 @elseif($notif->type === 'Low inventory alert' && $navUser?->hasModuleAccess('Parts inventory'))
-                                    <a href="{{ route('parts.index', ['tab' => 'low']) }}" class="sb">View low stock →</a>
+                                    <a href="{{ route('parts.index', ['status' => 'low']) }}" class="sb">View low stock →</a>
+                                @elseif(in_array($notif->type, ['Customer Inquiry', 'Inquiry Reply'], true) && $navUser?->hasModuleAccess('Inquiries'))
+                                    <a href="{{ route('inquiries.index') }}" class="sb">Open inquiries →</a>
+                                @elseif(str_starts_with($notif->type, 'Warranty') && $navUser?->hasModuleAccess('Warranty'))
+                                    <a href="{{ route('warranty.index') }}" class="sb">Open warranty →</a>
                                 @else
                                     <span class="hint">—</span>
                                 @endif

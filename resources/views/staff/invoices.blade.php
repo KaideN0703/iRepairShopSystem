@@ -38,6 +38,23 @@
         </div>
     </header>
 
+    @if($pickupOrders->isNotEmpty())
+        <section class="panel p-4 sm:p-5" aria-labelledby="counter-orders">
+            <h2 class="hd h2" id="counter-orders">{{ $search === '' ? 'Orders with devices to return' : 'Matching repair orders' }}</h2>
+            <ul class="list-none m-0 p-0 divide-y divide-[var(--border-row)]">
+                @foreach($pickupOrders as $order)
+                    <li class="flex flex-wrap justify-between items-center gap-2 py-2">
+                        <div><strong>{{ $order->reference_number }}</strong> <span class="hint">{{ $order->customer->name }}</span>
+                            @if($order->awaiting_return_count)<span class="hint block">{{ $order->awaiting_return_count }} awaiting return</span>@endif
+                        </div>
+                        <a class="btn btn-q" href="{{ route('repair-orders.show', $order) }}">View order</a>
+                    </li>
+                @endforeach
+            </ul>
+            {{ $pickupOrders->links() }}
+        </section>
+    @endif
+
     <nav aria-label="Payment sections" class="flex flex-wrap gap-2 no-print">
         @foreach($tabs as $t)
             <a href="{{ route('invoices.index', array_filter(['tab' => $t, 'q' => $search ?: null])) }}"
@@ -95,7 +112,7 @@
                         @endphp
                         <tr>
                             <td>
-                                <a href="{{ route('invoices.show', $inv) }}" class="lk font-semibold">{{ $tk?->ticket_number ?? $inv->invoice_number }}</a>
+                                <a href="{{ route('invoices.show', $inv) }}" class="lk font-semibold">{{ $tk?->trackingReference() ?? $inv->invoice_number }}</a>
                                 <div class="hint text-xs">{{ $inv->invoice_number }}</div>
                             </td>
                             <td>
@@ -130,9 +147,9 @@
                             </td>
                             <td>
                                 @if($canCollect)
-                                    <a href="{{ route('invoices.show', $inv) }}" class="btn btn-p h-9 px-3 text-xs">Collect payment</a>
+                                    <a href="{{ $tk?->repairOrder ? route('repair-orders.show', $tk->repairOrder) : route('invoices.show', $inv) }}" class="btn btn-p h-9 px-3 text-xs">Collect payment</a>
                                 @elseif($canRelease)
-                                    <a href="{{ route('invoices.show', $inv) }}" class="btn btn-q h-9 px-3 text-xs border-[#2E7D4F] text-[#17502F]">Release device</a>
+                                    <a href="{{ $tk?->repairOrder ? route('repair-orders.show', $tk->repairOrder) : route('invoices.show', $inv) }}" class="btn btn-q h-9 px-3 text-xs border-[#2E7D4F] text-[#17502F]">Release device</a>
                                 @elseif($inv->isPaid())
                                     <a href="{{ route('invoices.show', $inv) }}" class="sb">View receipt</a>
                                 @else

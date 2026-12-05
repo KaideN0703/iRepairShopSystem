@@ -16,26 +16,33 @@ use App\Models\RepairTicketDevice;
 use App\Models\RepairTicketPart;
 use App\Models\RepairTicketPhoto;
 use App\Models\User;
+use App\Services\CustomerPortalService;
 use App\Services\EmailService;
 use App\Services\InquiryService;
 use App\Services\PhilippineAddressService;
 use App\Services\QrCodeService;
+use App\Services\RepairOrderService;
 use App\Services\RepairTicketService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Ramsey\Uuid\Uuid;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class RepairTicketController extends Controller
 {
     public function __construct(
         public RepairTicketService $repairTicketService,
+        public RepairOrderService $repairOrderService,
         public QrCodeService $qrCodeService,
         public EmailService $emailService,
         public InquiryService $inquiryService,
@@ -54,13 +61,14 @@ class RepairTicketController extends Controller
         $technicianFilter = $request->query('technician');
 
         $query = RepairTicket::query()
-            ->with(['customer', 'device', 'ticketDevices.device', 'receivedBy', 'diagnosedBy', 'technician', 'invoice', 'latestQuotation', 'previousRepairHistory'])
+            ->with(['repairOrder', 'customer', 'device', 'ticketDevices.device', 'receivedBy', 'diagnosedBy', 'technician', 'invoice', 'latestQuotation', 'previousRepairHistory'])
             ->latest('id');
 
         if ($user->isTechnician()) {
             if ($scope === 'diagnoses') {
                 $query->where(static function ($q) use ($user): void {
-                    $q->where('received_by_user_id', $user->id)
+                    $q->whereNull('technician_id')
+                        ->orWhere('received_by_user_id', $user->id)
                         ->orWhere('diagnosed_by_user_id', $user->id);
                 })->whereIn('status', [
                     RepairTicket::STATUS_RECEIVED,
@@ -69,6 +77,11 @@ class RepairTicketController extends Controller
                     'Pending Diagnosis',
                     'Awaiting Approval',
                 ]);
+            } elseif ($scope === 'claimable') {
+                $query->whereNull('technician_id')
+                    ->where('status', RepairTicket::STATUS_AWAITING_TECHNICIAN_ASSIGNMENT)
+                    ->where('quotation_status', 'Approved')
+                    ->whereDoesntHave('latestQuotation', fn ($quotation) => $quotation->where('approval_status', 'Pending'));
             } elseif ($scope === 'assigned') {
                 $query->where('technician_id', $user->id)
                     ->whereNotIn('status', [
@@ -79,7 +92,8 @@ class RepairTicketController extends Controller
                     ]);
             } else {
                 $query->where(static function ($q) use ($user): void {
-                    $q->where('technician_id', $user->id)
+                    $q->whereNull('technician_id')
+                        ->orWhere('technician_id', $user->id)
                         ->orWhere('received_by_user_id', $user->id)
                         ->orWhere('diagnosed_by_user_id', $user->id);
                 });
@@ -88,50 +102,41 @@ class RepairTicketController extends Controller
             $query->where('technician_id', (int) $technicianFilter);
         }
 
-        $allTickets = $query->get();
+        $closedStatuses = [
+            RepairTicket::STATUS_RELEASED, RepairTicket::STATUS_ESTIMATE_DECLINED,
+            RepairTicket::STATUS_CANCELLED, RepairTicket::STATUS_UNREPAIRABLE, 'Declined / Closed',
+        ];
+        $diagnosisStatuses = array_keys(array_intersect(RepairTicket::GROUP_MAP, [RepairTicket::STATUS_RECEIVED, RepairTicket::STATUS_DIAGNOSING]));
+        $ongoingStatuses = array_keys(array_intersect(RepairTicket::GROUP_MAP, [RepairTicket::STATUS_ASSIGNED, RepairTicket::STATUS_IN_PROGRESS, RepairTicket::STATUS_QUALITY_CHECK, RepairTicket::STATUS_ON_HOLD]));
+        $totals = (clone $query)->withoutEagerLoads()->reorder()->selectRaw('status, COUNT(*) AS total')
+            ->groupBy('status')->pluck('total', 'status');
+        $receivedOrDiagCount = $totals->only($diagnosisStatuses)->sum();
+        $awaitingApprovalCount = $totals->only(array_keys(RepairTicket::GROUP_MAP, RepairTicket::STATUS_AWAITING_CUSTOMER_APPROVAL, true))->sum();
+        $awaitingAssignmentCount = $totals->get(RepairTicket::STATUS_AWAITING_TECHNICIAN_ASSIGNMENT, 0);
+        $inProgressCount = $totals->only($ongoingStatuses)->sum();
+        $readyCount = $totals->only(array_keys(RepairTicket::GROUP_MAP, RepairTicket::STATUS_READY_FOR_PICKUP, true))->sum();
+        $unassignedCount = (clone $query)->whereNull('technician_id')->whereNotIn('status', $closedStatuses)->count();
 
-        $receivedOrDiagCount = $allTickets->filter(static fn (RepairTicket $t): bool => in_array($t->statusGroup(), [RepairTicket::STATUS_RECEIVED, RepairTicket::STATUS_DIAGNOSING], true))->count();
-        $awaitingApprovalCount = $allTickets->filter(static fn (RepairTicket $t): bool => $t->statusGroup() === RepairTicket::STATUS_AWAITING_CUSTOMER_APPROVAL)->count();
-        $awaitingAssignmentCount = $allTickets->filter(static fn (RepairTicket $t): bool => $t->statusGroup() === RepairTicket::STATUS_AWAITING_TECHNICIAN_ASSIGNMENT)->count();
-        $inProgressCount = $allTickets->filter(static fn (RepairTicket $t): bool => in_array($t->statusGroup(), [RepairTicket::STATUS_ASSIGNED, RepairTicket::STATUS_IN_PROGRESS, RepairTicket::STATUS_ON_HOLD], true))->count();
-        $readyCount = $allTickets->filter(static fn (RepairTicket $t): bool => $t->statusGroup() === RepairTicket::STATUS_READY_FOR_PICKUP)->count();
-        $openCount = $receivedOrDiagCount + $awaitingApprovalCount + $awaitingAssignmentCount + $inProgressCount + $readyCount;
-        $unassignedCount = $allTickets
-            ->filter(static fn (RepairTicket $t): bool => $t->technician_id === null && ! $t->isClosed())
-            ->count();
-
-        $filtered = $allTickets;
-
-        if ($statusFilter !== '') {
-            $filtered = $filtered->filter(static function (RepairTicket $t) use ($statusFilter): bool {
-                if ($statusFilter === 'history') {
-                    return $t->isClosed();
-                }
-
-                if ($statusFilter === 'unassigned') {
-                    return $t->technician_id === null && ! $t->isClosed();
-                }
-
-                if ($statusFilter === 'diagnosis') {
-                    return in_array($t->statusGroup(), [RepairTicket::STATUS_RECEIVED, RepairTicket::STATUS_DIAGNOSING], true);
-                }
-
-                if ($statusFilter === 'ongoing') {
-                    return in_array($t->statusGroup(), [RepairTicket::STATUS_ASSIGNED, RepairTicket::STATUS_IN_PROGRESS, RepairTicket::STATUS_ON_HOLD], true);
-                }
-
-                return $t->status === $statusFilter || $t->statusGroup() === $statusFilter;
-            })->values();
-        }
+        match ($statusFilter) {
+            '' => null,
+            'history' => $query->whereIn('status', $closedStatuses),
+            'unassigned' => $query->whereNull('technician_id')->whereNotIn('status', $closedStatuses),
+            'diagnosis' => $query->whereIn('status', $diagnosisStatuses),
+            'ongoing' => $query->whereIn('status', $ongoingStatuses),
+            default => $query->whereIn('status', array_unique([$statusFilter, ...array_keys(RepairTicket::GROUP_MAP, $statusFilter, true)])),
+        };
 
         if ($searchLower !== '') {
-            $filtered = $filtered->filter(static function (RepairTicket $t) use ($searchLower): bool {
-                $hay = mb_strtolower(
-                    $t->ticket_number.' '.($t->customer?->name ?? '').' '.($t->device?->brand_model ?? '').' '.$t->status.' '.$t->quotation_status.' '.($t->technician?->name ?? 'unassigned')
-                );
-
-                return str_contains($hay, $searchLower);
-            })->values();
+            $pattern = '%'.$searchLower.'%';
+            $query->where(function ($q) use ($pattern): void {
+                $q->whereRaw('LOWER(ticket_number) LIKE ?', [$pattern])
+                    ->orWhereRaw('LOWER(status) LIKE ?', [$pattern])
+                    ->orWhereRaw('LOWER(quotation_status) LIKE ?', [$pattern])
+                    ->orWhereHas('repairOrder', fn ($order) => $order->whereRaw('LOWER(reference_number) LIKE ?', [$pattern]))
+                    ->orWhereHas('customer', fn ($customer) => $customer->whereRaw('LOWER(name) LIKE ?', [$pattern]))
+                    ->orWhereHas('device', fn ($device) => $device->whereRaw('LOWER(brand_model) LIKE ?', [$pattern]))
+                    ->orWhereHas('technician', fn ($technician) => $technician->whereRaw('LOWER(name) LIKE ?', [$pattern]));
+            });
         }
 
         $technicians = ($user->isManager() || $user->isAdministrator())
@@ -143,9 +148,9 @@ class RepairTicketController extends Controller
             : null;
 
         return view('staff.repairs', [
-            'tickets' => $filtered,
-            'totalCount' => $allTickets->count(),
-            'openCount' => $openCount,
+            'tickets' => $query->paginate(25)->withQueryString(),
+            'totalCount' => $totals->sum(),
+            'openCount' => $totals->except($closedStatuses)->sum(),
             'pendingDiagCount' => $receivedOrDiagCount,
             'awaitingApprovalCount' => $awaitingApprovalCount,
             'awaitingAssignmentCount' => $awaitingAssignmentCount,
@@ -174,7 +179,8 @@ class RepairTicketController extends Controller
 
         if ($user->isTechnician()) {
             $devicesQuery->whereHas('repairTickets', static function ($q) use ($user): void {
-                $q->where('technician_id', $user->id)
+                $q->whereNull('technician_id')
+                    ->orWhere('technician_id', $user->id)
                     ->orWhere('received_by_user_id', $user->id)
                     ->orWhere('diagnosed_by_user_id', $user->id);
             });
@@ -184,7 +190,7 @@ class RepairTicketController extends Controller
 
         $rows = $devices->map(static function (Device $device) use ($user): array {
             $visibleTickets = $user->isTechnician()
-                ? $device->repairTickets->filter(static fn (RepairTicket $t): bool => $t->technician_id === $user->id || $t->received_by_user_id === $user->id || $t->diagnosed_by_user_id === $user->id)
+                ? $device->repairTickets->filter(static fn (RepairTicket $t): bool => $t->technician_id === null || $t->technician_id === $user->id || $t->received_by_user_id === $user->id || $t->diagnosed_by_user_id === $user->id)
                 : $device->repairTickets;
 
             $latestTicket = $visibleTickets->sortByDesc('id')->first();
@@ -241,7 +247,8 @@ class RepairTicketController extends Controller
             if ($request->user()->isTechnician()) {
                 $user = $request->user();
                 $ticketsQuery->where(static function ($q) use ($user): void {
-                    $q->where('received_by_user_id', $user->id)
+                    $q->whereNull('technician_id')
+                        ->orWhere('received_by_user_id', $user->id)
                         ->orWhere('diagnosed_by_user_id', $user->id)
                         ->orWhere('technician_id', $user->id);
                 });
@@ -250,42 +257,9 @@ class RepairTicketController extends Controller
             $registeredTickets = $ticketsQuery->get();
         }
 
-        $customers = Customer::query()
-            ->with([
-                'region:id,psgc_code,name,short_name',
-                'province:id,psgc_code,name,region_id',
-                'cityMunicipality:id,psgc_code,name,is_independent,region_id,province_id',
-                'barangay:id,psgc_code,name,city_municipality_id',
-                'devices:id,customer_id,type,brand_model,serial_imei,accessories',
-                'addresses:id,customer_id,label,address,is_primary',
-            ])
-            ->orderBy('name')
-            ->get([
-                'id',
-                'name',
-                'mobile',
-                'email',
-                'address',
-                'region_id',
-                'province_id',
-                'city_municipality_id',
-                'barangay_id',
-                'street_address',
-                'address_needs_review',
-            ]);
-
-        $technicians = User::query()->where('role', 'Technician')->where('is_active', true)->orderBy('name')->get();
-
-        $prefillCustomerId = $request->query('customer_id');
-        $prefillCustomer = $prefillCustomerId
-            ? Customer::query()->with([
-                'region:id,psgc_code,name,short_name',
-                'province:id,psgc_code,name,region_id',
-                'cityMunicipality:id,psgc_code,name,is_independent,region_id,province_id',
-                'barangay:id,psgc_code,name,city_municipality_id',
-                'devices:id,customer_id,type,brand_model,serial_imei,accessories',
-                'addresses:id,customer_id,label,address,is_primary',
-            ])->find($prefillCustomerId)
+        $prefillCustomerId = $request->old('customer_id') ?: $request->query('customer_id');
+        $prefillCustomer = is_numeric($prefillCustomerId)
+            ? Customer::query()->with($this->intakeCustomerRelations())->find((int) $prefillCustomerId)
             : null;
 
         $inquiryId = $request->query('inquiry_id');
@@ -320,8 +294,6 @@ class RepairTicketController extends Controller
             : ($prefillCustomer?->structuredAddressPayload() ?? []);
 
         return view('staff.intake', [
-            'customers' => $customers,
-            'technicians' => $technicians,
             'intakeKey' => (string) Str::uuid(),
             'registeredTickets' => $registeredTickets,
             'prefillCustomer' => $prefillCustomer,
@@ -330,6 +302,40 @@ class RepairTicketController extends Controller
             'portalUrl' => route('portal.track'),
             'portalQr' => $this->qrCodeService->generateSvg(route('portal.track')),
         ]);
+    }
+
+    public function intakeCustomers(Request $request): JsonResponse
+    {
+        Gate::authorize('create', RepairTicket::class);
+        $data = $request->validate(['q' => ['nullable', 'string', 'max:120']]);
+        $search = mb_strtolower(trim($data['q'] ?? ''));
+
+        $customers = Customer::query()->with($this->intakeCustomerRelations())
+            ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search): void {
+                $pattern = '%'.$search.'%';
+                $query->whereRaw('LOWER(name) LIKE ?', [$pattern])
+                    ->orWhereRaw('LOWER(email) LIKE ?', [$pattern])
+                    ->orWhere('mobile', 'like', $pattern);
+                if (ctype_digit($search)) {
+                    $query->orWhere('id', $search);
+                }
+            }))
+            ->orderBy('name')->limit(50)->get();
+
+        return response()->json($customers)->header('Cache-Control', 'private, no-store');
+    }
+
+    /** @return list<string> */
+    private function intakeCustomerRelations(): array
+    {
+        return [
+            'region:id,psgc_code,name,short_name',
+            'province:id,psgc_code,name,region_id',
+            'cityMunicipality:id,psgc_code,name,is_independent,region_id,province_id',
+            'barangay:id,psgc_code,name,city_municipality_id',
+            'devices:id,customer_id,type,brand_model,serial_imei,accessories',
+            'addresses:id,customer_id,label,address,is_primary',
+        ];
     }
 
     public function store(Request $request): RedirectResponse
@@ -361,10 +367,12 @@ class RepairTicketController extends Controller
             'estimate_agreed' => ['nullable', 'boolean'],
             'devices' => ['required', 'array', 'min:1', 'max:25'],
             'devices.*.existing_device_id' => ['nullable', 'integer', 'exists:devices,id'],
-            'devices.*.type' => ['required', 'string', 'in:Phone,Tablet,Laptop'],
+            'devices.*.type' => ['required', 'string', 'in:'.implode(',', Device::TYPES)],
             'devices.*.brand_model' => ['required', 'string', 'max:255'],
             'devices.*.serial_imei' => ['nullable', 'string', 'max:120'],
             'devices.*.accessories' => ['nullable', 'string', 'max:255'],
+            'devices.*.color' => ['nullable', 'string', 'max:80'],
+            'devices.*.intake_notes' => ['nullable', 'string', 'max:2000'],
             'devices.*.problem_description' => ['required', 'string', 'max:2000'],
             'devices.*.physical_condition' => ['nullable', 'string', 'max:2000'],
             'devices.*.agreed_estimate' => ['nullable', 'numeric', 'min:0', 'max:9999999', 'decimal:0,2'],
@@ -381,7 +389,7 @@ class RepairTicketController extends Controller
             'customer_id.required_if' => 'Select an existing customer or switch to Register new customer.',
             'customer_id.exists' => 'The selected customer could not be found. Please select an existing customer again.',
             'name.required_if' => 'Enter the new customer\'s full name, or switch to Search existing customer.',
-            'mobile.regex' => 'Enter a mobile number with at least 4 digits so the customer can track their repair.',
+            'mobile.regex' => 'Enter a mobile number with at least 4 digits.',
             'email.required' => 'Enter the customer\'s email address for repair updates and receipts.',
             'address.required_without_all' => 'Select the customer\'s region, city/municipality, and barangay.',
             'devices.*.brand_model.required' => 'Enter the brand and model for each device.',
@@ -433,76 +441,77 @@ class RepairTicketController extends Controller
 
         try {
             $created = DB::transaction(function () use ($validated, $resolvedPsgc, $resolvedAddress, $addressesPayload, $devicesPayload, $request, $inquiryId, $intakeKey, &$convertedInquiry): array {
-            if ($intakeKey !== null && ($existingOrder = RepairOrder::query()->where('intake_key', $intakeKey)->first())) {
-                return $existingOrder->jobs->all();
-            }
-            $lockedInquiry = null;
-            if ($inquiryId !== null) {
-                $lockedInquiry = Inquiry::query()->lockForUpdate()->findOrFail($inquiryId);
-                if ($lockedInquiry->isConverted()) {
-                    throw ValidationException::withMessages([
-                        'inquiry_id' => "Inquiry {$lockedInquiry->reference_number} has already been converted to an official repair ticket.",
+                if ($intakeKey !== null && ($existingOrder = RepairOrder::query()->where('intake_key', $intakeKey)->first())) {
+                    return $existingOrder->jobs->all();
+                }
+                $lockedInquiry = null;
+                if ($inquiryId !== null) {
+                    $lockedInquiry = Inquiry::query()->lockForUpdate()->findOrFail($inquiryId);
+                    if ($lockedInquiry->isConverted()) {
+                        throw ValidationException::withMessages([
+                            'inquiry_id' => "Inquiry {$lockedInquiry->reference_number} has already been converted to an official repair ticket.",
+                        ]);
+                    }
+                }
+
+                $tickets = $this->repairTicketService->registerIntake(
+                    customerData: [
+                        'mode' => $validated['customer_mode'],
+                        'customer_id' => $validated['customer_id'] ?? null,
+                        'name' => (string) ($validated['name'] ?? ''),
+                        'mobile' => $validated['mobile'],
+                        'email' => $validated['email'] ?? null,
+                        'address' => $resolvedAddress !== '' ? $resolvedAddress : null,
+                        'has_structured_address' => $resolvedPsgc['has_structured'],
+                        'region_id' => $resolvedPsgc['region_id'],
+                        'province_id' => $resolvedPsgc['province_id'],
+                        'city_municipality_id' => $resolvedPsgc['city_municipality_id'],
+                        'barangay_id' => $resolvedPsgc['barangay_id'],
+                        'street_address' => $resolvedPsgc['street_address'],
+                        'address_needs_review' => $resolvedPsgc['address_needs_review'],
+                        'addresses' => $addressesPayload,
+                    ],
+                    devicesData: $devicesPayload,
+                    technicianId: null,
+                    estimateAgreed: $request->boolean('estimate_agreed'),
+                    actor: $request->user(),
+                    intakeKey: $intakeKey,
+                    notifyIntake: $inquiryId === null,
+                );
+
+                if ($lockedInquiry !== null && isset($tickets[0])) {
+                    $firstTicket = $tickets[0];
+                    $previousStatus = $lockedInquiry->status;
+
+                    if ($lockedInquiry->attachment_path) {
+                        $this->repairTicketService->attachLocalFileAsPhoto(
+                            ticket: $firstTicket,
+                            localStoragePath: $lockedInquiry->attachment_path,
+                            actor: $request->user(),
+                            stage: 'before_front',
+                            caption: "Condition photo from inquiry {$lockedInquiry->reference_number}",
+                        );
+                    }
+
+                    $lockedInquiry->update([
+                        'customer_id' => $firstTicket->customer_id,
+                        'converted_repair_id' => $firstTicket->id,
+                        'status' => Inquiry::STATUS_CONVERTED_TO_REPAIR,
+                        'last_activity_at' => now(),
                     ]);
-                }
-            }
 
-            $tickets = $this->repairTicketService->registerIntake(
-                customerData: [
-                    'mode' => $validated['customer_mode'],
-                    'customer_id' => $validated['customer_id'] ?? null,
-                    'name' => (string) ($validated['name'] ?? ''),
-                    'mobile' => $validated['mobile'],
-                    'email' => $validated['email'] ?? null,
-                    'address' => $resolvedAddress !== '' ? $resolvedAddress : null,
-                    'has_structured_address' => $resolvedPsgc['has_structured'],
-                    'region_id' => $resolvedPsgc['region_id'],
-                    'province_id' => $resolvedPsgc['province_id'],
-                    'city_municipality_id' => $resolvedPsgc['city_municipality_id'],
-                    'barangay_id' => $resolvedPsgc['barangay_id'],
-                    'street_address' => $resolvedPsgc['street_address'],
-                    'address_needs_review' => $resolvedPsgc['address_needs_review'],
-                    'addresses' => $addressesPayload,
-                ],
-                devicesData: $devicesPayload,
-                technicianId: null,
-                estimateAgreed: $request->boolean('estimate_agreed'),
-                actor: $request->user(),
-                intakeKey: $intakeKey,
-            );
+                    InquiryStatusHistory::query()->create([
+                        'inquiry_id' => $lockedInquiry->id,
+                        'previous_status' => $previousStatus,
+                        'new_status' => Inquiry::STATUS_CONVERTED_TO_REPAIR,
+                        'changed_by' => $request->user()->id,
+                        'note' => "Converted to official repair ticket {$firstTicket->ticket_number}.",
+                    ]);
 
-            if ($lockedInquiry !== null && isset($tickets[0])) {
-                $firstTicket = $tickets[0];
-                $previousStatus = $lockedInquiry->status;
-
-                if ($lockedInquiry->attachment_path) {
-                    $this->repairTicketService->attachLocalFileAsPhoto(
-                        ticket: $firstTicket,
-                        localStoragePath: $lockedInquiry->attachment_path,
-                        actor: $request->user(),
-                        stage: 'before_front',
-                        caption: "Condition photo from inquiry {$lockedInquiry->reference_number}",
-                    );
+                    $convertedInquiry = $lockedInquiry->fresh();
                 }
 
-                $lockedInquiry->update([
-                    'customer_id' => $firstTicket->customer_id,
-                    'converted_repair_id' => $firstTicket->id,
-                    'status' => Inquiry::STATUS_CONVERTED_TO_REPAIR,
-                    'last_activity_at' => now(),
-                ]);
-
-                InquiryStatusHistory::query()->create([
-                    'inquiry_id' => $lockedInquiry->id,
-                    'previous_status' => $previousStatus,
-                    'new_status' => Inquiry::STATUS_CONVERTED_TO_REPAIR,
-                    'changed_by' => $request->user()->id,
-                    'note' => "Converted to official repair ticket {$firstTicket->ticket_number}.",
-                ]);
-
-                $convertedInquiry = $lockedInquiry->fresh();
-            }
-
-            return $tickets;
+                return $tickets;
             }, attempts: 3);
         } catch (UniqueConstraintViolationException $exception) {
             $existingOrder = $intakeKey === null ? null : RepairOrder::query()->where('intake_key', $intakeKey)->first();
@@ -545,12 +554,19 @@ class RepairTicketController extends Controller
             ->with('status_message', "Repair {$ticket->ticket_number} received. Ready for diagnosis.");
     }
 
-    public function show(RepairTicket $repairTicket): View
+    public function show(Request $request, RepairTicket $repairTicket): View
     {
         Gate::authorize('view', $repairTicket);
 
         $repairTicket->load([
-            'repairOrder',
+            'repairOrder.jobs.device',
+            'repairOrder.jobs.ticketDevices.device',
+            'repairOrder.jobs.technician',
+            'repairOrder.jobs.invoice',
+            'repairOrder.jobs.latestQuotation',
+            'repairOrder.jobs.approvedQuotation',
+            'repairOrder.payments',
+            'repairOrder.releases',
             'customer.addresses',
             'device.repairHistories.repairTicket',
             'device.repairTickets.technician',
@@ -573,8 +589,16 @@ class RepairTicketController extends Controller
             'messages',
             'invoice.items',
             'invoice.processedBy',
-            'warranty',
+            'warranty.claims',
         ]);
+
+        $order = $repairTicket->repairOrder;
+        $orderJobs = $order
+            ? ($request->user()->isTechnician()
+                ? $order->jobs->filter(static fn (RepairTicket $job): bool => Gate::allows('view', $job))->values()
+                : $order->jobs->values())
+            : collect([$repairTicket]);
+        $orderSummary = $order ? $this->repairOrderService->summary($order) : null;
 
         $availableParts = Part::query()->orderBy('name')->get();
         $technicians = User::query()
@@ -593,6 +617,9 @@ class RepairTicketController extends Controller
 
         return view('repairs.show', [
             'ticket' => $repairTicket,
+            'order' => $order,
+            'orderJobs' => $orderJobs,
+            'orderSummary' => $orderSummary,
             'availableParts' => $availableParts,
             'technicians' => $technicians,
             'portalUrl' => route('portal.track'),
@@ -701,6 +728,14 @@ class RepairTicketController extends Controller
         return back()->with('status_message', "Ticket {$repairTicket->ticket_number} {$verb} to {$techName}.");
     }
 
+    public function claim(Request $request, RepairTicket $repairTicket): RedirectResponse
+    {
+        abort_unless($request->user()->isTechnician() && $request->user()->hasModuleAccess('Repairs'), 403);
+        $this->repairTicketService->assignTechnician($repairTicket, $request->user()->id, $request->user(), claim: true);
+
+        return to_route('repairs.show', $repairTicket)->with('status_message', 'Device assigned to you.');
+    }
+
     public function cancel(Request $request, RepairTicket $repairTicket): RedirectResponse
     {
         Gate::authorize('cancel', $repairTicket);
@@ -718,6 +753,15 @@ class RepairTicketController extends Controller
         return back()->with('status_message', "Ticket {$repairTicket->ticket_number} has been cancelled.");
     }
 
+    public function quotationDocument(RepairTicket $repairTicket, RepairQuotation $quotation): View
+    {
+        Gate::authorize('view', $repairTicket);
+        abort_unless($quotation->repair_ticket_id === $repairTicket->id, 404);
+        $repairTicket->load(['customer', 'device', 'ticketDevices.device', 'repairOrder']);
+
+        return view('repairs.quotation-document', ['ticket' => $repairTicket, 'quotation' => $quotation]);
+    }
+
     public function storeQuotation(Request $request, RepairTicket $repairTicket): RedirectResponse
     {
         Gate::authorize('manageQuotation', $repairTicket);
@@ -732,6 +776,7 @@ class RepairTicketController extends Controller
             'service_fee' => ['nullable', 'numeric', 'min:0'],
             'discount' => ['nullable', 'numeric', 'min:0'],
             'revision_reason' => ['nullable', 'string', 'max:1000'],
+            'zero_cost_reason' => ['nullable', 'string', 'max:500'],
         ]);
 
         $quotation = $this->repairTicketService->createQuotation($repairTicket, $validated, $request->user());
@@ -783,6 +828,7 @@ class RepairTicketController extends Controller
             'work_performed' => ['nullable', 'string', 'max:3000'],
             'completion_summary' => ['nullable', 'string', 'max:3000'],
             'completion_notes' => ['nullable', 'string', 'max:3000'],
+            'quality_checked' => ['nullable', 'boolean'],
         ], [
             'status.in' => 'Invalid repair status. Note: Device release must be completed by the Cashier after payment.',
         ]);
@@ -790,7 +836,6 @@ class RepairTicketController extends Controller
         $targetStatus = match ($validated['status']) {
             'Awaiting Approval' => RepairTicket::STATUS_AWAITING_CUSTOMER_APPROVAL,
             'Ready for pickup' => RepairTicket::STATUS_READY_FOR_PICKUP,
-            'Waiting for parts' => RepairTicket::STATUS_ON_HOLD,
             default => $validated['status'],
         };
 
@@ -810,6 +855,7 @@ class RepairTicketController extends Controller
                 'work_performed' => $validated['work_performed'] ?? null,
                 'completion_summary' => $validated['completion_summary'] ?? null,
                 'completion_notes' => $validated['completion_notes'] ?? null,
+                'quality_checked' => $request->boolean('quality_checked'),
             ],
         );
 
@@ -818,7 +864,7 @@ class RepairTicketController extends Controller
 
     public function updateDeviceStatus(Request $request, RepairTicket $repairTicket, RepairTicketDevice $ticketDevice): RedirectResponse
     {
-        if ($ticketDevice->repair_ticket_id !== $repairTicket->id) {
+        if ($ticketDevice->repair_ticket_id !== $repairTicket->id || str_starts_with($repairTicket->ticket_number, 'JOB-')) {
             abort(404);
         }
 
@@ -841,7 +887,6 @@ class RepairTicketController extends Controller
         $targetStatus = match ($validated['status']) {
             'Awaiting Approval' => RepairTicket::STATUS_AWAITING_CUSTOMER_APPROVAL,
             'Ready for pickup' => RepairTicket::STATUS_READY_FOR_PICKUP,
-            'Waiting for parts' => RepairTicket::STATUS_ON_HOLD,
             default => $validated['status'],
         };
 
@@ -910,6 +955,7 @@ class RepairTicketController extends Controller
         $validated = $request->validate([
             'part_id' => ['required', 'integer', 'exists:parts,id'],
             'quantity' => ['nullable', 'integer', 'min:1', 'max:50'],
+            'operation_key' => ['nullable', 'uuid'],
         ]);
 
         $part = Part::query()->findOrFail($validated['part_id']);
@@ -918,6 +964,7 @@ class RepairTicketController extends Controller
             part: $part,
             quantity: (int) ($validated['quantity'] ?? 1),
             actor: $request->user(),
+            operationKey: isset($validated['operation_key']) ? $this->stockOperationKey($repairTicket, $request->user(), $validated['operation_key']) : null,
         );
 
         return back()->with('status_message', "Added {$part->name} to {$repairTicket->ticket_number}.");
@@ -944,6 +991,7 @@ class RepairTicketController extends Controller
         $validated = $request->validate([
             'part_id' => ['required', 'integer', 'exists:parts,id'],
             'quantity' => ['nullable', 'integer', 'min:1', 'max:50'],
+            'operation_key' => ['nullable', 'uuid'],
             'reason' => ['required', 'string', 'max:120'],
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
@@ -955,10 +1003,16 @@ class RepairTicketController extends Controller
             quantity: (int) ($validated['quantity'] ?? 1),
             reason: $validated['reason'],
             actor: $request->user(),
+            operationKey: isset($validated['operation_key']) ? $this->stockOperationKey($repairTicket, $request->user(), $validated['operation_key']) : null,
             notes: $validated['notes'] ?? null,
         );
 
         return back()->with('status_message', "Recorded damaged/DOA {$part->name} on {$repairTicket->ticket_number} (not billed to customer).");
+    }
+
+    private function stockOperationKey(RepairTicket $ticket, User $actor, string $key): string
+    {
+        return Uuid::uuid5(Uuid::NAMESPACE_URL, "repair-stock/{$ticket->id}/{$actor->id}/{$key}")->toString();
     }
 
     public function addNote(Request $request, RepairTicket $repairTicket): RedirectResponse
@@ -1006,9 +1060,23 @@ class RepairTicketController extends Controller
         return back()->with('status_message', 'Repair photo deleted.');
     }
 
-    public function viewPhoto(RepairTicketPhoto $photo): Response|BinaryFileResponse
+    public function viewPhoto(Request $request, RepairTicketPhoto $photo, CustomerPortalService $portal): Response|BinaryFileResponse|StreamedResponse
     {
+        $ticket = $photo->repairTicket()->with(['customer', 'repairOrder'])->firstOrFail();
+        abort_unless(
+            $request->user()?->can('view', $ticket)
+                || $portal->hasAccess($request, $ticket),
+            403,
+        );
+
         $rawPath = (string) $photo->file_path;
+        if (str_starts_with($rawPath, 'repair-photos/') && Storage::disk('local')->exists($rawPath)) {
+            return Storage::disk('local')->response($rawPath, basename($rawPath), [
+                'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
+        }
+
         $rel = ltrim(str_replace('/storage/', '', $rawPath), '/');
         $filename = basename($rawPath);
 
@@ -1026,7 +1094,8 @@ class RepairTicketController extends Controller
 
                 return response()->file($candidate, [
                     'Content-Type' => $mime,
-                    'Cache-Control' => 'public, max-age=86400',
+                    'Cache-Control' => 'private, no-store',
+                    'X-Content-Type-Options' => 'nosniff',
                 ]);
             }
         }

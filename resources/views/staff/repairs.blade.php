@@ -1,11 +1,12 @@
 @extends('layouts.staff')
-@section('title', auth()->user()->isTechnician() ? ($scope === 'diagnoses' ? 'My Diagnoses' : ($scope === 'assigned' ? 'Assigned Repairs' : 'My Repairs')) : 'All Repair Jobs')
-@section('crumb', auth()->user()->isTechnician() ? ($scope === 'diagnoses' ? 'My Diagnoses' : ($scope === 'assigned' ? 'Assigned Repairs' : 'My Repairs')) : 'All Repair Jobs')
+@section('title', auth()->user()->isTechnician() ? ($scope === 'diagnoses' ? 'Intake & Diagnoses' : ($scope === 'assigned' ? 'Assigned Repairs' : 'My Repairs')) : 'All Repair Jobs')
+@section('crumb', auth()->user()->isTechnician() ? ($scope === 'diagnoses' ? 'Intake & Diagnoses' : ($scope === 'assigned' ? 'Assigned Repairs' : 'My Repairs')) : 'All Repair Jobs')
 
 @section('content')
 @php
     $user = auth()->user();
     $canCreateRepair = $user->can('create', \App\Models\RepairTicket::class);
+    $claimable = $user->isTechnician() && $scope === 'claimable';
 @endphp
 <main class="flex-1 min-w-0 px-4 sm:px-7 pt-6 pb-10 flex flex-col gap-5">
     <header class="flex flex-wrap gap-4 items-start justify-between">
@@ -15,7 +16,7 @@
             @endif
             <h1 class="hd text-[28px] sm:text-[32px] leading-[1.12]">
                 @if($user->isTechnician())
-                    {{ $scope === 'diagnoses' ? 'My Diagnoses' : ($scope === 'assigned' ? 'Assigned Repairs' : 'My Repairs') }}
+                    {{ $claimable ? 'Available to claim' : ($scope === 'diagnoses' ? 'Intake & Diagnoses' : ($scope === 'assigned' ? 'Assigned Repairs' : 'My Repairs')) }}
                 @else
                     All Repair Jobs
                 @endif
@@ -41,6 +42,9 @@
                     @endif
                 </form>
             </search>
+            @if($user->isTechnician())
+                <a href="{{ route('repairs.index', $claimable ? [] : ['scope' => 'claimable']) }}" class="btn btn-q">{{ $claimable ? 'My repairs' : 'Available to claim' }}</a>
+            @endif
             @if($user->isManager())
                 <a href="{{ route('assignments.index') }}" class="btn btn-p">Technician Assignments</a>
             @elseif($canCreateRepair)
@@ -106,11 +110,20 @@
                         @php $nextStep = $tk->nextStepInfo(); @endphp
                         <tr>
                             <td>
-                                <a href="{{ request()->fullUrlWithQuery(['ticket' => $tk->ticket_number]) }}" class="lkb">{{ $tk->ticket_number }}</a>
+                                @if($claimable)
+                                    <strong>{{ $tk->ticket_number }}</strong>
+                                @else
+                                    <a href="{{ request()->fullUrlWithQuery(['ticket' => $tk->ticket_number]) }}" class="lkb">{{ $tk->ticket_number }}</a>
+                                @endif
+                                @if($tk->repairOrder)
+                                    <div class="hint text-xs">{{ $tk->trackingReference() }}</div>
+                                @endif
                             </td>
                             <td>
-                                <div class="font-semibold">{{ $tk->customer?->name }}</div>
-                                <div class="hint">{{ $tk->deviceSummaryLabel() }}</div>
+                                @unless($claimable)<div class="font-semibold">{{ $tk->customer?->name }}</div>@endunless
+                                <div class="font-medium">{{ $tk->deviceSummaryLabel() }}</div>
+                                <div class="hint text-sm">{{ Str::limit($tk->problem_description, 100) }}</div>
+                                <div class="hint text-xs">Received {{ $tk->created_at->format('M j, Y') }}@if($user->isTechnician()) · {{ $tk->technician?->name ?? 'Unassigned' }}@endif</div>
                                 @if($tk->ticketDevices->count() > 1)
                                     <div class="flex flex-wrap gap-1 mt-1">
                                         @foreach($tk->ticketDevices as $td)
@@ -142,7 +155,7 @@
                                         <form action="{{ route('repairs.assign', $tk) }}" method="POST" class="m-0">
                                             @csrf
                                             <label for="assign-tech-{{ $tk->id }}" class="visually-hidden">Assign technician for {{ $tk->ticket_number }}</label>
-                                            <select id="assign-tech-{{ $tk->id }}" name="technician_id" class="input-box h-9 text-xs py-0 px-2 w-auto min-w-[145px]" onchange="if(this.value) this.form.submit()">
+                                            <select id="assign-tech-{{ $tk->id }}" name="technician_id" class="input-box h-9 text-xs py-0 px-2 w-auto min-w-[145px]" onchange="if(this.value){ if(confirm('Assign this repair to ' + this.options[this.selectedIndex].text + '?')){ this.form.submit(); } else { this.value = ''; } }">
                                                 <option value="">Assign technician...</option>
                                                 @foreach($technicians as $techOpt)
                                                     <option value="{{ $techOpt->id }}">{{ $techOpt->name }}</option>
@@ -152,7 +165,7 @@
                                     @elseif($tk->technician)
                                         <div class="font-medium text-sm">{{ $tk->technician->name }}</div>
                                         @if($user->can('assignTechnician', $tk) && ! $tk->isReadyForPickup())
-                                            <a href="{{ route('repairs.show', $tk) }}#manager-assignment-heading" class="hint text-xs no-underline hover:underline">Reassign</a>
+                                            <a href="{{ route('repairs.show', $tk) }}" class="hint text-xs no-underline hover:underline">Reassign</a>
                                         @endif
                                     @elseif(! $tk->hasApprovedQuotation())
                                         <span class="hint text-xs">Awaiting customer approval</span>
@@ -163,7 +176,14 @@
                             @endunless
                             <td>{{ $tk->formattedDue() }}</td>
                             <td>
-                                <a href="{{ route('repairs.show', $tk) }}" class="sb">{{ $user->isManager() ? 'Inspect' : 'Workbench' }}</a>
+                                @if($claimable)
+                                    <form method="POST" action="{{ route('repairs.claim', $tk) }}">
+                                        @csrf
+                                        <button class="sb" type="submit">Claim device</button>
+                                    </form>
+                                @else
+                                    <a href="{{ route('repairs.show', $tk) }}" class="sb">{{ $user->isManager() ? 'Inspect' : 'Workbench' }}</a>
+                                @endif
                             </td>
                         </tr>
                     @empty
@@ -175,8 +195,9 @@
             </table>
         </div>
         <div class="flex justify-between items-center gap-3 px-4 py-3 border-t border-[#E3DFD5] bg-[#FBFAF7]">
-            <span class="hint">Showing {{ $tickets->count() }} of {{ $totalCount }}</span>
+            <span class="hint">Showing {{ $tickets->count() }} of {{ $tickets->total() }}</span>
         </div>
+        <div class="px-4 py-2">{{ $tickets->links() }}</div>
     </section>
 </main>
 @endsection

@@ -2,10 +2,11 @@
     $customerName = $ticket->customer?->name ?? 'Customer';
     $deviceInfo = $ticket->device?->brand_model ?? 'Device';
     $trackUrl = route('portal.track', [
-        'ref' => $ticket->ticket_number,
+        'ref' => $ticket->trackingReference(),
+        'device' => $ticket->repair_order_id ? $ticket->id : null,
     ]);
-    $isReady = $ticket->status === 'Ready for pickup';
-    $isReleased = $ticket->status === 'Released';
+    $isReady = $ticket->isReadyForPickup();
+    $isReleased = $ticket->status === \App\Models\RepairTicket::STATUS_RELEASED;
 @endphp
 {{ $shopName }}
 @if(!empty($branchName)){{ $branchName }}
@@ -22,7 +23,7 @@ This message confirms that your {{ $deviceInfo }} has been released from our ser
 We are writing to inform you that the repair status for your {{ $deviceInfo }} has been updated to {{ $ticket->status }}.
 @endif
 
-Ticket Reference: {{ $ticket->ticket_number }}
+Ticket Reference: {{ $ticket->trackingReference() }}
 Device: {{ $deviceInfo }}
 Current Status: {{ $ticket->status }}
 @if($ticket->customer_explanation)

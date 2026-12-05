@@ -97,7 +97,7 @@ class RepairShopWorkflowTest extends TestCase
             ->assertOk()
             ->assertSee('RepairDesk')
             ->assertSee('Dashboard')
-            ->assertSee('Back to repairs');
+            ->assertSee('Repair #'.$ticket->trackingReference());
 
         $this->actingAs($admin)
             ->get(route('invoices.show', $invoice))
@@ -182,21 +182,17 @@ class RepairShopWorkflowTest extends TestCase
             ],
         ]);
 
-        $response->assertRedirect(route('repairs.create', ['registered' => 'RS-2042']));
-
         $customer = Customer::query()->where('email', 'paolo@example.com')->firstOrFail();
+        $order = $customer->repairOrders()->sole();
+        $response->assertRedirect(route('repairs.create', ['registered' => $order->reference_number]));
         $this->assertSame('5678', $customer->mobile_last4);
         $this->assertSame(2, $customer->devices()->count());
-
-        $ticket = RepairTicket::query()->with('ticketDevices.device')->where('ticket_number', 'RS-2042')->firstOrFail();
-        $this->assertNull(RepairTicket::query()->where('ticket_number', 'RS-2043')->first());
-
-        $this->assertSame($technician->id, $ticket->received_by_user_id);
-        $this->assertNull($ticket->technician_id);
-        $this->assertCount(2, $ticket->ticketDevices);
-        $this->assertNotNull($ticket->invoice);
-        $this->assertSame('INV-2042', $ticket->invoice->invoice_number);
-        $this->assertSame(7300.0, (float) $ticket->invoice->total_due);
+        $jobs = $order->jobs()->with('invoice')->get();
+        $this->assertCount(2, $jobs);
+        $this->assertCount(2, $jobs->pluck('ticket_number')->unique());
+        $this->assertSame([$technician->id], $jobs->pluck('received_by_user_id')->unique()->all());
+        $this->assertSame([null], $jobs->pluck('technician_id')->unique()->all());
+        $this->assertSame(7300.0, (float) $jobs->sum(fn (RepairTicket $job) => $job->invoice->total_due));
     }
 
     public function test_technician_workflow_deducts_stock_notifies_customer_and_cashier_releases_with_warranty(): void
@@ -287,47 +283,45 @@ class RepairShopWorkflowTest extends TestCase
         Mail::assertSent(PaymentReceiptMail::class);
     }
 
-    public function test_customer_portal_verifies_mobile_digits_and_supports_two_way_messaging(): void
+    public function test_customer_portal_tracks_by_reference_number_and_supports_two_way_messaging(): void
     {
         Mail::fake();
 
-        // Unknown reference number must not expose repair details
         $this->get(route('portal.track', ['ref' => 'RS-9999']))
             ->assertOk()
-            ->assertSee('We could not find a repair')
+            ->assertSee('We could not find a repair with reference RS-9999')
+            ->assertDontSee('Verify your repair')
             ->assertDontSee('Samsung Galaxy A54');
 
-        // Landing page inline JSON lookup returns 404 for unknown ref and stays on landing page when from=home
         $this->getJson(route('portal.track', ['ref' => 'RS-9999']))
             ->assertNotFound()
             ->assertJsonPath('found', false);
 
-        $this->get(route('portal.track', ['ref' => 'RS-9999', 'from' => 'home']))
-            ->assertRedirect(route('home').'#track-repair');
+        $ticket = RepairTicket::query()->where('ticket_number', 'RS-2041')->firstOrFail();
 
-        $this->getJson(route('portal.track', ['ref' => 'RS-2041']))
+        $this->getJson(route('portal.track', ['ref' => $ticket->trackingReference()]))
             ->assertOk()
-            ->assertJsonPath('found', true);
+            ->assertJsonPath('found', true)
+            ->assertJsonPath('redirect_url', route('portal.track', ['ref' => $ticket->trackingReference()], false));
 
-        // Valid reference number alone shows live progress & device details
-        $this->get(route('portal.track', ['ref' => 'RS-2041']))
+        $this->get(route('portal.track', ['ref' => $ticket->trackingReference()]))
             ->assertOk()
             ->assertSee('Samsung Galaxy A54')
-            ->assertSee('Hello, Marites');
+            ->assertSee('Hello, Marites')
+            ->assertSee('Repair progress')
+            ->assertSee($ticket->progressPercent().'%')
+            ->assertSee('role="progressbar"', false)
+            ->assertDontSee('Last four digits');
 
-        // Customer sends message from portal using reference number only
         $this->post(route('portal.messages.store'), [
-            'ref' => 'RS-2041',
+            'ref' => $ticket->trackingReference(),
             'body' => 'Hello shop, is the screen protector installed too?',
         ])->assertRedirect(route('portal.track', [
-            'ref' => 'RS-2041',
+            'ref' => $ticket->trackingReference(),
             'tab' => 'messages',
         ]));
 
-        $ticket = RepairTicket::query()->where('ticket_number', 'RS-2041')->firstOrFail();
-        $this->assertTrue(
-            $ticket->messages()->where('body', 'Hello shop, is the screen protector installed too?')->exists()
-        );
+        $this->assertTrue($ticket->messages()->where('body', 'Hello shop, is the screen protector installed too?')->exists());
 
         // Assigned Technician replies -> emails customer
         $tech = User::query()->where('email', 'jun@irepair.com')->firstOrFail();
@@ -895,7 +889,7 @@ class RepairShopWorkflowTest extends TestCase
 
         $deleteResponse->assertRedirect(route('users.index'))
             ->assertSessionHas('status_message');
-        $this->assertDatabaseMissing('users', ['id' => $tempUser->id]);
+        $this->assertSoftDeleted('users', ['id' => $tempUser->id]);
     }
 
     public function test_shop_logo_favicon_is_present_on_disk_and_linked_in_layouts(): void

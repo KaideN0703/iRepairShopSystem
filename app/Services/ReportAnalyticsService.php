@@ -3,12 +3,16 @@
 namespace App\Services;
 
 use App\Models\Customer;
+use App\Models\Invoice;
 use App\Models\MonthlyRevenue;
 use App\Models\Part;
+use App\Models\RepairOrder;
 use App\Models\RepairTicket;
+use App\Models\RepairTicketDevice;
 use App\Models\RepairTicketPart;
 use App\Models\StockMovement;
 use App\Models\User;
+use Carbon\Carbon;
 
 class ReportAnalyticsService
 {
@@ -40,26 +44,79 @@ class ReportAnalyticsService
     }
 
     /**
-     * @return list<array{month: string, thousands: float, isLatest: bool}>
+     * @return list<array{month: string, month_number: int, year: int, thousands: float, isLatest: bool}>
      */
     public function getIncomeSeries(string $period = 'ytd'): array
     {
         $limit = match ($period) {
             '3m' => 3,
             '6m' => 6,
-            default => 10,
+            default => 12,
         };
 
-        $records = MonthlyRevenue::query()
+        $currentYear = (int) now()->year;
+        $query = MonthlyRevenue::query()
             ->orderBy('year')
-            ->orderBy('month_number')
-            ->get();
+            ->orderBy('month_number');
+
+        if ($period === 'ytd') {
+            $records = (clone $query)->where('year', $currentYear)->get();
+            if ($records->isEmpty()) {
+                $records = $query->get();
+            }
+        } else {
+            $records = $query->get();
+        }
+
+        if ($records->isEmpty()) {
+            $paidInvoices = Invoice::query()
+                ->where('payment_status', 'Paid')
+                ->whereNotNull('paid_at')
+                ->when($period === 'ytd', static fn ($q) => $q->whereYear('paid_at', $currentYear))
+                ->orderBy('paid_at')
+                ->get();
+
+            if ($paidInvoices->isEmpty() && $period === 'ytd') {
+                $paidInvoices = Invoice::query()
+                    ->where('payment_status', 'Paid')
+                    ->whereNotNull('paid_at')
+                    ->orderBy('paid_at')
+                    ->get();
+            }
+
+            $grouped = $paidInvoices
+                ->groupBy(static fn (Invoice $inv): string => $inv->paid_at->format('Y-m'))
+                ->map(static function ($items, string $ym): array {
+                    $dt = Carbon::createFromFormat('Y-m', $ym);
+
+                    return [
+                        'month' => $dt->format('M'),
+                        'month_number' => (int) $dt->format('n'),
+                        'year' => (int) $dt->format('Y'),
+                        'thousands' => round(((float) $items->sum('total_due')) / 1000, 1),
+                    ];
+                })
+                ->values();
+
+            $sliced = $grouped->slice(-$limit)->values();
+            $lastIdx = $sliced->count() - 1;
+
+            return $sliced->map(static fn (array $row, int $idx): array => [
+                'month' => $row['month'],
+                'month_number' => $row['month_number'],
+                'year' => $row['year'],
+                'thousands' => $row['thousands'],
+                'isLatest' => $idx === $lastIdx,
+            ])->all();
+        }
 
         $sliced = $records->slice(-$limit)->values();
         $lastIdx = $sliced->count() - 1;
 
         return $sliced->map(static fn (MonthlyRevenue $rev, int $idx): array => [
             'month' => $rev->month_short,
+            'month_number' => (int) $rev->month_number,
+            'year' => (int) $rev->year,
             'thousands' => round(((float) $rev->amount) / 1000, 1),
             'isLatest' => $idx === $lastIdx,
         ])->all();
@@ -71,7 +128,13 @@ class ReportAnalyticsService
      */
     public function toCsv(array $heads, array $rows): string
     {
-        $escape = static fn (string $cell): string => '"'.str_replace('"', '""', $cell).'"';
+        $escape = static function (string $cell): string {
+            if ($cell !== '' && in_array($cell[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+                $cell = "'".$cell;
+            }
+
+            return '"'.str_replace('"', '""', $cell).'"';
+        };
         $lines = [implode(',', array_map($escape, $heads))];
         foreach ($rows as $row) {
             $lines[] = implode(',', array_map(static fn ($val): string => $escape((string) $val), $row));
@@ -85,23 +148,28 @@ class ReportAnalyticsService
      */
     private function repairsReport(): array
     {
-        $tickets = RepairTicket::query()->get();
-        $openCount = $tickets->filter(static fn (RepairTicket $t): bool => ! $t->isClosed())->count();
-        $releasedCount = $tickets->where('status', RepairTicket::STATUS_RELEASED)->count();
-
+        $registeredOrders = RepairOrder::query()->count() + RepairTicket::query()->whereNull('repair_order_id')->count();
+        $jobs = RepairTicket::query()->selectRaw('status, COUNT(*) AS total')->groupBy('status')->pluck('total', 'status');
+        $devicesReceived = RepairTicketDevice::query()->count() + RepairTicket::query()->whereDoesntHave('ticketDevices')->count();
+        $devicesReleased = RepairTicket::query()->whereNotNull('released_at')->orWhere('status', RepairTicket::STATUS_RELEASED)->count();
         $rows = [];
         foreach (RepairTicket::CONTROLLED_STATUSES as $status) {
-            $count = $tickets->filter(static fn (RepairTicket $t): bool => $t->statusGroup() === $status || $t->status === $status)->count();
-            $rows[] = [$status, (string) $count];
+            $statuses = array_keys(RepairTicket::GROUP_MAP, $status, true);
+            $statuses = $status === RepairTicket::STATUS_IN_PROGRESS
+                ? array_diff($statuses, [RepairTicket::STATUS_QUALITY_CHECK])
+                : $statuses;
+            $rows[] = [$status, (string) $jobs->only(array_unique([$status, ...array_diff($statuses, $status === RepairTicket::STATUS_ON_HOLD ? [RepairTicket::STATUS_AWAITING_PARTS] : [])]))->sum()];
         }
 
         return [
             'tiles' => [
-                ['n' => $tickets->count(), 'label' => 'Tickets on record'],
-                ['n' => $openCount, 'label' => 'Active / Open'],
-                ['n' => $releasedCount, 'label' => 'Released'],
+                ['n' => $registeredOrders, 'label' => 'Repair orders received'],
+                ['n' => $devicesReceived, 'label' => 'Devices received'],
+                ['n' => RepairTicket::query()->whereNotNull('completed_at')->whereNotIn('status', [RepairTicket::STATUS_CANCELLED, RepairTicket::STATUS_UNREPAIRABLE, RepairTicket::STATUS_ESTIMATE_DECLINED])->count(), 'label' => 'Repair jobs completed'],
+                ['n' => $devicesReleased, 'label' => 'Device handovers'],
+                ['n' => RepairTicket::query()->whereIn('status', RepairTicket::RETURN_STATUSES)->whereNull('released_at')->count(), 'label' => 'Awaiting return'],
             ],
-            'heads' => ['Status', 'Tickets'],
+            'heads' => ['Repair status', 'Device jobs'],
             'rows' => $rows,
         ];
     }
@@ -124,6 +192,7 @@ class ReportAnalyticsService
                 RepairTicket::STATUS_RELEASED,
                 RepairTicket::STATUS_ESTIMATE_DECLINED,
                 RepairTicket::STATUS_CANCELLED,
+                RepairTicket::STATUS_UNREPAIRABLE,
                 'Completed',
                 'Declined / Closed',
             ])
@@ -227,14 +296,35 @@ class ReportAnalyticsService
      */
     private function stockMovementsReport(): array
     {
+        $totalMovements = StockMovement::query()->count();
+        $inQty = (int) StockMovement::query()
+            ->whereIn('type', [StockMovement::TYPE_IN, StockMovement::TYPE_MANUAL_IN, StockMovement::TYPE_RETURNED])
+            ->sum('quantity');
+        $outQty = (int) StockMovement::query()
+            ->whereIn('type', [StockMovement::TYPE_OUT, StockMovement::TYPE_USED, StockMovement::TYPE_DAMAGED])
+            ->sum('quantity');
+
+        // Include signed balance deltas from physical stock counts and manual adjustments
+        $deltaRows = StockMovement::query()
+            ->whereIn('type', [StockMovement::TYPE_ADJUSTMENT, StockMovement::TYPE_STOCK_COUNT])
+            ->whereNotNull('balance_before')
+            ->whereNotNull('balance_after')
+            ->get(['balance_before', 'balance_after']);
+
+        foreach ($deltaRows as $deltaRow) {
+            $diff = (int) $deltaRow->balance_after - (int) $deltaRow->balance_before;
+            if ($diff > 0) {
+                $inQty += $diff;
+            } elseif ($diff < 0) {
+                $outQty += abs($diff);
+            }
+        }
+
         $movements = StockMovement::query()
             ->with(['user'])
             ->latest('id')
             ->limit(150)
             ->get();
-
-        $inQty = (int) $movements->whereIn('type', [StockMovement::TYPE_IN, StockMovement::TYPE_MANUAL_IN, StockMovement::TYPE_RETURNED])->sum('quantity');
-        $outQty = (int) $movements->whereIn('type', [StockMovement::TYPE_OUT, StockMovement::TYPE_USED, StockMovement::TYPE_DAMAGED])->sum('quantity');
 
         $rows = $movements->map(static fn (StockMovement $m): array => [
             $m->created_at?->format('M j, Y g:i A') ?? '—',
@@ -249,7 +339,7 @@ class ReportAnalyticsService
 
         return [
             'tiles' => [
-                ['n' => $movements->count(), 'label' => 'Movements logged'],
+                ['n' => $totalMovements, 'label' => 'Movements logged'],
                 ['n' => $inQty, 'label' => 'Units added'],
                 ['n' => $outQty, 'label' => 'Units deducted'],
             ],
@@ -263,15 +353,21 @@ class ReportAnalyticsService
      */
     private function partsUsagePerRepairReport(): array
     {
+        $totals = RepairTicketPart::query()
+            ->selectRaw('COALESCE(SUM(quantity), 0) as total_units')
+            ->selectRaw('COALESCE(SUM(quantity * unit_price), 0) as total_revenue')
+            ->selectRaw('COALESCE(SUM(quantity * (unit_price - unit_cost)), 0) as total_profit')
+            ->first();
+
+        $totalUnits = (int) ($totals?->total_units ?? 0);
+        $totalRevenue = (float) ($totals?->total_revenue ?? 0);
+        $totalProfit = (float) ($totals?->total_profit ?? 0);
+
         $ticketParts = RepairTicketPart::query()
             ->with(['repairTicket.device', 'repairTicket.technician'])
             ->latest('id')
             ->limit(150)
             ->get();
-
-        $totalUnits = (int) $ticketParts->sum('quantity');
-        $totalRevenue = $ticketParts->sum(static fn (RepairTicketPart $tp): float => $tp->lineTotal());
-        $totalProfit = $ticketParts->sum(static fn (RepairTicketPart $tp): float => $tp->lineProfit());
 
         $rows = $ticketParts->map(static fn (RepairTicketPart $tp): array => [
             $tp->repairTicket?->ticket_number ?? '—',
@@ -406,11 +502,21 @@ class ReportAnalyticsService
      */
     private function bestSellingPartsReport(): array
     {
-        $usages = StockMovement::query()->where('type', 'used')->get();
-        $grouped = $usages->groupBy('part_name')->map(static fn ($items): array => [
-            'qty' => $items->sum('quantity'),
-            'tickets' => $items->pluck('ticket_number')->filter()->unique()->count(),
-        ])->sortByDesc('qty');
+        $movements = StockMovement::query()
+            ->whereIn('type', [StockMovement::TYPE_USED, StockMovement::TYPE_RETURNED])
+            ->get();
+
+        $grouped = $movements->groupBy('part_name')->map(static function ($items): array {
+            $used = (int) $items->where('type', StockMovement::TYPE_USED)->sum('quantity');
+            $returned = (int) $items->where('type', StockMovement::TYPE_RETURNED)->sum('quantity');
+            $netQty = max(0, $used - $returned);
+
+            return [
+                'qty' => $netQty,
+                'tickets' => $items->where('type', StockMovement::TYPE_USED)->pluck('ticket_number')->filter()->unique()->count(),
+                'records' => $items->where('type', StockMovement::TYPE_USED)->count(),
+            ];
+        })->filter(static fn (array $stat): bool => $stat['qty'] > 0)->sortByDesc('qty');
 
         $rows = [];
         foreach ($grouped as $partName => $stat) {
@@ -420,10 +526,10 @@ class ReportAnalyticsService
         return [
             'tiles' => [
                 ['n' => $grouped->count(), 'label' => 'Parts used'],
-                ['n' => (int) $usages->sum('quantity'), 'label' => 'Units used'],
-                ['n' => $usages->count(), 'label' => 'Usage records'],
+                ['n' => (int) $grouped->sum('qty'), 'label' => 'Net units used'],
+                ['n' => (int) $grouped->sum('records'), 'label' => 'Usage records'],
             ],
-            'heads' => ['Part', 'Units used', 'Tickets'],
+            'heads' => ['Part', 'Net units used', 'Tickets'],
             'rows' => $rows,
         ];
     }
@@ -435,7 +541,7 @@ class ReportAnalyticsService
     {
         $series = $this->getIncomeSeries($period);
         $sum = array_sum(array_column($series, 'thousands'));
-        $best = collect($series)->sortByDesc('thousands')->first() ?? ['month' => 'Oct', 'thousands' => 0];
+        $best = collect($series)->sortByDesc('thousands')->first() ?? ['month' => '—', 'thousands' => 0];
         $avg = count($series) > 0 ? round($sum / count($series), 1) : 0;
 
         $periodLabel = match ($period) {
@@ -470,23 +576,29 @@ class ReportAnalyticsService
      */
     private function customersReport(): array
     {
-        $customers = Customer::query()->with('repairTickets')->get();
+        $customers = Customer::query()->with(['repairTickets', 'repairOrders'])->get();
         $totalRepairs = $customers->sum(static fn (Customer $c): int => $c->repairTickets->count());
-        $repeatCount = $customers->filter(static fn (Customer $c): bool => $c->repairTickets->count() > 1)->count();
+        $repeatCount = $customers->filter(static function (Customer $c): bool {
+            $orderCount = $c->repairOrders->count();
+            $standaloneCount = $c->repairTickets->whereNull('repair_order_id')->count();
+
+            return ($orderCount + $standaloneCount) > 1;
+        })->count();
 
         $rows = $customers->map(static function (Customer $c): array {
             $latest = $c->repairTickets->sortByDesc('id')->first();
+            $visitCount = $c->repairOrders->count() + $c->repairTickets->whereNull('repair_order_id')->count();
 
-            return [$c->name, (string) $c->repairTickets->count(), $latest?->ticket_number ?? '-'];
+            return [$c->name, (string) $visitCount, (string) $c->repairTickets->count(), $latest?->trackingReference() ?? '-'];
         })->all();
 
         return [
             'tiles' => [
                 ['n' => $customers->count(), 'label' => 'Customers'],
-                ['n' => $totalRepairs, 'label' => 'Repairs'],
+                ['n' => $totalRepairs, 'label' => 'Device repairs'],
                 ['n' => $repeatCount, 'label' => 'Repeat customers'],
             ],
-            'heads' => ['Customer', 'Repairs', 'Latest ticket'],
+            'heads' => ['Customer', 'Visits', 'Devices', 'Latest reference'],
             'rows' => $rows,
         ];
     }
@@ -497,9 +609,27 @@ class ReportAnalyticsService
     private function analyticsReport(): array
     {
         $series = $this->getIncomeSeries('ytd');
-        $ytdSum = round(array_sum(array_column($series, 'thousands')));
+        $yearLabel = (string) ($series[0]['year'] ?? now()->year);
+        $ytdSum = round(array_sum(array_column($series, 'thousands')), 1);
         $last3 = array_slice($series, -3);
-        $forecast = count($last3) > 0 ? round(array_sum(array_column($last3, 'thousands')) / count($last3)) : 61;
+        $forecast = count($last3) > 0 ? round(array_sum(array_column($last3, 'thousands')) / count($last3), 1) : 0.0;
+
+        $quarterSum = static function (int $startMonth, int $endMonth) use ($series): float {
+            $total = 0.0;
+            foreach ($series as $point) {
+                $m = (int) ($point['month_number'] ?? 0);
+                if ($m >= $startMonth && $m <= $endMonth) {
+                    $total += (float) $point['thousands'];
+                }
+            }
+
+            return round($total, 1);
+        };
+
+        $q1 = $quarterSum(1, 3);
+        $q2 = $quarterSum(4, 6);
+        $q3 = $quarterSum(7, 9);
+        $q4 = $quarterSum(10, 12);
 
         $lowParts = Part::query()->get()->filter(static fn (Part $p): bool => $p->isLowStock());
         $lowNames = $lowParts->pluck('name')->implode(', ') ?: 'None';
@@ -512,11 +642,11 @@ class ReportAnalyticsService
             ],
             'heads' => ['Period', 'Income (thousand pesos)', 'Note'],
             'rows' => [
-                ['Q1', '125', 'Jan to Mar'],
-                ['Q2', '142', 'Apr to Jun'],
-                ['Q3', '175', 'Jul to Sep'],
-                ['Q4 so far', (string) max(64, $ytdSum - 442), 'Current quarter'],
-                ['2026 so far', (string) $ytdSum, 'Yearly total to date'],
+                ['Q1', (string) $q1, 'Jan to Mar'],
+                ['Q2', (string) $q2, 'Apr to Jun'],
+                ['Q3', (string) $q3, 'Jul to Sep'],
+                ['Q4', (string) $q4, 'Oct to Dec'],
+                ["{$yearLabel} so far", (string) $ytdSum, 'Yearly total to date'],
                 ['Next month forecast', (string) $forecast, 'Estimate: rolling 3-month average'],
                 ['Parts to reorder soon', $lowNames, 'Forecast from stock levels'],
             ],

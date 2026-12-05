@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable([
     'name',
     'mobile',
+    'mobile_normalized',
     'mobile_last4',
     'email',
     'address',
@@ -25,6 +26,18 @@ class Customer extends Model
 {
     use HasFactory;
 
+    public static function normalizeMobile(string $mobile): string
+    {
+        $digits = preg_replace('/\D+/', '', $mobile) ?? '';
+        if (strlen($digits) === 11 && str_starts_with($digits, '09')) {
+            $digits = '63'.substr($digits, 1);
+        } elseif (strlen($digits) === 10 && str_starts_with($digits, '9')) {
+            $digits = '63'.$digits;
+        }
+
+        return substr($digits, 0, 30);
+    }
+
     /**
      * @return array<string, string>
      */
@@ -38,6 +51,8 @@ class Customer extends Model
     protected static function booted(): void
     {
         static::saving(function (Customer $customer): void {
+            $normalized = self::normalizeMobile((string) $customer->mobile);
+            $customer->mobile_normalized = $normalized !== '' ? $normalized : null;
             $digits = preg_replace('/\D+/', '', (string) $customer->mobile) ?? '';
             $customer->mobile_last4 = substr($digits, -4) ?: '0000';
         });

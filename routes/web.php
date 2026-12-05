@@ -54,7 +54,7 @@ Route::get('/customer-reviews', [CustomerReviewController::class, 'publicIndex']
 
 // Public Customer Tracking Portal (Mobile-first)
 Route::get('/track', [CustomerPortalController::class, 'show'])->name('portal.track');
-Route::post('/track/verify', [CustomerPortalController::class, 'verify'])->middleware('throttle:12,1')->name('portal.verify');
+Route::get('/track/messages/{message}/attachment', [CustomerPortalController::class, 'messageAttachment'])->name('portal.messages.attachment');
 Route::post('/track/messages', [CustomerPortalController::class, 'sendMessage'])->middleware('throttle:20,1')->name('portal.messages.store');
 Route::post('/track/reviews', [CustomerReviewController::class, 'store'])->middleware('throttle:10,1')->name('portal.reviews.store');
 Route::patch('/track/reviews/{review}', [CustomerReviewController::class, 'update'])->middleware('throttle:10,1')->name('portal.reviews.update');
@@ -111,21 +111,25 @@ Route::middleware('auth')->group(function (): void {
 
     // Repairs & Devices
     Route::get('/repairs', [RepairTicketController::class, 'index'])->name('repairs.index');
+    Route::get('/repairs/intake-customers', [RepairTicketController::class, 'intakeCustomers'])->middleware('throttle:120,1')->name('repairs.intake-customers');
     Route::get('/repairs/create', [RepairTicketController::class, 'create'])->name('repairs.create');
     Route::post('/repairs', [RepairTicketController::class, 'store'])->name('repairs.store');
     Route::post('/repairs/quick', [RepairTicketController::class, 'quickStore'])->name('repairs.quick-store');
     Route::get('/repair-orders/{repairOrder}', [RepairOrderController::class, 'show'])->name('repair-orders.show');
     Route::get('/repair-orders/{repairOrder}/receipt', [RepairOrderController::class, 'receipt'])->name('repair-orders.receipt');
+    Route::get('/repair-orders/{repairOrder}/quotation', [RepairOrderController::class, 'quotation'])->name('repair-orders.quotation');
     Route::post('/repair-orders/{repairOrder}/payments', [RepairOrderController::class, 'pay'])->name('repair-orders.pay');
     Route::get('/repair-orders/{repairOrder}/payments/{payment}', [RepairOrderController::class, 'paymentReceipt'])->whereNumber('payment')->name('repair-orders.payment-receipt');
     Route::post('/repair-orders/{repairOrder}/releases', [RepairOrderController::class, 'release'])->name('repair-orders.release');
     Route::get('/repair-orders/{repairOrder}/releases/{release}', [RepairOrderController::class, 'releaseReceipt'])->whereNumber('release')->name('repair-orders.release-receipt');
     Route::get('/repairs/{repairTicket}', [RepairTicketController::class, 'show'])->name('repairs.show');
+    Route::post('/repairs/{repairTicket}/claim', [RepairTicketController::class, 'claim'])->name('repairs.claim');
     Route::post('/repairs/{repairTicket}/assign', [RepairTicketController::class, 'assignTechnician'])->name('repairs.assign');
     Route::post('/repairs/{repairTicket}/cancel', [RepairTicketController::class, 'cancel'])->name('repairs.cancel');
     Route::patch('/repairs/{repairTicket}/status', [RepairTicketController::class, 'updateStatus'])->name('repairs.status');
     Route::patch('/repairs/{repairTicket}/devices/{ticketDevice}/status', [RepairTicketController::class, 'updateDeviceStatus'])->name('repairs.devices.status');
     Route::patch('/repairs/{repairTicket}/details', [RepairTicketController::class, 'updateDetails'])->name('repairs.details');
+    Route::get('/repairs/{repairTicket}/quotations/{quotation}/document', [RepairTicketController::class, 'quotationDocument'])->name('repairs.quotations.document');
     Route::post('/repairs/{repairTicket}/quotations', [RepairTicketController::class, 'storeQuotation'])->name('repairs.quotations.store');
     Route::post('/repairs/{repairTicket}/quotations/{quotation}/decision', [RepairTicketController::class, 'decideQuotation'])->name('repairs.quotations.decision');
     Route::post('/repairs/{repairTicket}/parts', [RepairTicketController::class, 'attachPart'])->name('repairs.parts.attach');
@@ -170,9 +174,20 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/invoices/{invoice}/release', [InvoiceController::class, 'releaseDevice'])->name('invoices.release');
     Route::post('/invoices/{invoice}/email-receipt', [InvoiceController::class, 'emailReceipt'])->name('invoices.email-receipt');
 
-    // Warranty
+    // Warranty Claims & Coverage
     Route::get('/warranty', [WarrantyController::class, 'index'])->name('warranty.index');
+    Route::get('/warranty/lookup', [WarrantyController::class, 'lookupRepair'])->middleware('throttle:120,1')->name('warranty.lookup');
     Route::post('/warranty/claims', [WarrantyController::class, 'storeClaim'])->name('warranty.claims.store');
+    Route::get('/warranty/claims/{claim}', [WarrantyController::class, 'show'])->name('warranty.claims.show');
+    Route::post('/warranty/claims/{claim}/start-inspection', [WarrantyController::class, 'startInspection'])->name('warranty.claims.start-inspection');
+    Route::post('/warranty/claims/{claim}/inspect', [WarrantyController::class, 'submitInspection'])->name('warranty.claims.inspect');
+    Route::post('/warranty/claims/{claim}/manager-decision', [WarrantyController::class, 'managerDecision'])->name('warranty.claims.manager-decision');
+    Route::post('/warranty/claims/{claim}/start-repair', [WarrantyController::class, 'startRepair'])->name('warranty.claims.start-repair');
+    Route::post('/warranty/claims/{claim}/parts', [WarrantyController::class, 'attachPart'])->name('warranty.claims.parts.attach');
+    Route::delete('/warranty/claims/{claim}/parts/{claimPart}', [WarrantyController::class, 'removePart'])->name('warranty.claims.parts.remove');
+    Route::post('/warranty/claims/{claim}/quality-check', [WarrantyController::class, 'submitQualityCheck'])->name('warranty.claims.quality-check');
+    Route::post('/warranty/claims/{claim}/release', [WarrantyController::class, 'releaseAndClose'])->name('warranty.claims.release');
+    Route::post('/warranty/claims/{claim}/convert-paid', [WarrantyController::class, 'convertToPaidRepair'])->name('warranty.claims.convert-paid');
     Route::patch('/warranty/claims/{claim}/toggle', [WarrantyController::class, 'toggleClaim'])->name('warranty.claims.toggle');
 
     // Team & Reports
@@ -193,6 +208,7 @@ Route::middleware('auth')->group(function (): void {
     Route::delete('/services/{service}', [AdminController::class, 'destroyService'])->name('services.destroy');
 
     Route::get('/reviews', [CustomerReviewController::class, 'staffIndex'])->name('reviews.index');
+    Route::patch('/reviews/{review}/moderate', [CustomerReviewController::class, 'moderate'])->name('reviews.moderate');
     Route::get('/gallery', [AdminController::class, 'gallery'])->name('gallery.index');
 
     Route::get('/users', [AdminController::class, 'users'])->name('users.index');
@@ -221,6 +237,8 @@ Route::get('/storage/{path}', function (string $path) {
         abort(404);
     }
 
+    abort_if(str_starts_with(strtolower($path), 'repair-photos/') || str_starts_with(strtolower($path), 'portal-attachments/'), 404);
+
     $basePath = realpath(storage_path('app/public'));
     $targetPath = storage_path('app/public/'.$path);
     $realTarget = realpath($targetPath);
@@ -228,24 +246,6 @@ Route::get('/storage/{path}', function (string $path) {
     if ($basePath !== false && $realTarget !== false && str_starts_with($realTarget, $basePath) && is_file($realTarget)) {
         return response()->file($realTarget, [
             'Cache-Control' => 'public, max-age=86400',
-        ]);
-    }
-
-    // If an uploaded photo file is missing on the server, return a sleek placeholder SVG instead of a broken-image cross
-    if (str_starts_with($path, 'repair-photos/')) {
-        $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400">'
-            .'<rect width="600" height="400" fill="#F4F2ED"/>'
-            .'<rect x="230" y="60" width="140" height="240" rx="16" fill="#FFFFFF" stroke="#111111" stroke-width="4"/>'
-            .'<circle cx="300" cy="275" r="7" fill="#111111"/>'
-            .'<rect x="270" y="75" width="60" height="6" rx="3" fill="#D8DDD6"/>'
-            .'<circle cx="300" cy="160" r="32" fill="#FAF5EB" stroke="#F5A623" stroke-width="3"/>'
-            .'<path d="M290 160 L310 160 M300 150 L300 170" stroke="#F5A623" stroke-width="3" stroke-linecap="round"/>'
-            .'<text x="300" y="340" font-family="system-ui,-apple-system,sans-serif" font-size="15" font-weight="600" fill="#4A5568" text-anchor="middle">Device repair photo on record</text>'
-            .'</svg>';
-
-        return response($svg, 200, [
-            'Content-Type' => 'image/svg+xml',
-            'Cache-Control' => 'no-cache, private',
         ]);
     }
 

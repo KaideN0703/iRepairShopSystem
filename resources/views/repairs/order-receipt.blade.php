@@ -13,26 +13,52 @@
     </style>
 </head>
 <body>
-    <h1>iRepairLink</h1>
-    <p>iRepair Gadget Service Center · RH7 Sinsuat Ave, Cotabato City</p>
-    <h2>Device intake receipt</h2>
-    <p><strong>Tracking reference {{ $order->reference_number }}</strong></p>
-    <p>{{ $order->customer->name }} · {{ $order->created_at->format('M j, Y g:i a') }}</p>
+    @php
+        $shopName = $shopSettings['shop_name'] ?? 'iRepair Gadget Service Center';
+        $shopAddress = $shopSettings['shop_address'] ?? 'RH7 Sinsuat Ave, Cotabato City';
+        $shopPhone = $shopSettings['shop_phone'] ?? '';
+    @endphp
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1.25rem;flex-wrap:wrap;margin-bottom:1rem;">
+        <div>
+            <h1>iRepairLink</h1>
+            <p>{{ $shopName }} · {{ $shopAddress }}@if($shopPhone) · {{ $shopPhone }}@endif</p>
+            <h2>Device intake receipt</h2>
+            <p><strong>Tracking reference {{ $order->reference_number }}</strong></p>
+            <p>{{ ($order->intake_receipt['customer'] ?? $order->customer->name) }} · {{ $order->created_at->format('M j, Y g:i a') }}</p>
+        </div>
+        @if(! empty($qrCode['path']))
+            <div style="text-align:center;flex-shrink:0;">
+                <svg viewBox="{{ $qrCode['viewBox'] }}" width="96" height="96" role="img" aria-label="QR code to track repair {{ $order->reference_number }}" style="display:block;border:1px solid #ccc;padding:4px;background:#fff;">
+                    <path d="{{ $qrCode['path'] }}" fill="#111" />
+                </svg>
+                <small style="display:block;font-size:11px;color:#444;margin-top:4px;">Scan to track status</small>
+            </div>
+        @endif
+    </div>
     <table>
-        <thead><tr><th scope="col">Device</th><th scope="col">Reported issue</th><th scope="col">Accessories received</th></tr></thead>
+        <thead><tr><th scope="col">Device</th><th scope="col">Reported issue</th></tr></thead>
         <tbody>
+            @if($order->intake_receipt)
+                @foreach($order->intake_receipt['devices'] as $device)
+                    <tr><th scope="row">{{ $device['device'] }} <small>{{ $device['job'] }}</small></th><td>{{ $device['issue'] }}</td></tr>
+                @endforeach
+            @else
             @foreach($order->jobs as $job)
                 @forelse($job->ticketDevices as $entry)
-                    <tr><td>{{ $entry->device?->brand_model }}</td><td>{{ $entry->problem_description }}</td><td>{{ ($job->intake_accessories ?? $entry->device?->accessories) ?: 'None' }}</td></tr>
+                    <tr><td>{{ $entry->device?->brand_model }}</td><td>{{ $entry->problem_description }}</td></tr>
                 @empty
-                    <tr><td>{{ $job->device?->brand_model }}</td><td>{{ $job->problem_description }}</td><td>{{ ($job->intake_accessories ?? $job->device?->accessories) ?: 'None' }}</td></tr>
+                    <tr><td>{{ $job->device?->brand_model }}</td><td>{{ $job->problem_description }}</td></tr>
                 @endforelse
             @endforeach
+            @endif
         </tbody>
     </table>
     <p><strong>Total devices received</strong> {{ $order->jobs->sum(fn ($job) => max($job->ticketDevices->count(), 1)) }}</p>
-    <p>Track your devices at {{ route('portal.track') }}. Enter the tracking reference and the last four digits of the mobile number you gave the shop.</p>
+    <p>Track your devices at {{ $trackUrl ?? route('portal.track', ['ref' => $order->reference_number]) }} using your tracking reference.</p>
     <p>Estimates are subject to diagnosis and customer approval. Keep this receipt for pickup.</p>
-    <button type="button" class="no-print" onclick="window.print()">Print or save as PDF</button>
+    <div class="no-print" style="display:flex;gap:.75rem;align-items:center;margin-top:1rem;">
+        <button type="button" onclick="window.print()">Print or save as PDF</button>
+        <a href="{{ route('repair-orders.show', $order) }}">Back to repair order</a>
+    </div>
 </body>
 </html>

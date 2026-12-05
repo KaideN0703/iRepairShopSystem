@@ -237,6 +237,7 @@ class BusinessWorkflowSecurityTest extends TestCase
         // Cannot mark Ready for Pickup while revision v2 is still pending approval
         $this->actingAs($techA)->patch(route('repairs.status', $ticket), [
             'status' => 'Ready for Pickup',
+            'quality_checked' => '1',
             'work_performed' => 'Completed',
         ])->assertSessionHasErrors('status');
 
@@ -255,6 +256,7 @@ class BusinessWorkflowSecurityTest extends TestCase
         // 8. Step 9: Technician marks Ready for Pickup with completion summary
         $this->actingAs($techA)->patch(route('repairs.status', $ticket), [
             'status' => 'Ready for Pickup',
+            'quality_checked' => '1',
             'work_performed' => 'Replaced OLED assembly, battery, and charging IC; tested full boot and charging.',
             'note' => 'All tests passed.',
             'notify_customer' => '1',
@@ -274,11 +276,11 @@ class BusinessWorkflowSecurityTest extends TestCase
         $this->actingAs($cashier)
             ->get(route('invoices.index', ['tab' => 'queue']))
             ->assertOk()
-            ->assertSee($ticket->ticket_number)
+            ->assertSee($ticket->trackingReference())
             ->assertSee('5,200.00');
 
         // Cashier CANNOT release BEFORE payment
-        $this->actingAs($cashier)->post(route('invoices.release', $invoice))
+        $this->actingAs($cashier)->post(route('invoices.release', $invoice), ['identity_confirmed' => '1'])
             ->assertSessionHasErrors('release');
 
         // Cashier CANNOT underpay or tamper with approved amount via arbitrary discount field
@@ -311,6 +313,7 @@ class BusinessWorkflowSecurityTest extends TestCase
         // 10. Step 11: Cashier completes device release after payment -> marks Released + creates Warranty
         $this->actingAs($cashier)->post(route('invoices.release', $invoice), [
             'received_by_name' => 'Marco Villanueva',
+            'identity_confirmed' => '1',
         ])->assertRedirect();
 
         $ticket->refresh();
@@ -320,11 +323,12 @@ class BusinessWorkflowSecurityTest extends TestCase
         $this->assertTrue(Warranty::query()->where('repair_ticket_id', $ticket->id)->exists());
 
         // 11. Customer tracking portal shows accurate statuses and NEVER exposes internal technician_remarks
-        $this->get(route('portal.track', ['ref' => $ticket->ticket_number, 'phone' => '8821']))
+        $this->verifyRepairTracking($ticket);
+        $this->get(route('portal.track', ['ref' => $ticket->trackingReference()]))
             ->assertOk()
             ->assertSee('Released')
-            ->assertSee('Quotation: Approved')
-            ->assertSee('Payment: Paid')
+            ->assertSee('Approved')
+            ->assertSee('Total paid')
             ->assertSee('5,200.00')
             ->assertDontSee('INTERNAL-ONLY-NOTE');
     }
@@ -380,6 +384,7 @@ class BusinessWorkflowSecurityTest extends TestCase
 
         $this->actingAs($techA)->patch(route('repairs.status', $ticket), [
             'status' => 'Ready for Pickup',
+            'quality_checked' => '1',
         ])->assertForbidden();
 
         // Excluded from Cashier payment queue & Cashier blocked from opening/paying invoice

@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\AuditLog;
 use App\Models\Invoice;
 use App\Models\Part;
+use App\Models\RepairOrder;
 use App\Models\RepairTicket;
+use App\Models\RepairTicketDevice;
 use App\Models\StockMovement;
 use App\Models\User;
 use App\Services\InventoryService;
@@ -59,14 +61,15 @@ class DashboardController extends Controller
 
         if ($canRepairs) {
             $ticketsQuery = RepairTicket::query()
-                ->with(['customer', 'device', 'receivedBy', 'diagnosedBy', 'technician', 'latestQuotation', 'invoice'])
+                ->with(['customer', 'repairOrder', 'device', 'receivedBy', 'diagnosedBy', 'technician', 'latestQuotation', 'invoice'])
                 ->orderByRaw('CASE WHEN due_date IS NULL THEN 1 ELSE 0 END')
                 ->orderBy('due_date')
                 ->orderBy('ticket_number');
 
             if ($isTechnician) {
                 $ticketsQuery->where(static function ($q) use ($user): void {
-                    $q->where('technician_id', $user->id)
+                    $q->whereNull('technician_id')
+                        ->orWhere('technician_id', $user->id)
                         ->orWhere('received_by_user_id', $user->id)
                         ->orWhere('diagnosed_by_user_id', $user->id);
                 });
@@ -98,6 +101,7 @@ class DashboardController extends Controller
                     'statuses' => [
                         RepairTicket::STATUS_ASSIGNED,
                         RepairTicket::STATUS_IN_PROGRESS,
+                        RepairTicket::STATUS_QUALITY_CHECK,
                         RepairTicket::STATUS_ON_HOLD,
                     ],
                 ],
@@ -110,11 +114,12 @@ class DashboardController extends Controller
                 ],
                 'Released / Closed' => [
                     'color' => '#8A8A8A',
-                    'desc' => 'Released or declined',
+                    'desc' => 'Released, declined, or unrepairable',
                     'statuses' => [
                         RepairTicket::STATUS_RELEASED,
                         RepairTicket::STATUS_ESTIMATE_DECLINED,
                         RepairTicket::STATUS_CANCELLED,
+                        RepairTicket::STATUS_UNREPAIRABLE,
                     ],
                 ],
             ];
@@ -139,7 +144,7 @@ class DashboardController extends Controller
             $pendingDiagCount = $allTickets->filter(static fn (RepairTicket $t): bool => in_array($t->statusGroup(), [RepairTicket::STATUS_RECEIVED, RepairTicket::STATUS_DIAGNOSING], true))->count();
             $awaitingApprovalCount = $allTickets->filter(static fn (RepairTicket $t): bool => $t->statusGroup() === RepairTicket::STATUS_AWAITING_CUSTOMER_APPROVAL)->count();
             $awaitingAssignmentCount = $allTickets->filter(static fn (RepairTicket $t): bool => $t->statusGroup() === RepairTicket::STATUS_AWAITING_TECHNICIAN_ASSIGNMENT)->count();
-            $inProgressCount = $allTickets->filter(static fn (RepairTicket $t): bool => in_array($t->statusGroup(), [RepairTicket::STATUS_ASSIGNED, RepairTicket::STATUS_IN_PROGRESS], true))->count();
+            $inProgressCount = $allTickets->filter(static fn (RepairTicket $t): bool => in_array($t->statusGroup(), [RepairTicket::STATUS_ASSIGNED, RepairTicket::STATUS_IN_PROGRESS, RepairTicket::STATUS_QUALITY_CHECK], true))->count();
             $onHoldCount = $allTickets->filter(static fn (RepairTicket $t): bool => $t->statusGroup() === RepairTicket::STATUS_ON_HOLD)->count();
             $readyCount = $allTickets->filter(static fn (RepairTicket $t): bool => $t->statusGroup() === RepairTicket::STATUS_READY_FOR_PICKUP)->count();
             $declinedCount = $allTickets->filter(static fn (RepairTicket $t): bool => $t->statusGroup() === RepairTicket::STATUS_ESTIMATE_DECLINED)->count();
@@ -159,7 +164,7 @@ class DashboardController extends Controller
             if ($searchLower !== '') {
                 $filteredPool = $filteredPool->filter(static function (RepairTicket $t) use ($searchLower): bool {
                     $haystack = mb_strtolower(
-                        $t->ticket_number.' '.($t->customer?->name ?? '').' '.($t->device?->brand_model ?? '').' '.$t->status.' '.$t->quotation_status
+                        $t->ticket_number.' '.$t->trackingReference().' '.($t->customer?->name ?? '').' '.($t->device?->brand_model ?? '').' '.$t->status.' '.$t->quotation_status
                     );
 
                     return str_contains($haystack, $searchLower);
@@ -171,7 +176,7 @@ class DashboardController extends Controller
 
             if ($isTechnician) {
                 $intakeDiagnosisTickets = $allTickets->filter(
-                    static fn (RepairTicket $t): bool => ($t->received_by_user_id === $user->id || $t->diagnosed_by_user_id === $user->id)
+                    static fn (RepairTicket $t): bool => ($t->technician_id === null || $t->received_by_user_id === $user->id || $t->diagnosed_by_user_id === $user->id)
                         && in_array($t->statusGroup(), [RepairTicket::STATUS_RECEIVED, RepairTicket::STATUS_DIAGNOSING, RepairTicket::STATUS_AWAITING_CUSTOMER_APPROVAL], true)
                 )->values();
 
@@ -265,13 +270,15 @@ class DashboardController extends Controller
 
         if ($canInvoices) {
             $allInvoices = Invoice::query()
-                ->with(['customer', 'repairTicket.device', 'repairTicket.quotations', 'approvedQuotation', 'processedBy'])
+                ->with(['customer', 'repairTicket.device', 'repairTicket.repairOrder', 'repairTicket.quotations', 'approvedQuotation', 'processedBy'])
                 ->latest('id')
                 ->get();
 
             $paymentQueue = $allInvoices->filter(
                 static fn (Invoice $inv): bool => (bool) ($inv->repairTicket?->isEligibleForPayment())
             )->values();
+
+            $outstandingPaymentsTotal = (float) $paymentQueue->sum('total_due');
 
             $releaseQueue = $allInvoices->filter(
                 static fn (Invoice $inv): bool => (bool) ($inv->repairTicket?->isEligibleForRelease())
@@ -280,7 +287,7 @@ class DashboardController extends Controller
             if ($isCashier && $searchLower !== '') {
                 $paymentQueue = $paymentQueue->filter(static function (Invoice $inv) use ($searchLower): bool {
                     $hay = mb_strtolower(
-                        $inv->invoice_number.' '.($inv->repairTicket?->ticket_number ?? '').' '.($inv->customer?->name ?? '').' '.($inv->repairTicket?->device?->brand_model ?? '')
+                        $inv->invoice_number.' '.($inv->repairTicket?->ticket_number ?? '').' '.($inv->repairTicket?->trackingReference() ?? '').' '.($inv->customer?->name ?? '').' '.($inv->repairTicket?->device?->brand_model ?? '')
                     );
 
                     return str_contains($hay, $searchLower);
@@ -293,7 +300,6 @@ class DashboardController extends Controller
                 ->filter(static fn (Invoice $inv): bool => $inv->paid_at !== null && $inv->paid_at->isToday())
                 ->values();
             $paymentsTodayTotal = (float) $todayTransactions->sum('total_due');
-            $outstandingPaymentsTotal = (float) $paymentQueue->sum('total_due');
         }
 
         $incomeSeries = $canReports ? $this->reportAnalyticsService->getIncomeSeries('ytd') : [];
@@ -301,6 +307,12 @@ class DashboardController extends Controller
         $maxIncome = $canReports && $incomeSeries !== [] ? max(1.0, ...array_column($incomeSeries, 'thousands')) : 1.0;
 
         return view('staff.dashboard', [
+            'ordersReceivedToday' => $canReports ? RepairOrder::query()->whereDate('created_at', today())->count()
+                + RepairTicket::query()->whereNull('repair_order_id')->whereDate('created_at', today())->count() : null,
+            'devicesReceivedToday' => $canReports ? RepairTicketDevice::query()->whereHas('repairTicket', fn ($query) => $query->whereDate('created_at', today()))->count()
+                + RepairTicket::query()->whereDoesntHave('ticketDevices')->whereDate('created_at', today())->count() : null,
+            'paymentTransactionsToday' => $todayTransactions->unique(fn (Invoice $invoice): string => $invoice->repair_order_payment_id
+                ? 'payment-'.$invoice->repair_order_payment_id : 'invoice-'.$invoice->id)->count(),
             'isManager' => $isManager,
             'isCashier' => $isCashier,
             'isTechnician' => $isTechnician,
@@ -364,7 +376,14 @@ class DashboardController extends Controller
         $mode = $validated['mode'] ?? 'lookup';
         $qty = max(1, (int) ($validated['qty'] ?? 1));
 
-        if (preg_match('/(RS-\d+)/i', $code, $matches) === 1) {
+        if (preg_match('/^(REP-[A-Z0-9-]+)$/i', $code, $matches) === 1) {
+            $order = RepairOrder::query()->where('reference_number', strtoupper($matches[1]))->first();
+            if ($order !== null) {
+                return to_route('repair-orders.show', $order);
+            }
+        }
+
+        if (preg_match('/((?:RS-\d+|JOB-\d+-\d+))/i', $code, $matches) === 1) {
             $ticketNum = strtoupper($matches[1]);
             $ticket = RepairTicket::query()->with('invoice')->whereRaw('UPPER(ticket_number) = ?', [$ticketNum])->first();
 

@@ -10,7 +10,8 @@
     $issuedDate = ($invoice->paid_at ?? $invoice->updated_at)?->format('j M Y, g:i A') ?? now()->format('j M Y');
     $paymentStatusLabel = $invoice->isPaid() ? 'Paid in full' : ($invoice->payment_status ?: 'Recorded');
     $trackUrl = $ticket ? route('portal.track', [
-        'ref' => $ticket->ticket_number,
+        'ref' => $ticket->trackingReference(),
+        'device' => $ticket->repair_order_id ? $ticket->id : null,
     ]) : null;
 @endphp
 
@@ -30,7 +31,7 @@
     @if($ticket)
         <tr>
             <td style="padding: 8px 0; font-size: 14px; color: #6B7280; border-bottom: 1px solid #E5E7EB;">Repair Ticket</td>
-            <td style="padding: 8px 0; font-size: 14px; color: #111827; border-bottom: 1px solid #E5E7EB; text-align: right;">{{ $ticket->ticket_number }} ({{ $ticket->device?->brand_model ?? 'Device' }})</td>
+            <td style="padding: 8px 0; font-size: 14px; color: #111827; border-bottom: 1px solid #E5E7EB; text-align: right;">{{ $ticket->trackingReference() }} ({{ $ticket->device?->brand_model ?? 'Device' }})</td>
         </tr>
     @endif
     <tr>

@@ -415,17 +415,14 @@ class InquiryManagementSystemTest extends TestCase
         $ref = (string) $res->json('reference_number');
         $conversationPath = (string) parse_url((string) $res->json('conversation_url'), PHP_URL_PATH);
 
-        // JSON lookup from landing page search returns found=true and directs straight to customer inquiry portal (even with pasted spaces)
         $this->getJson(route('portal.track', ['ref' => ' '.strtolower($ref)." \n"]))
             ->assertOk()
-            ->assertJson([
-                'found' => true,
-                'redirect_url' => $conversationPath,
-            ]);
+            ->assertJsonPath('redirect_url', route('portal.track', ['ref' => $ref], false));
 
-        // Direct GET /track?ref=INQ-... and /inquiry/track?ref=INQ-... direct straight to customer conversation portal without OTP
         $this->get(route('portal.track', ['ref' => $ref]))
-            ->assertRedirect($conversationPath);
+            ->assertOk()
+            ->assertDontSee($conversationPath)
+            ->assertDontSee('Cracked screen after dropping the phone on concrete.');
 
         $this->get($conversationPath)
             ->assertOk()

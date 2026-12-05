@@ -38,7 +38,8 @@
                 <h1 class="hd text-[28px] sm:text-[32px] leading-[1.12]">{{ $invoice->isPaid() ? 'Official Receipt' : 'Invoice' }} {{ $invoice->invoice_number }}</h1>
                 <p class="hint mt-1 mb-0 text-sm">
                     Issued {{ ($invoice->issued_at ?? $invoice->created_at)?->format('j M Y') }}
-                    @if($ticket) · Reference {{ $ticket->ticket_number }} @endif
+                    @if($ticket) · Reference {{ $ticket->trackingReference() }} @endif
+                    @if($ticket?->repairOrder)<a class="lkb ml-1" href="{{ route('repair-orders.show', $ticket->repairOrder) }}">View repair order</a>@endif
                     · Counter payment only.
                 </p>
             </div>
@@ -182,13 +183,41 @@
                     </div>
                 </section>
 
-                <section class="panel px-6 py-4">
-                    <h2 class="hd text-[22px] leading-tight">Warranty</h2>
-                    <p class="hint mt-1.5 mb-0 text-sm">
-                        Covers {{ $partsCovered }} for {{ $warrantyDays }} days from pickup.
-                        It starts once this invoice is paid and the device is released by the Cashier, and prints with the official receipt.
-                    </p>
-                </section>
+                @if($ticket && $ticket->partsUsed->isNotEmpty())
+                    <section class="panel px-6 py-4">
+                        <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2.5">
+                            <h2 class="hd text-[18px] leading-tight m-0">Parts consumed on this repair</h2>
+                            <span class="hint text-xs">Inventory verification — already covered by approved quotation totals</span>
+                        </div>
+                        <div class="flex flex-col divide-y divide-[#EEEBE3]">
+                            @foreach($ticket->partsUsed as $usedPart)
+                                <div class="py-1.5 flex items-center justify-between gap-3 text-xs">
+                                    <div class="min-w-0">
+                                        <span class="font-semibold">{{ $usedPart->part_name }}</span>
+                                        <span class="hint ml-1 tabular-nums">× {{ $usedPart->quantity }}</span>
+                                    </div>
+                                    <span class="tabular-nums hint">₱{{ number_format((float) $usedPart->unit_price * (int) $usedPart->quantity, 2) }}</span>
+                                </div>
+                            @endforeach
+                        </div>
+                    </section>
+                @endif
+
+                @if($ticket?->warranty)
+                    @include('partials.warranty-card', [
+                        'warranty' => $ticket->warranty,
+                        'deviceLabel' => $ticket->deviceSummaryLabel(),
+                        'repairLabel' => $ticket->approvedQuotation?->recommended_repair ?: $partsCovered,
+                    ])
+                @else
+                    <section class="panel px-6 py-4">
+                        <h2 class="hd text-[22px] leading-tight">Warranty</h2>
+                        <p class="hint mt-1.5 mb-0 text-sm">
+                            Covers {{ $partsCovered }} for {{ $warrantyDays }} days from pickup.
+                            It starts once this invoice is paid and the device is released by the Cashier, and prints with the official receipt.
+                        </p>
+                    </section>
+                @endif
             </div>
 
             {{-- RIGHT COLUMN: PAYMENT COLLECTION, RECEIPT & DEVICE RELEASE --}}
@@ -297,6 +326,9 @@
                                         </svg>
                                         <div><button type="button" class="sb text-xs" @click="clearPad()">Clear signature</button></div>
                                     </div>
+                                    @if(str_starts_with($ticket->ticket_number, 'JOB-'))
+                                        <label class="flex items-start gap-2"><input type="checkbox" name="identity_confirmed" value="1" required> I verified the recipient’s identity and confirmed they accepted the device.</label>
+                                    @endif
                                     <button type="submit" class="btn btn-p w-full">Confirm handover &amp; mark Released</button>
                                 </form>
                             </div>

@@ -10,9 +10,7 @@
         'code' => $p->code,
         'name' => $p->name,
         'supplier_name' => $p->supplier_name ?? '',
-        'markup_percent' => $p->markup_percent !== null && (float) $p->markup_percent > 0
-            ? (float) $p->markup_percent
-            : (float) ($defaultMarkupPercent ?? 10),
+        'markup_percent' => $p->effectiveMarkupPercent(),
     ])->values();
 @endphp
 <main class="flex-1 min-w-0 px-4 sm:px-8 pt-6 sm:pt-7 pb-10 flex flex-col gap-5"
@@ -193,7 +191,7 @@
                         @forelse($restocks as $rs)
                             <tr>
                                 <td class="hint whitespace-nowrap">{{ $rs->created_at?->format('M j, g:i a') }}</td>
-                                <td class="font-mono text-xs font-semibold">{{ $rs->part_code }}</td>
+                                <td class="font-mono text-xs font-semibold">{{ $rs->part?->code ?? '—' }}</td>
                                 <td class="font-semibold">{{ $rs->part_name }}</td>
                                 <td>{{ $rs->supplier_name ?: '—' }}</td>
                                 <td><span class="chip rd">+{{ $rs->quantity }}</span></td>

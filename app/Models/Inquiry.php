@@ -24,13 +24,19 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'converted_repair_id',
     'access_token_hash',
     'access_token_encrypted',
+    'access_token_expires_at',
     'otp_code_hash',
     'otp_expires_at',
+    'otp_attempts',
     'last_activity_at',
 ])]
 #[Hidden(['access_token_hash', 'access_token_encrypted', 'otp_code_hash'])]
 class Inquiry extends Model
 {
+    public const MAX_OTP_ATTEMPTS = 5;
+
+    public const ACCESS_TOKEN_TTL_DAYS = 30;
+
     public const STATUS_NEW = 'NEW';
 
     public const STATUS_WAITING_FOR_CUSTOMER = 'WAITING FOR CUSTOMER';
@@ -94,9 +100,16 @@ class Inquiry extends Model
     protected function casts(): array
     {
         return [
+            'access_token_expires_at' => 'datetime',
             'otp_expires_at' => 'datetime',
+            'otp_attempts' => 'integer',
             'last_activity_at' => 'datetime',
         ];
+    }
+
+    public function isAccessTokenExpired(): bool
+    {
+        return $this->access_token_expires_at !== null && $this->access_token_expires_at->isPast();
     }
 
     /**

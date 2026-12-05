@@ -59,6 +59,6 @@ class RepairTicketDevice extends Model
 
     public function progressPercent(): int
     {
-        return RepairTicket::PROGRESS_MAP[$this->status] ?? 20;
+        return RepairTicket::PROGRESS_MAP[$this->status] ?? 10;
     }
 }

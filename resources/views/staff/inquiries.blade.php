@@ -35,19 +35,13 @@
           convertDevices: @js($activeInquiry ? [[
               'type' => in_array($activeInquiry->device_type, ['Phone', 'Tablet', 'Laptop'], true) ? $activeInquiry->device_type : 'Phone',
               'brand_model' => trim($activeInquiry->device_brand.' '.$activeInquiry->device_model),
-              'serial_imei' => '',
-              'accessories' => '',
               'problem_description' => $activeInquiry->problem_description,
-              'physical_condition' => '',
           ]] : []),
           addConvertDevice() {
               this.convertDevices.push({
                   type: 'Phone',
                   brand_model: '',
-                  serial_imei: '',
-                  accessories: '',
                   problem_description: '',
-                  physical_condition: '',
               });
           },
           removeConvertDevice(idx) {
@@ -181,6 +175,9 @@
                 </div>
 
                 <form action="{{ route('inquiries.index') }}" method="GET" class="flex gap-1.5">
+                    @if($statusFilter !== '')
+                        <input type="hidden" name="status" value="{{ $statusFilter }}">
+                    @endif
                     <label for="inq-search" class="visually-hidden">Search inquiries</label>
                     <input id="inq-search"
                            type="search"
@@ -190,6 +187,15 @@
                            placeholder="Search name, INQ-#, device">
                     <button type="submit" class="btn btn-q h-9 px-3 text-xs shrink-0">Go</button>
                 </form>
+
+                <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5" role="navigation" aria-label="Filter inquiries by status">
+                    @foreach($statusLabels as $statusVal => $statusText)
+                        <a href="{{ route('inquiries.index', array_filter(['status' => $statusVal !== '' ? $statusVal : null, 'q' => $search !== '' ? $search : null])) }}"
+                           class="px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap no-underline border transition-colors {{ $statusFilter === $statusVal ? 'bg-[#111] text-white border-[#111]' : 'bg-[var(--surface-subtle)] text-[var(--ink-muted)] border-[var(--border-row)] hover:text-[var(--ink-primary)]' }}">
+                            {{ $statusText }}
+                        </a>
+                    @endforeach
+                </div>
             </div>
 
             <div class="flex-1 overflow-y-auto divide-y divide-[var(--border-row)]">
@@ -265,13 +271,30 @@
                             <a href="{{ route('repairs.show', $activeInquiry->convertedRepair) }}" class="btn btn-p h-9 px-3.5 text-xs">
                                 Open Repair {{ $activeInquiry->convertedRepair->ticket_number }}
                             </a>
-                        @elseif($activeInquiry->canConvertToRepair() && $authUser->can('create', \App\Models\RepairTicket::class))
-                            <button type="button" class="btn btn-p h-9 px-3.5 text-xs" @click="convertModal = true">
-                                Convert to Repair
-                            </button>
-                            <a href="{{ route('inquiries.convert', $activeInquiry) }}" class="btn btn-q h-9 px-3 text-xs">
-                                Full Intake
-                            </a>
+                        @else
+                            @if($activeInquiry->canConvertToRepair() && $authUser->can('create', \App\Models\RepairTicket::class))
+                                <button type="button" class="btn btn-p h-9 px-3.5 text-xs" @click="convertModal = true">
+                                    Convert to Repair
+                                </button>
+                                <a href="{{ route('inquiries.convert', $activeInquiry) }}" class="btn btn-q h-9 px-3 text-xs">
+                                    Full Intake
+                                </a>
+                            @endif
+                            @if($activeInquiry->status === \App\Models\Inquiry::STATUS_CLOSED)
+                                <form action="{{ route('inquiries.status', $activeInquiry) }}" method="POST" class="m-0">
+                                    @csrf
+                                    @method('PATCH')
+                                    <input type="hidden" name="status" value="{{ \App\Models\Inquiry::STATUS_WAITING_FOR_STAFF }}">
+                                    <button type="submit" class="btn btn-q h-9 px-3 text-xs">Reopen Inquiry</button>
+                                </form>
+                            @else
+                                <form action="{{ route('inquiries.status', $activeInquiry) }}" method="POST" class="m-0">
+                                    @csrf
+                                    @method('PATCH')
+                                    <input type="hidden" name="status" value="{{ \App\Models\Inquiry::STATUS_CLOSED }}">
+                                    <button type="submit" class="btn btn-q h-9 px-3 text-xs text-[var(--status-danger-fg)]">Close Inquiry</button>
+                                </form>
+                            @endif
                         @endif
                     </div>
                 </header>
@@ -455,16 +478,6 @@
                                 <div class="fld sm:col-span-2">
                                     <label :for="'cd-bm-' + cIdx">Brand &amp; model</label>
                                     <input :id="'cd-bm-' + cIdx" :name="`devices[${cIdx}][brand_model]`" type="text" class="input-box" x-model="cDev.brand_model" required>
-                                </div>
-                            </div>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                                <div class="fld">
-                                    <label :for="'cd-sn-' + cIdx">Serial / IMEI (optional)</label>
-                                    <input :id="'cd-sn-' + cIdx" :name="`devices[${cIdx}][serial_imei]`" type="text" class="input-box" x-model="cDev.serial_imei">
-                                </div>
-                                <div class="fld">
-                                    <label :for="'cd-cond-' + cIdx">Physical condition (optional)</label>
-                                    <input :id="'cd-cond-' + cIdx" :name="`devices[${cIdx}][physical_condition]`" type="text" class="input-box" x-model="cDev.physical_condition" placeholder="e.g. Scratches on frame">
                                 </div>
                             </div>
                             <div class="fld">

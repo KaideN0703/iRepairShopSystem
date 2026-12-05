@@ -100,17 +100,17 @@ class CustomerController extends Controller
 
         $mobile = trim($validated['mobile']);
         $email = trim((string) ($validated['email'] ?? '')) ?: null;
-        $normalizedDigits = preg_replace('/\D+/', '', $mobile) ?? '';
+        $normalizedMobile = Customer::normalizeMobile($mobile);
 
         $existing = null;
         if ($email !== null) {
             $existing = Customer::query()->whereRaw('LOWER(email) = ?', [mb_strtolower($email)])->first();
         }
 
-        if ($existing === null && strlen($normalizedDigits) >= 7) {
+        if ($existing === null && strlen($normalizedMobile) >= 7) {
             $existing = Customer::query()
-                ->get()
-                ->first(static fn (Customer $c): bool => (preg_replace('/\D+/', '', $c->mobile) ?? '') === $normalizedDigits);
+                ->where('mobile_normalized', $normalizedMobile)
+                ->first();
         }
 
         if ($existing !== null) {
@@ -190,6 +190,30 @@ class CustomerController extends Controller
 
         $resolvedPsgc = $this->addressService->validateAndResolve($validated);
 
+        $mobile = trim($validated['mobile']);
+        $email = trim((string) ($validated['email'] ?? '')) ?: null;
+        $normalizedMobile = Customer::normalizeMobile($mobile);
+
+        if ($email !== null) {
+            $duplicateEmail = Customer::query()
+                ->where('id', '!=', $customer->id)
+                ->whereRaw('LOWER(email) = ?', [mb_strtolower($email)])
+                ->exists();
+            if ($duplicateEmail) {
+                return back()->withErrors(['email' => 'Another customer already uses this email address.'])->withInput();
+            }
+        }
+
+        if (strlen($normalizedMobile) >= 7) {
+            $duplicateMobile = Customer::query()
+                ->where('id', '!=', $customer->id)
+                ->where('mobile_normalized', $normalizedMobile)
+                ->exists();
+            if ($duplicateMobile) {
+                return back()->withErrors(['mobile' => 'Another customer already uses this mobile number.'])->withInput();
+            }
+        }
+
         $composed = implode(', ', array_filter([
             trim((string) ($validated['barangay'] ?? '')),
             trim((string) ($validated['municipality_city'] ?? '')),
@@ -204,8 +228,8 @@ class CustomerController extends Controller
 
         $updatePayload = [
             'name' => trim($validated['name']),
-            'mobile' => trim($validated['mobile']),
-            'email' => trim((string) ($validated['email'] ?? '')) ?: null,
+            'mobile' => $mobile,
+            'email' => $email,
             'address' => ($addressesPayload !== [] && ! $resolvedPsgc['has_structured'] && $composed === '')
                 ? $addressesPayload[0]['address']
                 : ($fallbackAddress ?? $customer->address),
@@ -225,7 +249,16 @@ class CustomerController extends Controller
         if ($addressesPayload !== [] && ! $resolvedPsgc['has_structured'] && $composed === '') {
             $customer->syncAddresses($addressesPayload);
         } elseif ($fallbackAddress !== null) {
-            $customer->syncAddresses([['label' => 'Primary', 'address' => $fallbackAddress, 'is_primary' => true]]);
+            $primaryRecord = $customer->addresses()->where('is_primary', true)->first();
+            if ($primaryRecord !== null) {
+                $primaryRecord->update(['address' => $fallbackAddress]);
+            } else {
+                $customer->addresses()->create([
+                    'label' => 'Primary',
+                    'address' => $fallbackAddress,
+                    'is_primary' => true,
+                ]);
+            }
         }
 
         if (! empty($validated['device_owned'])) {

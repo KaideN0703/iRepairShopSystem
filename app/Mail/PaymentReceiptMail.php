@@ -4,6 +4,7 @@ namespace App\Mail;
 
 use App\Models\Invoice;
 use App\Models\ShopSetting;
+use App\Models\Warranty;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -37,7 +38,8 @@ class PaymentReceiptMail extends Mailable
                 'shopName' => $settings['shop_name'] ?? 'iRepair Gadget Service Center',
                 'branchName' => $settings['branch_name'] ?? '',
                 'contactNumber' => $settings['contact_number'] ?? '',
-                'warrantyDays' => (int) ($settings['warranty_days'] ?? 90),
+                'warrantyDays' => $this->invoice->repairTicket?->warranty?->durationDays()
+                    ?? (int) ($settings['warranty_days'] ?? Warranty::DEFAULT_DURATION_DAYS),
             ],
         );
     }

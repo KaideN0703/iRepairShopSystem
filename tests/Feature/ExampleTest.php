@@ -85,6 +85,8 @@ class ExampleTest extends TestCase
             'quotation_status' => 'Approved',
         ]);
 
+        $this->verifyRepairTracking($ticket);
+
         // Unreleased devices cannot submit verified reviews
         $this->post(route('portal.reviews.store'), [
             'ref' => 'RS-9001',

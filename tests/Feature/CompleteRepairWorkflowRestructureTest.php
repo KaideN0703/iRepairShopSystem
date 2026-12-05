@@ -82,10 +82,11 @@ class CompleteRepairWorkflowRestructureTest extends TestCase
         $q1 = $ticket->quotations()->where('version', 1)->firstOrFail();
         $this->assertSame('Awaiting Customer Approval', $ticket->status);
 
+        $this->verifyRepairTracking($ticket);
+
         // 3. Customer approves Estimate v1 directly from Customer Portal
         $this->post(route('portal.quotations.decision', $q1), [
-            'ref' => $ticket->ticket_number,
-            'phone' => '1122',
+            'ref' => $ticket->trackingReference(),
             'decision' => 'Approved',
             'decision_notes' => 'Approved online',
         ])->assertRedirect();
@@ -156,8 +157,7 @@ class CompleteRepairWorkflowRestructureTest extends TestCase
 
         // Customer approves revised Estimate v2 via Portal -> returns to In Progress (already assigned to Tech B)
         $this->post(route('portal.quotations.decision', $q2), [
-            'ref' => $ticket->ticket_number,
-            'phone' => '1122',
+            'ref' => $ticket->trackingReference(),
             'decision' => 'Approved',
         ])->assertRedirect();
 
@@ -166,11 +166,13 @@ class CompleteRepairWorkflowRestructureTest extends TestCase
         // 9. Tech B cannot mark Ready for Pickup without completion summary
         $this->actingAs($techB)->patch(route('repairs.status', $ticket), [
             'status' => 'Ready for Pickup',
+            'quality_checked' => '1',
         ])->assertSessionHasErrors('work_performed');
 
         // Tech B marks Ready for Pickup with completion summary
         $this->actingAs($techB)->patch(route('repairs.status', $ticket), [
             'status' => 'Ready for Pickup',
+            'quality_checked' => '1',
             'work_performed' => 'Replaced charging port assembly and IC; verified fast charging.',
         ])->assertRedirect();
 
@@ -188,6 +190,7 @@ class CompleteRepairWorkflowRestructureTest extends TestCase
 
         $this->actingAs($cashier)->post(route('invoices.release', $invoice), [
             'received_by_name' => 'Ana Santos',
+            'identity_confirmed' => '1',
         ])->assertRedirect();
 
         $ticket->refresh();

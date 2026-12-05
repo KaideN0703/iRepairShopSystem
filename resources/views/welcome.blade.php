@@ -7,7 +7,7 @@
   <script>
     (function () {
       try {
-        var saved = localStorage.getItem('landing-color-scheme');
+        var saved = localStorage.getItem('color-scheme') || localStorage.getItem('landing-color-scheme');
         document.querySelector('meta[name="color-scheme"]').content = saved === 'dark' ? 'dark' : 'light';
       } catch (e) {}
     })();
@@ -679,6 +679,8 @@
       flex-wrap: wrap;
       gap: 1rem;
       align-items: center;
+      min-inline-size: 0;
+      max-inline-size: 100%;
     }
 
     .tablist {
@@ -1848,49 +1850,131 @@
       gap: 1.25rem;
     }
 
-    .reviews-marquee {
-      overflow: hidden;
-      padding-block: 0.5rem;
-      margin-block: -0.5rem;
-      mask-image: linear-gradient(to right, transparent, black 4%, black 96%, transparent);
+    .satisfaction-carousel {
+      --review-gap: 1.25rem;
+      --review-width: 100%;
     }
 
-    .reviews-track {
+    .satisfaction-grid.satisfaction-carousel-track {
       display: flex;
-      align-items: stretch;
-      gap: 1.25rem;
-      width: max-content;
+      gap: var(--review-gap);
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
     }
 
-    .reviews-marquee .review-card {
-      flex: 0 0 clamp(290px, 31vw, 370px);
+    .satisfaction-carousel-slide {
+      display: flex;
+      flex: 0 0 var(--review-width);
+      min-inline-size: 0;
+      scroll-snap-align: start;
     }
 
-    /* avoid-ai-design-ignore: M9 -- user requested animated sliding customer ratings with hover-pause */
-    @keyframes reviews-slide-left {
-      from { transform: translateX(0); }
-      to { transform: translateX(-50%); }
+    .satisfaction-carousel-slide > .satisfaction-card {
+      inline-size: 100%;
+    }
+
+    @media (min-width: 640px) {
+      .satisfaction-carousel {
+        --review-width: calc((100% - var(--review-gap)) / 2);
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .satisfaction-carousel {
+        --review-width: calc((100% - 2 * var(--review-gap)) / 3);
+      }
+    }
+
+    .satisfaction-carousel-controls:not([hidden]),
+    .satisfaction-carousel-markers {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .satisfaction-carousel-controls {
+      gap: clamp(0.25rem, 1vw, 0.75rem);
+      margin-block-end: 0.75rem;
+    }
+
+    .satisfaction-carousel-controls button {
+      display: grid;
+      place-items: center;
+      min-block-size: 44px;
+      border-radius: var(--r-pill);
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .satisfaction-carousel-arrow {
+      inline-size: 44px;
+      border: 1px solid var(--rule);
+      background: var(--surface);
+    }
+
+    .satisfaction-carousel-arrow[aria-disabled="true"] {
+      color: var(--muted);
+      background: var(--tray);
+      opacity: 0.65;
+      cursor: default;
+    }
+
+    .satisfaction-carousel-arrow:not([aria-disabled="true"]):hover {
+      border-color: var(--action-text);
+      color: var(--action-text);
+    }
+
+    .satisfaction-carousel-markers button {
+      inline-size: 30px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+    }
+
+    .satisfaction-carousel-markers button[hidden] {
+      display: none;
+    }
+
+    .satisfaction-carousel-markers button::before {
+      content: "";
+      inline-size: 8px;
+      block-size: 8px;
+      border: 1px solid var(--muted);
+      border-radius: var(--r-pill);
+    }
+
+    .satisfaction-carousel-markers button[aria-current="true"]::before {
+      inline-size: 20px;
+      border-color: var(--action-text);
+      background: var(--action-text);
+    }
+
+    .satisfaction-carousel :is(button, .satisfaction-carousel-track):focus-visible {
+      outline: 2px solid var(--action-text);
+      outline-offset: -2px;
     }
 
     @media (prefers-reduced-motion: no-preference) {
-      .reviews-track {
-        animation: reviews-slide-left 44s linear infinite;
+      .satisfaction-carousel-track {
+        scroll-behavior: smooth;
       }
 
-      .reviews-marquee:hover .reviews-track,
-      .reviews-marquee:focus-within .reviews-track {
-        animation-play-state: paused;
-      }
-    }
+      @supports (animation-timeline: view()) and (animation-range: entry) {
+        .satisfaction-carousel-track {
+          padding-block-end: 6px;
+        }
 
-    @media (prefers-reduced-motion: reduce) {
-      .reviews-marquee {
-        overflow-x: auto;
-        mask-image: none;
-      }
+        .satisfaction-carousel-slide > .satisfaction-card {
+          animation: satisfaction-card-arrive auto linear both;
+          animation-timeline: view(inline);
+          animation-range: entry;
+        }
 
-      .reviews-track [data-clone="true"] {
-        display: none;
+        @keyframes satisfaction-card-arrive {
+          from { translate: 0 6px; }
+          to { translate: 0 0; }
+        }
       }
     }
 
@@ -3138,7 +3222,6 @@
             </span>
             <h2 id="track-repair-heading">Track your repair</h2>
             <p class="track-hero-lead">Enter the <strong>reference number</strong> printed on your repair slip or sent to your Gmail.</p>
-            <p class="track-hero-note">Use your reference number and the last four digits of your mobile number.</p>
           </div>
 
           <div class="track-highlights">
@@ -3203,11 +3286,35 @@
         </div>
 
         @if(isset($customerReviews) && $customerReviews->isNotEmpty())
-          <div class="satisfaction-grid">
-            @foreach($customerReviews as $review)
-              <x-review-card :review="$review" />
-            @endforeach
-          </div>
+          @if($customerReviews->count() === 1)
+            <div class="satisfaction-grid">
+              <x-review-card :review="$customerReviews->first()" />
+            </div>
+          @else
+            <div class="satisfaction-carousel" role="region" aria-roledescription="carousel" aria-label="Recent customer reviews">
+              <div class="satisfaction-carousel-controls" hidden>
+                <button class="satisfaction-carousel-arrow" type="button" data-review-step="-1" aria-label="Previous review" aria-controls="review-carousel-track" aria-disabled="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+                </button>
+                <div class="satisfaction-carousel-markers" role="group" aria-label="Choose a review">
+                  @foreach($customerReviews as $review)
+                    <button type="button" aria-label="Start at review {{ $loop->iteration }}" aria-controls="review-carousel-track"></button>
+                  @endforeach
+                </div>
+                <button class="satisfaction-carousel-arrow" type="button" data-review-step="1" aria-label="Next review" aria-controls="review-carousel-track">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                </button>
+              </div>
+              <div class="satisfaction-grid satisfaction-carousel-track" id="review-carousel-track" tabindex="0" role="group" aria-label="Review cards">
+                @foreach($customerReviews as $review)
+                  <div class="satisfaction-carousel-slide" role="group" aria-roledescription="slide" aria-label="{{ $loop->iteration }} of {{ $loop->count }}">
+                    <x-review-card :review="$review" />
+                  </div>
+                @endforeach
+              </div>
+              <p class="visually-hidden" role="status" data-review-carousel-status></p>
+            </div>
+          @endif
 
           @if(($ratingSummary['count'] ?? 0) > 6)
             <div class="satisfaction-footer-cta">
@@ -3307,6 +3414,16 @@
                 <div id="err-email" class="error-msg">Enter an email address like name@example.com.</div>
               </div>
 
+              <div class="field">
+                <label for="device_type">Device type*</label>
+                <select id="device_type" name="device_type" required>
+                  <option value="Phone" selected>Phone</option>
+                  <option value="Tablet">Tablet</option>
+                  <option value="Laptop">Laptop</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+
               <div class="form-row">
                 <div class="field">
                   <label for="device_brand">Device brand*</label>
@@ -3332,10 +3449,10 @@
                 <div id="err-issue_category" class="error-msg">Choose an issue category.</div>
               </div>
 
-              <div class="field">
-                <label for="concern">Problem description*</label>
-                <textarea id="concern" name="problem_description" required minlength="10" placeholder="Describe what happened and what is not working (at least 10 characters)..." data-error="err-concern"></textarea>
-                <div id="err-concern" class="error-msg">Describe the problem in at least 10 characters.</div>
+              <div id="other-issue-field" class="field" hidden>
+                <label for="other_issue">Specify other issue*</label>
+                <input id="other_issue" name="other_issue" type="text" disabled placeholder="Specify your concern (e.g. speaker not working, camera blur, overheating)" data-error="err-other_issue">
+                <div id="err-other_issue" class="error-msg">Please specify your device concern.</div>
               </div>
 
               <div class="field">
@@ -3488,6 +3605,98 @@
     const $ = (sel, root = document) => root.querySelector(sel);
     const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
     const prefersReducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const reviewCarousel = $(".satisfaction-carousel");
+    if (reviewCarousel) {
+      const track = $("#review-carousel-track", reviewCarousel);
+      const controls = $(".satisfaction-carousel-controls", reviewCarousel);
+      const markers = $$(".satisfaction-carousel-markers button", controls);
+      const arrows = $$("[data-review-step]", controls);
+      const status = $("[data-review-carousel-status]", reviewCarousel);
+      const slides = [...track.children];
+      let positions = [];
+      let currentMarker = -1;
+      let settledIndex = 0;
+      let targetIndex = null;
+      let frame = 0;
+      let settleTimer;
+      let trackWidth;
+
+      function nearestReview() {
+        const left = track.scrollLeft;
+        return positions.reduce((nearest, position, index) =>
+          Math.abs(position - left) < Math.abs(positions[nearest] - left) ? index : nearest, 0);
+      }
+
+      function markReview(index) {
+        if (index === currentMarker) return;
+        markers[currentMarker]?.removeAttribute("aria-current");
+        markers[index].setAttribute("aria-current", "true");
+        currentMarker = index;
+        arrows[0].setAttribute("aria-disabled", String(index === 0));
+        arrows[1].setAttribute("aria-disabled", String(index === positions.length - 1));
+      }
+
+      function settleReview() {
+        targetIndex = null;
+        const index = nearestReview();
+        markReview(index);
+        if (index === settledIndex) return;
+        settledIndex = index;
+        const lastVisible = index + slides.length - positions.length + 1;
+        status.textContent = lastVisible === index + 1
+          ? `Review ${index + 1} of ${slides.length}`
+          : `Reviews ${index + 1} to ${lastVisible} of ${slides.length}`;
+      }
+
+      function scrollToReview(index) {
+        if (index < 0 || index >= positions.length) return;
+        targetIndex = index;
+        markReview(index);
+        const atTarget = Math.abs(track.scrollLeft - positions[index]) < 1;
+        track.scrollTo({ left: positions[index], behavior: atTarget ? "instant" : "auto" });
+        if (atTarget) settleReview();
+      }
+
+      function sizeReviewTrack() {
+        const width = track.getBoundingClientRect().width;
+        if (width === trackWidth) return;
+        trackWidth = width;
+        const maxScroll = track.scrollWidth - track.clientWidth;
+        const firstLeft = slides[0].getBoundingClientRect().left;
+        positions = slides.map((slide) => Math.min(maxScroll, slide.getBoundingClientRect().left - firstLeft))
+          .filter((position, index, offsets) => index === 0 || position - offsets[index - 1] > 1);
+        controls.hidden = positions.length < 2;
+        markers.forEach((marker, index) => { marker.hidden = index >= positions.length; });
+        targetIndex = null;
+        markers[currentMarker]?.removeAttribute("aria-current");
+        currentMarker = -1;
+        settledIndex = nearestReview();
+        markReview(settledIndex);
+      }
+
+      arrows.forEach((arrow) => arrow.addEventListener("click", () => {
+        scrollToReview((targetIndex ?? nearestReview()) + Number(arrow.dataset.reviewStep));
+      }));
+      markers.forEach((marker, index) => marker.addEventListener("click", () => scrollToReview(index)));
+      track.addEventListener("pointerdown", () => { targetIndex = null; });
+      track.addEventListener("scroll", () => {
+        if (targetIndex === null && !frame) {
+          frame = requestAnimationFrame(() => {
+            if (targetIndex === null) markReview(nearestReview());
+            frame = 0;
+          });
+        }
+        if (!("onscrollend" in track)) {
+          clearTimeout(settleTimer);
+          settleTimer = setTimeout(settleReview, 150);
+        }
+      }, { passive: true });
+      if ("onscrollend" in track) track.addEventListener("scrollend", settleReview);
+
+      sizeReviewTrack();
+      new ResizeObserver(sizeReviewTrack).observe(track);
+    }
 
     function toast(msg, type = "ok") {
       const host = $("#toasts");
@@ -3866,6 +4075,29 @@
     document.addEventListener("change", (e) => syncAria(e.target, true), true);
 
     const inquiryForm = $("#inquiry-form");
+    const issueCategorySelect = $("#issue_category");
+    const otherIssueWrap = $("#other-issue-field");
+    const otherIssueInput = $("#other_issue");
+
+    const syncOtherIssueField = (shouldFocus = false) => {
+      if (!issueCategorySelect || !otherIssueWrap || !otherIssueInput) return;
+      const isOther = issueCategorySelect.value === "Other Concern";
+      otherIssueWrap.hidden = !isOther;
+      otherIssueInput.disabled = !isOther;
+      otherIssueInput.required = isOther;
+      if (!isOther) {
+        otherIssueInput.value = "";
+        otherIssueInput.classList.remove("user-invalid-fallback", "user-valid-fallback");
+        otherIssueInput.setAttribute("aria-invalid", "false");
+        linkError(otherIssueInput, false);
+      } else if (shouldFocus) {
+        otherIssueInput.focus();
+      }
+    };
+
+    issueCategorySelect?.addEventListener("change", () => syncOtherIssueField(true));
+    syncOtherIssueField(false);
+
     inquiryForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       let firstInvalid = null;
@@ -4128,6 +4360,7 @@
         const update = () => {
           lpColorMeta.content = next;
           try {
+            localStorage.setItem("color-scheme", next);
             localStorage.setItem("landing-color-scheme", next);
           } catch {}
           syncLpThemeButton(next);

@@ -76,6 +76,9 @@
             <span class="hint">Showing {{ count($rows) }} of {{ $totalRows }} entries</span>
             <span class="hint">{{ $tab }}</span>
         </div>
+        @if(isset($paginator) && $paginator->hasPages())
+            <div class="px-4 py-2 border-t border-[#E3DFD5]">{{ $paginator->links() }}</div>
+        @endif
     </section>
 
     {{-- EXPORT AUDIT LOG MODAL --}}

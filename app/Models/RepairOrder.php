@@ -9,13 +9,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 use LogicException;
 
-#[Fillable(['customer_id', 'reference_number', 'intake_key', 'received_by_user_id'])]
+#[Fillable(['customer_id', 'reference_number', 'intake_key', 'received_by_user_id', 'intake_receipt'])]
 class RepairOrder extends Model
 {
     protected static function booted(): void
     {
         static::updating(function (self $order): void {
-            if ($order->isDirty(['reference_number', 'customer_id', 'intake_key'])) {
+            if ($order->isDirty(['reference_number', 'customer_id', 'intake_key'])
+                || ($order->getOriginal('intake_receipt') !== null && $order->isDirty('intake_receipt'))) {
                 throw new LogicException('Repair order identity cannot be changed.');
             }
         });
@@ -29,6 +30,12 @@ class RepairOrder extends Model
             'received_by_user_id' => $actor?->id,
             'intake_key' => $intakeKey,
         ]);
+    }
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return ['intake_receipt' => 'array'];
     }
 
     public function getRouteKeyName(): string

@@ -30,6 +30,7 @@ class InquiryService
 
         $latest = Inquiry::query()
             ->where('reference_number', 'like', $prefix.'%')
+            ->lockForUpdate()
             ->orderByDesc('id')
             ->value('reference_number');
 
@@ -38,7 +39,13 @@ class InquiryService
             $nextSeq = ((int) $matches[1]) + 1;
         }
 
-        return $prefix.str_pad((string) $nextSeq, 4, '0', STR_PAD_LEFT);
+        $candidate = $prefix.str_pad((string) $nextSeq, 4, '0', STR_PAD_LEFT);
+        while (Inquiry::query()->where('reference_number', $candidate)->exists()) {
+            $nextSeq++;
+            $candidate = $prefix.str_pad((string) $nextSeq, 4, '0', STR_PAD_LEFT);
+        }
+
+        return $candidate;
     }
 
     /**
@@ -62,16 +69,16 @@ class InquiryService
         $inquiry = DB::transaction(function () use ($data, $attachment, $plainToken, $tokenHash): Inquiry {
             $email = trim($data['email']);
             $phone = trim($data['phone']);
-            $normalizedDigits = preg_replace('/\D+/', '', $phone) ?? '';
+            $normalizedMobile = Customer::normalizeMobile($phone);
 
             $matchedCustomer = Customer::query()
                 ->whereRaw('LOWER(email) = ?', [mb_strtolower($email)])
                 ->first();
 
-            if ($matchedCustomer === null && strlen($normalizedDigits) >= 7) {
-                $matchedCustomer = Customer::query()->get()->first(
-                    static fn (Customer $c): bool => (preg_replace('/\D+/', '', $c->mobile) ?? '') === $normalizedDigits
-                );
+            if ($matchedCustomer === null && strlen($normalizedMobile) >= 7) {
+                $matchedCustomer = Customer::query()
+                    ->where('mobile_normalized', $normalizedMobile)
+                    ->first();
             }
 
             $attachmentPath = null;
@@ -94,6 +101,7 @@ class InquiryService
                 'status' => Inquiry::STATUS_NEW,
                 'access_token_hash' => $tokenHash,
                 'access_token_encrypted' => Crypt::encryptString($plainToken),
+                'access_token_expires_at' => now()->addDays(Inquiry::ACCESS_TOKEN_TTL_DAYS),
                 'last_activity_at' => now(),
             ]);
 
@@ -155,7 +163,7 @@ class InquiryService
         $hash = hash('sha256', $plainToken);
         $inquiry = Inquiry::query()->where('access_token_hash', $hash)->first();
 
-        if (! $inquiry || ! hash_equals($inquiry->access_token_hash, $hash)) {
+        if (! $inquiry || ! hash_equals($inquiry->access_token_hash, $hash) || $inquiry->isAccessTokenExpired()) {
             return null;
         }
 
@@ -164,7 +172,7 @@ class InquiryService
 
     public function conversationUrlFor(Inquiry $inquiry): string
     {
-        if ($inquiry->access_token_encrypted) {
+        if ($inquiry->access_token_encrypted && ! $inquiry->isAccessTokenExpired()) {
             try {
                 $plainToken = Crypt::decryptString($inquiry->access_token_encrypted);
 
@@ -185,6 +193,7 @@ class InquiryService
         $inquiry->update([
             'access_token_hash' => hash('sha256', $plainToken),
             'access_token_encrypted' => Crypt::encryptString($plainToken),
+            'access_token_expires_at' => now()->addDays(Inquiry::ACCESS_TOKEN_TTL_DAYS),
         ]);
 
         return $plainToken;
@@ -208,6 +217,7 @@ class InquiryService
         $inquiry->update([
             'otp_code_hash' => hash('sha256', $otp),
             'otp_expires_at' => now()->addMinutes(15),
+            'otp_attempts' => 0,
         ]);
 
         $this->emailService->sendInquiryOtp($inquiry, $otp);
@@ -228,18 +238,32 @@ class InquiryService
             return null;
         }
 
-        if ($inquiry->otp_expires_at->isPast()) {
+        if ($inquiry->otp_expires_at->isPast() || (int) $inquiry->otp_attempts >= Inquiry::MAX_OTP_ATTEMPTS) {
+            $inquiry->update([
+                'otp_code_hash' => null,
+                'otp_expires_at' => null,
+            ]);
+
             return null;
         }
 
         $providedHash = hash('sha256', $code);
         if (! hash_equals($inquiry->otp_code_hash, $providedHash)) {
+            $attempts = ((int) $inquiry->otp_attempts) + 1;
+            $updates = ['otp_attempts' => $attempts];
+            if ($attempts >= Inquiry::MAX_OTP_ATTEMPTS) {
+                $updates['otp_code_hash'] = null;
+                $updates['otp_expires_at'] = null;
+            }
+            $inquiry->update($updates);
+
             return null;
         }
 
         $inquiry->update([
             'otp_code_hash' => null,
             'otp_expires_at' => null,
+            'otp_attempts' => 0,
         ]);
 
         return $this->rotateToken($inquiry);
@@ -265,7 +289,7 @@ class InquiryService
             }
 
             $previousStatus = $inquiry->status;
-            $nextStatus = $inquiry->isConverted()
+            $nextStatus = ($inquiry->isConverted() || $inquiry->isClosed() || ! $inquiry->canTransitionTo(Inquiry::STATUS_WAITING_FOR_STAFF))
                 ? $inquiry->status
                 : Inquiry::STATUS_WAITING_FOR_STAFF;
 
@@ -317,7 +341,7 @@ class InquiryService
             }
 
             $previousStatus = $inquiry->status;
-            $nextStatus = $inquiry->isConverted()
+            $nextStatus = ($inquiry->isConverted() || $inquiry->isClosed() || ! $inquiry->canTransitionTo(Inquiry::STATUS_WAITING_FOR_CUSTOMER))
                 ? $inquiry->status
                 : Inquiry::STATUS_WAITING_FOR_CUSTOMER;
 

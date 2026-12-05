@@ -3,6 +3,7 @@
 namespace App\Events;
 
 use App\Models\Invoice;
+use App\Models\RepairOrderPayment;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
@@ -13,5 +14,6 @@ class PaymentRecorded
     public function __construct(
         public Invoice $invoice,
         public string $actorName,
+        public ?RepairOrderPayment $payment = null,
     ) {}
 }

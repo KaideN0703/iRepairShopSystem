@@ -111,15 +111,9 @@
                         <div class="hint text-xs">Device</div>
                         <div class="font-semibold">{{ $drawerTicket->device?->brand_model ?? '—' }}</div>
                         <div class="hint text-xs">
-                            {{ $drawerTicket->device?->type }}{{ $drawerTicket->device?->serial_imei ? ' · '.$drawerTicket->device->serial_imei : '' }}
+                            {{ $drawerTicket->device?->type }}
                         </div>
                     </div>
-                    @if($drawerTicket->device?->accessories)
-                        <div class="col-span-2">
-                            <span class="hint text-xs">Accessories left:</span>
-                            <span class="font-medium text-xs">{{ $drawerTicket->device->accessories }}</span>
-                        </div>
-                    @endif
                 </div>
             </section>
 
@@ -184,7 +178,7 @@
 
             {{-- PORTAL TRACKING REFERENCE --}}
             <div class="px-3.5 py-2.5 rounded-md bg-[#F1EFEA] text-xs flex items-center justify-between gap-2">
-                <span>Customer portal tracking: <strong>{{ $drawerTicket->ticket_number }}</strong></span>
+                <span>Customer portal tracking: <strong>{{ $drawerTicket->trackingReference() }}</strong></span>
             </div>
         </div>
 

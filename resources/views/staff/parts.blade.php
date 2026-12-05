@@ -22,11 +22,11 @@
             'compatible_model' => $p->compatible_model,
             'bin_location' => $p->bin_location,
             'supplier_name' => $p->supplier_name,
-            'cost_price' => (float) $p->cost_price,
-            'markup_percent' => $p->effectiveMarkupPercent(),
+            'cost_price' => $isTech ? null : (float) $p->cost_price,
+            'markup_percent' => $isTech ? null : $p->effectiveMarkupPercent(),
             'unit_price' => (float) $p->unit_price,
             'is_price_overridden' => (bool) $p->is_price_overridden,
-            'price_override_reason' => $p->price_override_reason,
+            'price_override_reason' => $isTech ? null : $p->price_override_reason,
             'stock_quantity' => $p->stock_quantity,
             'reorder_level' => $p->reorder_level,
             'status_label' => $p->statusLabel(),
@@ -667,12 +667,13 @@
 
                     <template x-if="opType === 'repair'">
                         <div class="flex flex-col gap-3">
+                            <input type="hidden" name="operation_key" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
                             <div class="fld">
                                 <label for="op-ticket">Active Approved Repair Ticket</label>
                                 <select id="op-ticket" x-model="opTicketId" class="input-box" required>
                                     <option value="">Select repair ticket…</option>
                                     @foreach($activeRepairTickets as $rt)
-                                        <option value="{{ $rt->id }}">{{ $rt->ticket_number }} — {{ $rt->device?->brand_model ?? 'Device' }} ({{ $rt->customer?->name }})</option>
+                                        <option value="{{ $rt->ticket_number }}">{{ $rt->ticket_number }} — {{ $rt->device?->brand_model ?? 'Device' }} ({{ $rt->customer?->name }})</option>
                                     @endforeach
                                 </select>
                             </div>

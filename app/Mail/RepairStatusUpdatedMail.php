@@ -20,9 +20,9 @@ class RepairStatusUpdatedMail extends Mailable
 
     public function envelope(): Envelope
     {
-        $subject = $this->ticket->status === 'Ready for pickup'
-            ? "Ready for pickup: Repair {$this->ticket->ticket_number}"
-            : "Repair status update for {$this->ticket->ticket_number}: {$this->ticket->status}";
+        $subject = $this->ticket->isReadyForPickup()
+            ? "Ready for pickup: Repair {$this->ticket->trackingReference()}"
+            : "Repair status update for {$this->ticket->trackingReference()}: {$this->ticket->status}";
 
         return new Envelope(subject: $subject);
     }

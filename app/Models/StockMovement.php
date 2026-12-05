@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'part_id',
     'part_name',
     'repair_ticket_id',
+    'warranty_claim_id',
+    'repair_operation_key',
     'supplier_purchase_id',
     'stock_count_id',
     'ticket_number',
@@ -82,6 +84,14 @@ class StockMovement extends Model
     public function repairTicket(): BelongsTo
     {
         return $this->belongsTo(RepairTicket::class);
+    }
+
+    /**
+     * @return BelongsTo<WarrantyClaim, $this>
+     */
+    public function warrantyClaim(): BelongsTo
+    {
+        return $this->belongsTo(WarrantyClaim::class);
     }
 
     /**

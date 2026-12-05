@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Customer;
 use App\Models\Invoice;
 use App\Models\Part;
 use App\Models\RepairTicket;
@@ -183,5 +184,102 @@ class RoleAccessFlowTest extends TestCase
             ->get(route('technicians.index'))
             ->assertOk()
             ->assertSee(route('users.index', ['add' => 'Technician']), false);
+    }
+
+    public function test_newly_added_technician_sees_intake_devices_and_all_customers_while_blocked_from_others_assigned_repairs(): void
+    {
+        $admin = User::query()->where('email', 'admin@irepair.com')->firstOrFail();
+
+        // Admin registers a new intake device (unassigned)
+        $this->actingAs($admin)->post(route('repairs.store'), [
+            'customer_mode' => 'new',
+            'name' => 'Elena Intake Customer',
+            'mobile' => '0917-444-5566',
+            'email' => 'elena.intake@example.com',
+            'address' => 'Cotabato City',
+            'devices' => [
+                [
+                    'type' => 'Phone',
+                    'brand_model' => 'OnePlus 12R',
+                    'problem_description' => 'Cracked display glass',
+                    'has_previous_repair' => 'no',
+                ],
+            ],
+        ])->assertRedirect();
+
+        $intakeTicket = RepairTicket::query()
+            ->whereHas('customer', static fn ($q) => $q->where('email', 'elena.intake@example.com'))
+            ->firstOrFail();
+        $this->assertNull($intakeTicket->technician_id);
+
+        // Admin adds a brand-new technician account
+        $this->actingAs($admin)->post(route('users.store'), [
+            'name' => 'New Tech Rico',
+            'email' => 'rico.new@irepair.com',
+            'role' => 'Technician',
+            'password' => 'secret123',
+        ])->assertRedirect(route('users.index'));
+
+        $newTech = User::query()->where('email', 'rico.new@irepair.com')->firstOrFail();
+        $assignedToOther = RepairTicket::query()->where('ticket_number', 'RS-2041')->firstOrFail();
+        $existingCustomer = Customer::query()->where('email', '!=', 'elena.intake@example.com')->firstOrFail();
+
+        // New technician sees sidebar links for Customers & Devices and sees intake device on dashboard
+        $this->actingAs($newTech)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee(route('customers.index'), false)
+            ->assertSee(route('devices.index'), false)
+            ->assertSee($intakeTicket->ticket_number)
+            ->assertSee('OnePlus 12R')
+            ->assertDontSee($assignedToOther->ticket_number);
+
+        // New technician sees unassigned intake device in Intake & Diagnoses, Repairs, and Devices
+        $this->actingAs($newTech)
+            ->get(route('repairs.index', ['scope' => 'diagnoses']))
+            ->assertOk()
+            ->assertSee($intakeTicket->ticket_number);
+
+        $this->actingAs($newTech)
+            ->get(route('repairs.index'))
+            ->assertOk()
+            ->assertSee($intakeTicket->ticket_number)
+            ->assertDontSee($assignedToOther->ticket_number);
+
+        $this->actingAs($newTech)
+            ->get(route('devices.index'))
+            ->assertOk()
+            ->assertSee('OnePlus 12R');
+
+        // New technician can open and diagnose the unassigned intake device
+        $this->actingAs($newTech)
+            ->get(route('repairs.show', $intakeTicket))
+            ->assertOk()
+            ->assertSee('OnePlus 12R');
+
+        $this->actingAs($newTech)
+            ->patch(route('repairs.details', $intakeTicket), [
+                'findings' => 'Broken OLED assembly',
+                'recommended_repair' => 'Replace OLED screen',
+            ])
+            ->assertRedirect();
+
+        // New technician sees all customers in Customers directory and intake customer lookup
+        $this->actingAs($newTech)
+            ->get(route('customers.index'))
+            ->assertOk()
+            ->assertSee('Elena Intake Customer')
+            ->assertSee($existingCustomer->name);
+
+        $this->actingAs($newTech)
+            ->getJson(route('repairs.intake-customers'))
+            ->assertOk()
+            ->assertJsonFragment(['name' => 'Elena Intake Customer'])
+            ->assertJsonFragment(['name' => $existingCustomer->name]);
+
+        // New technician is still blocked from viewing another technician's assigned repair
+        $this->actingAs($newTech)
+            ->get(route('repairs.show', $assignedToOther))
+            ->assertForbidden();
     }
 }

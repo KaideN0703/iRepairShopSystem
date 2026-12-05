@@ -12,6 +12,7 @@ use App\Models\StockMovement;
 use App\Models\Supplier;
 use App\Models\SupplierPurchase;
 use App\Models\User;
+use App\Models\WarrantyClaim;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -179,6 +180,8 @@ class InventoryService
         ?StockCount $stockCount = null,
         ?string $direction = null,
         bool $allowNegativeException = false,
+        ?string $repairOperationKey = null,
+        ?WarrantyClaim $warrantyClaim = null,
     ): Part {
         return DB::transaction(function () use (
             $part,
@@ -192,6 +195,8 @@ class InventoryService
             $stockCount,
             $direction,
             $allowNegativeException,
+            $repairOperationKey,
+            $warrantyClaim,
         ): Part {
             $lockedPart = Part::query()->whereKey($part->id)->lockForUpdate()->firstOrFail();
             $qty = max(1, $quantity);
@@ -234,27 +239,30 @@ class InventoryService
                 'part_id' => $lockedPart->id,
                 'part_name' => $lockedPart->name,
                 'repair_ticket_id' => $ticket?->id,
+                'warranty_claim_id' => $warrantyClaim?->id,
+                'repair_operation_key' => $repairOperationKey,
                 'supplier_purchase_id' => $supplierPurchase?->id,
                 'stock_count_id' => $stockCount?->id,
-                'ticket_number' => $ticket?->ticket_number,
+                'ticket_number' => $warrantyClaim?->claim_number ?? $ticket?->ticket_number,
                 'type' => $type,
                 'quantity' => $qty,
                 'balance_before' => $previousStock,
                 'balance_after' => $newStock,
                 'unit_cost' => $supplierPurchase ? $supplierPurchase->unit_cost : $lockedPart->cost_price,
-                'unit_price' => $lockedPart->unit_price,
+                'unit_price' => $warrantyClaim !== null ? 0.00 : $lockedPart->unit_price,
                 'supplier_name' => $supplierPurchase ? $supplierPurchase->supplier_name : $lockedPart->supplier_name,
                 'reason' => $cleanReason,
                 'notes' => $cleanNotes,
                 'user_id' => $actor->id,
             ]);
 
+            $refLabel = $warrantyClaim?->claim_number ?? $ticket?->ticket_number;
             $summary = match ($type) {
                 StockMovement::TYPE_IN => "Stock in: +{$qty} x {$lockedPart->name} from {$lockedPart->supplier_name} ({$previousStock} → {$newStock}).",
                 StockMovement::TYPE_MANUAL_IN => "Manual stock in: +{$qty} x {$lockedPart->name} ({$previousStock} → {$newStock}). Reason: {$cleanReason}.",
                 StockMovement::TYPE_OUT => "Stock out: -{$qty} x {$lockedPart->name} ({$previousStock} → {$newStock}). Reason: {$cleanReason}.",
-                StockMovement::TYPE_USED => "{$lockedPart->name} used on {$ticket?->ticket_number} (-{$qty}). Stock now {$newStock}.",
-                StockMovement::TYPE_RETURNED => "{$lockedPart->name} returned to stock from {$ticket?->ticket_number} (+{$qty}). Stock now {$newStock}.",
+                StockMovement::TYPE_USED => "{$lockedPart->name} used on {$refLabel} (-{$qty}). Stock now {$newStock}.",
+                StockMovement::TYPE_RETURNED => "{$lockedPart->name} returned to stock from {$refLabel} (+{$qty}). Stock now {$newStock}.",
                 StockMovement::TYPE_DAMAGED => "Damaged/DOA: -{$qty} x {$lockedPart->name} ({$previousStock} → {$newStock}). Reason: {$cleanReason}.",
                 StockMovement::TYPE_ADJUSTMENT => 'Stock adjustment ('.($isAddition ? "+{$qty}" : "-{$qty}")."): {$lockedPart->name} ({$previousStock} → {$newStock}). Reason: {$cleanReason}.",
                 StockMovement::TYPE_STOCK_COUNT => 'Physical stock count variance ('.($isAddition ? "+{$qty}" : "-{$qty}")."): {$lockedPart->name} ({$previousStock} → {$newStock}).",

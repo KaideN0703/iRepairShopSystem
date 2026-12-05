@@ -299,8 +299,8 @@
                     </div>
                 </div>
                 <div class="fld">
-                    <label for="u-p">Initial password (leave blank for default: `password`)</label>
-                    <input class="input-box" id="u-p" name="password" type="password" autocomplete="new-password" placeholder="Minimum 8 characters">
+                    <label for="u-p">Initial password (optional — leave blank to assign temporary password)</label>
+                    <input class="input-box" id="u-p" name="password" type="password" autocomplete="new-password" placeholder="Minimum 6 characters">
                 </div>
                 <div class="flex gap-2.5 justify-end pt-2 no-print">
                     <button type="button" class="btn btn-q" @click="userModal = false">Cancel</button>

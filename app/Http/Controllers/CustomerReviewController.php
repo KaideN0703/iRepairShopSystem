@@ -4,12 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\CustomerReview;
 use App\Models\ReviewImage;
+use App\Services\AuditService;
 use App\Services\CustomerPortalService;
 use App\Services\CustomerReviewService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -18,6 +20,7 @@ class CustomerReviewController extends Controller
     public function __construct(
         public CustomerReviewService $reviewService,
         public CustomerPortalService $customerPortalService,
+        public AuditService $auditService,
     ) {}
 
     public function publicIndex(Request $request): View
@@ -206,6 +209,7 @@ class CustomerReviewController extends Controller
         $counts = [
             'total' => CustomerReview::query()->count(),
             'public' => CustomerReview::query()->published()->count(),
+            'hidden' => CustomerReview::query()->where('status', CustomerReview::STATUS_HIDDEN)->count(),
             'with_photos' => CustomerReview::query()->whereHas('images')->count(),
         ];
 
@@ -213,6 +217,8 @@ class CustomerReviewController extends Controller
             'reviews' => $reviews,
             'counts' => $counts,
             'summary' => $this->reviewService->summaryMetrics(),
+            'hideReasons' => CustomerReview::HIDE_REASONS,
+            'canModerate' => $request->user()->isAdministrator() || $request->user()->isManager(),
             'filters' => [
                 'rating' => $rating,
                 'photo_filter' => $photoFilter,
@@ -221,6 +227,54 @@ class CustomerReviewController extends Controller
                 'q' => $search,
             ],
         ]);
+    }
+
+    public function moderate(Request $request, CustomerReview $review): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user->isAdministrator() || $user->isManager(), 403);
+
+        $validated = $request->validate([
+            'action' => ['required', Rule::in(['hide', 'restore'])],
+            'moderation_reason' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        if ($validated['action'] === 'hide') {
+            $reason = trim((string) ($validated['moderation_reason'] ?? ''));
+            if ($reason === '') {
+                return back()->withErrors(['moderation_reason' => 'Please choose or enter a reason for hiding this review.']);
+            }
+
+            $review->update([
+                'status' => CustomerReview::STATUS_HIDDEN,
+                'moderation_reason' => $reason,
+                'moderated_by' => $user->id,
+                'moderated_at' => now(),
+            ]);
+
+            $this->auditService->log(
+                category: 'system',
+                actionText: "Hid customer review #{$review->id} (Reason: {$reason}).",
+                user: $user,
+            );
+
+            return back()->with('status_message', 'Review hidden from public listings.');
+        }
+
+        $review->update([
+            'status' => CustomerReview::STATUS_PUBLISHED,
+            'moderation_reason' => null,
+            'moderated_by' => $user->id,
+            'moderated_at' => now(),
+        ]);
+
+        $this->auditService->log(
+            category: 'system',
+            actionText: "Restored customer review #{$review->id} to published status.",
+            user: $user,
+        );
+
+        return back()->with('status_message', 'Review restored to published status.');
     }
 
     public function viewImage(Request $request, ReviewImage $reviewImage): StreamedResponse|BinaryFileResponse
@@ -235,7 +289,7 @@ class CustomerReviewController extends Controller
 
         if (! $authorized) {
             $ref = strtoupper(trim((string) $request->query('ref', '')));
-            if ($ref !== '' && $this->customerPortalService->verifiedTicket($request, $ref, $review->repair_ticket_id) !== null) {
+            if ($ref !== '' && $review->repair_ticket_id !== null && $this->customerPortalService->verifiedTicket($request, $ref, $review->repair_ticket_id) !== null) {
                 $authorized = true;
             }
         }
@@ -244,7 +298,7 @@ class CustomerReviewController extends Controller
 
         $path = (string) $reviewImage->image_path;
 
-        if (str_starts_with($path, 'review-images/') && Storage::disk('local')->exists($path)) {
+        if ((str_starts_with($path, 'review-images/') || str_starts_with($path, 'portal-attachments/')) && Storage::disk('local')->exists($path)) {
             $mime = Storage::disk('local')->mimeType($path) ?: 'image/jpeg';
 
             return Storage::disk('local')->response($path, basename($path), [

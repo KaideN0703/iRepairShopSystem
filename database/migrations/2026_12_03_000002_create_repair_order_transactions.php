@@ -48,9 +48,11 @@ return new class extends Migration
             $table->dropColumn(['previous_status', 'new_status']);
         });
         Schema::table('repair_tickets', function (Blueprint $table): void {
+            $table->dropIndex(['repair_order_release_id']);
             $table->dropConstrainedForeignId('repair_order_release_id');
         });
         Schema::table('invoices', function (Blueprint $table): void {
+            $table->dropIndex(['repair_order_payment_id']);
             $table->dropConstrainedForeignId('repair_order_payment_id');
         });
         Schema::dropIfExists('repair_order_releases');

@@ -5,7 +5,9 @@
 @section('content')
 <main class="flex-1 min-w-0 px-4 sm:px-8 pt-6 sm:pt-7 pb-10 flex flex-col gap-5"
       x-data="{
-          previewImage: null
+          previewImage: null,
+          hideTarget: null,
+          hideReason: @js($hideReasons[0] ?? 'Spam')
       }">
     <header class="flex flex-wrap gap-4 items-start justify-between">
         <div>
@@ -149,11 +151,35 @@
                                 <div class="hint">{{ $rev->created_at?->format('g:i A') }}</div>
                             </td>
                             <td>
-                                @if($rev->publication_consent)
-                                    <span class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-[#EBF7EF] text-[#17502F]">Public</span>
-                                @else
-                                    <span class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-[#F1EFEA] text-[#4F5D56]">Internal only</span>
-                                @endif
+                                <div class="flex flex-col items-start gap-1.5">
+                                    @if($rev->status === \App\Models\CustomerReview::STATUS_HIDDEN)
+                                        <span class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-[#FCEBE6] text-[#9A2A14]">Hidden</span>
+                                        @if($rev->moderation_reason)
+                                            <span class="hint text-[11px] leading-tight">{{ $rev->moderation_reason }}</span>
+                                        @endif
+                                    @elseif($rev->publication_consent)
+                                        <span class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-[#EBF7EF] text-[#17502F]">Public</span>
+                                    @else
+                                        <span class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-[#F1EFEA] text-[#4F5D56]">Internal only</span>
+                                    @endif
+
+                                    @if($canModerate)
+                                        @if($rev->status === \App\Models\CustomerReview::STATUS_HIDDEN)
+                                            <form action="{{ route('reviews.moderate', $rev) }}" method="POST">
+                                                @csrf
+                                                @method('PATCH')
+                                                <input type="hidden" name="action" value="restore">
+                                                <button type="submit" class="lk text-xs font-semibold bg-transparent border-0 p-0 cursor-pointer">Restore</button>
+                                            </form>
+                                        @else
+                                            <button type="button"
+                                                    class="text-xs font-semibold text-[#9A2A14] underline bg-transparent border-0 p-0 cursor-pointer"
+                                                    @click="hideTarget = @js(['url' => route('reviews.moderate', $rev), 'customer' => $rev->customer?->name ?? 'Customer'])">
+                                                Hide review
+                                            </button>
+                                        @endif
+                                    @endif
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -170,6 +196,40 @@
 
     @if($reviews->hasPages())
         <div>{{ $reviews->links() }}</div>
+    @endif
+
+    {{-- HIDE REVIEW MODERATION MODAL --}}
+    @if($canModerate)
+        <dialog x-modal="hideTarget !== null"
+                @close="hideTarget = null"
+                closedby="any"
+                aria-labelledby="hide-review-title"
+                class="shop-dialog shop-dialog--narrow">
+            <form :action="hideTarget ? hideTarget.url : ''" method="POST" class="p-6 flex flex-col gap-4">
+                @csrf
+                @method('PATCH')
+                <input type="hidden" name="action" value="hide">
+                <div class="flex items-start justify-between gap-3">
+                    <div>
+                        <h2 id="hide-review-title" class="hd text-xl m-0">Hide customer review</h2>
+                        <p class="hint text-xs mt-1 mb-0" x-text="hideTarget ? 'Review by ' + hideTarget.customer : ''"></p>
+                    </div>
+                    <button type="button" class="sb" @click="hideTarget = null">Close</button>
+                </div>
+                <div class="fld">
+                    <label for="moderation-reason">Moderation reason</label>
+                    <select id="moderation-reason" name="moderation_reason" x-model="hideReason" class="input-box" required>
+                        @foreach($hideReasons as $reasonOption)
+                            <option value="{{ $reasonOption }}">{{ $reasonOption }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="flex justify-end gap-2">
+                    <button type="button" class="btn btn-q" @click="hideTarget = null">Cancel</button>
+                    <button type="submit" class="btn btn-p">Hide review</button>
+                </div>
+            </form>
+        </dialog>
     @endif
 
     {{-- IMAGE PREVIEW LIGHTBOX --}}

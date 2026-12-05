@@ -22,14 +22,15 @@ class CustomerReplyMail extends Mailable
 
     public function envelope(): Envelope
     {
+        $this->ticket->loadMissing(['repairOrder']);
         $shopName = (string) ShopSetting::getValue('shop_name', 'iRepair Gadget Service Center');
 
-        return new Envelope(subject: "Message regarding repair {$this->ticket->ticket_number} — {$shopName}");
+        return new Envelope(subject: "Message regarding repair {$this->ticket->trackingReference()} — {$shopName}");
     }
 
     public function content(): Content
     {
-        $this->ticket->loadMissing(['customer', 'device']);
+        $this->ticket->loadMissing(['customer', 'device', 'repairOrder']);
         $settings = ShopSetting::allKeyed();
 
         return new Content(

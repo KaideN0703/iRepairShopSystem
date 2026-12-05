@@ -7,11 +7,13 @@ use App\Mail\InquiryOtpMail;
 use App\Mail\InquiryReplyMail;
 use App\Mail\InquirySubmittedMail;
 use App\Mail\PaymentReceiptMail;
+use App\Mail\RepairOrderUpdateMail;
 use App\Mail\RepairStatusUpdatedMail;
 use App\Mail\TestEmailMail;
 use App\Models\Inquiry;
 use App\Models\InquiryMessage;
 use App\Models\Invoice;
+use App\Models\RepairOrder;
 use App\Models\RepairTicket;
 use App\Models\ShopSetting;
 use App\Models\SystemNotification;
@@ -199,6 +201,22 @@ class EmailService
                 'success' => false,
                 'message' => "Could not send payment receipt email: {$e->getMessage()}",
             ];
+        }
+    }
+
+    /** @param list<string> $devices */
+    public function sendRepairOrderUpdate(RepairOrder $order, string $heading, string $message, array $devices): void
+    {
+        $recipient = $order->customer?->email;
+        if (! filter_var($recipient, FILTER_VALIDATE_EMAIL) || ShopSetting::getValue('notification_channel', 'Email') !== 'Email') {
+            return;
+        }
+
+        try {
+            $this->configureMailer();
+            Mail::to($recipient)->send(new RepairOrderUpdateMail($order, $heading, $message, $devices));
+        } catch (Throwable $exception) {
+            Log::error("Could not send the repair order update for {$order->reference_number}: {$exception->getMessage()}");
         }
     }
 

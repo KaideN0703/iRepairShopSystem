@@ -20,6 +20,11 @@ class CustomerMessage extends Model
         ];
     }
 
+    public function attachmentUrl(): ?string
+    {
+        return $this->attachment_path ? route('portal.messages.attachment', $this) : null;
+    }
+
     /**
      * @return BelongsTo<RepairTicket, $this>
      */

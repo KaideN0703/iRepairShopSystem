@@ -5,7 +5,8 @@
     $issuedDate = ($invoice->paid_at ?? $invoice->updated_at)?->format('j M Y, g:i A') ?? now()->format('j M Y');
     $paymentStatusLabel = $invoice->isPaid() ? 'Paid in full' : ($invoice->payment_status ?: 'Recorded');
     $trackUrl = $ticket ? route('portal.track', [
-        'ref' => $ticket->ticket_number,
+        'ref' => $ticket->trackingReference(),
+        'device' => $ticket->repair_order_id ? $ticket->id : null,
     ]) : null;
 @endphp
 {{ $shopName }}
@@ -19,7 +20,7 @@ Thank you for your payment. Please find your official service receipt summary be
 
 Receipt Number: {{ $invoice->invoice_number }}
 @if($ticket)
-Repair Ticket: {{ $ticket->ticket_number }} ({{ $ticket->device?->brand_model ?? 'Device' }})
+Repair Ticket: {{ $ticket->trackingReference() }} ({{ $ticket->device?->brand_model ?? 'Device' }})
 @endif
 Date: {{ $issuedDate }}
 Payment Method: {{ $invoice->payment_method ?: 'Cash' }}

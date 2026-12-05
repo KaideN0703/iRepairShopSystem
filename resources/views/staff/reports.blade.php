@@ -68,7 +68,8 @@
                 @endif
             </div>
 
-            <div class="grid grid-cols-{{ min(10, max(3, count($incomeSeries))) }} gap-2 items-end h-36 pt-4 border-t border-[#ECE8DF]">
+            <div class="grid gap-2 items-end h-36 pt-4 border-t border-[var(--border-row)]"
+                 style="grid-template-columns: repeat({{ min(12, max(3, count($incomeSeries))) }}, minmax(0, 1fr));">
                 @foreach($incomeSeries as $bar)
                     @php
                         $heightPct = max(8, (int) round(($bar['thousands'] / $maxChartVal) * 100));

@@ -1,16 +1,17 @@
 @extends('emails.layouts.plain')
 
-@section('title', 'Repair Status Update — ' . $ticket->ticket_number)
+@section('title', 'Repair Status Update — ' . $ticket->trackingReference())
 
 @section('content')
 @php
     $customerName = $ticket->customer?->name ?? 'Customer';
     $deviceInfo = $ticket->device?->brand_model ?? 'Device';
     $trackUrl = route('portal.track', [
-        'ref' => $ticket->ticket_number,
+        'ref' => $ticket->trackingReference(),
+        'device' => $ticket->repair_order_id ? $ticket->id : null,
     ]);
-    $isReady = $ticket->status === 'Ready for pickup';
-    $isReleased = $ticket->status === 'Released';
+    $isReady = $ticket->isReadyForPickup();
+    $isReleased = $ticket->status === \App\Models\RepairTicket::STATUS_RELEASED;
 @endphp
 
 <p style="margin: 0 0 16px; font-size: 15px; color: #111827;">
@@ -34,7 +35,7 @@
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse: collapse; border-top: 1px solid #E5E7EB; margin: 0 0 20px;">
     <tr>
         <td style="padding: 9px 0; font-size: 14px; color: #6B7280; border-bottom: 1px solid #E5E7EB; width: 42%;">Ticket Reference</td>
-        <td style="padding: 9px 0; font-size: 14px; color: #111827; font-weight: 600; border-bottom: 1px solid #E5E7EB; text-align: right;">{{ $ticket->ticket_number }}</td>
+        <td style="padding: 9px 0; font-size: 14px; color: #111827; font-weight: 600; border-bottom: 1px solid #E5E7EB; text-align: right;">{{ $ticket->trackingReference() }}</td>
     </tr>
     <tr>
         <td style="padding: 9px 0; font-size: 14px; color: #6B7280; border-bottom: 1px solid #E5E7EB;">Device</td>

@@ -113,7 +113,7 @@
                             <div class="py-2 border-t border-[#E6EAE4] flex flex-col gap-1">
                                 <div class="flex justify-between gap-2">
                                     <span class="font-semibold">{{ $dv->brand_model }}</span>
-                                    <span class="hint text-xs">{{ $dv->type }}{{ $dv->serial_imei ? ' · '.$dv->serial_imei : '' }}</span>
+                                    <span class="hint text-xs">{{ $dv->type }}</span>
                                 </div>
                                 @foreach($dv->repairHistories as $hist)
                                     <div class="text-xs px-2.5 py-1.5 rounded bg-[#FBFAF7] border border-[#E3DFD5]">

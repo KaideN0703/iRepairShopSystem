@@ -37,7 +37,10 @@ class InquiryController extends Controller
     {
         $request->merge([
             'phone' => $request->input('phone', $request->input('mobile')),
-            'problem_description' => $request->input('problem_description', $request->input('concern')),
+            'problem_description' => $request->input(
+                'problem_description',
+                $request->input('other_issue', $request->input('concern'))
+            ),
         ]);
 
         // Support legacy single brand_model field if submitted by older clients
@@ -53,6 +56,8 @@ class InquiryController extends Controller
             $request->merge(['issue_category' => 'Other Concern']);
         }
 
+        $isOtherConcern = trim((string) $request->input('issue_category')) === 'Other Concern';
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255'],
@@ -61,9 +66,21 @@ class InquiryController extends Controller
             'device_brand' => ['required', 'string', 'max:100'],
             'device_model' => ['required', 'string', 'max:150'],
             'issue_category' => ['required', 'string', 'max:120'],
-            'problem_description' => ['required', 'string', 'min:10', 'max:2000'],
+            'other_issue' => ['nullable', 'string', 'max:2000'],
+            'problem_description' => $isOtherConcern
+                ? ['required', 'string', 'min:3', 'max:2000']
+                : ['nullable', 'string', 'max:2000'],
             'attachment' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+        ], [
+            'problem_description.required' => 'Please specify your concern when selecting Other Concern.',
+            'problem_description.min' => 'Please enter at least 3 characters describing your concern.',
         ]);
+
+        $description = trim((string) ($validated['problem_description'] ?? ''));
+        if ($description === '') {
+            $description = trim((string) $validated['issue_category']);
+        }
+        $validated['problem_description'] = $description;
 
         $normalizedType = match ($validated['device_type'] ?? 'Phone') {
             'Smartphone' => 'Phone',
@@ -148,7 +165,7 @@ class InquiryController extends Controller
             return redirect()
                 ->route('inquiry.track', [
                     'ref' => strtoupper(trim($validated['reference_number'])),
-                    ])
+                ])
                 ->with(['otp_sent' => true, 'inquiry_verification_email' => trim($validated['email'])])
                 ->withErrors(['otp' => 'Invalid or expired verification code. Please check your email and try again.']);
         }
@@ -287,7 +304,10 @@ class InquiryController extends Controller
         abort_if($attachment->inquiryMessage?->inquiry_id !== $inquiry->id, 404);
         abort_unless($this->inquiryService->attachmentExists($attachment->storage_path), 404);
 
-        return Storage::disk('local')->response($attachment->storage_path, $attachment->original_filename);
+        return Storage::disk('local')->response($attachment->storage_path, $attachment->original_filename, [
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     /**
@@ -557,8 +577,8 @@ class InquiryController extends Controller
             'street_address' => ['nullable', 'string', 'max:255'],
             'municipality_city' => ['nullable', 'string', 'max:180'],
             'barangay' => ['nullable', 'string', 'max:180'],
-            'devices' => ['required', 'array', 'min:1'],
-            'devices.*.type' => ['required', 'string', 'in:Phone,Tablet,Laptop'],
+            'devices' => ['required', 'array', 'min:1', 'max:25'],
+            'devices.*.type' => ['required', 'string', 'in:Phone,Tablet,Laptop,Other'],
             'devices.*.brand_model' => ['required', 'string', 'max:255'],
             'devices.*.serial_imei' => ['nullable', 'string', 'max:120'],
             'devices.*.accessories' => ['nullable', 'string', 'max:255'],
@@ -613,6 +633,7 @@ class InquiryController extends Controller
                 technicianId: null,
                 estimateAgreed: false,
                 actor: $user,
+                notifyIntake: false,
             );
 
             $firstTicket = $tickets[0];
@@ -669,7 +690,10 @@ class InquiryController extends Controller
         abort_if($attachment->inquiryMessage?->inquiry_id !== $inquiry->id, 404);
         abort_unless($this->inquiryService->attachmentExists($attachment->storage_path), 404);
 
-        return Storage::disk('local')->response($attachment->storage_path, $attachment->original_filename);
+        return Storage::disk('local')->response($attachment->storage_path, $attachment->original_filename, [
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     private function typingCacheKey(int $inquiryId, string $role): string

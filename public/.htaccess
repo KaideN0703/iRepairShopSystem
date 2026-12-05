@@ -5,6 +5,9 @@
 
     RewriteEngine On
 
+    # Serve legacy repair media through the authorized application routes.
+    RewriteRule ^(?:storage/(?:repair-photos|portal-attachments)|repair-photos)(?:/|$) - [F,L,NC]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

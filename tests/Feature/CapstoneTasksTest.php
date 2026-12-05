@@ -145,7 +145,7 @@ class CapstoneTasksTest extends TestCase
         $ticket = RepairTicket::query()->with(['ticketDevices.device', 'photos'])->findOrFail($inquiry->converted_repair_id);
         $convertResponse->assertRedirect(route('repairs.show', $ticket));
 
-        $this->assertCount(2, $ticket->ticketDevices);
+        $this->assertCount(2, $ticket->repairOrder->jobs);
         $this->assertTrue($ticket->photos->isNotEmpty());
         Mail::assertSent(InquiryConvertedMail::class);
     }
@@ -181,60 +181,43 @@ class CapstoneTasksTest extends TestCase
             ],
         ]);
 
-        $ticket = RepairTicket::query()->with('ticketDevices.device')->where('ticket_number', 'RS-2042')->firstOrFail();
-        $response->assertRedirect(route('repairs.create', ['registered' => 'RS-2042']));
-        $this->assertCount(2, $ticket->ticketDevices);
+        $order = Customer::query()->where('email', 'mark@example.com')->firstOrFail()->repairOrders()->sole();
+        $response->assertRedirect(route('repairs.create', ['registered' => $order->reference_number]));
+        $this->assertCount(2, $order->jobs);
+        [$phone, $laptop] = $order->jobs->all();
 
-        // Manager assigns technician
-        $this->actingAs($manager)
-            ->post(route('repairs.assign', $ticket), [
+        foreach ([$phone, $laptop] as $job) {
+            $this->actingAs($manager)->post(route('repairs.assign', $job), [
                 'technician_id' => $tech->id,
-            ])
-            ->assertRedirect();
-
-        $deviceOne = $ticket->ticketDevices[0];
-        $deviceTwo = $ticket->ticketDevices[1];
-
-        // Technician sets Device 1 -> Ready for Pickup, Device 2 -> In Progress
-        $this->actingAs($tech)
-            ->patch(route('repairs.devices.status', [$ticket, $deviceOne]), [
-                'status' => RepairTicket::STATUS_READY_FOR_PICKUP,
-                'work_performed' => 'OLED replaced and tested',
-            ])
-            ->assertRedirect();
-
-        $this->actingAs($tech)
-            ->patch(route('repairs.devices.status', [$ticket, $deviceTwo]), [
+            ])->assertSessionHasNoErrors();
+            $this->actingAs($tech)->patch(route('repairs.status', $job), [
                 'status' => RepairTicket::STATUS_IN_PROGRESS,
-                'work_performed' => 'Battery swap underway',
-            ])
-            ->assertRedirect();
+            ])->assertSessionHasNoErrors();
+        }
 
-        $deviceOne->refresh();
-        $deviceTwo->refresh();
-        $ticket->refresh();
+        $this->actingAs($tech)->patch(route('repairs.status', $phone), [
+            'status' => RepairTicket::STATUS_READY_FOR_PICKUP,
+            'work_performed' => 'OLED replaced and tested',
+            'quality_checked' => '1',
+        ])->assertSessionHasNoErrors();
 
-        $this->assertSame(RepairTicket::STATUS_READY_FOR_PICKUP, $deviceOne->status);
-        $this->assertSame(RepairTicket::STATUS_IN_PROGRESS, $deviceTwo->status);
-        $this->assertSame(RepairTicket::STATUS_IN_PROGRESS, $ticket->status);
+        $this->assertSame(RepairTicket::STATUS_READY_FOR_PICKUP, $phone->fresh()->status);
+        $this->assertSame(RepairTicket::STATUS_IN_PROGRESS, $laptop->fresh()->status);
 
-        // Customer portal shows both devices under RS-2042 with individual repair statuses
-        $this->get(route('portal.track', ['ref' => 'RS-2042']))
+        $this->verifyRepairTracking($phone);
+        $this->get(route('portal.track', ['ref' => $order->reference_number]))
             ->assertOk()
             ->assertSee('iPhone 13 Pro')
             ->assertSee('MacBook Air M1')
-            ->assertSee(RepairTicket::STATUS_READY_FOR_PICKUP)
-            ->assertSee(RepairTicket::STATUS_IN_PROGRESS);
+            ->assertSee('Partially Ready');
 
-        // Once Device 2 is also Ready for Pickup, overall ticket status moves to Ready for Pickup
-        $this->actingAs($tech)
-            ->patch(route('repairs.devices.status', [$ticket, $deviceTwo]), [
-                'status' => RepairTicket::STATUS_READY_FOR_PICKUP,
-                'work_performed' => 'Battery replaced and calibrated',
-            ])
-            ->assertRedirect();
+        $this->actingAs($tech)->patch(route('repairs.status', $laptop), [
+            'status' => RepairTicket::STATUS_READY_FOR_PICKUP,
+            'work_performed' => 'Battery replaced and calibrated',
+            'quality_checked' => '1',
+        ])->assertSessionHasNoErrors();
 
-        $this->assertSame(RepairTicket::STATUS_READY_FOR_PICKUP, $ticket->fresh()->status);
+        $this->assertSame(RepairTicket::STATUS_READY_FOR_PICKUP, $laptop->fresh()->status);
     }
 
     public function test_standalone_gallery_is_integrated_into_customer_satisfaction_and_review_moderation(): void

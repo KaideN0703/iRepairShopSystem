@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
+use App\Models\RepairOrder;
 use App\Models\RepairTicket;
 use App\Models\ShopSetting;
+use App\Models\Warranty;
 use App\Services\EmailService;
 use App\Services\InvoicePaymentService;
 use Illuminate\Contracts\View\View;
@@ -37,7 +39,7 @@ class InvoiceController extends Controller
         }
 
         $allInvoices = Invoice::query()
-            ->with(['customer', 'repairTicket.device', 'repairTicket.quotations', 'approvedQuotation', 'processedBy'])
+            ->with(['customer', 'repairTicket.device', 'repairTicket.repairOrder', 'repairTicket.quotations', 'approvedQuotation', 'processedBy'])
             ->latest('id')
             ->get();
 
@@ -64,7 +66,7 @@ class InvoiceController extends Controller
             ? $visiblePool
             : $visiblePool->filter(static function (Invoice $inv) use ($searchLower): bool {
                 $hay = mb_strtolower(
-                    $inv->invoice_number.' '.($inv->repairTicket?->ticket_number ?? '').' '.($inv->customer?->name ?? '').' '.($inv->repairTicket?->device?->brand_model ?? '').' '.$inv->payment_status
+                    $inv->invoice_number.' '.($inv->repairTicket?->ticket_number ?? '').' '.($inv->repairTicket?->trackingReference() ?? '').' '.($inv->customer?->name ?? '').' '.($inv->repairTicket?->device?->brand_model ?? '').' '.$inv->payment_status
                 );
 
                 return str_contains($hay, $searchLower);
@@ -74,7 +76,16 @@ class InvoiceController extends Controller
             ->filter(static fn (Invoice $inv): bool => $inv->paid_at !== null && $inv->paid_at->isToday())
             ->sum('total_due');
 
+        $pickupOrders = RepairOrder::query()->with('customer')
+            ->withCount(['jobs as awaiting_return_count' => fn ($query) => $query->whereIn('status', RepairTicket::RETURN_STATUSES)->whereNull('released_at')])
+            ->when($search !== '', fn ($query) => $query->where(function ($query) use ($searchLower): void {
+                $query->whereRaw('LOWER(reference_number) LIKE ?', ['%'.$searchLower.'%'])
+                    ->orWhereHas('customer', fn ($customer) => $customer->whereRaw('LOWER(name) LIKE ?', ['%'.$searchLower.'%']));
+            }), fn ($query) => $query->whereHas('jobs', fn ($job) => $job->whereIn('status', RepairTicket::RETURN_STATUSES)->whereNull('released_at')))
+            ->latest('id')->paginate(15, pageName: 'orders')->withQueryString();
+
         return view('staff.invoices', [
+            'pickupOrders' => $pickupOrders,
             'invoices' => $filtered,
             'tab' => $tab,
             'tabs' => $validTabs,
@@ -90,6 +101,10 @@ class InvoiceController extends Controller
     public function forTicket(RepairTicket $repairTicket): RedirectResponse
     {
         Gate::authorize('viewAny', Invoice::class);
+
+        if (request()->user()->isCashier()) {
+            abort_unless($repairTicket->invoice && Gate::allows('view', $repairTicket->invoice), 403);
+        }
 
         $invoice = $this->invoicePaymentService->syncInvoiceForTicket($repairTicket);
 
@@ -108,12 +123,15 @@ class InvoiceController extends Controller
             'approvedQuotation',
             'processedBy',
             'repairTicket.device',
+            'repairTicket.repairOrder',
             'repairTicket.technician',
             'repairTicket.releasedBy',
             'repairTicket.partsUsed',
+            'repairTicket.warranty',
         ]);
 
-        $warrantyDays = (int) ShopSetting::getValue('warranty_days', 90);
+        $warrantyDays = $invoice->repairTicket?->warranty?->durationDays()
+            ?? (int) ShopSetting::getValue('warranty_days', Warranty::DEFAULT_DURATION_DAYS);
 
         return view('invoices.show', [
             'invoice' => $invoice,
@@ -161,7 +179,7 @@ class InvoiceController extends Controller
 
         $validated = $request->validate([
             'payment_method' => ['required', 'in:Cash,GCash,Bank transfer'],
-            'amount_received' => ['required', 'numeric', 'min:0'],
+            'amount_received' => ['required', 'numeric', 'min:0', 'max:9999999999.99', 'decimal:0,2'],
             'payment_reference' => ['nullable', 'string', 'max:150'],
         ]);
 
@@ -177,8 +195,10 @@ class InvoiceController extends Controller
         Gate::authorize('releaseDevice', $invoice);
 
         $validated = $request->validate([
+            'identity_confirmed' => [str_starts_with($invoice->repairTicket->ticket_number, 'JOB-') ? 'accepted' : 'nullable'],
             'received_by_name' => ['nullable', 'string', 'max:255'],
-            'signature_svg_path' => ['nullable', 'string'],
+            'signature_svg_path' => ['nullable', 'string', 'max:30000'],
+            'returned_accessories' => ['nullable', 'string', 'max:255'],
         ]);
 
         $ticket = $this->invoicePaymentService->releaseDevice(
@@ -186,6 +206,7 @@ class InvoiceController extends Controller
             actor: $request->user(),
             receivedByName: $validated['received_by_name'] ?? null,
             signatureSvgPath: $validated['signature_svg_path'] ?? null,
+            returnedAccessories: $validated['returned_accessories'] ?? null,
         );
 
         return redirect()

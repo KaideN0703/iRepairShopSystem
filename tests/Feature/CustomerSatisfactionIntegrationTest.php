@@ -79,7 +79,9 @@ class CustomerSatisfactionIntegrationTest extends TestCase
     public function test_incomplete_and_ready_for_pickup_but_unreleased_transactions_cannot_submit_verified_reviews(): void
     {
         $inProgress = $this->createTicketWithStatus(RepairTicket::STATUS_IN_PROGRESS, 'RS-8010')['ticket'];
+        $this->verifyRepairTracking($inProgress);
         $readyForPickup = $this->createTicketWithStatus(RepairTicket::STATUS_READY_FOR_PICKUP, 'RS-8011')['ticket'];
+        $this->verifyRepairTracking($readyForPickup);
 
         // Review form must not appear on portal for unreleased devices
         $this->get(route('portal.track', ['ref' => $inProgress->ticket_number]))
@@ -114,6 +116,7 @@ class CustomerSatisfactionIntegrationTest extends TestCase
         $data = $this->createTicketWithStatus(RepairTicket::STATUS_RELEASED, 'RS-8020');
         $customer = $data['customer'];
         $ticket1 = $data['ticket'];
+        $this->verifyRepairTracking($ticket1);
 
         // Portal displays the review form cleanly once Released
         $this->get(route('portal.track', ['ref' => $ticket1->ticket_number]))
@@ -146,6 +149,7 @@ class CustomerSatisfactionIntegrationTest extends TestCase
 
         // Same customer with a SECOND completed transaction can review separately with 3 photos
         $ticket2 = $this->createTicketWithStatus(RepairTicket::STATUS_RELEASED, 'RS-8021', $customer)['ticket'];
+        $this->verifyRepairTracking($ticket2);
 
         $this->post(route('portal.reviews.store'), [
             'ref' => $ticket2->ticket_number,
@@ -221,12 +225,14 @@ class CustomerSatisfactionIntegrationTest extends TestCase
     public function test_customers_cannot_review_or_modify_another_customers_transaction_and_owner_can_edit(): void
     {
         $ticketA = $this->createTicketWithStatus(RepairTicket::STATUS_RELEASED, 'RS-8040')['ticket'];
+        $this->verifyRepairTracking($ticketA);
         $otherCustomer = Customer::query()->create([
             'name' => 'Angela Reyes',
             'mobile' => '0917-666-7777',
             'email' => 'angela@example.com',
         ]);
         $ticketB = $this->createTicketWithStatus(RepairTicket::STATUS_RELEASED, 'RS-8041', $otherCustomer)['ticket'];
+        $this->verifyRepairTracking($ticketB);
 
         // Customer cannot tamper with customer_id or repair_ticket_id to spoof another customer's transaction
         $this->post(route('portal.reviews.store'), [
@@ -274,16 +280,19 @@ class CustomerSatisfactionIntegrationTest extends TestCase
         $tech = User::query()->where('email', 'jun@irepair.com')->firstOrFail();
 
         $t1 = $this->createTicketWithStatus(RepairTicket::STATUS_RELEASED, 'RS-8050')['ticket'];
+        $this->verifyRepairTracking($t1);
         $t2 = $this->createTicketWithStatus(RepairTicket::STATUS_RELEASED, 'RS-8051', Customer::query()->create([
             'name' => 'Angela Reyes',
             'mobile' => '0917-888-9999',
             'email' => 'angela.r@example.com',
         ]))['ticket'];
+        $this->verifyRepairTracking($t2);
         $t3 = $this->createTicketWithStatus(RepairTicket::STATUS_RELEASED, 'RS-8052', Customer::query()->create([
             'name' => 'Marco Dizon',
             'mobile' => '0917-333-4444',
             'email' => 'marco.d@example.com',
         ]))['ticket'];
+        $this->verifyRepairTracking($t3);
 
         // Review 1: 5 stars, consented, with photo
         $this->post(route('portal.reviews.store'), [

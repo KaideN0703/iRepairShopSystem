@@ -8,6 +8,7 @@ use App\Models\StockCount;
 use App\Models\StockMovement;
 use App\Models\Supplier;
 use App\Models\SupplierPurchase;
+use App\Services\AuditService;
 use App\Services\BarcodeService;
 use App\Services\InventoryService;
 use App\Services\StockCountService;
@@ -26,6 +27,7 @@ class InventoryController extends Controller
         public InventoryService $inventoryService,
         public BarcodeService $barcodeService,
         public StockCountService $stockCountService,
+        public AuditService $auditService,
     ) {}
 
     public function index(Request $request): View
@@ -159,10 +161,14 @@ class InventoryController extends Controller
                 ->whereNotNull('technician_id')
                 ->where('quotation_status', 'Approved')
                 ->whereNotIn('status', [
+                    RepairTicket::STATUS_READY_FOR_PICKUP,
                     RepairTicket::STATUS_RELEASED,
                     RepairTicket::STATUS_ESTIMATE_DECLINED,
                     RepairTicket::STATUS_CANCELLED,
+                    RepairTicket::STATUS_UNREPAIRABLE,
+                    'Ready for pickup',
                     'Completed',
+                    'Declined / Closed',
                 ])
                 ->latest('id');
 
@@ -478,6 +484,12 @@ class InventoryController extends Controller
 
         $this->stockCountService->saveCounts($stockCount, $validated['items']);
 
+        $this->auditService->log(
+            category: 'inventory',
+            actionText: "{$request->user()->name} saved draft counts for physical stock count {$stockCount->reference_number}.",
+            user: $request->user(),
+        );
+
         return redirect()
             ->route('parts.index')
             ->with('status_message', "Saved physical counts for {$stockCount->reference_number}.");
@@ -550,8 +562,6 @@ class InventoryController extends Controller
             'compatible_model' => $part->compatible_model,
             'bin_location' => $part->bin_location,
             'supplier_name' => $part->supplier_name,
-            'cost_price' => (float) $part->cost_price,
-            'markup_percent' => $part->effectiveMarkupPercent(),
             'unit_price' => (float) $part->unit_price,
             'stock_quantity' => $part->stock_quantity,
             'reorder_level' => $part->reorder_level,
@@ -561,6 +571,8 @@ class InventoryController extends Controller
         ];
 
         if (! $request->user()->isTechnician()) {
+            $payload['cost_price'] = (float) $part->cost_price;
+            $payload['markup_percent'] = $part->effectiveMarkupPercent();
             $payload['inventory_value'] = $part->costInventoryValue();
             $payload['retail_value'] = $part->retailInventoryValue();
         }

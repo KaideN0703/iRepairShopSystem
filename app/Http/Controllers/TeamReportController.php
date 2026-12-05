@@ -43,7 +43,14 @@ class TeamReportController extends Controller
 
         $allOpenTickets = RepairTicket::query()
             ->with(['device', 'technician'])
-            ->whereNotIn('status', ['Completed', 'Released', 'Declined / Closed'])
+            ->whereNotIn('status', [
+                RepairTicket::STATUS_RELEASED,
+                RepairTicket::STATUS_ESTIMATE_DECLINED,
+                RepairTicket::STATUS_CANCELLED,
+                RepairTicket::STATUS_UNREPAIRABLE,
+                'Completed',
+                'Declined / Closed',
+            ])
             ->get();
 
         $assignedCount = $allOpenTickets->whereNotNull('technician_id')->count();
@@ -211,12 +218,28 @@ class TeamReportController extends Controller
 
         $tab = (string) $request->query('tab', 'Repairs');
         $period = (string) $request->query('period', 'ytd');
+        $search = trim((string) $request->query('q', ''));
+        $searchLower = mb_strtolower($search);
+
         $reportData = $this->reportAnalyticsService->buildReportTab($tab, $period);
+        if ($searchLower !== '') {
+            $reportData['rows'] = array_values(array_filter(
+                $reportData['rows'],
+                static fn (array $row): bool => str_contains(mb_strtolower(implode(' ', $row)), $searchLower)
+            ));
+        }
+
         $csv = $this->reportAnalyticsService->toCsv($reportData['heads'], $reportData['rows']);
         $filename = 'irepair-'.Str::slug($tab).'-'.now()->format('Ymd').'.csv';
 
+        $this->auditService->log(
+            category: 'system',
+            actionText: "Exported {$tab} report CSV (".count($reportData['rows']).' rows'.($search !== '' ? ", filter: {$search}" : '').').',
+            user: $request->user(),
+        );
+
         return response()->streamDownload(static function () use ($csv): void {
             echo $csv;
-        }, $filename, ['Content-Type' => 'text/csv']);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 }
