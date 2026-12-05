@@ -26,6 +26,12 @@
 <div class="min-h-screen flex flex-col relative"
      x-data="{
          activeTab: @js($tab),
+         selectTab(tab) {
+             this.activeTab = tab;
+             const url = new URL(window.location.href);
+             url.searchParams.set('tab', tab);
+             history.replaceState(history.state, '', url);
+         },
          draft: '',
          attachPreview: '',
          lightbox: null,
@@ -166,12 +172,15 @@
         @if(! $ticket)
             {{-- FULL-SCREEN TRACK REPAIR SEARCH STAGE --}}
             <div class="w-full min-h-[calc(100dvh-116px)] flex flex-col items-center justify-center gap-10 py-6 sm:py-10">
-                {{-- TOP SINGLE-ROW SEARCH BAR --}}
+                <div class="text-center max-w-[540px]">
+                    <h1 id="track-repair-heading" class="hd text-3xl sm:text-[42px] leading-tight m-0">Track your repair or inquiry</h1>
+                    <p class="hint mt-3 mb-0" id="track-reference-help">Enter the reference number on your repair slip or in your confirmation email.</p>
+                </div>
                 <search class="w-full max-w-[700px]">
                     <form action="{{ route('portal.track') }}" method="GET" class="flex flex-col gap-3" aria-label="Track your repair or inquiry">
                         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
                             <div class="relative flex-1">
-                                <label for="ref" class="sr-only">Repair reference number</label>
+                                <label for="ref" class="sr-only">Repair or inquiry reference number</label>
                                 <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-[var(--ink-muted)]" aria-hidden="true">
                                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
                                 </span>
@@ -184,7 +193,8 @@
                                        spellcheck="false"
                                        enterkeyhint="search"
                                        autocomplete="off"
-                                       placeholder="Enter your repair or inquiry reference number (e.g. REP-2026-0001 or INQ-2026-0001)"
+                                       placeholder="REP-2026-0001 or INQ-2026-0001"
+                                       aria-describedby="track-reference-help"
                                        x-model="refInput"
                                        required>
                             </div>
@@ -236,52 +246,6 @@
                         @endif
                     </section>
                 @else
-
-                {{-- CENTERED HERO BLOCK --}}
-                <div class="text-center flex flex-col items-center max-w-[540px] px-2">
-                    <div class="w-14 h-14 rounded-2xl bg-[var(--status-warn-bg)] border border-[var(--accent-amber)]/35 text-[var(--link-amber)] inline-flex items-center justify-center mb-5" aria-hidden="true">
-                        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-                    </div>
-                    <h1 id="track-repair-heading" class="hd text-3xl sm:text-[42px] leading-[1.1] tracking-tight m-0">Track your repair</h1>
-                    <p class="hint text-sm sm:text-base mt-3 mb-0 leading-relaxed">
-                        Enter the <strong class="font-semibold text-[var(--ink-primary)]">reference number</strong> printed on your repair slip or sent to your email.
-                    </p>
-                </div>
-
-                {{-- 4-COLUMN FEATURE CARDS --}}
-                <div class="w-full max-w-[1040px] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div class="panel p-5 flex flex-col gap-2.5">
-                        <span class="w-9 h-9 rounded-lg bg-[var(--status-warn-bg)] text-[var(--link-amber)] inline-flex items-center justify-center shrink-0" aria-hidden="true">
-                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-                        </span>
-                        <h2 class="hd text-[15px] m-0">Real-time updates</h2>
-                        <p class="hint text-xs leading-relaxed m-0">Follow every bench stage from check-in to pickup as your technician updates your ticket.</p>
-                    </div>
-
-                    <div class="panel p-5 flex flex-col gap-2.5">
-                        <span class="w-9 h-9 rounded-lg bg-[var(--status-warn-bg)] text-[var(--link-amber)] inline-flex items-center justify-center shrink-0" aria-hidden="true">
-                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>
-                        </span>
-                        <h2 class="hd text-[15px] m-0">Quote always visible</h2>
-                        <p class="hint text-xs leading-relaxed m-0">Review your diagnosis, itemized parts and labor estimate, and approve online before work begins.</p>
-                    </div>
-
-                    <div class="panel p-5 flex flex-col gap-2.5">
-                        <span class="w-9 h-9 rounded-lg bg-[var(--status-warn-bg)] text-[var(--link-amber)] inline-flex items-center justify-center shrink-0" aria-hidden="true">
-                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                        </span>
-                        <h2 class="hd text-[15px] m-0">Direct reference code</h2>
-                        <p class="hint text-xs leading-relaxed m-0">Use one repair order reference to see all devices registered on that visit.</p>
-                    </div>
-
-                    <div class="panel p-5 flex flex-col gap-2.5">
-                        <span class="w-9 h-9 rounded-lg bg-[var(--status-warn-bg)] text-[var(--link-amber)] inline-flex items-center justify-center shrink-0" aria-hidden="true">
-                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                        </span>
-                        <h2 class="hd text-[15px] m-0">Contact the shop</h2>
-                        <p class="hint text-xs leading-relaxed m-0">Message our team directly, inspect repair photos, and rate your experience once fixed.</p>
-                    </div>
-                </div>
 
                 {{-- SECONDARY: NEW REPAIR INQUIRY --}}
                 <section class="w-full max-w-[1040px] panel p-5 sm:p-6" x-data="{ inquiryOpen: {{ $errors->any() ? 'true' : 'false' }}, inquiryCategory: @js(old('issue_category', '')) }" aria-labelledby="portal-inquiry-heading">
@@ -479,46 +443,19 @@
                     </div>
                     <p class="m-0 text-sm">
                         {{ $orderSummary['devices'] }} {{ Str::plural('device', $orderSummary['devices']) }}
-                        · {{ $orderSummary['ongoing'] }} ongoing
-                        · {{ $orderSummary['ready'] }} ready for pickup
-                        · {{ $orderSummary['released'] }} released
-                        @if($orderSummary['returns_due'])
-                            · {{ $orderSummary['returns_due'] }} available for return
-                        @endif
-                        @if($orderSummary['returned'])
-                            · {{ $orderSummary['returned'] }} returned
-                        @endif
+                        · <x-order-stage-counts :counts="$orderSummary['stage_counts']" />
                     </p>
                     @if($order->jobs->count() > 1)
                         <ul class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-5 list-none m-0 p-0">
                             @foreach($order->jobs as $job)
-                                @php
-                                    $jobProgress = $job->progressPercent();
-                                    $jobNeedsApproval = $job->latestQuotation && $job->latestQuotation->isPending();
-                                    $jobBarClass = $job->isReturnOutcome()
-                                        ? 'bg-[var(--status-danger-fg)]'
-                                        : ($job->isFixed() ? 'bg-[var(--status-success-fg)]' : 'bg-[var(--accent-amber)]');
-                                @endphp
                                 <li class="flex items-start justify-between gap-3 p-3 rounded-lg border {{ $job->is($ticket) ? 'border-[var(--accent-amber)] bg-[var(--surface-selected)]/40' : 'border-transparent border-t-[var(--border-row)] rounded-none px-0' }}">
                                     <div class="min-w-0 flex-1">
                                         <div class="font-semibold wrap-break-word flex items-center gap-1.5 flex-wrap">
                                             <span>{{ $job->deviceSummaryLabel() }}</span>
                                             <span class="hint text-xs font-normal">(Device {{ $loop->iteration }})</span>
-                                            @if($jobNeedsApproval)
-                                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[var(--status-warn-bg)] text-[var(--status-warn-fg)] border border-[var(--accent-amber)]/40">Action needed</span>
-                                            @endif
                                         </div>
                                         <div class="flex items-center justify-between gap-2 mt-0.5 text-xs">
-                                            <span class="hint">{{ $job->isReturnOutcome() ? ($job->released_at ? 'Returned' : 'Available for return') : $job->portalStatusLabel() }}</span>
-                                            <span class="font-semibold tabular-nums text-[var(--ink-primary)] shrink-0">{{ $jobProgress }}%</span>
-                                        </div>
-                                        <div class="mt-1.5 h-1.5 w-full rounded-full bg-[var(--surface-muted-pill)] overflow-hidden"
-                                             role="progressbar"
-                                             aria-valuenow="{{ $jobProgress }}"
-                                             aria-valuemin="0"
-                                             aria-valuemax="100"
-                                             aria-label="{{ $job->deviceSummaryLabel() }} progress: {{ $jobProgress }}%">
-                                            <div class="h-full rounded-full {{ $jobBarClass }}" style="width: {{ $jobProgress }}%"></div>
+                                            <span class="hint">{{ $job->customerStageLabel() }}</span>
                                         </div>
                                     </div>
                                     @if($job->is($ticket))
@@ -560,91 +497,32 @@
                 $progressPercent = $ticket->progressPercent();
                 $isReturnOutcome = $ticket->isReturnOutcome();
                 $isCompletedTone = ! $isReturnOutcome && $ticket->isFixed();
-
-                $statusBadgeClasses = match (true) {
-                    $isReturnOutcome => 'bg-[var(--status-danger-bg)] border-[var(--status-danger-fg)]/25 text-[var(--status-danger-fg)]',
-                    $isCompletedTone => 'bg-[var(--status-success-bg)] border-[var(--status-success-fg)]/25 text-[var(--status-success-fg)]',
-                    default => 'bg-[var(--status-warn-bg)] border-[var(--accent-amber)]/35 text-[var(--status-warn-fg)]',
-                };
-                $statusDotClass = match (true) {
-                    $isReturnOutcome => 'bg-[var(--status-danger-fg)]',
-                    $isCompletedTone => 'bg-[var(--status-success-fg)]',
-                    default => 'bg-[var(--accent-amber)]',
-                };
                 $progressFillClass = match (true) {
                     $isReturnOutcome => 'bg-[var(--status-danger-fg)]',
                     $isCompletedTone => 'bg-[var(--status-success-fg)]',
                     default => 'bg-[var(--accent-amber)]',
                 };
-                $progressFlow = \App\Models\RepairTicket::FLOW;
-                $flowGroup = $ticket->statusGroup();
-                $flowIndex = array_search($flowGroup, $progressFlow, true);
-                if ($flowGroup === \App\Models\RepairTicket::STATUS_ON_HOLD) {
-                    $flowIndex = array_search(\App\Models\RepairTicket::STATUS_IN_PROGRESS, $progressFlow, true);
-                }
-                $activeDeviceNumber = ($order && $order->jobs->count() > 1)
-                    ? ($order->jobs->search(fn ($j) => $j->is($ticket)) + 1)
-                    : null;
 
-                $statusTitle = match (true) {
-                    $ticket->isReturnOutcome() && $ticket->released_at !== null => 'Device Returned',
-                    $ticket->canReturnToCustomer() => 'Available for Return',
-                    default => match ($ticket->status) {
-                        \App\Models\RepairTicket::STATUS_RECEIVED => 'Device Received',
-                        \App\Models\RepairTicket::STATUS_DIAGNOSING => 'Technical Diagnosis',
-                        \App\Models\RepairTicket::STATUS_AWAITING_CUSTOMER_APPROVAL => 'Customer Approval',
-                        \App\Models\RepairTicket::STATUS_AWAITING_TECHNICIAN_ASSIGNMENT => 'Technician Assignment',
-                        \App\Models\RepairTicket::STATUS_ASSIGNED => 'Technician Assigned',
-                        \App\Models\RepairTicket::STATUS_IN_PROGRESS => 'Repair in Progress',
-                        \App\Models\RepairTicket::STATUS_ON_HOLD => 'Repair on Hold',
-                        \App\Models\RepairTicket::STATUS_AWAITING_PARTS => 'Waiting for Parts',
-                        \App\Models\RepairTicket::STATUS_QUALITY_CHECK => 'Quality Check',
-                        \App\Models\RepairTicket::STATUS_READY_FOR_PICKUP => 'Ready for Pickup',
-                        \App\Models\RepairTicket::STATUS_RELEASED => 'Device Released',
-                        default => $ticket->portalStatusLabel(),
-                    },
-                };
-                $statusSub = match (true) {
-                    $ticket->isReturnOutcome() && $ticket->released_at !== null => 'Your device has been returned. Thank you for visiting iRepair Gadget Service Center.',
-                    $ticket->canReturnToCustomer() => 'Visit our counter to collect your device.',
-                    default => match ($ticket->status) {
-                        \App\Models\RepairTicket::STATUS_RECEIVED => 'We have received your device and queued it for technician inspection.',
-                        \App\Models\RepairTicket::STATUS_DIAGNOSING => 'A technician is inspecting your device to prepare your repair estimate.',
-                        \App\Models\RepairTicket::STATUS_AWAITING_CUSTOMER_APPROVAL => 'Your repair estimate is ready. Please review and approve or decline below.',
-                        \App\Models\RepairTicket::STATUS_AWAITING_TECHNICIAN_ASSIGNMENT => 'Your estimate has been approved. We are assigning a technician to your device.',
-                        \App\Models\RepairTicket::STATUS_ASSIGNED => 'A technician has been assigned and will begin repairing your device shortly.',
-                        \App\Models\RepairTicket::STATUS_ON_HOLD, \App\Models\RepairTicket::STATUS_AWAITING_PARTS => 'Your repair is temporarily on hold while waiting for parts or confirmation.',
-                        \App\Models\RepairTicket::STATUS_QUALITY_CHECK => 'Your repair is finished and undergoing final quality testing.',
-                        \App\Models\RepairTicket::STATUS_READY_FOR_PICKUP => 'Quality checks are complete. Your device is ready for pickup at our counter.',
-                        \App\Models\RepairTicket::STATUS_RELEASED => 'Your device has been released. Thank you for choosing iRepair Gadget Service Center.',
-                        \App\Models\RepairTicket::STATUS_IN_PROGRESS => 'Our technician is actively repairing your device and will update you here.',
-                        default => 'Check the repair timeline for the latest update.',
-                    },
-                };
+                $approvalNextStep = $ticket->technician_id
+                    ? 'Approval authorizes your assigned technician to continue.'
+                    : 'After approval, the shop will assign a technician.';
 
                 $photosByStage = $ticket->photos->keyBy('stage');
-                $photoCards = [
+                $photoStages = [
+                    ['stage' => \App\Models\RepairTicketPhoto::STAGE_INQUIRY, 'label' => 'Photo from your inquiry'],
                     ['stage' => 'before_front', 'label' => 'Before repair, front'],
                     ['stage' => 'before_back', 'label' => 'Before repair, back'],
                     ['stage' => 'during', 'label' => 'During repair'],
                     ['stage' => 'after', 'label' => 'After repair'],
                 ];
+                $photoCards = array_filter($photoStages, fn (array $stage): bool => $photosByStage->has($stage['stage']));
             @endphp
 
             {{-- ABOVE-THE-FOLD PENDING QUOTATION APPROVAL CTA --}}
             @if($pendingQuote)
-                <section class="panel p-4 sm:p-5 border-[var(--accent-amber)] bg-[var(--status-warn-bg)] flex flex-wrap items-center justify-between gap-4" aria-label="Pending repair estimate approval">
-                    <div class="min-w-0 flex-1">
-                        <span class="text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--status-warn-fg)] block">Action required · Estimate v{{ $pendingQuote->version }}</span>
-                        <div class="hd text-lg sm:text-xl mt-0.5 text-[var(--ink-primary)] tabular-nums">
-                            ₱{{ number_format((float) $pendingQuote->estimated_total, 2) }} — {{ $pendingQuote->recommended_repair }}
-                        </div>
-                        <p class="hint text-xs mt-0.5 mb-0">Approve to start repair work, or decline with zero repair charges.</p>
-                    </div>
-                    <div class="flex items-center gap-2 shrink-0 flex-wrap">
-                        <button type="button" class="btn btn-p text-xs sm:text-sm" @click="confirmDecision = 'Approved'">Approve estimate</button>
-                        <button type="button" class="btn btn-q text-xs sm:text-sm text-[var(--status-danger-fg)]" @click="confirmDecision = 'Declined'">Decline</button>
-                    </div>
+                <section class="panel p-4 sm:p-5 border-[var(--accent-amber)] bg-[var(--status-warn-bg)] flex flex-col sm:flex-row sm:items-center justify-between gap-3" aria-label="Pending repair estimate approval">
+                    <p class="font-semibold m-0">Your estimate is ready for review.</p>
+                    <a class="btn btn-p shrink-0 self-start sm:self-auto" href="{{ route('portal.track', ['ref' => $ref, 'device' => $order ? $ticket->id : null, 'tab' => 'progress']) }}#estimate-heading">Review estimate</a>
                 </section>
             @endif
 
@@ -658,7 +536,6 @@
                         <h1 class="hd text-2xl sm:text-[26px] leading-[1.15] mt-0.5 mb-0">{{ $ticket->deviceSummaryLabel() }}</h1>
                     @endif
                 </div>
-                <a href="{{ route('portal.track') }}" class="btn btn-q text-xs sm:text-sm no-underline shrink-0">Track another repair</a>
             </div>
 
             {{-- 2-COLUMN CUSTOMER PORTAL LAYOUT --}}
@@ -667,20 +544,12 @@
                 <div class="lg:col-span-8 flex flex-col gap-5 min-w-0">
                     {{-- MAIN TICKET STATUS CARD --}}
                     <section class="panel p-5 sm:p-6 flex flex-col gap-4" aria-label="Repair status">
-                        <div>
-                            <span class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--ink-muted)] block">
-                                Repair ticket
-                                @if($activeDeviceNumber)
-                                    · Device {{ $activeDeviceNumber }} of {{ $order->jobs->count() }}
-                                @endif
-                            </span>
-                            <span class="hd text-xl sm:text-[22px] tracking-tight tabular-nums block mt-1 text-[var(--ink-primary)]">{{ $ticket->trackingReference() }}</span>
-                            <span class="hint text-sm block mt-0.5">{{ $ticket->deviceSummaryLabel() }}</span>
-                        </div>
-
+                        @unless($order)
+                            <p class="hint text-sm m-0">Reference {{ $ticket->trackingReference() }}</p>
+                        @endunless
                         <div class="p-4 sm:p-5 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-row)] flex flex-col gap-3.5">
                             <div class="flex items-center justify-between gap-3">
-                                <h2 class="hd text-base sm:text-[17px] leading-snug m-0 text-[var(--ink-primary)]">{{ $statusTitle }}</h2>
+                                <h2 class="hd text-base sm:text-[17px] leading-snug m-0 text-[var(--ink-primary)]">{{ $ticket->customerStageLabel() }}</h2>
                                 <span class="text-[var(--ink-muted)] shrink-0" aria-hidden="true">
                                     @if($isReturnOutcome)
                                         <svg class="w-4 h-4 text-[var(--status-danger-fg)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
@@ -701,7 +570,7 @@
                                 <div class="h-full rounded-full transition-all duration-300 {{ $progressFillClass }}" style="width: {{ $progressPercent }}%"></div>
                             </div>
 
-                            <p class="hint text-sm m-0 leading-relaxed">{{ $statusSub }}</p>
+                            <p class="hint text-sm m-0 leading-relaxed">{{ $ticket->customerStageHint() }}</p>
 
                             @if($ticket->updated_at)
                                 <p class="hint text-xs sm:text-[13px] m-0 flex items-center gap-2">
@@ -721,7 +590,6 @@
                                 </div>
                                 <div class="divide-y divide-[var(--border-row)]">
                                     @foreach($ticket->ticketDevices as $tDev)
-                                        @php $tDevProgress = $tDev->progressPercent(); @endphp
                                         <div class="py-2.5 first:pt-0 last:pb-0 flex flex-col gap-1.5">
                                             <div class="flex items-center justify-between gap-3 flex-wrap">
                                                 <div class="min-w-0">
@@ -729,17 +597,10 @@
                                                     <div class="hint text-xs">{{ $tDev->problem_description }}</div>
                                                 </div>
                                                 <div class="flex items-center gap-2 shrink-0">
-                                                    <span class="text-xs font-semibold tabular-nums text-[var(--ink-primary)]">{{ $tDevProgress }}%</span>
-                                                    <span class="{{ $tDev->chipClass() }}">{{ $tDev->status }}</span>
+                                                    @unless($ticket->isClosed())
+                                                        <span class="{{ $tDev->chipClass() }}">{{ \App\Models\RepairTicket::customerLabelForStatus($ticket->statusForDevice($tDev)) }}</span>
+                                                    @endunless
                                                 </div>
-                                            </div>
-                                            <div class="h-1.5 w-full rounded-full bg-[var(--surface-muted-pill)] overflow-hidden"
-                                                 role="progressbar"
-                                                 aria-valuenow="{{ $tDevProgress }}"
-                                                 aria-valuemin="0"
-                                                 aria-valuemax="100"
-                                                 aria-label="{{ $tDev->device?->brand_model ?? 'Device' }} progress: {{ $tDevProgress }}%">
-                                                <div class="h-full rounded-full bg-[var(--accent-amber)]" style="width: {{ $tDevProgress }}%"></div>
                                             </div>
                                         </div>
                                     @endforeach
@@ -754,23 +615,13 @@
 
                         <dl class="grid grid-cols-1 sm:grid-cols-3 gap-3 m-0">
                             <div><dt class="hint">Payment</dt><dd class="m-0 font-semibold">{{ $isPaid ? 'Paid' : ($finalAmount !== null ? 'Due at pickup' : 'No payment due yet') }}</dd></div>
-                            <div><dt class="hint">Estimate</dt><dd class="m-0 font-semibold">{{ $quotationAmount !== null ? '₱'.number_format((float) $quotationAmount, 2) : 'Pending diagnosis' }}</dd></div>
+                            @unless($pendingQuote)
+                                <div><dt class="hint">Estimate</dt><dd class="m-0 font-semibold">{{ $quotationAmount !== null ? '₱'.number_format((float) $quotationAmount, 2) : 'Pending diagnosis' }}</dd></div>
+                            @endunless
                             @if($finalAmount !== null)
                                 <div><dt class="hint">{{ $isPaid ? 'Total paid' : 'Balance due' }}</dt><dd class="m-0 font-semibold">₱{{ number_format((float) $finalAmount, 2) }}</dd></div>
                             @endif
                         </dl>
-
-                        <section class="border-t border-[var(--border-row)] pt-4" aria-labelledby="device-timeline-heading">
-                            <h3 class="hd text-base m-0" id="device-timeline-heading">Repair timeline</h3>
-                            <ol class="list-none m-0 p-0 divide-y divide-[var(--border-row)]">
-                                @foreach($timeline as $event)
-                                    <li class="py-2 flex flex-wrap justify-between gap-x-4 text-sm">
-                                        <span>{{ $event['label'] }}</span>
-                                        <time class="hint" datetime="{{ $event['date']->toAtomString() }}">{{ $event['date']->format('M j, Y g:i a') }}</time>
-                                    </li>
-                                @endforeach
-                            </ol>
-                        </section>
                     </section>
 
                     {{-- MINIMALIST UNDERLINED 3-TAB BAR --}}
@@ -788,9 +639,9 @@
                                     :aria-selected="(activeTab === '{{ $tKey }}').toString()"
                                     :tabindex="activeTab === '{{ $tKey }}' ? 0 : -1"
                                     class="portal-tab"
-                                    @click="activeTab = '{{ $tKey }}'"
-                                    @keydown.arrow-right.prevent="activeTab = '{{ $nextTabKey }}'; $nextTick(() => document.getElementById('portal-tab-{{ $nextTabKey }}')?.focus())"
-                                    @keydown.arrow-left.prevent="activeTab = '{{ $prevTabKey }}'; $nextTick(() => document.getElementById('portal-tab-{{ $prevTabKey }}')?.focus())">
+                                    @click="selectTab('{{ $tKey }}')"
+                                    @keydown.arrow-right.prevent="selectTab('{{ $nextTabKey }}'); $nextTick(() => document.getElementById('portal-tab-{{ $nextTabKey }}')?.focus())"
+                                    @keydown.arrow-left.prevent="selectTab('{{ $prevTabKey }}'); $nextTick(() => document.getElementById('portal-tab-{{ $prevTabKey }}')?.focus())">
                                 {{ $tLabel }}
                             </button>
                         @endforeach
@@ -801,9 +652,9 @@
                         <section class="panel p-5 sm:p-6 flex flex-col gap-4" aria-label="Diagnosis and repair plan">
                             <div>
                                 <span class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--ink-muted)] block">
-                                    {{ $ticket->hasApprovedQuotation() ? 'Your approved quote' : 'Diagnosis & quote' }}
+                                    {{ $pendingQuote ? 'Estimate for your approval' : ($ticket->hasApprovedQuotation() ? 'Your approved quote' : 'Diagnosis & quote') }}
                                 </span>
-                                <h2 class="hd text-xl leading-tight mt-1 mb-0">Diagnosis &amp; repair plan</h2>
+                                <h2 id="estimate-heading" tabindex="-1" class="hd text-xl leading-tight mt-1 mb-0">Diagnosis &amp; repair plan</h2>
                                 <p class="hint text-sm mt-1.5 mb-0">{{ $explanation }}</p>
                             </div>
 
@@ -862,9 +713,13 @@
                                 <div>
                                     <span class="hd text-base uppercase tracking-[0.04em] block">Total</span>
                                     <span class="hint text-xs">
-                                        {{ $ticket->quotation_status }}
-                                        @if($ticket->approved_quotation_version)
-                                            (v{{ $ticket->approved_quotation_version }})
+                                        @if($pendingQuote)
+                                            {{ $pendingQuote->approval_status }} (v{{ $pendingQuote->version }})
+                                        @else
+                                            {{ $ticket->quotation_status }}
+                                            @if($ticket->approved_quotation_version)
+                                                (v{{ $ticket->approved_quotation_version }})
+                                            @endif
                                         @endif
                                     </span>
                                 </div>
@@ -884,7 +739,7 @@
                                     <input type="hidden" name="decision" x-ref="decisionInput" value="">
 
                                     <div class="text-sm font-semibold text-[var(--ink-primary)]">
-                                        Estimate v{{ $pendingQuote->version }} is awaiting your decision (<span class="tabular-nums">₱{{ number_format((float) $pendingQuote->estimated_total, 2) }}</span>).
+                                        {{ $approvalNextStep }}
                                     </div>
                                     <div class="fld">
                                         <label for="portal-decision-notes" class="text-xs">Notes (optional)</label>
@@ -892,10 +747,10 @@
                                     </div>
                                     <div class="flex flex-wrap gap-2.5">
                                         <button type="button" class="btn btn-p" @click="confirmDecision = 'Approved'">
-                                            Approve Estimate
+                                            Approve estimate
                                         </button>
                                         <button type="button" class="btn btn-q text-[var(--status-danger-fg)]" @click="confirmDecision = 'Declined'">
-                                            Decline Estimate
+                                            Decline estimate
                                         </button>
                                     </div>
                                 </form>
@@ -906,44 +761,32 @@
             {{-- TAB 2: PHOTOS --}}
             <div role="tabpanel" id="portal-panel-photos" aria-labelledby="portal-tab-photos" x-show="activeTab === 'photos'" x-cloak>
                 <section class="panel p-5 sm:p-6 flex flex-col gap-3" aria-label="Photo proof">
-                    <div>
-                        <h2 class="hd text-lg leading-tight m-0">Photos of your device</h2>
-                        <p class="hint text-sm mt-1 mb-0">Our technician photographs your device before, during, and after the repair. Select an uploaded photo to enlarge it.</p>
-                    </div>
+                    <h2 class="hd text-lg leading-tight m-0">Photos of your device</h2>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        @foreach($photoCards as $pc)
-                            @php
-                                $uploaded = $photosByStage->get($pc['stage']);
-                                $uploadedUrl = $uploaded ? $uploaded->url : '';
-                                $cardNote = $uploaded
-                                    ? ($uploaded->caption ?: 'Uploaded by technician')
-                                    : 'Pending technician photo';
-                            @endphp
-                            @if($uploaded)
+                    @if($photoCards === [])
+                        <p class="hint m-0">No device photos have been added yet.</p>
+                    @else
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            @foreach($photoCards as $pc)
+                                @php
+                                    $uploaded = $photosByStage->get($pc['stage']);
+                                    $cardNote = $uploaded->caption;
+                                @endphp
                                 <button type="button"
                                         class="flex flex-col gap-1.5 text-left border border-[var(--border-panel)] rounded-lg p-2.5 bg-[var(--surface-subtle)] cursor-pointer hover:border-[var(--accent-amber-deep)] transition-colors"
                                         aria-label="Enlarge photo: {{ $pc['label'] }}"
                                         @click="lightbox = @js([
                                             'label' => $pc['label'],
                                             'note' => $cardNote,
-                                            'url' => $uploadedUrl,
+                                            'url' => $uploaded->url,
                                         ])">
-                                    <img src="{{ $uploadedUrl }}" alt="{{ $pc['label'] }}" class="w-full h-[140px] object-cover rounded">
+                                    <img src="{{ $uploaded->url }}" width="300" height="140" loading="lazy" alt="{{ $pc['label'] }}" class="w-full h-[140px] object-cover rounded">
                                     <span class="font-semibold text-sm text-[var(--ink-primary)]">{{ $pc['label'] }}</span>
-                                    <span class="hint text-xs">{{ $cardNote }}</span>
+                                    @if($cardNote)<span class="hint text-xs">{{ $cardNote }}</span>@endif
                                 </button>
-                            @else
-                                <div class="flex flex-col gap-1.5 text-left border border-dashed border-[var(--border-control)] rounded-lg p-2.5 bg-[var(--surface-subtle)]">
-                                    <div class="w-full h-[140px] rounded bg-[var(--surface-muted-pill)] flex items-center justify-center text-xs hint text-center px-3">
-                                        Not uploaded yet
-                                    </div>
-                                    <span class="font-semibold text-sm text-[var(--ink-primary)]">{{ $pc['label'] }}</span>
-                                    <span class="hint text-xs">{{ $cardNote }}</span>
-                                </div>
-                            @endif
-                        @endforeach
-                    </div>
+                            @endforeach
+                        </div>
+                    @endif
                 </section>
             </div>
 
@@ -1414,8 +1257,8 @@
                 </h2>
                 <p class="hint text-sm m-0"
                    x-text="confirmDecision === 'Approved'
-                       ? 'You are approving Estimate v{{ $pendingQuote->version }} for ₱{{ number_format((float) $pendingQuote->estimated_total, 2) }}. Our technician will proceed with the repair.'
-                       : 'You are declining Estimate v{{ $pendingQuote->version }}. No repair work will be charged, and you can pick up your device at the counter.'">
+                       ? 'You are approving Estimate v{{ $pendingQuote->version }} for ₱{{ number_format((float) $pendingQuote->estimated_total, 2) }}. {{ $approvalNextStep }}'
+                       : 'You are declining Estimate v{{ $pendingQuote->version }}. {{ $ticket->approved_quotation_version ? 'Your previously approved estimate remains in effect.' : 'No repair work will be charged. You can collect your device at the counter.' }}'">
                 </p>
                 <div class="flex justify-end gap-2.5 pt-2">
                     <button type="button" class="btn btn-q" @click="confirmDecision = null">Cancel</button>

@@ -19,30 +19,35 @@
         <div class="flex gap-2 flex-wrap items-center no-print">
             <button type="button" class="btn btn-q h-9 px-3.5 text-xs" onclick="window.print()">Print</button>
             <button type="button" class="btn btn-q h-9 px-3.5 text-xs" @click="exportOpen = true">Preview CSV</button>
-            <a href="{{ route('reports.export', ['tab' => $tab, 'period' => $period]) }}" data-no-skeleton class="btn btn-p h-9 px-3.5 text-xs">Export CSV</a>
+            <a href="{{ route('reports.export', ['tab' => $tab, 'period' => $period, 'q' => $search !== '' ? $search : null]) }}" data-no-skeleton class="btn btn-p h-9 px-3.5 text-xs">Export CSV</a>
         </div>
     </header>
 
-    {{-- REPORT CATEGORY TABS --}}
-    <nav aria-label="Report categories" class="flex flex-wrap gap-1.5 border-b border-[#E3DFD5] pb-2.5 no-print">
-        @foreach($tabs as $t)
-            <a href="{{ route('reports.index', array_filter(['tab' => $t, 'period' => $period])) }}"
-               class="tab-pill {{ $tab === $t ? 'active' : '' }}"
-               @if($tab === $t) aria-current="page" @endif>
-                {{ $t }}
-            </a>
-        @endforeach
-    </nav>
+    <form action="{{ route('reports.index') }}" method="GET" class="flex flex-wrap items-end gap-2 no-print">
+        <input type="hidden" name="period" value="{{ $period }}">
+        @if($search !== '')
+            <input type="hidden" name="q" value="{{ $search }}">
+        @endif
+        <div class="fld w-full sm:w-72">
+            <label for="report-category">Report</label>
+            <select id="report-category" class="input-box" name="tab">
+                @foreach($reportGroups as $label => $reports)
+                    <optgroup label="{{ $label }}">
+                        @foreach($reports as $report)
+                            <option value="{{ $report }}" @selected($report === $tab)>{{ $report }}</option>
+                        @endforeach
+                    </optgroup>
+                @endforeach
+            </select>
+        </div>
+        <button type="submit" class="btn btn-q">View report</button>
+    </form>
 
-    {{-- SUMMARY METRICS --}}
-    <section class="grid grid-cols-1 sm:grid-cols-3 gap-3" aria-label="Report metrics summary">
-        @foreach($reportData['tiles'] as $idx => $tile)
-            <div class="panel px-5 py-4 {{ $idx === 0 ? 'border-l-4 border-l-[#F5A623]' : '' }}">
-                <span class="hint text-xs font-semibold uppercase tracking-wide block">{{ $tile['label'] }}</span>
-                <span class="hd text-[28px] leading-tight block mt-1 tabular-nums">{{ $tile['n'] }}</span>
-            </div>
+    <dl class="m-0 flex flex-wrap gap-x-6 gap-y-2 text-sm" aria-label="Report metrics summary">
+        @foreach($reportData['tiles'] as $tile)
+            <div class="flex gap-1.5"><dt class="hint">{{ $tile['label'] }}</dt><dd class="m-0 font-semibold tabular-nums">{{ $tile['n'] }}</dd></div>
         @endforeach
-    </section>
+    </dl>
 
     {{-- INCOME VISUAL CHART --}}
     @if($tab === 'Income' && ! empty($incomeSeries))
@@ -58,7 +63,7 @@
                 @if(isset($reportData['periods']))
                     <nav aria-label="Report period" class="flex flex-wrap gap-1.5 items-center no-print">
                         @foreach($reportData['periods'] as $p)
-                            <a href="{{ route('reports.index', ['tab' => $tab, 'period' => $p['key']]) }}"
+                            <a href="{{ route('reports.index', ['tab' => $tab, 'period' => $p['key'], 'q' => $search !== '' ? $search : null]) }}"
                                class="tab-pill {{ $p['active'] ? 'active' : '' }}"
                                @if($p['active']) aria-current="page" @endif>
                                 {{ $p['label'] }}
@@ -75,10 +80,10 @@
                         $heightPct = max(8, (int) round(($bar['thousands'] / $maxChartVal) * 100));
                     @endphp
                     <div class="flex flex-col items-center gap-1.5 h-full justify-end">
-                        <span class="text-[11px] font-semibold tabular-nums text-[#4F5D56]">₱{{ number_format($bar['thousands'], 1) }}k</span>
-                        <div class="w-full max-w-[36px] rounded-t-md transition-all {{ $bar['isLatest'] ? 'bg-[#F5A623]' : 'bg-[#111111]' }}"
+                        <span class="text-[11px] font-semibold tabular-nums text-[var(--ink-primary)]">₱{{ number_format($bar['thousands'], 1) }}k</span>
+                        <div class="w-full max-w-[36px] rounded-t-md transition-all {{ $bar['isLatest'] ? 'bg-[var(--accent-amber)]' : 'bg-[var(--ink-muted)]' }}"
                              style="height: {{ $heightPct }}%;"></div>
-                        <span class="text-[11px] font-medium text-[#7A7467]">{{ $bar['month'] }}</span>
+                        <span class="text-[11px] font-medium text-[var(--ink-muted)]">{{ $bar['month'] }}</span>
                     </div>
                 @endforeach
             </div>
@@ -87,7 +92,7 @@
         <nav aria-label="Report period" class="flex flex-wrap gap-2 items-center no-print">
             <span class="hint text-xs font-semibold">Period:</span>
             @foreach($reportData['periods'] as $p)
-                <a href="{{ route('reports.index', ['tab' => $tab, 'period' => $p['key']]) }}"
+                <a href="{{ route('reports.index', ['tab' => $tab, 'period' => $p['key'], 'q' => $search !== '' ? $search : null]) }}"
                    class="tab-pill {{ $p['active'] ? 'active' : '' }}"
                    @if($p['active']) aria-current="page" @endif>
                     {{ $p['label'] }}
@@ -103,7 +108,7 @@
             : 1;
     @endphp
     <section class="panel overflow-hidden">
-        <div class="px-5 py-3.5 border-b border-[#E3DFD5] bg-[#FBFAF7] flex flex-wrap items-center justify-between gap-3 no-print">
+        <div class="px-5 py-3.5 border-b border-[var(--border-row)] bg-[var(--surface-subtle)] flex flex-wrap items-center justify-between gap-3 no-print">
             <div class="font-semibold text-sm">{{ $tab }} breakdown</div>
             <search>
                 <form action="{{ route('reports.index') }}" method="GET" class="flex gap-2 items-center flex-wrap">
@@ -144,8 +149,8 @@
                                     $barPct = $rowVal > 0 ? max(4, (int) round(($rowVal / $repairsMaxCount) * 100)) : 0;
                                 @endphp
                                 <td>
-                                    <div class="h-2 rounded-full bg-[#ECE8DF] overflow-hidden">
-                                        <div class="h-full rounded-full bg-[#F5A623]" style="width: {{ $barPct }}%;"></div>
+                                    <div class="h-2 rounded-full bg-[var(--surface-muted-pill)] overflow-hidden">
+                                        <div class="h-full rounded-full bg-[var(--accent-amber)]" style="width: {{ $barPct }}%;"></div>
                                     </div>
                                 </td>
                             @endif
@@ -153,14 +158,14 @@
                     @empty
                         <tr>
                             <td colspan="{{ count($reportData['heads']) + ($tab === 'Repairs' ? 1 : 0) }}" class="p-8 text-center hint">
-                                No records match "{{ $search }}".
+                                {{ $search !== '' ? 'No records match "' . $search . '".' : 'No records found for this period.' }}
                             </td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
-        <div class="flex justify-between items-center gap-3 px-5 py-3 border-t border-[#E3DFD5] bg-[#FBFAF7] text-xs">
+        <div class="flex justify-between items-center gap-3 px-5 py-3 border-t border-[var(--border-row)] bg-[var(--surface-subtle)] text-xs">
             <span class="hint">Showing {{ count($reportData['rows']) }} of {{ $totalRows }} rows</span>
             <span class="hint">{{ $tab }} report</span>
         </div>
@@ -171,16 +176,13 @@
             @close="exportOpen = false"
             closedby="any"
             aria-labelledby="export-csv-title"
-            class="shop-dialog shop-dialog--wide border-t-4 border-t-[#F5A623]">
+            class="shop-dialog shop-dialog--wide border-t-4 border-t-[var(--accent-amber)]">
         <div class="p-6 flex flex-col gap-3.5">
-            <h2 id="export-csv-title" class="hd text-[26px] leading-tight m-0">Export: {{ $tab }}</h2>
-            <p class="hint m-0 text-sm">CSV preview of the current report. Download as a spreadsheet file or print.</p>
+            <h2 id="export-csv-title" class="hd text-[26px] leading-tight m-0">{{ $tab }} CSV preview</h2>
             <label for="reports-csv-preview" class="visually-hidden">CSV export preview</label>
             <textarea id="reports-csv-preview" class="input-box font-mono text-xs min-h-[220px]" readonly>{{ $csvPreview }}</textarea>
             <div class="flex gap-2.5 justify-end no-print">
                 <button type="button" class="btn btn-q" @click="exportOpen = false">Close</button>
-                <button type="button" class="btn btn-q" onclick="window.print()">Print</button>
-                <a href="{{ route('reports.export', ['tab' => $tab, 'period' => $period]) }}" data-no-skeleton class="btn btn-p">Download .csv</a>
             </div>
         </div>
     </dialog>

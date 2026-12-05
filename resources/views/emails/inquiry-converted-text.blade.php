@@ -14,7 +14,7 @@ Dear {{ $inquiry->customer_name }},
 Your device ({{ $inquiry->deviceFullName() }}) has been checked in at our shop, and your inquiry {{ $inquiry->reference_number }} has been converted into an official repair transaction.
 
 Official Repair Ticket: {{ $ticket->trackingReference() }}
-Status: {{ $ticket->status }}
+Status: {{ $ticket->portalStatusLabel() }}
 
 Track Repair Progress:
 {{ $trackUrl }}

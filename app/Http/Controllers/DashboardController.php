@@ -26,6 +26,10 @@ class DashboardController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
+        if ($user->isAdministrator()) {
+            return $this->administratorDashboard($user);
+        }
+
         $isManager = $user->isManager();
         $isCashier = $user->isCashier();
         $isTechnician = $user->isTechnician();
@@ -49,15 +53,6 @@ class DashboardController extends Controller
         $assignedRepairTickets = collect();
         $awaitingAssignmentTickets = collect();
         $totalInPool = 0;
-        $openCount = 0;
-        $readyCount = 0;
-        $declinedCount = 0;
-        $pendingDiagCount = 0;
-        $awaitingApprovalCount = 0;
-        $awaitingAssignmentCount = 0;
-        $inProgressCount = 0;
-        $onHoldCount = 0;
-        $myRegisteredCount = 0;
 
         if ($canRepairs) {
             $ticketsQuery = RepairTicket::query()
@@ -76,127 +71,79 @@ class DashboardController extends Controller
             }
 
             $allTickets = $ticketsQuery->get();
-            $myRegisteredCount = $allTickets->count();
 
             $groupDefinitions = [
-                'Pending' => [
-                    'color' => '#F5A623',
-                    'desc' => 'Intake & diagnosis',
-                    'statuses' => [
-                        RepairTicket::STATUS_RECEIVED,
-                        RepairTicket::STATUS_DIAGNOSING,
-                    ],
-                ],
-                'Approval' => [
-                    'color' => '#7C3AED',
-                    'desc' => 'Estimate & assignment',
-                    'statuses' => [
-                        RepairTicket::STATUS_AWAITING_CUSTOMER_APPROVAL,
-                        RepairTicket::STATUS_AWAITING_TECHNICIAN_ASSIGNMENT,
-                    ],
-                ],
-                'Ongoing' => [
-                    'color' => '#111111',
-                    'desc' => 'Active repair & hold',
-                    'statuses' => [
-                        RepairTicket::STATUS_ASSIGNED,
-                        RepairTicket::STATUS_IN_PROGRESS,
-                        RepairTicket::STATUS_QUALITY_CHECK,
-                        RepairTicket::STATUS_ON_HOLD,
-                    ],
-                ],
-                'Ready for Pickup' => [
-                    'color' => '#2E7D4F',
-                    'desc' => 'Ready at counter',
-                    'statuses' => [
-                        RepairTicket::STATUS_READY_FOR_PICKUP,
-                    ],
-                ],
+                'Intake & diagnosis' => RepairTicket::INTAKE_STATUSES,
+                'Awaiting customer approval' => [RepairTicket::STATUS_AWAITING_CUSTOMER_APPROVAL],
+                'Awaiting technician assignment' => [RepairTicket::STATUS_AWAITING_TECHNICIAN_ASSIGNMENT],
+                'Ongoing repairs' => RepairTicket::WORKSHOP_STATUSES,
+                'Ready for Pickup' => [RepairTicket::STATUS_READY_FOR_PICKUP],
                 'Released / Closed' => [
-                    'color' => '#8A8A8A',
-                    'desc' => 'Released, declined, or unrepairable',
-                    'statuses' => [
-                        RepairTicket::STATUS_RELEASED,
-                        RepairTicket::STATUS_ESTIMATE_DECLINED,
-                        RepairTicket::STATUS_CANCELLED,
-                        RepairTicket::STATUS_UNREPAIRABLE,
-                    ],
+                    RepairTicket::STATUS_RELEASED,
+                    RepairTicket::STATUS_ESTIMATE_DECLINED,
+                    RepairTicket::STATUS_CANCELLED,
+                    RepairTicket::STATUS_UNREPAIRABLE,
                 ],
             ];
 
-            if (! array_key_exists($selectedGroup, $groupDefinitions)) {
+            $selectedGroup = match ($selectedGroup) {
+                'Pending' => 'Intake & diagnosis',
+                'Ongoing' => 'Ongoing repairs',
+                default => $selectedGroup,
+            };
+            $selectedStatuses = $selectedGroup === 'Approval'
+                ? [...$groupDefinitions['Awaiting customer approval'], ...$groupDefinitions['Awaiting technician assignment']]
+                : ($groupDefinitions[$selectedGroup] ?? []);
+
+            if ($selectedStatuses === []) {
                 $selectedGroup = '';
             }
 
-            foreach ($groupDefinitions as $groupName => $meta) {
-                $count = $allTickets->filter(
-                    static fn (RepairTicket $t): bool => in_array($t->statusGroup(), $meta['statuses'], true)
+            $matchesSearch = static function (RepairTicket $t) use ($searchLower): bool {
+                $haystack = mb_strtolower(
+                    $t->ticket_number.' '.$t->trackingReference().' '.($t->customer?->name ?? '').' '.($t->device?->brand_model ?? '').' '.$t->status.' '.$t->quotation_status
+                );
+
+                return str_contains($haystack, $searchLower);
+            };
+            $matchingTickets = $searchLower === '' ? $allTickets : $allTickets->filter($matchesSearch);
+
+            foreach ($groupDefinitions as $groupName => $statuses) {
+                $count = $matchingTickets->filter(
+                    static fn (RepairTicket $t): bool => in_array($t->statusGroup(), $statuses, true)
                 )->count();
                 $groupTiles[] = [
                     'label' => $groupName,
                     'count' => $count,
-                    'color' => $meta['color'],
-                    'desc' => $meta['desc'],
                     'active' => $selectedGroup === $groupName,
                 ];
             }
 
-            $pendingDiagCount = $allTickets->filter(static fn (RepairTicket $t): bool => in_array($t->statusGroup(), [RepairTicket::STATUS_RECEIVED, RepairTicket::STATUS_DIAGNOSING], true))->count();
-            $awaitingApprovalCount = $allTickets->filter(static fn (RepairTicket $t): bool => $t->statusGroup() === RepairTicket::STATUS_AWAITING_CUSTOMER_APPROVAL)->count();
-            $awaitingAssignmentCount = $allTickets->filter(static fn (RepairTicket $t): bool => $t->statusGroup() === RepairTicket::STATUS_AWAITING_TECHNICIAN_ASSIGNMENT)->count();
-            $inProgressCount = $allTickets->filter(static fn (RepairTicket $t): bool => in_array($t->statusGroup(), [RepairTicket::STATUS_ASSIGNED, RepairTicket::STATUS_IN_PROGRESS, RepairTicket::STATUS_QUALITY_CHECK], true))->count();
-            $onHoldCount = $allTickets->filter(static fn (RepairTicket $t): bool => $t->statusGroup() === RepairTicket::STATUS_ON_HOLD)->count();
-            $readyCount = $allTickets->filter(static fn (RepairTicket $t): bool => $t->statusGroup() === RepairTicket::STATUS_READY_FOR_PICKUP)->count();
-            $declinedCount = $allTickets->filter(static fn (RepairTicket $t): bool => $t->statusGroup() === RepairTicket::STATUS_ESTIMATE_DECLINED)->count();
+            $inSelectedQueue = static fn (RepairTicket $ticket): bool => $selectedStatuses === []
+                ? ! $ticket->isClosed()
+                : in_array($ticket->statusGroup(), $selectedStatuses, true);
 
-            $openBenchBase = $allTickets->filter(
-                static fn (RepairTicket $t): bool => ! $t->isClosed()
-            );
-
-            $filteredPool = $selectedGroup !== ''
-                ? $allTickets->filter(
-                    static fn (RepairTicket $t): bool => in_array($t->statusGroup(), $groupDefinitions[$selectedGroup]['statuses'], true)
-                )
-                : $openBenchBase;
-
-            $totalInPool = $filteredPool->count();
-
-            if ($searchLower !== '') {
-                $filteredPool = $filteredPool->filter(static function (RepairTicket $t) use ($searchLower): bool {
-                    $haystack = mb_strtolower(
-                        $t->ticket_number.' '.$t->trackingReference().' '.($t->customer?->name ?? '').' '.($t->device?->brand_model ?? '').' '.$t->status.' '.$t->quotation_status
-                    );
-
-                    return str_contains($haystack, $searchLower);
-                });
-            }
-
-            $benchTickets = $filteredPool->values();
-            $openCount = $openBenchBase->count();
+            $benchTickets = $matchingTickets->filter($inSelectedQueue)->values();
+            $totalInPool = $allTickets->filter($inSelectedQueue)->count();
 
             if ($isTechnician) {
-                $intakeDiagnosisTickets = $allTickets->filter(
-                    static fn (RepairTicket $t): bool => ($t->technician_id === null || $t->received_by_user_id === $user->id || $t->diagnosed_by_user_id === $user->id)
-                        && in_array($t->statusGroup(), [RepairTicket::STATUS_RECEIVED, RepairTicket::STATUS_DIAGNOSING, RepairTicket::STATUS_AWAITING_CUSTOMER_APPROVAL], true)
-                )->values();
+                $intakeDiagnosisTickets = (clone $ticketsQuery)->intakeQueueFor($user)->get();
 
                 $assignedRepairTickets = $allTickets->filter(
                     static fn (RepairTicket $t): bool => $t->technician_id === $user->id && ! $t->isClosed()
                 )->values();
             }
 
-            if ($isManager || $user->isAdministrator()) {
-                $awaitingAssignmentTickets = $allTickets->filter(
-                    static fn (RepairTicket $t): bool => $t->hasApprovedQuotation() && $t->technician_id === null && ! $t->isClosed()
-                )->values();
+            if ($isManager) {
+                $awaitingAssignmentTickets = (clone $ticketsQuery)->awaitingTechnicianAssignment()->get();
             }
         } else {
             $selectedGroup = '';
         }
 
-        // Manager / Admin Technician Workload monitoring
+        // Manager technician workload monitoring
         $technicianWorkload = collect();
-        if (($isManager || $user->isAdministrator()) && $user->hasModuleAccess('Technicians')) {
+        if ($isManager && $user->hasModuleAccess('Technicians')) {
             $technicianWorkload = User::query()
                 ->where('role', 'Technician')
                 ->where('is_active', true)
@@ -227,21 +174,12 @@ class DashboardController extends Controller
                 ->get()
             : collect();
 
-        $lowStockPartsQuery = Part::query()
+        $lowStockPartsQuery = Part::query()->atReorderLevel()
             ->orderBy('stock_quantity')
             ->orderBy('code');
 
-        if (! $canRepairs && $canParts) {
-            $lowStockPartsQuery->whereColumn('stock_quantity', '<=', 'reorder_level');
-        }
-
-        $lowStockParts = $canParts
-            ? $lowStockPartsQuery->limit($canRepairs ? 5 : 10)->get()
-            : collect();
-
-        $lowStockAlertCount = $canParts
-            ? Part::query()->whereColumn('stock_quantity', '<=', 'reorder_level')->count()
-            : 0;
+        $lowStockAlertCount = $canParts ? (clone $lowStockPartsQuery)->count() : 0;
+        $lowStockParts = $canParts ? $lowStockPartsQuery->limit($canRepairs ? 5 : 10)->get() : collect();
 
         $outOfStockCount = $canParts
             ? Part::query()->where('stock_quantity', '<=', 0)->count()
@@ -332,15 +270,6 @@ class DashboardController extends Controller
             'assignedRepairTickets' => $assignedRepairTickets,
             'awaitingAssignmentTickets' => $awaitingAssignmentTickets,
             'totalInPool' => $totalInPool,
-            'openCount' => $openCount,
-            'myRegisteredCount' => $myRegisteredCount,
-            'pendingDiagCount' => $pendingDiagCount,
-            'awaitingApprovalCount' => $awaitingApprovalCount,
-            'awaitingAssignmentCount' => $awaitingAssignmentCount,
-            'inProgressCount' => $inProgressCount,
-            'onHoldCount' => $onHoldCount,
-            'readyCount' => $readyCount,
-            'declinedCount' => $declinedCount,
             'technicianWorkload' => $technicianWorkload,
             'recentActivity' => $recentActivity,
             'lowStockParts' => $lowStockParts,
@@ -362,6 +291,54 @@ class DashboardController extends Controller
         ]);
     }
 
+    private function administratorDashboard(User $user): View
+    {
+        $today = today();
+        $tomorrow = $today->copy()->addDay();
+        $statusTotals = RepairTicket::query()->toBase()
+            ->selectRaw('status, COUNT(*) AS total')
+            ->groupBy('status')
+            ->orderBy('status')
+            ->pluck('total', 'status');
+
+        $repairStatusCounts = [];
+        foreach ($statusTotals->except(RepairTicket::statusesOutsideActiveRepairWork()) as $status => $count) {
+            $canonical = RepairTicket::canonicalStatus($status);
+            $repairStatusCounts[$canonical] = ($repairStatusCounts[$canonical] ?? 0) + (int) $count;
+        }
+        arsort($repairStatusCounts, SORT_NUMERIC);
+
+        $devicesReceivedToday = RepairTicketDevice::query()
+            ->whereHas('repairTicket', fn ($query) => $query->where('created_at', '>=', $today)->where('created_at', '<', $tomorrow))
+            ->count()
+            + RepairTicket::query()->whereDoesntHave('ticketDevices')
+                ->where('created_at', '>=', $today)->where('created_at', '<', $tomorrow)->count();
+
+        $recentRepairs = RepairTicket::query()
+            ->with(['device:id,brand_model', 'ticketDevices:id,repair_ticket_id,device_id', 'ticketDevices.device:id,brand_model'])
+            ->latest()
+            ->orderByDesc('id')
+            ->limit(5)
+            ->get(['id', 'ticket_number', 'device_id', 'status', 'due_date', 'due_label']);
+
+        $revenue = $this->reportAnalyticsService->paidRevenueOverview($today);
+
+        return view('staff.admin-dashboard', [
+            'canCreateRepairs' => $user->can('create', RepairTicket::class),
+            'activeRepairCount' => array_sum($repairStatusCounts),
+            'readyForPickupCount' => (int) $statusTotals->only(RepairTicket::storedStatusesFor(RepairTicket::STATUS_READY_FOR_PICKUP))->sum(),
+            'repairStatusCounts' => $repairStatusCounts,
+            'devicesReceivedToday' => $devicesReceivedToday,
+            'revenueToday' => $revenue['today'],
+            'monthlyRevenue' => $revenue['months'],
+            'revenueYear' => $today->year,
+            'overdueCount' => RepairTicket::query()->overdue()->count(),
+            'awaitingAssignmentCount' => RepairTicket::query()->awaitingTechnicianAssignment()->count(),
+            'lowStockAlertCount' => Part::query()->atReorderLevel()->count(),
+            'recentRepairs' => $recentRepairs,
+        ]);
+    }
+
     public function scanLookup(Request $request): RedirectResponse
     {
         $user = $request->user();
@@ -377,8 +354,16 @@ class DashboardController extends Controller
         $qty = max(1, (int) ($validated['qty'] ?? 1));
 
         if (preg_match('/^(REP-[A-Z0-9-]+)$/i', $code, $matches) === 1) {
-            $order = RepairOrder::query()->where('reference_number', strtoupper($matches[1]))->first();
+            $orderRef = strtoupper($matches[1]);
+            $order = RepairOrder::query()->with('jobs')->where('reference_number', $orderRef)->first();
             if ($order !== null) {
+                $canViewOrder = $order->jobs->contains(fn (RepairTicket $job): bool => $user->can('view', $job))
+                    || ($user->isCashier() && $user->can('viewAny', Invoice::class));
+
+                if (! $canViewOrder) {
+                    return back()->with('error_message', "Your role does not have access to repair order {$orderRef}.");
+                }
+
                 return to_route('repair-orders.show', $order);
             }
         }

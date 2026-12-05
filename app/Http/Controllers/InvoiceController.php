@@ -7,6 +7,7 @@ use App\Models\InvoiceItem;
 use App\Models\RepairOrder;
 use App\Models\RepairTicket;
 use App\Models\ShopSetting;
+use App\Models\StockMovement;
 use App\Models\Warranty;
 use App\Services\EmailService;
 use App\Services\InvoicePaymentService;
@@ -30,10 +31,12 @@ class InvoiceController extends Controller
         $search = trim((string) $request->query('q', ''));
         $searchLower = mb_strtolower($search);
 
-        $defaultTab = $user->isCashier() ? 'queue' : 'all';
+        $defaultTab = $user->isCashier() ? 'collect' : 'all';
         $requestedTab = (string) $request->query('tab', $defaultTab);
-        $tab = $requestedTab === 'receipts' ? 'history' : $requestedTab;
-        $validTabs = $user->isCashier() ? ['queue', 'history'] : ['all', 'queue', 'history'];
+        $tab = match ($requestedTab) {
+            'receipts' => 'history', 'queue' => 'collect', default => $requestedTab
+        };
+        $validTabs = $user->isCashier() ? ['collect', 'release', 'returns', 'history'] : ['all', 'collect', 'release', 'returns', 'history'];
         if (! in_array($tab, $validTabs, true)) {
             $tab = $defaultTab;
         }
@@ -57,7 +60,9 @@ class InvoiceController extends Controller
         )->values();
 
         $visiblePool = match ($tab) {
-            'queue' => $awaitingPayment->concat($awaitingRelease)->values(),
+            'collect' => $awaitingPayment,
+            'release' => $awaitingRelease,
+            'returns' => collect(),
             'history' => $paidInvoices,
             default => $user->isCashier() ? $awaitingPayment->concat($paidInvoices)->unique('id')->values() : $allInvoices,
         };
@@ -76,16 +81,27 @@ class InvoiceController extends Controller
             ->filter(static fn (Invoice $inv): bool => $inv->paid_at !== null && $inv->paid_at->isToday())
             ->sum('total_due');
 
-        $pickupOrders = RepairOrder::query()->with('customer')
-            ->withCount(['jobs as awaiting_return_count' => fn ($query) => $query->whereIn('status', RepairTicket::RETURN_STATUSES)->whereNull('released_at')])
-            ->when($search !== '', fn ($query) => $query->where(function ($query) use ($searchLower): void {
-                $query->whereRaw('LOWER(reference_number) LIKE ?', ['%'.$searchLower.'%'])
-                    ->orWhereHas('customer', fn ($customer) => $customer->whereRaw('LOWER(name) LIKE ?', ['%'.$searchLower.'%']));
-            }), fn ($query) => $query->whereHas('jobs', fn ($job) => $job->whereIn('status', RepairTicket::RETURN_STATUSES)->whereNull('released_at')))
-            ->latest('id')->paginate(15, pageName: 'orders')->withQueryString();
+        $returnJobs = RepairTicket::query()->with(['customer', 'device', 'repairOrder'])
+            ->whereNotNull('repair_order_id')->whereIn('status', RepairTicket::RETURN_STATUSES)->whereNull('released_at');
+        $returnCount = (clone $returnJobs)->count();
+        $returnJobs = $tab === 'returns' ? $returnJobs
+            ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search): void {
+                $query->where('ticket_number', 'like', '%'.$search.'%')
+                    ->orWhereHas('customer', fn ($customer) => $customer->where('name', 'like', '%'.$search.'%'))
+                    ->orWhereHas('device', fn ($device) => $device->where('brand_model', 'like', '%'.$search.'%'))
+                    ->orWhereHas('repairOrder', fn ($order) => $order->where('reference_number', 'like', '%'.$search.'%'));
+            }))->latest('id')->paginate(15)->withQueryString() : null;
+
+        $pickupOrders = $search !== '' && $tab !== 'returns' ? RepairOrder::query()->with('customer')
+            ->where(function ($query) use ($search): void {
+                $query->where('reference_number', 'like', '%'.$search.'%')
+                    ->orWhereHas('customer', fn ($customer) => $customer->where('name', 'like', '%'.$search.'%'));
+            })->latest('id')->paginate(15, pageName: 'orders')->withQueryString() : null;
 
         return view('staff.invoices', [
             'pickupOrders' => $pickupOrders,
+            'returnJobs' => $returnJobs,
+            'returnCount' => $returnCount,
             'invoices' => $filtered,
             'tab' => $tab,
             'tabs' => $validTabs,
@@ -106,9 +122,19 @@ class InvoiceController extends Controller
             abort_unless($repairTicket->invoice && Gate::allows('view', $repairTicket->invoice), 403);
         }
 
-        $invoice = $this->invoicePaymentService->syncInvoiceForTicket($repairTicket);
+        $invoice = $repairTicket->invoice ?? abort(404);
 
         Gate::authorize('view', $invoice);
+
+        return redirect()->route('invoices.show', $invoice);
+    }
+
+    public function recover(Request $request, RepairTicket $repairTicket): RedirectResponse
+    {
+        Gate::authorize('viewAny', Invoice::class);
+        abort_unless($request->user()->isAdministrator(), 403);
+
+        $invoice = $this->invoicePaymentService->recoverMissingInvoice($repairTicket);
 
         return redirect()->route('invoices.show', $invoice);
     }
@@ -137,6 +163,10 @@ class InvoiceController extends Controller
             'invoice' => $invoice,
             'ticket' => $invoice->repairTicket,
             'warrantyDays' => $warrantyDays,
+            'partUsageNotes' => StockMovement::query()->where('repair_ticket_id', $invoice->repair_ticket_id)
+                ->whereNull('warranty_claim_id')->where('type', StockMovement::TYPE_USED)
+                ->whereIn('reason', StockMovement::REPAIR_PART_SCOPES)
+                ->orderBy('id')->get()->groupBy('part_id'),
         ]);
     }
 

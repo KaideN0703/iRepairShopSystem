@@ -236,7 +236,7 @@ class WarrantyController extends Controller
                 'is_released' => $isReleased,
                 'warranty_id' => $warranty?->id,
                 'parts_covered' => $warranty?->parts_covered ?? 'Repair labor and service',
-                'duration_days' => $warranty?->durationDays() ?? (int) ShopSetting::getValue('warranty_days', Warranty::DEFAULT_DURATION_DAYS),
+                'duration_days' => $warranty?->durationDays(),
                 'released_on' => $warranty?->starts_at?->format('M j, Y') ?? $job->released_at?->format('M j, Y'),
                 'expires_on' => $warranty?->expires_at?->format('M j, Y'),
                 'warranty_status' => $warranty?->statusLabel() ?? 'Not Covered',
@@ -352,6 +352,7 @@ class WarrantyController extends Controller
         Gate::authorize('inspect', Warranty::class);
 
         $validated = $request->validate([
+            'begin_repair' => ['nullable', 'boolean'],
             'inspection_findings' => ['required', 'string', 'max:3000'],
             'eligibility_decision' => ['required', 'string', 'in:'.implode(',', WarrantyClaim::ELIGIBILITY_OPTIONS)],
             'rejection_reason' => ['nullable', 'string', 'max:2000'],
@@ -360,6 +361,7 @@ class WarrantyController extends Controller
         $updated = $this->warrantyService->submitInspection($claim, $validated, $request->user());
 
         $msg = match ($updated->status) {
+            WarrantyClaim::STATUS_IN_PROGRESS => "Inspection saved and warranty repair started for {$updated->claim_number}.",
             WarrantyClaim::STATUS_APPROVED => "Warranty repair approved for {$updated->claim_number}. You may begin covered repair work.",
             WarrantyClaim::STATUS_REJECTED => "Warranty claim {$updated->claim_number} marked Not Covered and queued for Counter return or paid quotation.",
             default => "Warranty claim {$updated->claim_number} forwarded to Shop Manager for review.",

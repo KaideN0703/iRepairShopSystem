@@ -69,11 +69,27 @@ class CustomerSatisfactionIntegrationTest extends TestCase
         $this->get(route('home'))
             ->assertOk()
             ->assertDontSee('id="showcase"', false)
-            ->assertSee('Customer Satisfaction')
             ->assertSee('What Our Customers Say')
-            ->assertSee('Discover real experiences from customers who trusted us with their device repairs.')
-            ->assertSee('No customer reviews yet. Customer experiences will appear here once reviews are submitted.')
+            ->assertSee('No customer reviews yet.')
             ->assertDontSee('View All Reviews');
+    }
+
+    public function test_photo_filter_empty_state_distinguishes_reviews_without_photos(): void
+    {
+        CustomerReview::query()->delete();
+        $ticket = $this->createTicketWithStatus(RepairTicket::STATUS_RELEASED, 'RS-8001')['ticket'];
+        CustomerReview::query()->create([
+            'customer_id' => $ticket->customer_id,
+            'repair_ticket_id' => $ticket->id,
+            'rating' => 5,
+            'publication_consent' => true,
+            'status' => CustomerReview::STATUS_PUBLISHED,
+        ]);
+
+        $this->get(route('reviews.public', ['filter' => 'with_photos']))
+            ->assertOk()
+            ->assertSee('Based on 1 customer review')
+            ->assertSee('No reviews with photos.');
     }
 
     public function test_incomplete_and_ready_for_pickup_but_unreleased_transactions_cannot_submit_verified_reviews(): void

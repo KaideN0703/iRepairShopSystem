@@ -36,6 +36,12 @@ class StockMovement extends Model
 
     public const TYPE_USED = 'used';
 
+    public const REPAIR_PART_SCOPES = [
+        'quoted' => 'Part specified in estimate',
+        'substitute' => 'Substitute part',
+        'additional' => 'Additional part',
+    ];
+
     public const TYPE_RETURNED = 'returned';
 
     public const TYPE_DAMAGED = 'damaged';

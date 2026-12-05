@@ -210,11 +210,11 @@
                         </a>
                         <a href="{{ route('repairs.index', ['status' => 'diagnosis']) }}" class="ni {{ (request()->routeIs('repairs.index') && request()->query('status') === 'diagnosis') ? 'on' : '' }}">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg>
-                            <span class="flex-1">Diagnosis Monitoring</span>
+                            <span class="flex-1">Intake &amp; diagnosis</span>
                         </a>
                         <a href="{{ route('repairs.index', ['status' => 'Awaiting Customer Approval']) }}" class="ni {{ (request()->routeIs('repairs.index') && request()->query('status') === 'Awaiting Customer Approval') ? 'on' : '' }}">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
-                            <span class="flex-1">Estimate Monitoring</span>
+                            <span class="flex-1">Awaiting customer approval</span>
                         </a>
                         <a href="{{ route('repairs.index', ['status' => 'ongoing']) }}" class="ni {{ (request()->routeIs('repairs.index') && request()->query('status') === 'ongoing') ? 'on' : '' }}">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
@@ -222,7 +222,7 @@
                         </a>
                         <a href="{{ route('repairs.index', ['status' => 'Ready for Pickup']) }}" class="ni {{ (request()->routeIs('repairs.index') && request()->query('status') === 'Ready for Pickup') ? 'on' : '' }}">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>
-                            <span class="flex-1">Completed Repairs</span>
+                            <span class="flex-1">Ready for pickup</span>
                         </a>
                     @endif
 
@@ -479,12 +479,6 @@
             <div class="flex items-center gap-1">
                 <span class="hint text-xs mr-2 hidden lg:inline">{{ now()->format('l, M j, Y') }}</span>
 
-                @if($canScan && request()->routeIs('parts.*'))
-                    <button type="button" class="ib" aria-label="Scan or enter a code" title="Scan or enter a code" @click="scanOpen = true">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"></path></svg>
-                    </button>
-                @endif
-
                 <div class="relative" x-data="{ notifOpen: false }" @click.outside="notifOpen = false" @keydown.escape.window="notifOpen = false">
                     <button type="button"
                             class="ib"
@@ -508,8 +502,8 @@
                          x-transition:leave="transition ease-in duration-100"
                          x-transition:leave-start="opacity-100 scale-100"
                          x-transition:leave-end="opacity-0 scale-95"
-                         class="absolute right-0 top-[calc(100%+8px)] z-40 w-[320px] sm:w-[360px] bg-white border border-[#E3DFD5] rounded-lg shadow-xl overflow-hidden origin-top-right">
-                        <div class="px-4 py-2.5 border-b border-[#E6EAE4] flex items-center justify-between gap-2 bg-[#FBFAF7]">
+                         class="absolute right-0 top-[calc(100%+8px)] z-40 w-[min(80vw,20rem)] sm:w-[360px] bg-[var(--surface-panel)] border border-[var(--border-panel)] rounded-lg shadow-xl overflow-hidden origin-top-right">
+                        <div class="px-4 py-2.5 border-b border-[var(--border-row)] flex items-center justify-between gap-2 bg-[var(--surface-subtle)]">
                             <div class="flex items-center gap-2">
                                 <span class="font-bold text-sm">Notifications</span>
                                 @if(($unreadNotificationsCount ?? 0) > 0)
@@ -524,7 +518,7 @@
                             @endif
                         </div>
 
-                        <div class="max-h-[320px] overflow-y-auto divide-y divide-[#E6EAE4]">
+                        <div class="max-h-[320px] overflow-y-auto divide-y divide-[var(--border-row)]">
                             @forelse(($topbarNotifications ?? collect()) as $tn)
                                 @php
                                     $tnRead = $tn->isReadBy($navUser);
@@ -543,12 +537,12 @@
                                         $tnUrl = route('warranty.index');
                                     }
                                 @endphp
-                                <div class="px-4 py-2.5 text-xs transition-colors {{ ! $tnRead ? 'bg-[#FFFDF6] border-l-4 border-l-[#F5A623]' : '' }}">
+                                <div class="px-4 py-2.5 text-xs transition-colors {{ ! $tnRead ? 'bg-[var(--surface-selected)] border-l-4 border-l-[var(--accent-amber)]' : '' }}">
                                     <div class="flex items-center justify-between gap-2">
-                                        <span class="font-semibold text-[#15211D]">{{ $tn->type }}</span>
+                                        <span class="font-semibold text-[var(--ink-primary)]">{{ $tn->type }}</span>
                                         <span class="hint text-[11px] whitespace-nowrap">{{ $tn->created_at?->diffForHumans(short: true) ?? 'Now' }}</span>
                                     </div>
-                                    <p class="m-0 mt-0.5 text-[#4F5D56] leading-snug">{{ $tn->message }}</p>
+                                    <p class="m-0 mt-0.5 text-[var(--ink-muted)] leading-snug">{{ $tn->message }}</p>
                                     @if($tnUrl)
                                         <a href="{{ $tnUrl }}" class="lk inline-block mt-1 text-[11px]">Open →</a>
                                     @endif
@@ -558,7 +552,7 @@
                             @endforelse
                         </div>
 
-                        <div class="px-4 py-2 border-t border-[#E6EAE4] bg-[#FBFAF7] text-center">
+                        <div class="px-4 py-2 border-t border-[var(--border-row)] bg-[var(--surface-subtle)] text-center">
                             <a href="{{ route('notifications.index') }}" class="lk text-xs">View all notifications</a>
                         </div>
                     </div>

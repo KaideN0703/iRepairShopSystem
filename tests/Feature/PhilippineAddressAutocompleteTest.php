@@ -679,6 +679,13 @@ class PhilippineAddressAutocompleteTest extends TestCase
         $this->actingAs($this->technician)
             ->get(route('inquiries.index', ['inquiry' => $inquiry->id]))
             ->assertOk()
-            ->assertSee('Search your city, municipality, or barangay');
+            ->assertSee(route('inquiries.convert', $inquiry))
+            ->assertDontSee('Search your city, municipality, or barangay');
+
+        $this->followingRedirects()->get(route('inquiries.convert', $inquiry))
+            ->assertOk()
+            ->assertSee($inquiry->reference_number)
+            ->assertSee('Search your city, municipality, or barangay')
+            ->assertSee('Bagua I');
     }
 }

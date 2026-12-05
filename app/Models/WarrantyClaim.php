@@ -194,6 +194,13 @@ class WarrantyClaim extends Model
         return $this->belongsTo(User::class, 'submitted_by_user_id');
     }
 
+    public function canStartRepairFromInspection(User $user): bool
+    {
+        return $user->isAdministrator()
+            || $this->assigned_technician_id === null
+            || $this->assigned_technician_id === $user->id;
+    }
+
     /**
      * @return BelongsTo<User, $this>
      */

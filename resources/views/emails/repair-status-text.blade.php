@@ -20,12 +20,12 @@ Your {{ $deviceInfo }} has completed quality inspection and is now ready for pic
 @elseif($isReleased)
 This message confirms that your {{ $deviceInfo }} has been released from our service center. Your repair warranty is now active.
 @else
-We are writing to inform you that the repair status for your {{ $deviceInfo }} has been updated to {{ $ticket->status }}.
+We are writing to inform you that the repair status for your {{ $deviceInfo }} has been updated to {{ $ticket->portalStatusLabel() }}.
 @endif
 
 Ticket Reference: {{ $ticket->trackingReference() }}
 Device: {{ $deviceInfo }}
-Current Status: {{ $ticket->status }}
+Current Status: {{ $ticket->portalStatusLabel() }}
 @if($ticket->customer_explanation)
 
 Technician Note:

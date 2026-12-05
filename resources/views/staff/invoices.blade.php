@@ -1,13 +1,14 @@
 @extends('layouts.staff')
-@section('title', auth()->user()->isCashier() ? 'Payment queue & receipts' : 'Transactions & invoices')
-@section('crumb', auth()->user()->isCashier() ? 'Payment queue' : 'Transactions')
+@section('title', auth()->user()->isCashier() ? 'Counter queue & receipts' : 'Transactions & invoices')
+@section('crumb', auth()->user()->isCashier() ? 'Counter queue' : 'Transactions')
 
 @section('content')
 @php
     $user = auth()->user();
-    $actionQueueCount = $awaitingPaymentCount + $awaitingReleaseCount;
     $tabLabels = [
-        'queue' => 'Payment queue ('.$actionQueueCount.')',
+        'collect' => 'Collect payment ('.$awaitingPaymentCount.')',
+        'release' => 'Release paid device ('.$awaitingReleaseCount.')',
+        'returns' => 'Return without repair ('.$returnCount.')',
         'history' => 'History & receipts ('.$paidCount.')',
         'all' => 'All invoices ('.$totalInvoicesCount.')',
     ];
@@ -20,7 +21,7 @@
                 <div class="mb-1"><span class="chip dg">Read-only monitoring</span></div>
             @endif
             <h1 class="hd text-[28px] sm:text-[32px] leading-[1.12]">
-                {{ $user->isCashier() ? 'Payment queue & receipts' : 'Transactions & invoices' }}
+                {{ $user->isCashier() ? 'Counter queue & receipts' : 'Transactions & invoices' }}
             </h1>
         </div>
         <div class="flex gap-2.5 flex-wrap items-center no-print">
@@ -38,14 +39,13 @@
         </div>
     </header>
 
-    @if($pickupOrders->isNotEmpty())
+    @if($pickupOrders?->isNotEmpty())
         <section class="panel p-4 sm:p-5" aria-labelledby="counter-orders">
-            <h2 class="hd h2" id="counter-orders">{{ $search === '' ? 'Orders with devices to return' : 'Matching repair orders' }}</h2>
+            <h2 class="hd h2" id="counter-orders">Matching repair orders</h2>
             <ul class="list-none m-0 p-0 divide-y divide-[var(--border-row)]">
                 @foreach($pickupOrders as $order)
                     <li class="flex flex-wrap justify-between items-center gap-2 py-2">
                         <div><strong>{{ $order->reference_number }}</strong> <span class="hint">{{ $order->customer->name }}</span>
-                            @if($order->awaiting_return_count)<span class="hint block">{{ $order->awaiting_return_count }} awaiting return</span>@endif
                         </div>
                         <a class="btn btn-q" href="{{ route('repair-orders.show', $order) }}">View order</a>
                     </li>
@@ -65,29 +65,28 @@
         @endforeach
     </nav>
 
-    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3" aria-label="Payment queue summary">
-        <div class="panel px-5 py-4">
-            <span class="hd text-3xl leading-none block">{{ $awaitingPaymentCount }}</span>
-            <span class="font-semibold block mt-1 text-sm">Ready for payment</span>
-            <span class="hint text-xs">Approved &amp; Ready for pickup</span>
-        </div>
-        <div class="panel px-5 py-4">
-            <span class="hd text-3xl leading-none block text-[#17502F]">{{ $awaitingReleaseCount }}</span>
-            <span class="font-semibold block mt-1 text-sm">Paid — awaiting release</span>
-            <span class="hint text-xs">Ready for customer handover</span>
-        </div>
-        <div class="panel px-5 py-4">
-            <span class="hd text-3xl leading-none block">{{ $paidCount }}</span>
-            <span class="font-semibold block mt-1 text-sm">Paid transactions</span>
-            <span class="hint text-xs">Official receipts issued</span>
-        </div>
-        <div class="panel px-5 py-4">
-            <span class="hd text-3xl leading-none block tabular-nums">₱{{ number_format($paidTodayTotal, 2) }}</span>
-            <span class="font-semibold block mt-1 text-sm">Collected today</span>
-            <span class="hint text-xs">Counter payments settled</span>
-        </div>
-    </section>
-
+    @if($tab === 'returns')
+        <section class="panel p-4" aria-label="Devices to return without repair">
+            @forelse($returnJobs as $job)
+                <div class="flex flex-wrap justify-between items-center gap-2 py-2 border-b border-[var(--border-row)]">
+                    <div><strong>{{ $job->deviceSummaryLabel() }}</strong> · {{ $job->customer->name }}
+                        <span class="hint block">{{ $job->trackingReference() }} · {{ $job->staffStatusLabel() }}</span>
+                    </div>
+                    @php
+                        $returnUrl = route('repair-orders.show', ['repairOrder' => $job->repairOrder, 'device' => $job->id]);
+                    @endphp
+                    @if($user->isCashier() || $user->isAdministrator())
+                        <a class="btn btn-q" href="{{ $returnUrl }}#order-release-heading">Return device</a>
+                    @else
+                        <a class="btn btn-q" href="{{ $returnUrl }}">View repair order</a>
+                    @endif
+                </div>
+            @empty
+                <p class="hint">No matching devices are waiting for return.</p>
+            @endforelse
+            {{ $returnJobs->links() }}
+        </section>
+    @else
     <section class="panel">
         <div class="table-scroll-wrap" tabindex="0" role="region" aria-labelledby="invoices-table-caption">
             <table class="shop-table min-w-[900px]">
@@ -112,8 +111,10 @@
                         @endphp
                         <tr>
                             <td>
-                                <a href="{{ route('invoices.show', $inv) }}" class="lk font-semibold">{{ $tk?->trackingReference() ?? $inv->invoice_number }}</a>
-                                <div class="hint text-xs">{{ $inv->invoice_number }}</div>
+                                <span class="font-semibold">{{ $tk?->trackingReference() ?? $inv->invoice_number }}</span>
+                                @if($tk)
+                                    <div class="hint text-xs">{{ $inv->invoice_number }}</div>
+                                @endif
                             </td>
                             <td>
                                 <div class="font-semibold">{{ $inv->customer?->name ?? 'Customer' }}</div>
@@ -131,7 +132,7 @@
                             </td>
                             <td>
                                 @if($tk)
-                                    <span class="{{ $tk->chipClass() }}">{{ $tk->status }}</span>
+                                    <span class="{{ $tk->chipClass() }}">{{ $tk->staffStatusLabel() }}</span>
                                 @else
                                     <span class="hint">—</span>
                                 @endif
@@ -146,10 +147,12 @@
                                 {{ $inv->payment_method ?: 'Counter' }}
                             </td>
                             <td>
-                                @if($canCollect)
-                                    <a href="{{ $tk?->repairOrder ? route('repair-orders.show', $tk->repairOrder) : route('invoices.show', $inv) }}" class="btn btn-p h-9 px-3 text-xs">Collect payment</a>
+                                @if($tab === 'history')
+                                    <a href="{{ route('invoices.show', $inv) }}" class="sb">Payment receipt</a>
+                                @elseif($canCollect)
+                                    <a href="{{ $inv->counterActionUrl() }}" class="btn btn-p h-9 px-3 text-xs">Collect payment</a>
                                 @elseif($canRelease)
-                                    <a href="{{ $tk?->repairOrder ? route('repair-orders.show', $tk->repairOrder) : route('invoices.show', $inv) }}" class="btn btn-q h-9 px-3 text-xs border-[#2E7D4F] text-[#17502F]">Release device</a>
+                                    <a href="{{ $inv->counterActionUrl() }}" class="btn btn-q h-9 px-3 text-xs border-[#2E7D4F] text-[#17502F]">Release device</a>
                                 @elseif($inv->isPaid())
                                     <a href="{{ route('invoices.show', $inv) }}" class="sb">View receipt</a>
                                 @else
@@ -160,8 +163,8 @@
                     @empty
                         <tr>
                             <td colspan="7" class="p-6 hint">
-                                @if($tab === 'queue')
-                                    No ready-for-pickup approved repairs are currently awaiting payment or release.
+                                @if($tab === 'collect' || $tab === 'release')
+                                    {{ $tab === 'collect' ? 'No matching devices are waiting for payment.' : 'No matching paid devices are waiting for release.' }}
                                 @else
                                     No matching payment records found.
                                 @endif
@@ -172,5 +175,7 @@
             </table>
         </div>
     </section>
+    @endif
+    <p class="hint m-0">Collected today <strong class="tabular-nums">₱{{ number_format($paidTodayTotal, 2) }}</strong></p>
 </main>
 @endsection

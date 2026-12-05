@@ -175,9 +175,12 @@ class CustomerPortalController extends Controller
             decisionMethod: 'Customer Portal',
         );
 
+        $ticket->refresh();
         $msg = $updated->isApproved()
-            ? "Thank you! You approved Estimate v{$updated->version}. Our manager will assign a repair technician shortly."
-            : "You declined Estimate v{$updated->version}. No repair work will be charged.";
+            ? "You approved Estimate v{$updated->version}. ".$ticket->customerStageHint()
+            : "You declined Estimate v{$updated->version}. ".($ticket->hasApprovedQuotation()
+                ? 'Your previously approved estimate remains in effect.'
+                : 'You can collect your device at the counter.');
 
         return redirect()
             ->route('portal.track', [

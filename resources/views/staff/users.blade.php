@@ -79,25 +79,11 @@
         </div>
     </header>
 
-    <section class="grid grid-cols-1 sm:grid-cols-3 gap-3" aria-label="Accounts summary">
-        <div class="panel px-5 py-4">
-            <span class="hd text-3xl leading-none block tabular-nums">{{ $totalUsers }}</span>
-            <span class="font-semibold block mt-1 text-sm">Staff accounts</span>
-        </div>
-        <div class="panel px-5 py-4">
-            <span class="hd text-3xl leading-none block tabular-nums">{{ count($rolesList) }}</span>
-            <span class="font-semibold block mt-1 text-sm">Roles configured</span>
-        </div>
-        <div class="panel px-5 py-4">
-            <span class="hd text-3xl leading-none block tabular-nums">{{ $techsCount }}</span>
-            <span class="font-semibold block mt-1 text-sm">Technicians</span>
-        </div>
-    </section>
-
     <div role="tablist" aria-label="Users and permissions sections" class="flex flex-wrap gap-2 no-print">
         <button type="button"
                 role="tab"
                 id="users-tab-directory"
+                aria-controls="users-panel-directory"
                 :aria-selected="(uTab === 'directory').toString()"
                 class="tab-pill"
                 :class="uTab === 'directory' ? 'active' : ''"
@@ -107,6 +93,7 @@
         <button type="button"
                 role="tab"
                 id="users-tab-permissions"
+                aria-controls="users-panel-permissions"
                 :aria-selected="(uTab === 'permissions').toString()"
                 class="tab-pill"
                 :class="uTab === 'permissions' ? 'active' : ''"
@@ -115,11 +102,8 @@
         </button>
     </div>
 
-    <section class="panel" role="tabpanel" aria-labelledby="users-tab-directory" x-show="uTab === 'directory'">
-        <div class="ph flex items-center justify-between">
-            <h2 id="users-directory-heading" class="hd h2">Staff directory</h2>
-            <span class="text-xs text-[#4F5D56] font-medium">{{ count($users) }} accounts</span>
-        </div>
+    <section class="panel" role="tabpanel" id="users-panel-directory" aria-labelledby="users-tab-directory" x-show="uTab === 'directory'">
+        <h2 id="users-directory-heading" class="visually-hidden">Staff directory</h2>
         <div class="table-scroll-wrap" tabindex="0" role="region" aria-labelledby="users-directory-heading">
             <table class="shop-table min-w-[820px]">
                 <caption class="visually-hidden">Staff directory</caption>
@@ -136,10 +120,10 @@
                     @forelse($users as $usr)
                         @php
                             $roleBadgeClass = match($usr->role) {
-                                'Administrator' => 'bg-[#FFF3DA] text-[#8A5200]',
-                                'Shop Manager' => 'bg-[#15211D] text-[#F5A623] border border-[#F5A623]/40',
-                                'Technician' => 'bg-[#DDF0E3] text-[#17502F]',
-                                default => 'bg-[#F1EFEA] text-[#15211D]',
+                                'Administrator' => 'bg-[var(--status-warn-bg)] text-[var(--link-amber)]',
+                                'Shop Manager' => 'bg-[var(--surface-selected)] text-[var(--link-amber)] border border-[var(--accent-amber)]/40',
+                                'Technician' => 'bg-[var(--status-success-bg)] text-[var(--status-success-fg)]',
+                                default => 'bg-[var(--surface-muted-pill)] text-[var(--ink-primary)]',
                             };
                         @endphp
                         <tr>
@@ -149,14 +133,14 @@
                                     <span>{{ $usr->name }}</span>
                                 </span>
                             </th>
-                            <td class="text-sm text-[#15211D]">{{ $usr->email }}</td>
+                            <td class="text-sm text-[var(--ink-primary)]">{{ $usr->email }}</td>
                             <td>
                                 <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-semibold {{ $roleBadgeClass }}">
                                     {{ $usr->role }}
                                 </span>
                             </td>
                             <td>
-                                <span class="chip {{ $usr->is_active ? 'rd' : 'bg-[#F1EFEA] text-[#4F5D56]' }}">
+                                <span class="chip {{ $usr->is_active ? 'rd' : 'bg-[var(--surface-muted-pill)] text-[var(--ink-muted)]' }}">
                                     {{ $usr->is_active ? 'Active' : 'Disabled' }}
                                 </span>
                             </td>
@@ -164,22 +148,25 @@
                                 <div class="flex items-center justify-end gap-1.5 whitespace-nowrap">
                                     <button type="button"
                                             class="sb"
+                                            aria-label="View {{ $usr->name }}"
                                             @click="openView(@js($usr))">
                                         View
                                     </button>
                                     <button type="button"
                                             class="sb"
+                                            aria-label="Edit {{ $usr->name }}"
                                             @click="openEdit(@js($usr))">
                                         Edit
                                     </button>
                                     @if($usr->id !== auth()->id())
                                         <button type="button"
-                                                class="sb text-[#9A2A14]"
-                                                @click="openDelete(@js(route('users.destroy', $usr)), @js($usr->name), @js($usr->email))">
+                                                class="sb text-[var(--status-danger-fg)]"
+                                                aria-label="Delete {{ $usr->name }}"
+                                            @click="openDelete(@js(route('users.destroy', $usr)), @js($usr->name), @js($usr->email))">
                                             Delete
                                         </button>
                                     @else
-                                        <span class="inline-flex items-center justify-center min-h-[36px] px-2.5 text-xs text-[#4F5D56] italic" title="You cannot delete your own logged-in account">Self</span>
+                                        <span class="inline-flex items-center justify-center min-h-[36px] px-2.5 text-xs text-[var(--ink-muted)] italic" title="You cannot delete your own logged-in account">Self</span>
                                     @endif
                                 </div>
                             </td>
@@ -194,7 +181,7 @@
         </div>
     </section>
 
-    <section class="panel" role="tabpanel" aria-labelledby="users-tab-permissions" x-show="uTab === 'permissions'" x-cloak>
+    <section class="panel" role="tabpanel" id="users-panel-permissions" aria-labelledby="users-tab-permissions" x-show="uTab === 'permissions'" x-cloak>
         <div class="ph">
             <div>
                 <h2 id="users-roles-heading" class="hd h2">Access by role</h2>
@@ -223,7 +210,7 @@
                                 @endphp
                                 <td>
                                     @if($isLocked)
-                                        <span class="inline-flex items-center px-2.5 py-1 rounded text-xs font-semibold bg-[#F1EFEA] text-[#4F5D56]"
+                                        <span class="inline-flex items-center px-2.5 py-1 rounded text-xs font-semibold bg-[var(--surface-muted-pill)] text-[var(--ink-muted)]"
                                               title="{{ $roleName === 'Administrator' ? 'Administrators always retain full access' : 'Dashboard is always enabled as workspace home' }}">
                                             {{ $roleName === 'Administrator' ? 'Full access' : 'Always on' }}
                                         </span>
@@ -233,7 +220,8 @@
                                             <input type="hidden" name="module" value="{{ $moduleName }}">
                                             <input type="hidden" name="role" value="{{ $roleName }}">
                                             <button type="submit"
-                                                    class="lkb min-h-[36px] px-2.5 inline-flex items-center rounded border {{ $allowed ? 'border-[#2B7A4B]/30 bg-[#DDF0E3] text-[#17502F]' : 'border-[#9A2A14]/30 bg-[#FCE8E6] text-[#9A2A14]' }}"
+                                                    class="cursor-pointer text-xs font-semibold min-h-[44px] px-2.5 inline-flex items-center rounded border {{ $allowed ? 'border-[var(--status-success-fg)]/30 bg-[var(--status-success-bg)] text-[var(--status-success-fg)]' : 'border-[var(--status-danger-fg)]/30 bg-[var(--status-danger-bg)] text-[var(--status-danger-fg)]' }}"
+                                                    aria-label="{{ $moduleName }} access for {{ $roleName }}"
                                                     aria-pressed="{{ $allowed ? 'true' : 'false' }}"
                                                     title="Toggle {{ $moduleName }} for {{ $roleName }}">
                                                 {{ $allowed ? 'Allowed' : 'No access' }}

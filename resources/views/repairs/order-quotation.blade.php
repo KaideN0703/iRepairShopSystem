@@ -15,6 +15,7 @@
         .summary-row { display: flex; justify-content: space-between; gap: 2rem; min-width: 18rem; }
         .summary-row.total { font-size: 1.15rem; font-weight: 700; padding-top: .35rem; border-top: 1px solid #ccc; }
         .actions { margin-top: 1.5rem; display: flex; gap: .5rem; }
+        @media screen { .quotation-lines { max-inline-size: 100%; overflow-x: auto; } .quotation-lines table { min-inline-size: 42rem; } }
         @media print { .no-print { display: none; } body { margin: 0; padding: 0; } thead { display: table-header-group; } tr { break-inside: avoid; } }
     </style>
 </head>
@@ -25,6 +26,7 @@
     <p><strong>Repair order {{ $order->reference_number }}</strong> · {{ now()->format('M j, Y') }}</p>
     <p class="muted">{{ $order->customer->name }} · {{ $order->customer->mobile }}{{ $order->customer->email ? ' · '.$order->customer->email : '' }}</p>
 
+    <div class="quotation-lines" tabindex="0" role="region" aria-label="Itemized device estimates">
     <table>
         <thead>
             <tr>
@@ -82,6 +84,7 @@
             @endforeach
         </tbody>
     </table>
+    </div>
 
     <div class="summary">
         <div class="summary-row">

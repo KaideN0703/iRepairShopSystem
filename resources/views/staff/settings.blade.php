@@ -59,8 +59,8 @@
                     </div>
                     <template x-for="(sAddr, sIdx) in shopAddresses" :key="sIdx">
                         <div class="flex items-center gap-2">
-                            <input class="input-box flex-1" type="text" name="shop_addresses[]" x-model="shopAddresses[sIdx]" placeholder="Enter shop branch address" required>
-                            <button type="button" class="sb text-xs text-[#9A2A14] shrink-0" x-show="shopAddresses.length > 1" @click="removeShopAddress(sIdx)">Remove</button>
+                            <input class="input-box flex-1" type="text" name="shop_addresses[]" :aria-label="'Branch address ' + (sIdx + 1)" x-model="shopAddresses[sIdx]" placeholder="Enter shop branch address" required>
+                            <button type="button" class="sb text-xs text-[#9A2A14] shrink-0" x-show="shopAddresses.length > 1" :aria-label="'Remove branch address ' + (sIdx + 1)" @click="removeShopAddress(sIdx)">Remove</button>
                         </div>
                     </template>
                 </div>
@@ -68,7 +68,7 @@
                 <h2 class="hd h2 mt-4 mb-1">Repair defaults</h2>
                 <div class="fld">
                     <label for="s4">Warranty length in days</label>
-                    <input class="input-box" id="s4" name="warranty_days" type="number" min="1" max="730" value="{{ $settings['warranty_days'] ?? '90' }}" required>
+                    <input class="input-box" id="s4" name="warranty_days" type="number" min="1" max="730" value="{{ $settings['warranty_days'] ?? \App\Models\Warranty::DEFAULT_DURATION_DAYS }}" required>
                 </div>
                 <div class="fld">
                     <label for="s5">Low-stock alert, default level</label>

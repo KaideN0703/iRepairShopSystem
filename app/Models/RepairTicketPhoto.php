@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable(['repair_ticket_id', 'stage', 'file_path', 'caption', 'uploaded_by'])]
 class RepairTicketPhoto extends Model
 {
+    public const STAGE_INQUIRY = 'inquiry';
+
     /**
      * @return BelongsTo<RepairTicket, $this>
      */

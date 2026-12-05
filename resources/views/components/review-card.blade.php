@@ -1,5 +1,6 @@
 @props([
     'review',
+    'headingLevel' => 3,
 ])
 
 @php
@@ -65,7 +66,11 @@
             @endfor
         </div>
 
-        <h3 class="satisfaction-card-service">{{ $serviceLabel }}</h3>
+        @if($headingLevel === 2)
+            <h2 class="satisfaction-card-service">{{ $serviceLabel }}</h2>
+        @else
+            <h3 class="satisfaction-card-service">{{ $serviceLabel }}</h3>
+        @endif
 
         @if($feedbackText !== '')
             <div class="satisfaction-card-feedback-wrap">

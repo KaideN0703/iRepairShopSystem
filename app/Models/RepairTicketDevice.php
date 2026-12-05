@@ -49,16 +49,16 @@ class RepairTicketDevice extends Model
 
     public function chipClass(): string
     {
-        return RepairTicket::CHIP_CLASSES[$this->status] ?? 'chip rc';
+        return RepairTicket::CHIP_CLASSES[RepairTicket::canonicalStatus($this->status)] ?? 'chip rc';
+    }
+
+    public function staffStatusLabel(): string
+    {
+        return RepairTicket::workflowStepLabel($this->status);
     }
 
     public function statusGroup(): string
     {
-        return RepairTicket::GROUP_MAP[$this->status] ?? RepairTicket::STATUS_RECEIVED;
-    }
-
-    public function progressPercent(): int
-    {
-        return RepairTicket::PROGRESS_MAP[$this->status] ?? 10;
+        return RepairTicket::groupForStatus($this->status);
     }
 }

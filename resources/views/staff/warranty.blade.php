@@ -96,22 +96,6 @@
         @endif
     </header>
 
-    {{-- 3 COMPACT KPI CARDS --}}
-    <section class="grid grid-cols-1 sm:grid-cols-3 gap-3" aria-label="Warranty claims overview">
-        <div class="panel px-5 py-4">
-            <span class="hint text-xs block">{{ $isManager ? 'Needs manager approval' : 'Pending inspection' }}</span>
-            <span class="hd text-3xl leading-none block tabular-nums mt-1.5">{{ $isManager ? $needsApprovalCount : $pendingInspectionCount }}</span>
-        </div>
-        <div class="panel px-5 py-4">
-            <span class="hint text-xs block">Ongoing repairs</span>
-            <span class="hd text-3xl leading-none block tabular-nums mt-1.5">{{ $ongoingRepairsCount }}</span>
-        </div>
-        <div class="panel px-5 py-4">
-            <span class="hint text-xs block">Ready for pickup</span>
-            <span class="hd text-3xl leading-none block tabular-nums mt-1.5 text-[var(--status-success-fg)]">{{ $readyForPickupCount }}</span>
-        </div>
-    </section>
-
     {{-- SEARCH BAR --}}
     <search class="no-print">
         <form action="{{ route('warranty.index') }}" method="GET" class="flex flex-wrap items-center gap-2">
@@ -140,6 +124,13 @@
             </a>
         @endforeach
     </nav>
+
+    <dl class="m-0 flex flex-wrap gap-x-6 gap-y-2 text-sm" aria-label="Warranty claims overview">
+        <div class="flex gap-1.5"><dt class="hint">{{ $isManager ? 'Needs manager approval' : 'Pending inspection' }}</dt><dd class="m-0 font-semibold tabular-nums">{{ $isManager ? $needsApprovalCount : $pendingInspectionCount }}</dd></div>
+        <div class="flex gap-1.5"><dt class="hint">Ongoing repairs</dt><dd class="m-0 font-semibold tabular-nums">{{ $ongoingRepairsCount }}</dd></div>
+        <div class="flex gap-1.5"><dt class="hint">Ready for pickup</dt><dd class="m-0 font-semibold tabular-nums">{{ $readyForPickupCount }}</dd></div>
+    </dl>
+
 
     @if($tab === 'records' && ! $isCashier)
         {{-- COVERED DEVICES REFERENCE TAB (Non-Cashier Staff) --}}
@@ -265,7 +256,7 @@
                 <div class="flex items-start justify-between gap-3">
                     <div>
                         <h2 id="new-warranty-claim-title" class="hd text-2xl leading-tight m-0">New Warranty Claim</h2>
-                        <p class="hint text-xs mt-1 mb-0">Look up the original repair order to verify 7-day coverage.</p>
+                        <p class="hint text-xs mt-1 mb-0">Look up the original repair order to check the device’s warranty coverage.</p>
                     </div>
                     <button type="button" class="btn btn-q h-8 min-h-[32px] px-2.5 text-xs" @click="claimModal = false" aria-label="Close modal">Close</button>
                 </div>
@@ -333,7 +324,7 @@
                                 </select>
                             </div>
 
-                            {{-- AUTOMATIC 7-DAY WARRANTY VALIDATION CARD --}}
+                            {{-- DEVICE WARRANTY DETAILS --}}
                             <template x-if="selectedDevice">
                                 <div class="p-3.5 rounded-lg border border-[var(--border-panel)] flex flex-col gap-2 text-xs">
                                     <div class="flex items-center justify-between gap-2">
@@ -344,15 +335,15 @@
                                         <span class="hint">Original repair</span>
                                         <span class="font-medium text-right" x-text="selectedDevice.repair_summary + ' (' + selectedDevice.original_cost_formatted + ')'"></span>
                                     </div>
-                                    <div class="flex items-center justify-between">
+                                    <div class="flex items-center justify-between" x-show="selectedDevice.warranty_id">
                                         <span class="hint">Warranty duration</span>
                                         <span class="font-semibold tabular-nums" x-text="selectedDevice.duration_days + ' days'"></span>
                                     </div>
-                                    <div class="flex items-center justify-between">
+                                    <div class="flex items-center justify-between" x-show="selectedDevice.is_released">
                                         <span class="hint">Released on</span>
                                         <span class="font-semibold tabular-nums" x-text="selectedDevice.released_on || '—'"></span>
                                     </div>
-                                    <div class="flex items-center justify-between">
+                                    <div class="flex items-center justify-between" x-show="selectedDevice.warranty_id">
                                         <span class="hint">Expires on</span>
                                         <span class="font-semibold tabular-nums" x-text="selectedDevice.expires_on || '—'"></span>
                                     </div>
@@ -361,7 +352,7 @@
                                         <span class="font-semibold tabular-nums" :class="selectedDevice.is_active ? 'text-[var(--status-success-fg)]' : 'text-[var(--status-danger-fg)]'" x-text="selectedDevice.remaining_label"></span>
                                     </div>
 
-                                    <template x-if="!selectedDevice.is_active && !selectedDevice.has_active_claim">
+                                    <template x-if="selectedDevice.warranty_id && !selectedDevice.is_active && !selectedDevice.has_active_claim">
                                         <div role="status" class="mt-1 p-2.5 rounded-md bg-[var(--status-warn-bg)] text-[var(--status-warn-fg)] font-medium">
                                             Warranty expired. Submitting will forward this exception claim to the Shop Manager for approval.
                                         </div>

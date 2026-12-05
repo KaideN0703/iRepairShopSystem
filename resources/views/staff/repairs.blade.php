@@ -7,6 +7,22 @@
     $user = auth()->user();
     $canCreateRepair = $user->can('create', \App\Models\RepairTicket::class);
     $claimable = $user->isTechnician() && $scope === 'claimable';
+    $statusFilterOptions = [
+        '' => 'All repairs ('.$totalCount.')',
+        'received_today' => 'Received today ('.$receivedTodayCount.')',
+        'active' => 'Active repairs ('.$openCount.')',
+        'diagnosis' => 'Intake & diagnosis ('.$pendingDiagCount.')',
+        \App\Models\RepairTicket::STATUS_AWAITING_CUSTOMER_APPROVAL => 'Awaiting customer approval ('.$awaitingApprovalCount.')',
+        \App\Models\RepairTicket::STATUS_AWAITING_TECHNICIAN_ASSIGNMENT => 'Awaiting technician assignment ('.$awaitingAssignmentCount.')',
+        'ongoing' => 'Ongoing repairs ('.$inProgressCount.')',
+        \App\Models\RepairTicket::STATUS_READY_FOR_PICKUP => 'Ready for pickup ('.$readyCount.')',
+        'overdue' => 'Overdue repairs ('.$overdueCount.')',
+        'unassigned' => 'Unassigned ('.$unassignedCount.')',
+        'history' => 'Completed & closed',
+    ];
+    if ($statusFilter !== '' && ! array_key_exists($statusFilter, $statusFilterOptions)) {
+        $statusFilterOptions[$statusFilter] = \App\Models\RepairTicket::workflowStepLabel($statusFilter);
+    }
 @endphp
 <main class="flex-1 min-w-0 px-4 sm:px-7 pt-6 pb-10 flex flex-col gap-5">
     <header class="flex flex-wrap gap-4 items-start justify-between">
@@ -25,9 +41,6 @@
         <div class="flex gap-2.5 flex-wrap items-center">
             <search>
                 <form action="{{ route('repairs.index') }}" method="GET" class="flex gap-2 flex-wrap items-center">
-                    @if($statusFilter !== '')
-                        <input type="hidden" name="status" value="{{ $statusFilter }}">
-                    @endif
                     @if($scope !== '')
                         <input type="hidden" name="scope" value="{{ $scope }}">
                     @endif
@@ -35,7 +48,16 @@
                         <input type="hidden" name="technician" value="{{ $filteredTechnician->id }}">
                     @endif
                     <label for="repairs-search" class="visually-hidden">Search repairs</label>
-                    <input id="repairs-search" class="input-box w-full sm:w-[250px]" type="search" name="q" value="{{ $search }}" placeholder="Search ticket, customer, device">
+                    <input id="repairs-search" class="input-box w-full sm:w-[230px]" type="search" name="q" value="{{ $search }}" placeholder="Search ticket, customer, device">
+                    <label for="repairs-status-filter" class="visually-hidden">Filter by status</label>
+                    <select id="repairs-status-filter"
+                            name="status"
+                            class="input-box w-full sm:w-auto min-w-[200px]"
+                            onchange="this.form.requestSubmit()">
+                        @foreach($statusFilterOptions as $optValue => $optLabel)
+                            <option value="{{ $optValue }}" @selected($statusFilter === $optValue)>{{ $optLabel }}</option>
+                        @endforeach
+                    </select>
                     <button type="submit" class="btn btn-q">Search</button>
                     @if($search !== '' || $statusFilter !== '' || $scope !== '' || $filteredTechnician)
                         <a href="{{ route('repairs.index') }}" class="btn btn-q">Clear</a>
@@ -59,33 +81,6 @@
             <a href="{{ route('repairs.index', array_filter(['status' => $statusFilter ?: null, 'q' => $search ?: null])) }}" class="sb">Show all technicians</a>
         </div>
     @endif
-
-    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3" aria-label="Repair ticket summary">
-        <a href="{{ route('repairs.index', array_filter(['q' => $search ?: null, 'technician' => $filteredTechnician?->id])) }}"
-           class="panel px-5 py-4 block no-underline hover:border-[#F5A623] transition-colors">
-            <span class="hd text-3xl leading-none block tabular-nums">{{ $openCount }}</span>
-            <span class="font-semibold block mt-1 text-sm">Active repairs</span>
-            <span class="hint text-xs">{{ $pendingDiagCount }} in intake/diagnosis</span>
-        </a>
-        <a href="{{ route('repairs.index', array_filter(['status' => 'Awaiting Customer Approval', 'q' => $search ?: null, 'technician' => $filteredTechnician?->id])) }}"
-           class="panel px-5 py-4 block no-underline hover:border-[#F5A623] transition-colors">
-            <span class="hd text-3xl leading-none block tabular-nums">{{ $awaitingApprovalCount }}</span>
-            <span class="font-semibold block mt-1 text-sm">Awaiting approval</span>
-            <span class="hint text-xs">{{ $awaitingAssignmentCount }} awaiting assignment</span>
-        </a>
-        <a href="{{ route('repairs.index', array_filter(['status' => 'ongoing', 'q' => $search ?: null, 'technician' => $filteredTechnician?->id])) }}"
-           class="panel px-5 py-4 block no-underline hover:border-[#F5A623] transition-colors">
-            <span class="hd text-3xl leading-none block tabular-nums">{{ $inProgressCount }}</span>
-            <span class="font-semibold block mt-1 text-sm">Ongoing repairs</span>
-            <span class="hint text-xs">Assigned &amp; in progress</span>
-        </a>
-        <a href="{{ route('repairs.index', array_filter(['status' => 'Ready for Pickup', 'q' => $search ?: null, 'technician' => $filteredTechnician?->id])) }}"
-           class="panel px-5 py-4 block no-underline hover:border-[#F5A623] transition-colors">
-            <span class="hd text-3xl leading-none block text-[#17502F] tabular-nums">{{ $readyCount }}</span>
-            <span class="font-semibold block mt-1 text-sm">Ready for pickup</span>
-            <span class="hint text-xs">Counter handover queue</span>
-        </a>
-    </section>
 
     <section class="panel">
         <div class="table-scroll-wrap" tabindex="0" role="region" aria-labelledby="repairs-table-caption">
@@ -113,7 +108,7 @@
                                 @if($claimable)
                                     <strong>{{ $tk->ticket_number }}</strong>
                                 @else
-                                    <a href="{{ request()->fullUrlWithQuery(['ticket' => $tk->ticket_number]) }}" class="lkb">{{ $tk->ticket_number }}</a>
+                                    <a href="{{ route('repairs.show', $tk) }}" class="lkb" aria-label="Open workbench for {{ $tk->ticket_number }}">{{ $tk->ticket_number }}</a>
                                 @endif
                                 @if($tk->repairOrder)
                                     <div class="hint text-xs">{{ $tk->trackingReference() }}</div>
@@ -128,14 +123,14 @@
                                     <div class="flex flex-wrap gap-1 mt-1">
                                         @foreach($tk->ticketDevices as $td)
                                             <span class="text-[10px] px-1.5 py-0.5 rounded bg-[#F1EFEA] text-[#4F5D56]">
-                                                {{ $td->device?->brand_model }}: <strong>{{ $td->status }}</strong>
+                                                {{ $td->device?->brand_model }}: <strong>{{ $td->staffStatusLabel() }}</strong>
                                             </span>
                                         @endforeach
                                     </div>
                                 @endif
                             </td>
                             <td>
-                                <span class="{{ $tk->chipClass() }}">{{ $tk->status }}</span>
+                                <span class="{{ $tk->chipClass() }}">{{ $tk->staffStatusLabel() }}</span>
                                 <div class="hint text-xs mt-1">{{ $nextStep['label'] }}</div>
                             </td>
                             <td>
@@ -151,21 +146,12 @@
                             </td>
                             @unless($user->isTechnician())
                                 <td>
-                                    @if($user->can('assignTechnician', $tk) && $tk->hasApprovedQuotation() && ! $tk->hasPendingRevision() && $tk->technician_id === null && $technicians->isNotEmpty())
-                                        <form action="{{ route('repairs.assign', $tk) }}" method="POST" class="m-0">
-                                            @csrf
-                                            <label for="assign-tech-{{ $tk->id }}" class="visually-hidden">Assign technician for {{ $tk->ticket_number }}</label>
-                                            <select id="assign-tech-{{ $tk->id }}" name="technician_id" class="input-box h-9 text-xs py-0 px-2 w-auto min-w-[145px]" onchange="if(this.value){ if(confirm('Assign this repair to ' + this.options[this.selectedIndex].text + '?')){ this.form.submit(); } else { this.value = ''; } }">
-                                                <option value="">Assign technician...</option>
-                                                @foreach($technicians as $techOpt)
-                                                    <option value="{{ $techOpt->id }}">{{ $techOpt->name }}</option>
-                                                @endforeach
-                                            </select>
-                                        </form>
+                                    @if($user->can('assignTechnician', $tk) && $tk->hasApprovedQuotation() && ! $tk->hasPendingRevision() && $tk->technician_id === null)
+                                        <a href="{{ route('assignments.index', ['q' => $tk->ticket_number]) }}#assign-tech-{{ $tk->id }}" class="sb">Assign technician</a>
                                     @elseif($tk->technician)
                                         <div class="font-medium text-sm">{{ $tk->technician->name }}</div>
                                         @if($user->can('assignTechnician', $tk) && ! $tk->isReadyForPickup())
-                                            <a href="{{ route('repairs.show', $tk) }}" class="hint text-xs no-underline hover:underline">Reassign</a>
+                                            <a href="{{ route('assignments.index', ['tab' => 'assigned', 'q' => $tk->ticket_number]) }}#assign-tech-{{ $tk->id }}" class="hint text-xs no-underline hover:underline">Reassign</a>
                                         @endif
                                     @elseif(! $tk->hasApprovedQuotation())
                                         <span class="hint text-xs">Awaiting customer approval</span>
@@ -182,7 +168,7 @@
                                         <button class="sb" type="submit">Claim device</button>
                                     </form>
                                 @else
-                                    <a href="{{ route('repairs.show', $tk) }}" class="sb">{{ $user->isManager() ? 'Inspect' : 'Workbench' }}</a>
+                                    <a href="{{ request()->fullUrlWithQuery(['ticket' => $tk->ticket_number]) }}" class="sb" aria-label="Preview {{ $tk->ticket_number }}">Preview</a>
                                 @endif
                             </td>
                         </tr>

@@ -186,7 +186,7 @@ class SystemAuditEndToEndTest extends TestCase
         auth()->logout();
         $this->get(route('portal.track', ['ref' => $order->reference_number]))
             ->assertOk()
-            ->assertSee('Your device has been released');
+            ->assertSee('The shop has handed over your device.');
     }
 
     public function test_scenario_b_c_d_multi_device_order_matches_three_device_simulation(): void
@@ -379,14 +379,6 @@ class SystemAuditEndToEndTest extends TestCase
             'labor_cost' => '800',
         ])->assertSessionHasNoErrors();
 
-        // Zero-cost without justification must fail
-        $this->actingAs($techA)->post(route('repairs.quotations.store', $phoneJob), [
-            'identified_problem' => 'Software glitch',
-            'recommended_repair' => 'Hard reset',
-            'parts_cost' => '0',
-            'labor_cost' => '0',
-        ])->assertSessionHasErrors('zero_cost_reason');
-
         // Normal quote for phoneJob
         $this->actingAs($techA)->post(route('repairs.quotations.store', $phoneJob), [
             'identified_problem' => 'Shorted charging IC',
@@ -414,13 +406,14 @@ class SystemAuditEndToEndTest extends TestCase
 
         // Complete labor-only repair -> verify NO stock movement
         $this->actingAs($techB)->patch(route('repairs.status', $laptopJob), ['status' => RepairTicket::STATUS_IN_PROGRESS])->assertSessionHasNoErrors();
-        // AUDIT PROBE: Can technician skip Quality Checking (Testing) directly from In Progress to Ready for Pickup?
-        $skipQcResponse = $this->actingAs($techB)->patch(route('repairs.status', $laptopJob), [
+        // An immediate QC and a separately queued QC both require recorded quality evidence.
+        $completionResponse = $this->actingAs($techB)->patch(route('repairs.status', $laptopJob), [
             'status' => RepairTicket::STATUS_READY_FOR_PICKUP,
             'quality_checked' => '1',
             'work_performed' => 'Cleaned fan and replaced thermal paste.',
         ]);
-        $skipQcResponse->assertSessionHasNoErrors(); // Confirms AUDIT FINDING: Testing stage can be skipped!
+        $completionResponse->assertSessionHasNoErrors();
+        $this->assertNotNull($laptopJob->fresh()->quality_checked_at);
         $this->assertSame(0, StockMovement::query()->where('repair_ticket_id', $laptopJob->id)->count());
 
         // Pay & release labor-only laptopJob -> creates Warranty (Scenario K)

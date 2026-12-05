@@ -33,7 +33,7 @@
                 @foreach($registeredTickets as $job)
                     <li class="flex justify-between items-start gap-3 py-2">
                         <span>{{ $job->deviceSummaryLabel() }}</span>
-                        <span class="{{ $job->chipClass() }}">{{ $job->status }}</span>
+                        <span class="{{ $job->chipClass() }}">{{ $job->staffStatusLabel() }}</span>
                     </li>
                 @endforeach
             </ul>
@@ -81,7 +81,7 @@
         @endif
 
         <form action="{{ route('repairs.store') }}" method="POST" enctype="multipart/form-data"
-              x-data="intakeBuilder(@js(route('repairs.intake-customers')), @js($prefillCustomer), @js($oldIntakeState), @js($prefillInquiry ?? null))"
+              x-data="intakeBuilder(@js(route('repairs.intake-customers')), @js($prefillCustomer), @js($oldIntakeState), @js($prefillInquiry ?? null), @js($prefillDeviceId))"
               @submit="validateBeforeSubmit($event)"
               @pageshow.window="submitting = false"
               class="workbench-grid">
@@ -97,8 +97,8 @@
                         <h2 class="hd h2">Customer information</h2>
                     </div>
                     <div class="flex flex-wrap gap-2">
-                        <button type="button" class="tab-pill" :aria-pressed="(mode === 'existing').toString()" :class="mode === 'existing' ? 'active' : ''" @click="switchMode('existing')">Search existing customer</button>
-                        <button type="button" class="tab-pill" :aria-pressed="(mode === 'new').toString()" :class="mode === 'new' ? 'active' : ''" @click="switchMode('new')">Register new customer</button>
+                        <button type="button" class="tab-pill" :aria-pressed="(mode === 'existing').toString()" :class="mode === 'existing' ? 'active' : ''" @click="switchMode('existing')">Existing customer</button>
+                        <button type="button" class="tab-pill" :aria-pressed="(mode === 'new').toString()" :class="mode === 'new' ? 'active' : ''" @click="switchMode('new')">New customer</button>
                     </div>
 
                     <div x-show="clientError" x-cloak role="alert" class="px-3 py-2 rounded-md text-xs font-medium bg-[#FCE8E6] border border-[#9A2A14]/40 text-[#9A2A14]" x-text="clientError"></div>
@@ -196,7 +196,7 @@
                                     <select class="input-box" :id="'ed-' + idx" :value="dev.existing_device_id" @change="pickExistingDevice(idx, $event.target.value)">
                                         <option value="">Register as a new device for this customer</option>
                                         <template x-for="existingDev in selectedCustomerDevices" :key="existingDev.id">
-                                            <option :value="existingDev.id" x-text="existingDev.brand_model + ' (' + existingDev.type + ')'"></option>
+                                            <option :value="existingDev.id" :selected="String(existingDev.id) === String(dev.existing_device_id)" x-text="existingDev.brand_model + ' (' + existingDev.type + ')'"></option>
                                         </template>
                                     </select>
                                 </div>

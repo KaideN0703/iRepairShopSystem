@@ -925,13 +925,6 @@
       gap: 1rem;
     }
 
-    @keyframes photo-bump {
-      0% { transform: scale(1); }
-      35% { transform: scale(0.94); }
-      70% { transform: scale(1.045); }
-      100% { transform: scale(1); }
-    }
-
     .repair-chip {
       margin: 0;
       background: var(--surface);
@@ -940,15 +933,11 @@
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      transition: border-color 150ms ease-out, transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 180ms ease-out;
+      transition: border-color 150ms ease-out;
     }
 
     .repair-chip:hover {
       border-color: var(--action);
-    }
-
-    .repair-chip.is-bumping {
-      animation: photo-bump 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
     .repair-thumb-btn {
@@ -1092,7 +1081,7 @@
       opacity: 0;
       transition-property: opacity, transform, display, overlay;
       transition-duration: 0.3s;
-      transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+      transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
       transition-behavior: allow-discrete;
     }
 
@@ -1251,7 +1240,7 @@
       box-shadow: 0 24px 60px -16px rgba(15, 18, 24, 0.38);
       transition-property: opacity, transform, display, overlay;
       transition-duration: 0.28s;
-      transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+      transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
       transition-behavior: allow-discrete;
     }
 
@@ -3264,9 +3253,7 @@
     <section id="reviews" class="satisfaction-band" aria-labelledby="reviews-heading">
       <div class="wrap-wide">
         <div class="satisfaction-header">
-          <span class="section-label">Customer Satisfaction</span>
           <h2 id="reviews-heading">What Our Customers Say</h2>
-          <p class="lead">Discover real experiences from customers who trusted us with their device repairs.</p>
 
           @if(($ratingSummary['count'] ?? 0) > 0)
             <div class="satisfaction-summary" aria-label="Customer satisfaction summary">
@@ -3325,7 +3312,7 @@
           @endif
         @else
           <div class="satisfaction-empty">
-            No customer reviews yet. Customer experiences will appear here once reviews are submitted.
+            No customer reviews yet.
           </div>
         @endif
       </div>

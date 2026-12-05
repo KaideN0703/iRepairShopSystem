@@ -17,6 +17,15 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TeamReportController extends Controller
 {
+    private const REPORT_GROUPS = [
+        'Workshop' => ['Repairs', 'Technician performance'],
+        'Inventory' => [
+            'Inventory', 'Low-stock parts', 'Stock movements', 'Parts usage per repair',
+            'Best-selling parts', 'Damaged & returned parts', 'Inventory valuation', 'Cost & selling prices',
+        ],
+        'Business' => ['Income', 'Customers', 'Analytics'],
+    ];
+
     public function __construct(
         public ReportAnalyticsService $reportAnalyticsService,
         public AuditService $auditService,
@@ -158,51 +167,17 @@ class TeamReportController extends Controller
     {
         abort_unless($request->user()->hasModuleAccess('Reports'), 403);
 
-        $tabs = [
-            'Repairs',
-            'Technician performance',
-            'Inventory',
-            'Low-stock parts',
-            'Stock movements',
-            'Parts usage per repair',
-            'Best-selling parts',
-            'Damaged & returned parts',
-            'Inventory valuation',
-            'Cost & selling prices',
-            'Income',
-            'Customers',
-            'Analytics',
-        ];
-
-        $tab = (string) $request->query('tab', 'Repairs');
-        if (! in_array($tab, $tabs, true)) {
-            $tab = 'Repairs';
-        }
-
-        $period = (string) $request->query('period', 'ytd');
-        if (! in_array($period, ['ytd', '6m', '3m'], true)) {
-            $period = 'ytd';
-        }
-
-        $search = trim((string) $request->query('q', ''));
-        $searchLower = mb_strtolower($search);
-
+        [$tab, $period, $search] = $this->reportFilters($request);
         $reportData = $this->reportAnalyticsService->buildReportTab($tab, $period);
         $totalRows = count($reportData['rows']);
-
-        if ($searchLower !== '') {
-            $reportData['rows'] = array_values(array_filter(
-                $reportData['rows'],
-                static fn (array $row): bool => str_contains(mb_strtolower(implode(' ', $row)), $searchLower)
-            ));
-        }
+        $reportData['rows'] = $this->filterReportRows($reportData['rows'], $search);
 
         $csvPreview = $this->reportAnalyticsService->toCsv($reportData['heads'], $reportData['rows']);
         $incomeSeries = $tab === 'Income' ? $this->reportAnalyticsService->getIncomeSeries($period) : [];
 
         return view('staff.reports', [
             'tab' => $tab,
-            'tabs' => $tabs,
+            'reportGroups' => self::REPORT_GROUPS,
             'period' => $period,
             'reportData' => $reportData,
             'incomeSeries' => $incomeSeries,
@@ -216,18 +191,9 @@ class TeamReportController extends Controller
     {
         abort_unless($request->user()->hasModuleAccess('Reports'), 403);
 
-        $tab = (string) $request->query('tab', 'Repairs');
-        $period = (string) $request->query('period', 'ytd');
-        $search = trim((string) $request->query('q', ''));
-        $searchLower = mb_strtolower($search);
-
+        [$tab, $period, $search] = $this->reportFilters($request);
         $reportData = $this->reportAnalyticsService->buildReportTab($tab, $period);
-        if ($searchLower !== '') {
-            $reportData['rows'] = array_values(array_filter(
-                $reportData['rows'],
-                static fn (array $row): bool => str_contains(mb_strtolower(implode(' ', $row)), $searchLower)
-            ));
-        }
+        $reportData['rows'] = $this->filterReportRows($reportData['rows'], $search);
 
         $csv = $this->reportAnalyticsService->toCsv($reportData['heads'], $reportData['rows']);
         $filename = 'irepair-'.Str::slug($tab).'-'.now()->format('Ymd').'.csv';
@@ -241,5 +207,33 @@ class TeamReportController extends Controller
         return response()->streamDownload(static function () use ($csv): void {
             echo $csv;
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /** @return array{string, string, string} */
+    private function reportFilters(Request $request): array
+    {
+        $tab = $request->query('tab');
+        $period = $request->query('period');
+
+        return [
+            in_array($tab, array_merge(...array_values(self::REPORT_GROUPS)), true) ? $tab : 'Repairs',
+            in_array($period, ['ytd', '6m', '3m'], true) ? $period : 'ytd',
+            trim($request->string('q')->toString()),
+        ];
+    }
+
+    /**
+     * @param  list<list<string>>  $rows
+     * @return list<list<string>>
+     */
+    private function filterReportRows(array $rows, string $search): array
+    {
+        if ($search === '') {
+            return $rows;
+        }
+
+        $needle = mb_strtolower($search);
+
+        return array_values(array_filter($rows, static fn (array $row): bool => str_contains(mb_strtolower(implode(' ', $row)), $needle)));
     }
 }

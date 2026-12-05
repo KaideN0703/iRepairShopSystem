@@ -108,6 +108,18 @@ class WarrantyClaimWorkflowTest extends TestCase
         return [$order->fresh(), $device1->fresh('warranty'), $device2->fresh('warranty')];
     }
 
+    public function test_warranty_lookup_shows_no_coverage_term_before_release(): void
+    {
+        $ticket = RepairTicket::factory()->create(['status' => RepairTicket::STATUS_RECEIVED]);
+
+        $this->actingAs($this->staff('cashier'))
+            ->getJson(route('warranty.lookup', ['q' => $ticket->ticket_number]))
+            ->assertOk()
+            ->assertJsonPath('devices.0.warranty_id', null)
+            ->assertJsonPath('devices.0.duration_days', null)
+            ->assertJsonPath('devices.0.remaining_label', 'Not released');
+    }
+
     public function test_complete_cashier_to_technician_to_cashier_active_warranty_workflow_with_inventory_and_no_renewal(): void
     {
         $cashier = $this->staff('cashier');
@@ -293,13 +305,41 @@ class WarrantyClaimWorkflowTest extends TestCase
         $this->assertFalse($warranty->isActive());
         $this->assertSame('Expired', $warranty->statusLabel());
 
-        $this->actingAs($tech)->post(route('warranty.claims.start-inspection', $claim))->assertSessionHasNoErrors();
-        $this->actingAs($tech)->post(route('warranty.claims.inspect', $claim), [
-            'inspection_findings' => 'Defective digitizer verified; claim submitted within 7-day coverage.',
+        $this->actingAs($tech)->get(route('warranty.claims.show', $claim))->assertSee('Inspection findings');
+        $this->post(route('warranty.claims.inspect', $claim), [
+            'inspection_findings' => 'Defective digitizer verified.',
             'eligibility_decision' => WarrantyClaim::ELIGIBILITY_COVERED,
+            'begin_repair' => '1',
         ])->assertSessionHasNoErrors();
 
-        $this->assertSame(WarrantyClaim::STATUS_APPROVED, $claim->fresh()->status);
+        $this->assertSame(WarrantyClaim::STATUS_IN_PROGRESS, $claim->fresh()->status);
+        $this->assertSame([
+            WarrantyClaim::STATUS_UNDER_INSPECTION, WarrantyClaim::STATUS_APPROVED, WarrantyClaim::STATUS_IN_PROGRESS,
+        ], $claim->logs()->reorder('id')->whereNotNull('previous_status')->pluck('new_status')->all());
+    }
+
+    public function test_a_technician_cannot_use_express_repair_on_another_technicians_inspection(): void
+    {
+        $releaseDay = Carbon::parse('2026-12-05 10:00:00');
+        [, $ticket] = $this->createMultiDeviceReleasedOrder($releaseDay, $releaseDay);
+        $this->actingAs($this->staff('cashier'))->post(route('warranty.claims.store'), [
+            'warranty_id' => $ticket->warranty->id,
+            'issue_description' => 'Display stopped responding to touch.',
+        ])->assertSessionHasNoErrors();
+        $claim = $ticket->warranty->claims()->sole();
+        $assignedTech = $this->staff('jun');
+        $this->actingAs($assignedTech)->post(route('warranty.claims.start-inspection', $claim))->assertSessionHasNoErrors();
+
+        $this->actingAs($this->staff('carlo'))->post(route('warranty.claims.inspect', $claim), [
+            'inspection_findings' => 'Defective digitizer verified.',
+            'eligibility_decision' => WarrantyClaim::ELIGIBILITY_COVERED,
+            'begin_repair' => '1',
+        ])->assertSessionHasErrors('begin_repair');
+
+        $claim->refresh();
+        $this->assertSame($assignedTech->id, $claim->assigned_technician_id);
+        $this->assertSame(WarrantyClaim::STATUS_UNDER_INSPECTION, $claim->status);
+        $this->assertNull($claim->inspected_at);
     }
 
     public function test_expired_warranty_requires_manager_exception_approval_before_inspection(): void

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -36,6 +37,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'accessories_received',
     'sim_sd_removed',
     'backup_offered',
+    'inspection_results',
     'findings',
     'customer_explanation',
     'recommended_repair',
@@ -60,6 +62,15 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class RepairTicket extends Model
 {
     use HasFactory;
+
+    public const LEGACY_INSPECTION_DEFAULTS = ['powers_on' => true, 'sim_sd_removed' => false, 'backup_offered' => true];
+
+    public const INSPECTION_OPTIONS = ['yes' => 'Yes', 'no' => 'No', 'not_checked' => 'Not checked', 'not_applicable' => 'Not applicable'];
+
+    public const DIAGNOSIS_FIELDS = [
+        'findings', 'recommended_repair', 'customer_explanation', 'technician_remarks',
+        'inspection_results', 'powers_on', 'sim_sd_removed', 'backup_offered',
+    ];
 
     public const STATUS_RECEIVED = 'Received';
 
@@ -156,15 +167,10 @@ class RepairTicket extends Model
         self::STATUS_RELEASED => [],
         self::STATUS_CANCELLED => [],
         self::STATUS_UNREPAIRABLE => [],
-        // Legacy status transitions for existing records
-        'Pending Diagnosis' => [self::STATUS_DIAGNOSING, self::STATUS_AWAITING_CUSTOMER_APPROVAL, self::STATUS_CANCELLED],
-        'Awaiting Approval' => [self::STATUS_AWAITING_TECHNICIAN_ASSIGNMENT, self::STATUS_ESTIMATE_DECLINED, self::STATUS_CANCELLED],
         self::STATUS_AWAITING_PARTS => [self::STATUS_IN_PROGRESS, self::STATUS_ON_HOLD, self::STATUS_AWAITING_CUSTOMER_APPROVAL, self::STATUS_QUALITY_CHECK, self::STATUS_UNREPAIRABLE, self::STATUS_CANCELLED],
         self::STATUS_QUALITY_CHECK => [self::STATUS_READY_FOR_PICKUP, self::STATUS_IN_PROGRESS, self::STATUS_UNREPAIRABLE, self::STATUS_CANCELLED],
-        'Ready for pickup' => [self::STATUS_RELEASED, self::STATUS_IN_PROGRESS, self::STATUS_CANCELLED],
-        'Under repair' => [self::STATUS_ON_HOLD, self::STATUS_READY_FOR_PICKUP, self::STATUS_CANCELLED],
+        // A legacy Completed job has no reopen transition.
         'Completed' => [self::STATUS_RELEASED, self::STATUS_CANCELLED],
-        'Declined / Closed' => [self::STATUS_AWAITING_CUSTOMER_APPROVAL, self::STATUS_CANCELLED],
     ];
 
     public const TECHNICIAN_ALLOWED_STATUSES = [
@@ -202,6 +208,10 @@ class RepairTicket extends Model
         'Completed',
     ];
 
+    public const INTAKE_STATUSES = [self::STATUS_RECEIVED, self::STATUS_DIAGNOSING];
+
+    public const WORKSHOP_STATUSES = [self::STATUS_ASSIGNED, self::STATUS_IN_PROGRESS, self::STATUS_QUALITY_CHECK, self::STATUS_ON_HOLD, self::STATUS_AWAITING_PARTS];
+
     public const GROUP_MAP = [
         self::STATUS_RECEIVED => self::STATUS_RECEIVED,
         'Pending Diagnosis' => self::STATUS_RECEIVED,
@@ -214,9 +224,9 @@ class RepairTicket extends Model
         self::STATUS_ASSIGNED => self::STATUS_ASSIGNED,
         self::STATUS_IN_PROGRESS => self::STATUS_IN_PROGRESS,
         'Under repair' => self::STATUS_IN_PROGRESS,
-        'Testing' => self::STATUS_QUALITY_CHECK,
+        self::STATUS_QUALITY_CHECK => self::STATUS_QUALITY_CHECK,
         self::STATUS_ON_HOLD => self::STATUS_ON_HOLD,
-        'Waiting for parts' => self::STATUS_ON_HOLD,
+        self::STATUS_AWAITING_PARTS => self::STATUS_AWAITING_PARTS,
         self::STATUS_READY_FOR_PICKUP => self::STATUS_READY_FOR_PICKUP,
         'Ready for pickup' => self::STATUS_READY_FOR_PICKUP,
         'Completed' => self::STATUS_READY_FOR_PICKUP,
@@ -225,85 +235,47 @@ class RepairTicket extends Model
         self::STATUS_UNREPAIRABLE => self::STATUS_UNREPAIRABLE,
     ];
 
-    public const PROGRESS_MAP = [
-        self::STATUS_RECEIVED => 10,
-        'Pending Diagnosis' => 10,
-        self::STATUS_DIAGNOSING => 22,
-        self::STATUS_AWAITING_CUSTOMER_APPROVAL => 35,
-        'Awaiting Approval' => 35,
-        self::STATUS_AWAITING_TECHNICIAN_ASSIGNMENT => 48,
-        self::STATUS_ASSIGNED => 58,
-        self::STATUS_IN_PROGRESS => 72,
-        'Under repair' => 72,
-        self::STATUS_ON_HOLD => 65,
-        'Waiting for parts' => 65,
-        'Testing' => 84,
-        self::STATUS_READY_FOR_PICKUP => 92,
-        'Ready for pickup' => 92,
-        'Completed' => 95,
-        self::STATUS_RELEASED => 100,
-        self::STATUS_ESTIMATE_DECLINED => 100,
-        'Declined / Closed' => 100,
-        self::STATUS_CANCELLED => 100,
-        self::STATUS_UNREPAIRABLE => 100,
-    ];
-
     public const NEXT_ACTION_LABELS = [
         self::STATUS_RECEIVED => 'Start diagnosing',
-        'Pending Diagnosis' => 'Start diagnosing',
         self::STATUS_DIAGNOSING => 'Submit diagnosis & estimate',
         self::STATUS_AWAITING_CUSTOMER_APPROVAL => 'Awaiting customer decision',
-        'Awaiting Approval' => 'Awaiting customer decision',
         self::STATUS_AWAITING_TECHNICIAN_ASSIGNMENT => 'Assign repair technician',
         self::STATUS_ASSIGNED => 'Start repair',
         self::STATUS_IN_PROGRESS => 'Move to Quality Checking',
-        'Under repair' => 'Move to Quality Checking',
         self::STATUS_ON_HOLD => 'Resume repair',
-        'Waiting for parts' => 'Resume repair',
-        'Testing' => 'Mark Ready for Pickup',
+        self::STATUS_AWAITING_PARTS => 'Resume repair',
+        self::STATUS_QUALITY_CHECK => 'Mark Ready for Pickup',
     ];
 
     public const CHIP_CLASSES = [
         self::STATUS_RECEIVED => 'chip rc',
-        'Pending Diagnosis' => 'chip rc',
         self::STATUS_DIAGNOSING => 'chip dg',
         self::STATUS_AWAITING_CUSTOMER_APPROVAL => 'chip wp',
-        'Awaiting Approval' => 'chip wp',
         self::STATUS_AWAITING_TECHNICIAN_ASSIGNMENT => 'chip wp',
         self::STATUS_ASSIGNED => 'chip ur',
         self::STATUS_IN_PROGRESS => 'chip ur',
-        'Under repair' => 'chip ur',
         self::STATUS_ON_HOLD => 'chip wp',
-        'Waiting for parts' => 'chip wp',
-        'Testing' => 'chip ts',
+        self::STATUS_AWAITING_PARTS => 'chip wp',
+        self::STATUS_QUALITY_CHECK => 'chip ts',
         self::STATUS_READY_FOR_PICKUP => 'chip rd',
-        'Ready for pickup' => 'chip rd',
-        'Completed' => 'chip rd',
         self::STATUS_RELEASED => 'chip cp',
         self::STATUS_ESTIMATE_DECLINED => 'chip dc',
-        'Declined / Closed' => 'chip dc',
         self::STATUS_CANCELLED => 'chip dc',
         self::STATUS_UNREPAIRABLE => 'chip dc',
     ];
 
     public const PORTAL_LABELS = [
         self::STATUS_RECEIVED => 'Device Received',
-        'Pending Diagnosis' => 'Device Received',
         self::STATUS_DIAGNOSING => 'Under Diagnosis',
         self::STATUS_AWAITING_CUSTOMER_APPROVAL => 'Estimate Ready for Your Approval',
-        'Awaiting Approval' => 'Estimate Ready for Your Approval',
         self::STATUS_ESTIMATE_DECLINED => 'Estimate Declined',
-        'Declined / Closed' => 'Estimate Declined',
         self::STATUS_AWAITING_TECHNICIAN_ASSIGNMENT => 'Approved — Assigning Repair Technician',
         self::STATUS_ASSIGNED => 'Technician Assigned',
         self::STATUS_IN_PROGRESS => 'Repair in Progress',
-        'Under repair' => 'Repair in Progress',
         self::STATUS_ON_HOLD => 'Repair on Hold',
-        'Waiting for parts' => 'Repair on Hold (Waiting for Parts)',
-        'Testing' => 'Quality Checking',
+        self::STATUS_AWAITING_PARTS => 'Repair on Hold (Waiting for Parts)',
+        self::STATUS_QUALITY_CHECK => 'Quality Checking',
         self::STATUS_READY_FOR_PICKUP => 'Ready for Pickup',
-        'Ready for pickup' => 'Ready for Pickup',
-        'Completed' => 'Ready for Pickup',
         self::STATUS_RELEASED => 'Released to Customer',
         self::STATUS_CANCELLED => 'Repair Cancelled',
         self::STATUS_UNREPAIRABLE => 'Unrepairable',
@@ -328,6 +300,7 @@ class RepairTicket extends Model
             'accessories_received' => 'boolean',
             'sim_sd_removed' => 'boolean',
             'backup_offered' => 'boolean',
+            'inspection_results' => 'array',
             'labor_cost' => 'decimal:2',
             'service_fee' => 'decimal:2',
             'discount' => 'decimal:2',
@@ -338,6 +311,21 @@ class RepairTicket extends Model
     public function getRouteKeyName(): string
     {
         return 'ticket_number';
+    }
+
+    /** @return array<string, string> */
+    public function deviceInspectionResults(): array
+    {
+        $results = $this->inspection_results ?? [];
+
+        foreach (self::LEGACY_INSPECTION_DEFAULTS as $field => $default) {
+            $answer = $this->getAttribute($field);
+            $results[$field] ??= $answer !== null && $answer !== $default
+                ? ($answer ? 'yes' : 'no')
+                : 'not_checked';
+        }
+
+        return $results;
     }
 
     protected static function booted(): void
@@ -570,7 +558,7 @@ class RepairTicket extends Model
             return $this->status;
         }
 
-        $statuses = $devices->pluck('status')->all();
+        $statuses = $devices->map(static fn (RepairTicketDevice $device): string => self::canonicalStatus($device->status))->all();
         $active = array_values(array_filter($statuses, static fn (string $s): bool => $s !== self::STATUS_CANCELLED && $s !== self::STATUS_ESTIMATE_DECLINED));
 
         if ($active === []) {
@@ -585,6 +573,10 @@ class RepairTicket extends Model
             $next = self::STATUS_IN_PROGRESS;
         } elseif (in_array(self::STATUS_ON_HOLD, $active, true)) {
             $next = self::STATUS_ON_HOLD;
+        } elseif (in_array(self::STATUS_AWAITING_PARTS, $active, true)) {
+            $next = self::STATUS_AWAITING_PARTS;
+        } elseif (in_array(self::STATUS_QUALITY_CHECK, $active, true)) {
+            $next = self::STATUS_QUALITY_CHECK;
         } elseif (in_array(self::STATUS_ASSIGNED, $active, true)) {
             $next = self::STATUS_ASSIGNED;
         } elseif (in_array(self::STATUS_AWAITING_TECHNICIAN_ASSIGNMENT, $active, true)) {
@@ -630,7 +622,7 @@ class RepairTicket extends Model
 
     public function isReadyForPickup(): bool
     {
-        return in_array($this->status, [self::STATUS_READY_FOR_PICKUP, 'Ready for pickup', 'Completed'], true);
+        return self::canonicalStatus($this->status) === self::STATUS_READY_FOR_PICKUP;
     }
 
     public function isFixed(): bool
@@ -654,7 +646,7 @@ class RepairTicket extends Model
 
     public function isDeclined(): bool
     {
-        return in_array($this->status, [self::STATUS_ESTIMATE_DECLINED, 'Declined / Closed'], true)
+        return self::canonicalStatus($this->status) === self::STATUS_ESTIMATE_DECLINED
             || $this->quotation_status === 'Declined';
     }
 
@@ -670,18 +662,59 @@ class RepairTicket extends Model
 
     public function isClosed(): bool
     {
-        return in_array($this->status, [
-            self::STATUS_RELEASED,
-            self::STATUS_ESTIMATE_DECLINED,
-            self::STATUS_CANCELLED,
-            self::STATUS_UNREPAIRABLE,
-            'Declined / Closed',
-        ], true);
+        return $this->status === self::STATUS_RELEASED || $this->isReturnOutcome();
+    }
+
+    public function isRepairOverdue(): bool
+    {
+        return $this->due_date !== null && $this->due_date->lt(today())
+            && ! in_array($this->status, self::statusesOutsideActiveRepairWork(), true);
+    }
+
+    /** @return list<string> */
+    public static function statusesOutsideActiveRepairWork(): array
+    {
+        return [self::STATUS_RELEASED, ...self::RETURN_STATUSES, ...self::storedStatusesFor(self::STATUS_READY_FOR_PICKUP)];
+    }
+
+    /**
+     * @param  Builder<RepairTicket>  $query
+     * @return Builder<RepairTicket>
+     */
+    public function scopeOverdue(Builder $query): Builder
+    {
+        return $query->where('due_date', '<', today()->toDateString())
+            ->whereNotIn('status', self::statusesOutsideActiveRepairWork());
+    }
+
+    /**
+     * @param  Builder<RepairTicket>  $query
+     * @return Builder<RepairTicket>
+     */
+    public function scopeIntakeQueueFor(Builder $query, User $user): Builder
+    {
+        return $query->where(static function (Builder $queue) use ($user): void {
+            $queue->whereNull('technician_id')
+                ->orWhere('received_by_user_id', $user->id)
+                ->orWhere('diagnosed_by_user_id', $user->id);
+        })->whereIn('status', self::storedStatusesFor(...self::INTAKE_STATUSES));
+    }
+
+    /**
+     * @param  Builder<RepairTicket>  $query
+     * @return Builder<RepairTicket>
+     */
+    public function scopeAwaitingTechnicianAssignment(Builder $query): Builder
+    {
+        return $query->where('quotation_status', 'Approved')
+            ->whereNull('technician_id')
+            ->whereDoesntHave('latestQuotation', static fn (Builder $quotation): Builder => $quotation->where('approval_status', 'Pending'))
+            ->whereNotIn('status', [self::STATUS_RELEASED, ...self::RETURN_STATUSES]);
     }
 
     public function canTransitionTo(string $newStatus): bool
     {
-        $allowed = self::STATUS_TRANSITIONS[$this->status] ?? [];
+        $allowed = self::STATUS_TRANSITIONS[$this->status] ?? self::STATUS_TRANSITIONS[self::canonicalStatus($this->status)] ?? [];
 
         return in_array($newStatus, $allowed, true);
     }
@@ -711,24 +744,108 @@ class RepairTicket extends Model
             && ($this->invoice?->isPaid() ?? false);
     }
 
+    public function statusForDevice(RepairTicketDevice $device): string
+    {
+        return self::canonicalStatus($this->isClosed() ? $this->status : $device->status);
+    }
+
     public function statusGroup(): string
     {
-        return self::GROUP_MAP[$this->status] ?? self::STATUS_RECEIVED;
+        return self::groupForStatus($this->status);
+    }
+
+    public static function canonicalStatus(string $status): string
+    {
+        return self::GROUP_MAP[$status] ?? $status;
+    }
+
+    public static function groupForStatus(string $status): string
+    {
+        $canonical = self::canonicalStatus($status);
+
+        return $canonical === self::STATUS_AWAITING_PARTS ? self::STATUS_ON_HOLD : $canonical;
+    }
+
+    /** @return list<string> */
+    public static function storedStatusesFor(string ...$statuses): array
+    {
+        return array_keys(array_intersect(self::GROUP_MAP, $statuses));
     }
 
     public function chipClass(): string
     {
-        return self::CHIP_CLASSES[$this->status] ?? 'chip rc';
+        return self::CHIP_CLASSES[self::canonicalStatus($this->status)] ?? 'chip rc';
     }
 
     public function portalStatusLabel(): string
     {
-        return self::PORTAL_LABELS[$this->status] ?? $this->status;
+        return self::customerLabelForStatus($this->status);
+    }
+
+    public static function customerLabelForStatus(string $status): string
+    {
+        return self::PORTAL_LABELS[self::canonicalStatus($status)] ?? $status;
+    }
+
+    public function progressPercent(): int
+    {
+        return match (self::canonicalStatus($this->status)) {
+            self::STATUS_RECEIVED => 10,
+            self::STATUS_DIAGNOSING => 22,
+            self::STATUS_AWAITING_CUSTOMER_APPROVAL => 35,
+            self::STATUS_AWAITING_TECHNICIAN_ASSIGNMENT => 48,
+            self::STATUS_ASSIGNED => 58,
+            self::STATUS_ON_HOLD, self::STATUS_AWAITING_PARTS => 65,
+            self::STATUS_IN_PROGRESS => 72,
+            self::STATUS_QUALITY_CHECK => 84,
+            self::STATUS_READY_FOR_PICKUP => 92,
+            self::STATUS_RELEASED,
+            self::STATUS_ESTIMATE_DECLINED,
+            self::STATUS_CANCELLED,
+            self::STATUS_UNREPAIRABLE => 100,
+            default => 10,
+        };
+    }
+
+    public function customerStageLabel(): string
+    {
+        if ($this->isReturnOutcome()) {
+            return $this->released_at ? 'Device Returned' : 'Available for Return';
+        }
+
+        return $this->portalStatusLabel();
+    }
+
+    public function customerStageHint(): string
+    {
+        if ($this->isReturnOutcome()) {
+            return $this->released_at ? 'The shop has returned your device.' : 'Visit the counter to collect your device.';
+        }
+
+        return match (self::canonicalStatus($this->status)) {
+            self::STATUS_RECEIVED => 'Your device is queued for inspection.',
+            self::STATUS_DIAGNOSING => 'A technician is inspecting your device to prepare an estimate.',
+            self::STATUS_AWAITING_CUSTOMER_APPROVAL => 'Review the itemized estimate and choose whether to approve it.',
+            self::STATUS_AWAITING_TECHNICIAN_ASSIGNMENT => 'The shop is assigning a technician to your approved repair.',
+            self::STATUS_ASSIGNED => 'Your technician will begin the repair.',
+            self::STATUS_ON_HOLD => 'The shop will update you when work resumes.',
+            self::STATUS_AWAITING_PARTS => 'Work will resume when the required parts arrive.',
+            self::STATUS_IN_PROGRESS => 'Your technician is working on the repair.',
+            self::STATUS_QUALITY_CHECK => 'Your technician is testing the repair before pickup.',
+            self::STATUS_READY_FOR_PICKUP => 'Collect your device at the shop counter.',
+            self::STATUS_RELEASED => 'The shop has handed over your device.',
+            default => 'Check the repair timeline for the latest update.',
+        };
+    }
+
+    public function staffStatusLabel(): string
+    {
+        return self::workflowStepLabel($this->status);
     }
 
     public static function workflowStepLabel(string $status): string
     {
-        return $status === self::STATUS_QUALITY_CHECK ? 'Quality Checking' : $status;
+        return $status === self::STATUS_QUALITY_CHECK ? self::PORTAL_LABELS[$status] : self::canonicalStatus($status);
     }
 
     public function quotationChipClass(): string
@@ -772,7 +889,7 @@ class RepairTicket extends Model
         }
 
         if (! $this->hasApprovedQuotation()) {
-            if (in_array($this->status, [self::STATUS_AWAITING_CUSTOMER_APPROVAL, 'Awaiting Approval'], true)) {
+            if (self::canonicalStatus($this->status) === self::STATUS_AWAITING_CUSTOMER_APPROVAL) {
                 return ['label' => 'Awaiting customer approval', 'tone' => 'warn'];
             }
 
@@ -791,24 +908,19 @@ class RepairTicket extends Model
             return ['label' => 'Assigned tech: start repair', 'tone' => 'info'];
         }
 
-        if (in_array($this->status, [self::STATUS_ON_HOLD, 'Waiting for parts'], true)) {
+        if ($this->statusGroup() === self::STATUS_ON_HOLD) {
             return ['label' => 'On hold — resume when ready', 'tone' => 'warn'];
         }
 
         return ['label' => 'Complete repair & record summary', 'tone' => 'info'];
     }
 
-    public function progressPercent(): int
-    {
-        return self::PROGRESS_MAP[$this->status] ?? 10;
-    }
-
     public function nextStatus(): ?string
     {
-        return match ($this->status) {
-            self::STATUS_RECEIVED, 'Pending Diagnosis' => self::STATUS_DIAGNOSING,
-            self::STATUS_ASSIGNED, self::STATUS_ON_HOLD, 'Waiting for parts' => self::STATUS_IN_PROGRESS,
-            self::STATUS_IN_PROGRESS, 'Under repair' => self::STATUS_QUALITY_CHECK,
+        return match (self::canonicalStatus($this->status)) {
+            self::STATUS_RECEIVED => self::STATUS_DIAGNOSING,
+            self::STATUS_ASSIGNED, self::STATUS_ON_HOLD, self::STATUS_AWAITING_PARTS => self::STATUS_IN_PROGRESS,
+            self::STATUS_IN_PROGRESS => self::STATUS_QUALITY_CHECK,
             self::STATUS_QUALITY_CHECK => self::STATUS_READY_FOR_PICKUP,
             default => null,
         };
@@ -816,7 +928,7 @@ class RepairTicket extends Model
 
     public function nextActionLabel(): ?string
     {
-        return self::NEXT_ACTION_LABELS[$this->status] ?? null;
+        return self::NEXT_ACTION_LABELS[self::canonicalStatus($this->status)] ?? null;
     }
 
     public function partsCost(): float

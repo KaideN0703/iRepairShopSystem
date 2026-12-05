@@ -143,7 +143,7 @@
                                     @endif
                                     <span class="ml-1">{{ $rt->deviceSummaryLabel() }}</span>
                                 </span>
-                                <span class="{{ $rt->chipClass() }}">{{ $rt->status }}</span>
+                                <span class="{{ $rt->chipClass() }}">{{ $rt->staffStatusLabel() }}</span>
                             </div>
                         @empty
                             <div class="py-1.5 border-t border-[#E6EAE4] hint">No repair tickets on record.</div>

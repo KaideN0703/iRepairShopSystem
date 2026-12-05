@@ -6,6 +6,7 @@ use App\Models\Customer;
 use App\Models\Device;
 use App\Models\Invoice;
 use App\Models\Part;
+use App\Models\RepairOrder;
 use App\Models\RepairQuotation;
 use App\Models\RepairTicket;
 use App\Models\SystemNotification;
@@ -113,6 +114,40 @@ class UxAndWorkflowAuditFixesTest extends TestCase
             'name' => 'Lorna Villanueva',
             'mobile' => '0917-444-9090',
         ]);
+    }
+
+    public function test_new_customer_intake_preserves_entered_name_instead_of_reusing_customer_on_contact_conflict(): void
+    {
+        $admin = User::query()->where('email', 'admin@irepair.com')->sole();
+        $existing = Customer::factory()->create([
+            'name' => 'Previous Customer',
+            'mobile' => '0917-555-4952',
+            'email' => 'previous.contact@example.com',
+        ]);
+        $originalAddress = $existing->address;
+        $orderCount = RepairOrder::query()->count();
+        $intake = [
+            'customer_mode' => 'new',
+            'name' => 'New Customer',
+            'mobile' => '+63 917 555 4952',
+            'email' => 'PREVIOUS.CONTACT@example.com',
+            'address' => 'Makati City',
+            'devices' => [['type' => 'Phone', 'brand_model' => 'Test Phone', 'problem_description' => 'Screen is cracked']],
+        ];
+
+        $this->actingAs($admin)->from(route('repairs.create'))->post(route('repairs.store'), $intake)
+            ->assertRedirect(route('repairs.create'))
+            ->assertSessionHasErrors(['email', 'mobile'])
+            ->assertSessionHasInput('name', 'New Customer');
+        $this->assertSame($orderCount, RepairOrder::query()->count());
+        $this->assertSame('Previous Customer', $existing->fresh()->name);
+        $this->assertSame($originalAddress, $existing->fresh()->address);
+
+        $this->post(route('repairs.store'), [...$intake, 'mobile' => '0917-555-4953', 'email' => 'new.contact@example.com'])
+            ->assertSessionHasNoErrors();
+        $order = RepairOrder::query()->latest('id')->firstOrFail();
+        $this->assertSame('New Customer', $order->customer->name);
+        $this->assertNotSame($existing->id, $order->customer_id);
     }
 
     public function test_intake_new_customer_without_name_fails_validation_and_creates_no_customer(): void
@@ -451,7 +486,7 @@ class UxAndWorkflowAuditFixesTest extends TestCase
             ->assertOk()
             ->assertSee('Degraded battery cells and loose flex connector')
             ->assertSee('Install OEM battery and reseat power connector')
-            ->assertSee('Approve Estimate')
+            ->assertSee('Approve estimate')
             ->assertDontSee('Sample numbers:')
             ->assertDontSee('svg+xml;base64');
 
@@ -600,7 +635,7 @@ class UxAndWorkflowAuditFixesTest extends TestCase
             ->assertSee('Schedule &amp; accountability', false)
             ->assertSee('Save schedule', false)
             ->assertSee('Customer slip')
-            ->assertSee('View invoice');
+            ->assertSee(route('invoices.show', $ticket->invoice));
 
         // Admin updating schedule via Schedule & accountability form preserves inspection flags
         $ticket->update(['powers_on' => false]);
@@ -666,7 +701,7 @@ class UxAndWorkflowAuditFixesTest extends TestCase
             ->assertDontSee('data-ticket-drawer', false);
     }
 
-    public function test_cashier_queue_count_includes_awaiting_payment_and_release_and_receipts_tab_aliases_history(): void
+    public function test_cashier_queue_separates_collection_release_and_returns_and_receipts_aliases_history(): void
     {
         $cashier = User::query()->where('email', 'cashier@irepair.com')->firstOrFail();
 
@@ -676,9 +711,9 @@ class UxAndWorkflowAuditFixesTest extends TestCase
 
         $awaitingPaymentCount = (int) $queueResponse->viewData('awaitingPaymentCount');
         $awaitingReleaseCount = (int) $queueResponse->viewData('awaitingReleaseCount');
-        $expectedQueueCount = $awaitingPaymentCount + $awaitingReleaseCount;
-
-        $queueResponse->assertSee('Payment queue ('.$expectedQueueCount.')')
+        $queueResponse->assertSee('Collect payment ('.$awaitingPaymentCount.')')
+            ->assertSee('Release paid device ('.$awaitingReleaseCount.')')
+            ->assertSee('Return without repair (')
             ->assertSee('History &amp; receipts (', false);
 
         $receiptsAliasResponse = $this->actingAs($cashier)
@@ -686,6 +721,28 @@ class UxAndWorkflowAuditFixesTest extends TestCase
             ->assertOk();
 
         $this->assertSame('history', $receiptsAliasResponse->viewData('tab'));
+    }
+
+    public function test_returns_queue_links_managers_to_order_details_without_the_cashier_action(): void
+    {
+        $manager = User::query()->where('email', 'lea@irepair.com')->firstOrFail();
+        $cashier = User::query()->where('email', 'cashier@irepair.com')->firstOrFail();
+        $device = Device::query()->with('customer')->firstOrFail();
+        $order = RepairOrder::begin($device->customer, $cashier);
+        $job = $order->jobs()->create([
+            'ticket_number' => 'JOB-RETURN-QUEUE',
+            'customer_id' => $device->customer_id,
+            'device_id' => $device->id,
+            'problem_description' => 'Unable to source replacement board.',
+            'status' => RepairTicket::STATUS_UNREPAIRABLE,
+        ]);
+        $orderUrl = route('repair-orders.show', ['repairOrder' => $order, 'device' => $job->id]);
+        $queueUrl = route('invoices.index', ['tab' => 'returns']);
+
+        $this->actingAs($manager)->get($queueUrl)->assertOk()
+            ->assertSee($orderUrl)->assertDontSee($orderUrl.'#order-release-heading');
+        $this->actingAs($cashier)->get($queueUrl)->assertOk()
+            ->assertSee($orderUrl.'#order-release-heading');
     }
 
     public function test_demo_seeder_uses_standardized_workflow_statuses(): void

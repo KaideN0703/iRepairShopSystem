@@ -31,24 +31,6 @@
           isTypingSent: false,
           lastTypingPingAt: 0,
           stopTypingTimer: null,
-          convertModal: false,
-          convertDevices: @js($activeInquiry ? [[
-              'type' => in_array($activeInquiry->device_type, ['Phone', 'Tablet', 'Laptop'], true) ? $activeInquiry->device_type : 'Phone',
-              'brand_model' => trim($activeInquiry->device_brand.' '.$activeInquiry->device_model),
-              'problem_description' => $activeInquiry->problem_description,
-          ]] : []),
-          addConvertDevice() {
-              this.convertDevices.push({
-                  type: 'Phone',
-                  brand_model: '',
-                  problem_description: '',
-              });
-          },
-          removeConvertDevice(idx) {
-              if (this.convertDevices.length > 1) {
-                  this.convertDevices.splice(idx, 1);
-              }
-          },
           csrfToken: @js(csrf_token()),
           init() {
               this.$nextTick(() => this.scrollToBottom());
@@ -268,16 +250,21 @@
 
                     <div class="flex items-center gap-2 flex-wrap shrink-0">
                         @if($activeInquiry->isConverted() && $activeInquiry->convertedRepair)
-                            <a href="{{ route('repairs.show', $activeInquiry->convertedRepair) }}" class="btn btn-p h-9 px-3.5 text-xs">
-                                Open Repair {{ $activeInquiry->convertedRepair->ticket_number }}
-                            </a>
+                            @if($authUser->can('view', $activeInquiry->convertedRepair))
+                                <a href="{{ route('repairs.show', $activeInquiry->convertedRepair) }}" class="btn btn-p h-9 px-3.5 text-xs">
+                                    Open Repair {{ $activeInquiry->convertedRepair->ticket_number }}
+                                </a>
+                            @elseif($activeInquiry->convertedRepair->repairOrder && $authUser->can('viewAny', \App\Models\Invoice::class))
+                                <a href="{{ route('repair-orders.show', $activeInquiry->convertedRepair->repairOrder) }}" class="btn btn-p h-9 px-3.5 text-xs">
+                                    View Order {{ $activeInquiry->convertedRepair->trackingReference() }}
+                                </a>
+                            @else
+                                <span class="chip rd text-xs">Converted · {{ $activeInquiry->convertedRepair->ticket_number }}</span>
+                            @endif
                         @else
                             @if($activeInquiry->canConvertToRepair() && $authUser->can('create', \App\Models\RepairTicket::class))
-                                <button type="button" class="btn btn-p h-9 px-3.5 text-xs" @click="convertModal = true">
+                                <a href="{{ route('inquiries.convert', $activeInquiry) }}" class="btn btn-p h-9 px-3.5 text-xs">
                                     Convert to Repair
-                                </button>
-                                <a href="{{ route('inquiries.convert', $activeInquiry) }}" class="btn btn-q h-9 px-3 text-xs">
-                                    Full Intake
                                 </a>
                             @endif
                             @if($activeInquiry->status === \App\Models\Inquiry::STATUS_CLOSED)
@@ -414,86 +401,5 @@
         </section>
     </div>
 
-    @if($activeInquiry && ! $activeInquiry->isConverted() && $activeInquiry->canConvertToRepair() && $authUser->can('create', \App\Models\RepairTicket::class))
-        @php
-            $convertInitialAddress = $activeInquiry->customer?->structuredAddressPayload() ?? [];
-        @endphp
-        <dialog x-modal="convertModal"
-                @close="convertModal = false"
-                closedby="any"
-                aria-labelledby="convert-inq-title"
-                class="shop-dialog shop-dialog--wide border-t-4 border-t-[#F5A623]">
-            <form action="{{ route('inquiries.convert.store', $activeInquiry) }}" method="POST" class="p-6 flex flex-col gap-4">
-                @csrf
-                <div class="flex items-start justify-between gap-2 flex-wrap">
-                    <div>
-                        <h2 id="convert-inq-title" class="hd text-2xl m-0">Convert {{ $activeInquiry->reference_number }} to Repair</h2>
-                        <p class="hint text-xs mt-1 mb-0">Creates one repair reference number for all listed devices (each with its own individual repair status).</p>
-                    </div>
-                    <a href="{{ route('inquiries.convert', $activeInquiry) }}" class="sb text-xs">Open full intake page</a>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div class="fld">
-                        <label for="conv-name">Customer name</label>
-                        <input id="conv-name" name="name" type="text" class="input-box" value="{{ $activeInquiry->customer_name }}" required>
-                    </div>
-                    <div class="fld">
-                        <label for="conv-mobile">Mobile number</label>
-                        <input id="conv-mobile" name="mobile" type="tel" class="input-box" value="{{ $activeInquiry->customer_phone }}" required>
-                    </div>
-                    <div class="fld sm:col-span-2">
-                        <label for="conv-email">Email</label>
-                        <input id="conv-email" name="email" type="email" class="input-box" value="{{ $activeInquiry->customer_email }}" required>
-                    </div>
-                </div>
-
-                <x-philippine-address-picker
-                    id-prefix="conv-addr"
-                    :initial="$convertInitialAddress"
-                    :required="true"
-                    heading="Customer Address" />
-
-                <div class="flex flex-col gap-3">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="font-bold text-sm">Devices in this repair</span>
-                        <button type="button" class="btn btn-q h-8 px-3 text-xs" @click="addConvertDevice()">Add another device</button>
-                    </div>
-
-                    <template x-for="(cDev, cIdx) in convertDevices" :key="cIdx">
-                        <div class="border border-[#E3DFD5] rounded-lg p-3.5 bg-[#FBFAF7] flex flex-col gap-2.5">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="font-semibold text-xs uppercase tracking-wider text-[var(--ink-muted)]" x-text="'Device ' + (cIdx + 1)"></span>
-                                <button type="button" class="sb text-xs text-[#9A2A14]" x-show="convertDevices.length > 1" @click="removeConvertDevice(cIdx)">Remove</button>
-                            </div>
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                                <div class="fld">
-                                    <label :for="'cd-type-' + cIdx">Type</label>
-                                    <select :id="'cd-type-' + cIdx" :name="`devices[${cIdx}][type]`" class="input-box" x-model="cDev.type" required>
-                                        <option value="Phone">Phone</option>
-                                        <option value="Tablet">Tablet</option>
-                                        <option value="Laptop">Laptop</option>
-                                    </select>
-                                </div>
-                                <div class="fld sm:col-span-2">
-                                    <label :for="'cd-bm-' + cIdx">Brand &amp; model</label>
-                                    <input :id="'cd-bm-' + cIdx" :name="`devices[${cIdx}][brand_model]`" type="text" class="input-box" x-model="cDev.brand_model" required>
-                                </div>
-                            </div>
-                            <div class="fld">
-                                <label :for="'cd-prob-' + cIdx">Problem reported</label>
-                                <textarea :id="'cd-prob-' + cIdx" :name="`devices[${cIdx}][problem_description]`" rows="2" class="input-box" x-model="cDev.problem_description" required></textarea>
-                            </div>
-                        </div>
-                    </template>
-                </div>
-
-                <div class="flex justify-end gap-2.5 pt-2">
-                    <button type="button" class="btn btn-q" @click="convertModal = false">Cancel</button>
-                    <button type="submit" class="btn btn-p">Convert &amp; create repair ticket</button>
-                </div>
-            </form>
-        </dialog>
-    @endif
 </main>
 @endsection

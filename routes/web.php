@@ -103,7 +103,7 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/inquiries/{inquiry}/messages', [InquiryController::class, 'staffReply'])->name('inquiries.messages.store');
     Route::patch('/inquiries/{inquiry}/status', [InquiryController::class, 'updateStatus'])->name('inquiries.status');
     Route::get('/inquiries/{inquiry}/convert', [InquiryController::class, 'convertToRepair'])->name('inquiries.convert');
-    Route::post('/inquiries/{inquiry}/convert', [InquiryController::class, 'convertStore'])->name('inquiries.convert.store');
+    Route::post('/inquiries/{inquiry}/convert', [RepairTicketController::class, 'storeInquiryIntake'])->name('inquiries.convert.store');
     Route::get('/inquiries/{inquiry}/attachments/{attachment}', [InquiryController::class, 'staffAttachment'])->name('inquiries.attachments.show');
 
     // Manager Technician Assignment Queue
@@ -166,6 +166,7 @@ Route::middleware('auth')->group(function (): void {
 
     // Job Orders, Invoices, Payments & Device Release
     Route::get('/invoices', [InvoiceController::class, 'index'])->name('invoices.index');
+    Route::post('/repairs/{repairTicket}/invoice', [InvoiceController::class, 'recover'])->name('invoices.recover');
     Route::get('/repairs/{repairTicket}/invoice', [InvoiceController::class, 'forTicket'])->name('invoices.for-ticket');
     Route::get('/invoices/{invoice}', [InvoiceController::class, 'show'])->name('invoices.show');
     Route::post('/invoices/{invoice}/items', [InvoiceController::class, 'addItem'])->name('invoices.items.store');

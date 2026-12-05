@@ -15,9 +15,6 @@
         <header class="flex flex-wrap gap-4 items-start justify-between">
             <div>
                 <h1 class="hd text-[28px] sm:text-[32px] leading-[1.12]">Payment counter</h1>
-                <p class="hint mt-1 mb-0 text-sm">
-                    {{ $paymentQueue->count() }} ready for payment, {{ $releaseQueue->count() }} paid awaiting release · {{ now()->format('l M j') }}
-                </p>
             </div>
             <div class="flex gap-2.5 flex-wrap items-center">
                 <search>
@@ -33,36 +30,13 @@
             </div>
         </header>
 
-        <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3" aria-label="Cashier counter metrics">
-            <div class="panel px-5 py-4">
-                <span class="hd text-3xl leading-none block">{{ $paymentQueue->count() }}</span>
-                <span class="font-semibold block mt-1 text-sm">Ready for pickup — unpaid</span>
-                <span class="hint text-xs">Approved repairs awaiting payment</span>
-            </div>
-            <div class="panel px-5 py-4">
-                <span class="hd text-3xl leading-none block text-[#17502F]">{{ $releaseQueue->count() }}</span>
-                <span class="font-semibold block mt-1 text-sm">Paid — awaiting release</span>
-                <span class="hint text-xs">Ready for customer handover</span>
-            </div>
-            <div class="panel px-5 py-4">
-                <span class="hd text-3xl leading-none block tabular-nums">₱{{ number_format($paymentsTodayTotal, 2) }}</span>
-                <span class="font-semibold block mt-1 text-sm">Payments received today</span>
-                <span class="hint text-xs">{{ $paymentTransactionsToday }} {{ Str::plural('transaction', $paymentTransactionsToday) }}</span>
-            </div>
-            <div class="panel px-5 py-4">
-                <span class="hd text-3xl leading-none block tabular-nums">₱{{ number_format($outstandingPaymentsTotal, 2) }}</span>
-                <span class="font-semibold block mt-1 text-sm">Counter balance due</span>
-                <span class="hint text-xs">Total approved unpaid queue</span>
-            </div>
-        </section>
-
         <div class="workbench-grid">
             <div class="min-w-0 flex flex-col gap-5">
                 {{-- READY FOR PICKUP PAYMENT QUEUE --}}
                 <section class="panel" aria-labelledby="cashier-queue-heading">
                     <div class="ph">
-                        <h2 id="cashier-queue-heading" class="hd h2">Ready for pickup — payment queue</h2>
-                        <a class="lk text-sm" href="{{ route('invoices.index', ['tab' => 'queue']) }}">Full queue</a>
+                        <h2 id="cashier-queue-heading" class="hd h2">Ready for pickup — payment queue ({{ $paymentQueue->count() }})</h2>
+                        <a class="lk text-sm" href="{{ route('invoices.index', ['tab' => 'collect']) }}">All payments to collect</a>
                     </div>
 
                     <div class="table-scroll-wrap" tabindex="0" role="region" aria-labelledby="cashier-queue-heading">
@@ -73,7 +47,6 @@
                                     <th scope="col">Reference</th>
                                     <th scope="col">Customer &amp; device</th>
                                     <th scope="col">Approved total</th>
-                                    <th scope="col">Counter status</th>
                                     <th scope="col">Action</th>
                                 </tr>
                             </thead>
@@ -95,15 +68,12 @@
                                             @endif
                                         </td>
                                         <td>
-                                            <span class="chip wp">Awaiting payment</span>
-                                        </td>
-                                        <td>
-                                            <a href="{{ $inv->repairTicket?->repairOrder ? route('repair-orders.show', $inv->repairTicket->repairOrder) : route('invoices.show', $inv) }}" class="btn btn-p h-9 px-3.5 text-xs">Collect payment</a>
+                                            <a href="{{ $inv->counterActionUrl() }}" class="btn btn-p h-9 px-3.5 text-xs">Collect payment</a>
                                         </td>
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="5" class="px-5 py-6 hint">
+                                        <td colspan="4" class="px-5 py-6 hint">
                                             {{ $search ? 'No ready-for-pickup repairs match your search.' : 'No unpaid ready-for-pickup repairs waiting.' }}
                                         </td>
                                     </tr>
@@ -116,7 +86,7 @@
                 {{-- PAID — AWAITING DEVICE RELEASE --}}
                 <section class="panel" aria-labelledby="cashier-release-heading">
                     <div class="ph">
-                        <h2 id="cashier-release-heading" class="hd h2">Paid — awaiting device release</h2>
+                        <h2 id="cashier-release-heading" class="hd h2">Paid — awaiting device release ({{ $releaseQueue->count() }})</h2>
                     </div>
 
                     <div class="table-scroll-wrap" tabindex="0" role="region" aria-labelledby="cashier-release-heading">
@@ -146,7 +116,7 @@
                                             <div class="hint text-xs">{{ $relInv->payment_method ?: 'Cash' }}</div>
                                         </td>
                                         <td>
-                                            <a href="{{ $relInv->repairTicket?->repairOrder ? route('repair-orders.show', $relInv->repairTicket->repairOrder) : route('invoices.show', $relInv) }}" class="btn btn-q h-9 px-3.5 text-xs">Release device</a>
+                                            <a href="{{ $relInv->counterActionUrl() }}" class="btn btn-q h-9 px-3.5 text-xs">Release device</a>
                                         </td>
                                     </tr>
                                 @empty
@@ -165,7 +135,7 @@
                     <div class="ph">
                         <div>
                             <h2 id="today-tx-heading" class="hd h2">Today's transactions</h2>
-                            <div class="hint mt-0.5">{{ $todayTransactions->count() }} settled today</div>
+                            <p class="hint mt-1 mb-0">₱{{ number_format($paymentsTodayTotal, 2) }} collected across {{ $paymentTransactionsToday }} {{ Str::plural('transaction', $paymentTransactionsToday) }}</p>
                         </div>
                         <a class="lk text-sm" href="{{ route('invoices.index', ['tab' => 'history']) }}">History &amp; receipts</a>
                     </div>
@@ -183,12 +153,10 @@
                         <div class="p-5 hint">No payments collected yet today.</div>
                     @endforelse
                 </section>
+                <p class="hint m-0">Outstanding balance in the payment queue: <strong class="tabular-nums">₱{{ number_format($outstandingPaymentsTotal, 2) }}</strong></p>
             </aside>
         </div>
 
-    {{-- ===================================================================== --}}
-    {{-- MANAGER, TECHNICIAN, INVENTORY STAFF, ADMINISTRATOR DASHBOARDS        --}}
-    {{-- ===================================================================== --}}
     @else
         <header class="flex flex-wrap gap-4 items-start justify-between">
             <div>
@@ -198,19 +166,13 @@
                         <span class="hint text-xs">{{ now()->format('l, M j, Y') }}</span>
                     </div>
                     <h1 class="hd text-[28px] sm:text-[32px] leading-[1.12]">Shop operations &amp; assignments</h1>
-                    <p class="hint mt-1 mb-0 text-sm">
-                        {{ $openCount }} active repairs &middot; {{ $awaitingAssignmentCount }} awaiting technician assignment &middot; {{ $pendingDiagCount }} in diagnosis &middot; {{ $inProgressCount }} in progress &middot; {{ $readyCount }} ready for pickup
-                    </p>
                 @elseif($isTechnician)
                     <h1 class="hd text-[28px] sm:text-[32px] leading-[1.12]">Technician workspace</h1>
                     <p class="hint mt-1 mb-0 text-sm">
-                        {{ $intakeDiagnosisTickets->count() }} in intake &amp; diagnosis &middot; {{ $assignedRepairTickets->count() }} assigned repairs &middot; {{ $readyCount }} ready for pickup
+                        {{ $intakeDiagnosisTickets->count() }} in your intake queue · {{ $assignedRepairTickets->count() }} assigned to you
                     </p>
                 @elseif($canRepairs)
                     <h1 class="hd text-[28px] sm:text-[32px] leading-[1.12]">Workshop overview</h1>
-                    <p class="hint mt-1 mb-0 text-sm">
-                        {{ $openCount }} active repairs, {{ $readyCount }} ready for pickup &middot; {{ now()->format('l M j') }}
-                    </p>
                 @elseif($canParts)
                     <h1 class="hd text-[28px] sm:text-[32px] leading-[1.12]">Stock overview</h1>
                     <p class="hint mt-1 mb-0 text-sm">{{ $lowStockAlertCount }} low-stock items out of {{ $totalPartsCount }} catalog parts &middot; {{ now()->format('l M j') }}</p>
@@ -235,7 +197,7 @@
                         </form>
                     </search>
                     @if($isManager)
-                        <a href="{{ route('assignments.index') }}" class="btn btn-p">Assign technicians @if($awaitingAssignmentCount > 0)({{ $awaitingAssignmentCount }})@endif</a>
+                        <a href="{{ route('assignments.index') }}" class="btn btn-p">Assign technicians</a>
                     @elseif($canCreateRepairs)
                         <a href="{{ route('repairs.create') }}" class="btn btn-p">{{ $isTechnician ? 'Device intake' : 'New repair' }}</a>
                     @endif
@@ -246,62 +208,28 @@
         </header>
 
         @if($canRepairs)
-            {{-- STATUS GROUP TILES & SEGMENTED BAR --}}
-            <section class="panel p-4 sm:p-5 flex flex-col gap-3.5" aria-label="Workshop status breakdown">
-                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
-                    @foreach($groupTiles as $tile)
-                        @php
-                            $nextGroup = $tile['active'] ? null : $tile['label'];
-                        @endphp
-                        <a href="{{ route('dashboard', array_filter(['group' => $nextGroup, 'q' => $search ?: null])) }}"
-                           @if($tile['active']) aria-current="page" @endif
-                           class="p-3 rounded-md border no-underline transition {{ $tile['active'] ? 'bg-[#111] border-[#F5A623] text-white' : 'bg-[#FBFAF7] border-[#E3DFD5] text-[#15211D] hover:border-[#B7C0B9]' }}">
-                            <span class="hd text-[32px] leading-none block">{{ $tile['count'] }}</span>
-                            <span class="font-semibold flex items-center gap-1.5 mt-1.5 text-[13px]">
-                                <i class="w-2.5 h-2.5 rounded-full inline-block shrink-0 border border-[#6B6B6B]" style="background: {{ $tile['color'] }}" aria-hidden="true"></i>
-                                <span class="truncate">{{ $tile['label'] }}</span>
-                            </span>
-                            <span class="{{ $tile['active'] ? 'text-[#D9D4C7] text-xs' : 'hint text-xs' }} block mt-0.5 line-clamp-2">{{ $tile['desc'] }}</span>
-                        </a>
-                    @endforeach
-                </div>
-
-                <div class="flex h-2 rounded-full overflow-hidden gap-px bg-[#E3DFD5]" aria-hidden="true">
-                    @foreach($groupTiles as $tile)
-                        <i style="flex: {{ max($tile['count'], 0.05) }}; background: {{ $tile['color'] }};"></i>
-                    @endforeach
-                </div>
-            </section>
-        @elseif($canParts)
-            {{-- INVENTORY SUMMARY TILES --}}
-            <section class="grid grid-cols-2 lg:grid-cols-4 gap-3" aria-label="Inventory summary">
-                <a href="{{ route('parts.index', ['low' => 1]) }}" class="panel px-5 py-4 block no-underline hover:border-[#F5A623] transition-colors">
-                    <span class="hd text-3xl leading-none block text-[#9A2A14] tabular-nums">{{ $lowStockAlertCount }}</span>
-                    <span class="font-semibold block mt-1 text-sm">Low &amp; out-of-stock alerts</span>
-                    <span class="hint text-xs block mt-0.5">{{ $outOfStockCount }} out of stock</span>
-                </a>
-                <a href="{{ route('parts.index') }}" class="panel px-5 py-4 block no-underline hover:border-[#F5A623] transition-colors">
-                    <span class="hd text-3xl leading-none block tabular-nums">{{ $totalPartsCount }}</span>
-                    <span class="font-semibold block mt-1 text-sm">Catalog parts</span>
-                </a>
-                <a href="{{ route('parts.index', ['category' => \App\Models\Part::CATEGORY_BATTERY]) }}" class="panel px-5 py-4 border-l-4 border-l-[#F5A623] block no-underline hover:border-[#F5A623] transition-colors">
-                    <span class="hd text-3xl leading-none block tabular-nums">{{ $batteryUnits }}</span>
-                    <span class="font-semibold block mt-1 text-sm">Batteries on hand</span>
-                </a>
-                <a href="{{ route('parts.index', ['category' => \App\Models\Part::CATEGORY_LCD]) }}" class="panel px-5 py-4 border-l-4 border-l-[#111111] block no-underline hover:border-[#F5A623] transition-colors">
-                    <span class="hd text-3xl leading-none block tabular-nums">{{ $lcdUnits }}</span>
-                    <span class="font-semibold block mt-1 text-sm">LCDs on hand</span>
-                </a>
-            </section>
+            <nav aria-label="Repair queue filters" class="flex flex-wrap gap-2">
+                @foreach($groupTiles as $tile)
+                    <a href="{{ route('dashboard', array_filter(['group' => $tile['active'] ? null : $tile['label'], 'q' => $search ?: null])) }}"
+                       class="tab-pill {{ $tile['active'] ? 'active' : '' }}"
+                       @if($tile['active']) aria-current="page" @endif>
+                        {{ $tile['label'] }} <span class="ml-1 tabular-nums">({{ $tile['count'] }})</span>
+                    </a>
+                @endforeach
+            </nav>
         @endif
 
         {{-- MAIN WORKSPACE + ROLE ASIDE --}}
-        <div class="{{ (($canRepairs || $canAudit || $recentStockMovements->isNotEmpty()) && ($canParts || $canReports || ($canInvoices && ! $isTechnician))) ? 'workbench-grid' : 'flex flex-col gap-5' }}">
-            @if($canRepairs || $canAudit || $recentStockMovements->isNotEmpty())
+        @php
+            $showSidebar = ($canParts && $canRepairs) || $canReports || ($canInvoices && ! $isTechnician);
+            $showMain = $canRepairs || $canAudit || $canParts;
+        @endphp
+        <div class="{{ $showMain && $showSidebar ? 'workbench-grid' : 'flex flex-col gap-5' }}">
+            @if($showMain)
                 <div class="min-w-0 flex flex-col gap-5">
                     @if($canRepairs)
                         @if($isManager && $awaitingAssignmentTickets->isNotEmpty())
-                            <section class="panel border-l-4 border-l-[#7C3AED]" aria-labelledby="manager-assign-queue-heading">
+                            <section class="panel" aria-labelledby="manager-assign-queue-heading">
                                 <div class="ph">
                                     <h2 id="manager-assign-queue-heading" class="hd h2">Awaiting technician assignment ({{ $awaitingAssignmentTickets->count() }})</h2>
                                 </div>
@@ -321,7 +249,7 @@
                                                     @endif
                                                 </div>
                                             </div>
-                                            <a href="{{ route('assignments.index') }}" class="btn btn-q h-9 px-3 text-xs shrink-0">Assign</a>
+                                            <a href="{{ route('assignments.index', ['q' => $assignTk->ticket_number]) }}#assign-tech-{{ $assignTk->id }}" class="btn btn-q h-9 px-3 text-xs shrink-0">Assign</a>
                                         </div>
                                     @endforeach
                                 </div>
@@ -346,7 +274,7 @@
                             @if($selectedGroup !== '' || $search !== '')
                                 <div class="px-5 py-2.5 flex gap-3 items-center flex-wrap border-b border-[#EEEBE3]">
                                     <span class="font-semibold text-sm">
-                                        Showing: {{ $selectedGroup ?: 'Active repairs' }}{{ $search ? " matching \"{$search}\"" : '' }}
+                                        Showing: {{ $selectedGroup === 'Approval' ? 'Approvals and assignments' : ($selectedGroup ?: 'Active repairs') }}{{ $search ? " matching \"{$search}\"" : '' }}
                                     </span>
                                     <a href="{{ route('dashboard') }}" class="sb">Clear filter</a>
                                 </div>
@@ -366,7 +294,7 @@
                                                 <th scope="col">Technician</th>
                                             @endunless
                                             <th scope="col">Due</th>
-                                            <th scope="col"><span class="visually-hidden">Open</span></th>
+                                            <th scope="col"><span class="visually-hidden">Quick preview</span></th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -378,15 +306,17 @@
                                             @endphp
                                             <tr class="{{ $isSelected ? 'is-selected' : '' }}">
                                                 <td>
-                                                    <a href="{{ request()->fullUrlWithQuery(['ticket' => $tk->ticket_number]) }}" class="lkb">{{ $tk->ticket_number }}</a>
+                                                    <a href="{{ route('repairs.show', $tk) }}" class="lkb" aria-label="Open workbench for {{ $tk->ticket_number }}">{{ $tk->ticket_number }}</a>
+                                                    <div class="sm:hidden text-xs mt-1">{{ $tk->device?->brand_model }}</div>
+                                                    <div class="sm:hidden hint text-xs">{{ $nextStep['label'] }}</div>
                                                 </td>
                                                 <td>
                                                     <div class="font-semibold">{{ $tk->customer?->name }}</div>
-                                                    <div class="hint">{{ $tk->device?->brand_model }}</div>
+                                                    <div class="hidden sm:block hint">{{ $tk->device?->brand_model }}</div>
                                                 </td>
                                                 <td>
-                                                    <span class="{{ $tk->chipClass() }}">{{ $tk->status }}</span>
-                                                    <div class="hint text-xs mt-1">{{ $nextStep['label'] }}</div>
+                                                    <span class="{{ $tk->chipClass() }}">{{ $tk->staffStatusLabel() }}</span>
+                                                    <div class="hidden sm:block hint text-xs mt-1">{{ $nextStep['label'] }}</div>
                                                 </td>
                                                 <td>
                                                     <span class="{{ $tk->quotationChipClass() }}">{{ $tk->quotation_status }}</span>
@@ -419,7 +349,7 @@
                                                     @endif
                                                 </td>
                                                 <td>
-                                                    <a href="{{ route('repairs.show', $tk) }}" class="sb">{{ $isManager ? 'Inspect' : 'Workbench' }}</a>
+                                                    <a href="{{ request()->fullUrlWithQuery(['ticket' => $tk->ticket_number]) }}" class="sb" aria-label="Preview {{ $tk->ticket_number }}">Preview</a>
                                                 </td>
                                             </tr>
                                         @empty
@@ -435,11 +365,14 @@
                         </section>
                     @endif
 
+                    @if($canParts && ! $canRepairs)
+                        @include('partials.dashboard-stock-alerts')
+                    @endif
+
                     @if($recentStockMovements->isNotEmpty())
                         <section class="panel" aria-labelledby="stock-movements-heading">
                             <div class="ph">
                                 <h2 id="stock-movements-heading" class="hd h2">Recent stock movements</h2>
-                                <a class="lk text-sm" href="{{ route('parts.index') }}">Parts catalog</a>
                             </div>
                             <div class="table-scroll-wrap" tabindex="0" role="region" aria-labelledby="stock-movements-heading">
                                 <table class="shop-table min-w-[520px]">
@@ -526,8 +459,8 @@
                 </div>
             @endif
 
-            @if($canParts || $canReports || ($canInvoices && ! $isTechnician))
-                <aside class="{{ ($canRepairs || $canAudit || $recentStockMovements->isNotEmpty()) ? 'flex-[1_1_320px]' : 'flex-1' }} min-w-0 flex flex-col gap-5">
+            @if($showSidebar)
+                <aside class="min-w-0 flex flex-col gap-5">
                     @if($canInvoices && ! $isTechnician)
                         {{-- FINANCIAL & PAYMENT MONITORING SUMMARY (MANAGER / ADMIN) --}}
                         <section class="panel p-5 flex flex-col gap-3" aria-labelledby="finance-summary-heading">
@@ -535,72 +468,25 @@
                                 <h2 id="finance-summary-heading" class="hd h2 m-0">Payment overview</h2>
                                 <a class="lk text-sm" href="{{ route('invoices.index') }}">Transactions</a>
                             </div>
-                            <div class="grid grid-cols-1 gap-2.5">
-                                <div class="p-3 rounded-md bg-[#FBFAF7] border border-[#E3DFD5] flex justify-between items-baseline">
-                                    <span class="hint text-sm">Payments received (total)</span>
-                                    <span class="font-bold tabular-nums text-[#17502F]">₱{{ number_format($paymentsReceivedTotal, 2) }}</span>
+                            <dl class="m-0 divide-y divide-[var(--border-row)]">
+                                <div class="py-2 flex gap-3 justify-between items-baseline">
+                                    <dt class="hint text-sm">Payments received (total)</dt>
+                                    <dd class="m-0 font-semibold tabular-nums">₱{{ number_format($paymentsReceivedTotal, 2) }}</dd>
                                 </div>
-                                <div class="p-3 rounded-md bg-[#FBFAF7] border border-[#E3DFD5] flex justify-between items-baseline">
-                                    <span class="hint text-sm">Collected today ({{ $todayTransactions->count() }})</span>
-                                    <span class="font-bold tabular-nums">₱{{ number_format($paymentsTodayTotal, 2) }}</span>
+                                <div class="py-2 flex gap-3 justify-between items-baseline">
+                                    <dt class="hint text-sm">Collected today ({{ $todayTransactions->count() }})</dt>
+                                    <dd class="m-0 font-semibold tabular-nums">₱{{ number_format($paymentsTodayTotal, 2) }}</dd>
                                 </div>
-                                <div class="p-3 rounded-md bg-[#FBFAF7] border border-[#E3DFD5] flex justify-between items-baseline">
-                                    <span class="hint text-sm">Ready for pickup — unpaid ({{ $paymentQueue->count() }})</span>
-                                    <span class="font-bold tabular-nums text-[#8A5200]">₱{{ number_format($outstandingPaymentsTotal, 2) }}</span>
+                                <div class="py-2 flex gap-3 justify-between items-baseline">
+                                    <dt class="hint text-sm">Ready for pickup — unpaid ({{ $paymentQueue->count() }})</dt>
+                                    <dd class="m-0 font-semibold tabular-nums">₱{{ number_format($outstandingPaymentsTotal, 2) }}</dd>
                                 </div>
-                            </div>
+                            </dl>
                         </section>
                     @endif
 
-                    @if($canParts)
-                        {{-- LOW STOCK --}}
-                        <section class="panel" aria-labelledby="lowstock-heading">
-                            <div class="ph">
-                                <h2 id="lowstock-heading" class="hd h2">{{ $isTechnician ? 'Low-stock parts watch' : 'Low stock alerts' }}</h2>
-                                <a class="lk" href="{{ route('parts.index') }}">{{ $isTechnician ? 'Available parts' : 'Inventory' }}</a>
-                            </div>
-                            @forelse($lowStockParts as $part)
-                                @php
-                                    $pct = $part->reorder_level > 0
-                                        ? max(6, min(100, (int) round(($part->stock_quantity / $part->reorder_level) * 100)))
-                                        : 100;
-                                    $barColor = $part->stock_quantity === 0
-                                        ? '#9A2A14'
-                                        : ($part->stock_quantity * 2 <= $part->reorder_level ? '#C2410C' : '#F5A623');
-                                @endphp
-                                <div class="flex gap-3.5 items-center px-5 py-3 border-t border-[#E6EAE4]">
-                                    <div class="flex-1 min-w-0">
-                                        <div class="flex items-center gap-2 flex-wrap">
-                                            <span class="{{ $part->categoryChipClass() }}">{{ $part->category }}</span>
-                                            <span class="font-semibold">{{ $part->name }}</span>
-                                        </div>
-                                        <div class="flex items-center gap-2.5 mt-1.5">
-                                            <span class="w-24 h-2 rounded bg-[#E3E0D8] inline-block overflow-hidden" aria-hidden="true">
-                                                <i class="block h-full" style="width: {{ $pct }}%; background: {{ $barColor }};"></i>
-                                            </span>
-                                            <span class="hint">
-                                                {{ $part->reorder_requested ? 'Reorder requested' : "{$part->stock_quantity} left, reorder at {$part->reorder_level}" }}
-                                            </span>
-                                        </div>
-                                    </div>
-                                    @if($canManageParts)
-                                        <div class="flex items-center gap-1.5 shrink-0">
-                                            <a href="{{ route('parts.index', ['q' => $part->code]) }}" class="sb">Adjust</a>
-                                            <form action="{{ route('parts.reorder', $part) }}" method="POST" class="m-0">
-                                                @csrf
-                                                <button type="submit" class="btn btn-q min-h-[36px] h-9 px-3 text-xs {{ $part->reorder_requested ? 'bg-[#F1EFEA] text-[#4F5D56]' : '' }}" @disabled($part->reorder_requested)>
-                                                    {{ $part->reorder_requested ? 'Requested' : 'Reorder' }}
-                                                </button>
-                                            </form>
-                                        </div>
-                                    @else
-                                        <span class="{{ $part->chipClass() }} shrink-0">{{ $part->statusLabel() }}</span>
-                                    @endif
-                                </div>
-                            @empty
-                                <div class="p-5 hint">No parts are currently low in stock.</div>
-                            @endforelse
-                        </section>
+                    @if($canParts && $canRepairs)
+                        @include('partials.dashboard-stock-alerts')
                     @endif
 
                     @if($canReports)
@@ -613,18 +499,15 @@
                                 </div>
                                 <span class="hint">Thousand pesos</span>
                             </div>
-                            <div class="relative mx-5 mt-4 mb-1.5 h-[200px] border-b border-[#D8DDD6]" aria-hidden="true">
+                            <div class="relative mx-5 mt-4 mb-1.5 h-[200px] border-b border-[var(--border-row)]" aria-hidden="true">
                                 <div class="absolute inset-0 flex gap-2 items-end pb-px">
                                     @foreach($incomeSeries as $bar)
                                         @php
                                             $barHeight = max(14, (int) round(($bar['thousands'] / $maxIncome) * 165));
-                                            $barBg = $bar['isLatest']
-                                                ? 'linear-gradient(#F5A623, #C77700)'
-                                                : 'linear-gradient(#5A554C, #3B3731)';
                                         @endphp
                                         <div class="flex-1 flex flex-col items-center justify-end gap-1 h-full">
                                             <span class="font-semibold text-xs">{{ round($bar['thousands']) }}</span>
-                                            <div class="w-full rounded-t-[5px]" style="height: {{ $barHeight }}px; background: {{ $barBg }};"></div>
+                                            <div class="w-full rounded-t-[5px] {{ $bar['isLatest'] ? 'bg-[var(--accent-amber)]' : 'bg-[var(--ink-muted)]' }}" style="height: {{ $barHeight }}px;"></div>
                                         </div>
                                     @endforeach
                                 </div>

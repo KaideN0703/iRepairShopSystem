@@ -174,9 +174,15 @@ class InventoryExpertModuleTest extends TestCase
             ->post(route('repairs.parts.attach', $ticket), [
                 'part_id' => $part->id,
                 'quantity' => 1,
+                'part_scope' => 'substitute',
+                'part_reason' => 'Original supplier component discontinued.',
             ])
             ->assertRedirect();
 
+        $this->assertDatabaseHas('stock_movements', [
+            'repair_ticket_id' => $ticket->id, 'part_id' => $part->id,
+            'reason' => 'Substitute part', 'notes' => 'Original supplier component discontinued.',
+        ]);
         $ticketPart = $ticket->partsUsed()->where('part_id', $part->id)->firstOrFail();
         $this->assertEquals($originalCost, (float) $ticketPart->unit_cost);
         $this->assertEquals($originalPrice, (float) $ticketPart->unit_price);

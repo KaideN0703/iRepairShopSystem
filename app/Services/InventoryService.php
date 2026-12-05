@@ -168,6 +168,61 @@ class InventoryService
         });
     }
 
+    /**
+     * @param  array{supplier_name:string, quantity:int|string, total_cost:float|string, purchase_date:string, part_id?:int|string|null, part_name?:string|null, receipt_reference?:string|null, markup_percent?:float|string|null, notes?:string|null, reason?:string|null}  $data
+     */
+    public function receivePurchase(array $data, User $actor): SupplierPurchase
+    {
+        return DB::transaction(function () use ($data, $actor): SupplierPurchase {
+            $part = isset($data['part_id']) ? Part::query()->lockForUpdate()->findOrFail($data['part_id']) : null;
+            $supplierName = trim($data['supplier_name']);
+            $normalizedName = mb_convert_case($supplierName, MB_CASE_FOLD);
+            $supplier = Supplier::query()->orderBy('id')->cursor()
+                ->first(static fn (Supplier $candidate): bool => mb_convert_case(trim($candidate->name), MB_CASE_FOLD) === $normalizedName)
+                ?? Supplier::query()->firstOrCreate(['name' => $supplierName]);
+            $quantity = (int) $data['quantity'];
+            $unitCost = round((float) $data['total_cost'] / $quantity, 2);
+            $reference = isset($data['receipt_reference']) ? mb_strtoupper(trim($data['receipt_reference'])) : null;
+            if ($part && $reference !== null && SupplierPurchase::query()->where('part_id', $part->id)
+                ->where('supplier_id', $supplier->id)->where('receipt_reference', $reference)->exists()) {
+                throw ValidationException::withMessages(['receipt_reference' => 'This supplier delivery has already been received for this part.']);
+            }
+
+            $purchase = SupplierPurchase::query()->create([
+                'supplier_id' => $supplier->id, 'supplier_name' => $supplier->name,
+                'part_id' => $part?->id, 'part_name' => $part?->name ?? $data['part_name'],
+                'quantity' => $quantity, 'unit_cost' => $unitCost, 'total_cost' => $data['total_cost'],
+                'purchase_date' => $data['purchase_date'], 'receipt_reference' => $reference,
+            ]);
+
+            if ($part) {
+                $oldCost = (float) $part->cost_price;
+                $oldMarkup = $part->markup_percent !== null ? (float) $part->markup_percent : null;
+                $oldPrice = (float) $part->unit_price;
+                $markup = (float) ($data['markup_percent'] ?? $part->effectiveMarkupPercent());
+                $price = Part::calculateSellingPrice($unitCost, $markup);
+                $reason = $data['reason'] ?? "Delivery {$reference} from {$supplier->name}";
+                $part->update([
+                    'supplier_id' => $supplier->id, 'supplier_name' => $supplier->name,
+                    'cost_price' => $unitCost, 'markup_percent' => $markup, 'unit_price' => $price,
+                    'is_price_overridden' => false, 'price_override_reason' => null,
+                ]);
+
+                if ($oldCost !== $unitCost || $oldMarkup !== $markup || $oldPrice !== $price) {
+                    $this->recordPriceHistory($part, $oldCost, $unitCost, $oldMarkup, $markup, $oldPrice, $price,
+                        isManualOverride: false, source: 'supplier_purchase', reason: $reason, actor: $actor);
+                }
+
+                $this->adjustStock($part, StockMovement::TYPE_IN, $quantity, $actor,
+                    reason: $reason, notes: $data['notes'] ?? null, supplierPurchase: $purchase);
+            }
+
+            $this->auditService->log('user', "Purchase recorded from {$supplier->name}.", user: $actor);
+
+            return $purchase;
+        }, attempts: 3);
+    }
+
     public function adjustStock(
         Part $part,
         string $type,

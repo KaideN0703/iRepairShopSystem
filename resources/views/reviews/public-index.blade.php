@@ -200,9 +200,7 @@
   <main class="satisfaction-band" style="border-block-end: 0;">
     <div class="wrap-wide">
       <div class="satisfaction-header">
-        <span class="section-label">Customer Satisfaction</span>
         <h1>What Our Customers Say</h1>
-        <p class="lead">Discover real experiences from customers who trusted us with their device repairs.</p>
 
         @if(($summary['count'] ?? 0) > 0)
           <div class="satisfaction-summary" aria-label="Customer satisfaction summary">
@@ -224,7 +222,7 @@
       @if($reviews->isNotEmpty())
         <div class="satisfaction-grid">
           @foreach($reviews as $review)
-            <x-review-card :review="$review" />
+            <x-review-card :review="$review" :heading-level="2" />
           @endforeach
         </div>
 
@@ -235,7 +233,13 @@
         @endif
       @else
         <div class="satisfaction-empty">
-          No customer reviews yet. Customer experiences will appear here once reviews are submitted.
+          @if($reviews->total() > 0)
+            No reviews on this page. <a href="{{ $reviews->url(1) }}">Go to the first page</a>
+          @elseif($activeFilter === 'with_photos' && ($summary['count'] ?? 0) > 0)
+            No reviews with photos. <a href="{{ route('reviews.public') }}">View all reviews</a>
+          @else
+            No customer reviews yet.
+          @endif
         </div>
       @endif
     </div>

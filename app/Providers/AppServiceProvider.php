@@ -43,15 +43,9 @@ class AppServiceProvider extends ServiceProvider
             $canRepairs = $user !== null && ! $user->isCashier() && $user->hasModuleAccess('Repairs');
             $canParts = $user !== null && ! $user->isCashier() && $user->hasModuleAccess('Parts inventory');
             $canInvoices = $user !== null && ! $user->isTechnician() && $user->hasModuleAccess('Job orders and invoices');
+            $adminDashboard = $user?->isAdministrator() && request()->routeIs('dashboard') ? $view->getData() : [];
 
-            $closedStatuses = [
-                RepairTicket::STATUS_RELEASED,
-                RepairTicket::STATUS_ESTIMATE_DECLINED,
-                RepairTicket::STATUS_CANCELLED,
-                RepairTicket::STATUS_UNREPAIRABLE,
-                'Completed',
-                'Declined / Closed',
-            ];
+            $closedStatuses = [RepairTicket::STATUS_RELEASED, ...RepairTicket::RETURN_STATUSES];
 
             $openRepairsCount = 0;
             $myDiagnosesCount = 0;
@@ -61,18 +55,7 @@ class AppServiceProvider extends ServiceProvider
             if ($canRepairs) {
                 if ($user->isTechnician()) {
                     $myDiagnosesCount = RepairTicket::query()
-                        ->where(static function ($q) use ($user): void {
-                            $q->whereNull('technician_id')
-                                ->orWhere('received_by_user_id', $user->id)
-                                ->orWhere('diagnosed_by_user_id', $user->id);
-                        })
-                        ->whereIn('status', [
-                            RepairTicket::STATUS_RECEIVED,
-                            RepairTicket::STATUS_DIAGNOSING,
-                            RepairTicket::STATUS_AWAITING_CUSTOMER_APPROVAL,
-                            'Pending Diagnosis',
-                            'Awaiting Approval',
-                        ])
+                        ->intakeQueueFor($user)
                         ->count();
 
                     $assignedRepairsCount = RepairTicket::query()
@@ -82,16 +65,14 @@ class AppServiceProvider extends ServiceProvider
 
                     $openRepairsCount = $assignedRepairsCount;
                 } else {
-                    $openRepairsCount = RepairTicket::query()
-                        ->whereNotIn('status', $closedStatuses)
-                        ->count();
+                    $openRepairsCount = isset($adminDashboard['activeRepairCount'], $adminDashboard['readyForPickupCount'])
+                        ? $adminDashboard['activeRepairCount'] + $adminDashboard['readyForPickupCount']
+                        : RepairTicket::query()->whereNotIn('status', $closedStatuses)->count();
                 }
 
                 if ($user->isManager() || $user->isAdministrator()) {
-                    $awaitingAssignmentNavCount = RepairTicket::query()
-                        ->where('quotation_status', 'Approved')
-                        ->whereNull('technician_id')
-                        ->whereNotIn('status', $closedStatuses)
+                    $awaitingAssignmentNavCount = $adminDashboard['awaitingAssignmentCount'] ?? RepairTicket::query()
+                        ->awaitingTechnicianAssignment()
                         ->count();
                 }
             }
@@ -100,15 +81,15 @@ class AppServiceProvider extends ServiceProvider
             if ($canInvoices) {
                 $paymentQueueCount = RepairTicket::query()
                     ->whereNull('released_at')
-                    ->whereIn('status', [RepairTicket::STATUS_READY_FOR_PICKUP, 'Ready for pickup', 'Completed'])
+                    ->whereIn('status', RepairTicket::storedStatusesFor(RepairTicket::STATUS_READY_FOR_PICKUP))
                     ->where('quotation_status', 'Approved')
                     ->whereHas('invoice', static fn ($q) => $q->where('payment_status', '!=', 'Paid'))
                     ->count();
             }
 
-            $lowStockCount = $canParts
-                ? Part::query()->whereColumn('stock_quantity', '<=', 'reorder_level')->count()
-                : 0;
+            $lowStockCount = $adminDashboard['lowStockAlertCount'] ?? ($canParts
+                ? Part::query()->atReorderLevel()->count()
+                : 0);
 
             $unreadNotificationsCount = $user !== null
                 ? SystemNotification::query()

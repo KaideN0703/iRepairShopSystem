@@ -69,24 +69,32 @@ class CustomerPortalService
     /** @return list<array{label: string, date: Carbon}> */
     public function timeline(RepairTicket $ticket): array
     {
-        $events = [['label' => 'Device received', 'date' => $ticket->created_at]];
+        $events = [['label' => 'Device Received', 'date' => $ticket->created_at]];
+        $previous = RepairTicket::STATUS_RECEIVED;
+        $qualityIndex = null;
         foreach ($ticket->logs->sortBy('id') as $log) {
-            if ($log->new_status !== null && $log->new_status !== $log->previous_status) {
-                $events[] = [
-                    'label' => RepairTicket::PORTAL_LABELS[$log->new_status] ?? $log->new_status,
-                    'date' => $log->created_at,
-                ];
+            if ($log->new_status === null || $log->created_at === null) {
+                continue;
             }
+            $status = RepairTicket::canonicalStatus($log->new_status);
+            if ($status === $previous) {
+                continue;
+            }
+            if ($status === RepairTicket::STATUS_READY_FOR_PICKUP && $ticket->quality_checked_at?->equalTo($log->created_at)) {
+                $qualityIndex = count($events);
+            }
+            $events[] = ['label' => RepairTicket::customerLabelForStatus($status), 'date' => $log->created_at];
+            $previous = $status;
         }
 
-        if ($ticket->quality_checked_at) {
-            $events[] = ['label' => 'Quality check passed', 'date' => $ticket->quality_checked_at];
+        if ($ticket->quality_checked_at !== null) {
+            array_splice($events, $qualityIndex ?? count($events), 0, [['label' => 'Quality check passed', 'date' => $ticket->quality_checked_at]]);
         }
         if ($ticket->released_at && $ticket->isReturnOutcome()) {
             $events[] = ['label' => 'Device returned', 'date' => $ticket->released_at];
         }
 
-        return array_values(array_filter($events, fn (array $event): bool => $event['date'] !== null));
+        return collect($events)->whereNotNull('date')->sortBy('date')->values()->all();
     }
 
     public function sendCustomerMessage(

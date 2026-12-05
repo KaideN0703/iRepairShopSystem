@@ -4,20 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\Inquiry;
 use App\Models\InquiryMessageAttachment;
-use App\Models\InquiryStatusHistory;
 use App\Models\RepairTicket;
-use App\Services\EmailService;
 use App\Services\InquiryService;
-use App\Services\PhilippineAddressService;
-use App\Services\RepairTicketService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -25,9 +19,6 @@ class InquiryController extends Controller
 {
     public function __construct(
         public InquiryService $inquiryService,
-        public RepairTicketService $repairTicketService,
-        public EmailService $emailService,
-        public PhilippineAddressService $addressService,
     ) {}
 
     /**
@@ -323,7 +314,7 @@ class InquiryController extends Controller
         $selectedId = (int) $request->query('inquiry', 0);
 
         $allInquiries = Inquiry::query()
-            ->with(['messages.attachments', 'readStates', 'convertedRepair', 'customer.addresses'])
+            ->with(['messages.attachments', 'readStates', 'convertedRepair.repairOrder', 'customer.addresses'])
             ->orderByDesc('last_activity_at')
             ->orderByDesc('id')
             ->get();
@@ -531,7 +522,7 @@ class InquiryController extends Controller
 
         if ($inquiry->isConverted() && $inquiry->converted_repair_id) {
             return redirect()
-                ->route('repairs.show', $inquiry->converted_repair_id)
+                ->route('repairs.show', $inquiry->convertedRepair)
                 ->with('status_message', "Inquiry {$inquiry->reference_number} was already converted to this repair ticket.");
         }
 
@@ -542,140 +533,6 @@ class InquiryController extends Controller
         }
 
         return redirect()->route('repairs.create', ['inquiry_id' => $inquiry->id]);
-    }
-
-    /**
-     * Staff: Directly convert an inquiry into an official repair ticket (supports multi-device & multiple addresses).
-     */
-    public function convertStore(Request $request, Inquiry $inquiry): RedirectResponse
-    {
-        $user = $request->user();
-        abort_unless($user->hasModuleAccess('Inquiries'), 403);
-        abort_unless($user->can('create', RepairTicket::class), 403);
-
-        if ($inquiry->isConverted() && $inquiry->converted_repair_id) {
-            return redirect()
-                ->route('repairs.show', $inquiry->converted_repair_id)
-                ->with('status_message', "Inquiry {$inquiry->reference_number} was already converted to this repair ticket.");
-        }
-
-        if (! $inquiry->canConvertToRepair()) {
-            return redirect()
-                ->route('inquiries.index', ['inquiry' => $inquiry->id])
-                ->withErrors(['status' => 'Closed inquiries must be reopened before converting to a repair.']);
-        }
-
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'mobile' => ['required', 'string', 'regex:/\d{4}/', 'max:40'],
-            'email' => ['required', 'email', 'max:255'],
-            'address' => ['nullable', 'string', 'max:500'],
-            'region_id' => ['nullable', 'integer'],
-            'province_id' => ['nullable', 'integer'],
-            'city_municipality_id' => ['nullable', 'integer'],
-            'barangay_id' => ['nullable', 'integer'],
-            'street_address' => ['nullable', 'string', 'max:255'],
-            'municipality_city' => ['nullable', 'string', 'max:180'],
-            'barangay' => ['nullable', 'string', 'max:180'],
-            'devices' => ['required', 'array', 'min:1', 'max:25'],
-            'devices.*.type' => ['required', 'string', 'in:Phone,Tablet,Laptop,Other'],
-            'devices.*.brand_model' => ['required', 'string', 'max:255'],
-            'devices.*.serial_imei' => ['nullable', 'string', 'max:120'],
-            'devices.*.accessories' => ['nullable', 'string', 'max:255'],
-            'devices.*.problem_description' => ['required', 'string', 'max:2000'],
-            'devices.*.physical_condition' => ['nullable', 'string', 'max:2000'],
-        ]);
-
-        $resolvedPsgc = $this->addressService->validateAndResolve($validated);
-
-        $composed = implode(', ', array_filter([
-            trim((string) ($validated['barangay'] ?? '')),
-            trim((string) ($validated['municipality_city'] ?? '')),
-        ], static fn (string $v): bool => $v !== ''));
-
-        $resolvedAddress = $resolvedPsgc['has_structured']
-            ? (string) ($resolvedPsgc['formatted_address'] ?? '')
-            : ($composed !== ''
-                ? $composed
-                : trim((string) ($validated['address'] ?? '')));
-
-        if ($resolvedAddress === '') {
-            throw ValidationException::withMessages([
-                'address' => 'Select the customer\'s region, city/municipality, and barangay.',
-            ]);
-        }
-
-        $ticket = DB::transaction(function () use ($inquiry, $validated, $resolvedPsgc, $resolvedAddress, $user): RepairTicket {
-            $lockedInquiry = Inquiry::query()->lockForUpdate()->findOrFail($inquiry->id);
-            if ($lockedInquiry->isConverted()) {
-                throw ValidationException::withMessages([
-                    'inquiry' => "Inquiry {$lockedInquiry->reference_number} has already been converted.",
-                ]);
-            }
-
-            $tickets = $this->repairTicketService->registerIntake(
-                customerData: [
-                    'mode' => $lockedInquiry->customer_id ? 'existing' : 'new',
-                    'customer_id' => $lockedInquiry->customer_id,
-                    'name' => $validated['name'],
-                    'mobile' => $validated['mobile'],
-                    'email' => $validated['email'],
-                    'address' => $resolvedAddress,
-                    'has_structured_address' => $resolvedPsgc['has_structured'],
-                    'region_id' => $resolvedPsgc['region_id'],
-                    'province_id' => $resolvedPsgc['province_id'],
-                    'city_municipality_id' => $resolvedPsgc['city_municipality_id'],
-                    'barangay_id' => $resolvedPsgc['barangay_id'],
-                    'street_address' => $resolvedPsgc['street_address'],
-                    'address_needs_review' => $resolvedPsgc['address_needs_review'],
-                ],
-                devicesData: $validated['devices'],
-                technicianId: null,
-                estimateAgreed: false,
-                actor: $user,
-                notifyIntake: false,
-            );
-
-            $firstTicket = $tickets[0];
-
-            if ($lockedInquiry->attachment_path) {
-                $this->repairTicketService->attachLocalFileAsPhoto(
-                    ticket: $firstTicket,
-                    localStoragePath: $lockedInquiry->attachment_path,
-                    actor: $user,
-                    stage: 'before_front',
-                    caption: "Condition photo from inquiry {$lockedInquiry->reference_number}",
-                );
-            }
-
-            $previousStatus = $lockedInquiry->status;
-            $lockedInquiry->update([
-                'customer_id' => $firstTicket->customer_id,
-                'converted_repair_id' => $firstTicket->id,
-                'status' => Inquiry::STATUS_CONVERTED_TO_REPAIR,
-                'last_activity_at' => now(),
-            ]);
-
-            InquiryStatusHistory::query()->create([
-                'inquiry_id' => $lockedInquiry->id,
-                'previous_status' => $previousStatus,
-                'new_status' => Inquiry::STATUS_CONVERTED_TO_REPAIR,
-                'changed_by' => $user->id,
-                'note' => "Converted directly to official repair ticket {$firstTicket->ticket_number}.",
-            ]);
-
-            return $firstTicket;
-        });
-
-        $this->emailService->sendInquiryConverted(
-            $inquiry->fresh() ?? $inquiry,
-            $ticket,
-            $this->inquiryService->conversationUrlFor($inquiry)
-        );
-
-        return redirect()
-            ->route('repairs.show', $ticket)
-            ->with('status_message', "Inquiry {$inquiry->reference_number} converted to repair ticket {$ticket->ticket_number}.");
     }
 
     /**

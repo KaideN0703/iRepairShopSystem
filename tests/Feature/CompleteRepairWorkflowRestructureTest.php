@@ -155,6 +155,11 @@ class CompleteRepairWorkflowRestructureTest extends TestCase
         $q2 = $ticket->quotations()->where('version', 2)->firstOrFail();
         $this->assertSame('Awaiting Customer Approval', $ticket->status);
 
+        $this->get(route('portal.track', ['ref' => $ticket->trackingReference()]))
+            ->assertOk()
+            ->assertSee('Pending (v2)')
+            ->assertDontSee('Pending (v1)');
+
         // Customer approves revised Estimate v2 via Portal -> returns to In Progress (already assigned to Tech B)
         $this->post(route('portal.quotations.decision', $q2), [
             'ref' => $ticket->trackingReference(),

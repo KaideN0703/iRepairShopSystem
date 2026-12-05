@@ -48,7 +48,7 @@
                     <div class="ph">
                         <div>
                             <h2 id="awaiting-assign-heading" class="hd h2">Approved repairs awaiting technician</h2>
-                            <div class="hint mt-0.5">Customers have approved these estimates. Select a repair technician to begin work.</div>
+                            <div class="hint mt-0.5">Choose a technician based on the diagnosis and workload.</div>
                         </div>
                     </div>
 
@@ -59,7 +59,7 @@
                                     <div>
                                         <div class="flex items-center gap-2.5 flex-wrap">
                                             <a href="{{ route('repairs.show', $ticket) }}" class="hd text-lg no-underline hover:underline">{{ $ticket->ticket_number }}</a>
-                                            <span class="{{ $ticket->chipClass() }}">{{ $ticket->status }}</span>
+                                            <span class="{{ $ticket->chipClass() }}">{{ $ticket->staffStatusLabel() }}</span>
                                             <span class="chip rd">Approved v{{ $ticket->approved_quotation_version ?? 1 }} · ₱{{ number_format((float) ($ticket->approved_amount ?? 0), 2) }}</span>
                                         </div>
                                         <div class="text-sm font-semibold mt-1">
@@ -67,16 +67,15 @@
                                             <span class="hint font-normal">· Customer: {{ $ticket->customer?->name ?? 'Customer' }}</span>
                                         </div>
                                     </div>
-                                    <a href="{{ route('repairs.show', $ticket) }}" class="btn btn-q h-9 px-3 text-xs">View ticket</a>
                                 </div>
 
-                                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm bg-[#FAF8F4] border border-[#E5E0D5] rounded-xl p-3.5">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm border-y border-[var(--border-row)] py-3">
                                     <div>
-                                        <div class="text-xs font-semibold uppercase tracking-wide text-[#7A7467]">Reported issue</div>
+                                        <div class="text-xs font-semibold text-[var(--ink-muted)]">Reported issue</div>
                                         <div class="mt-0.5">{{ $ticket->problem_description }}</div>
                                     </div>
                                     <div>
-                                        <div class="text-xs font-semibold uppercase tracking-wide text-[#7A7467]">
+                                        <div class="text-xs font-semibold text-[var(--ink-muted)]">
                                             Diagnosis ({{ $ticket->diagnosedBy?->name ?? $ticket->receivedBy?->name ?? 'Staff' }})
                                         </div>
                                         <div class="mt-0.5">{{ $ticket->findings ?: ($ticket->approvedQuotation?->identified_problem ?: 'See ticket details') }}</div>
@@ -86,21 +85,7 @@
                                     </div>
                                 </div>
 
-                                <form action="{{ route('repairs.assign', $ticket) }}" method="POST" class="flex flex-wrap items-end gap-3">
-                                    @csrf
-                                    <div class="flex-1 min-w-[220px]">
-                                        <label for="assign-tech-{{ $ticket->id }}" class="block text-xs font-semibold mb-1">Assign repair technician</label>
-                                        <select id="assign-tech-{{ $ticket->id }}" name="technician_id" class="input-box w-full" required>
-                                            <option value="">Select technician...</option>
-                                            @foreach($technicians as $tech)
-                                                <option value="{{ $tech->id }}">
-                                                    {{ $tech->name }} ({{ $tech->specialty ?: 'General' }} · {{ $tech->active_repairs_count }} active)
-                                                </option>
-                                            @endforeach
-                                        </select>
-                                    </div>
-                                    <button type="submit" class="btn btn-p h-10 px-4">Confirm assignment</button>
-                                </form>
+                                <x-repair-assignment-form :ticket="$ticket" :technicians="$technicians" />
                             </article>
                         @empty
                             <div class="p-8 text-center hint">
@@ -126,7 +111,7 @@
                                     <div>
                                         <div class="flex items-center gap-2.5 flex-wrap">
                                             <a href="{{ route('repairs.show', $ticket) }}" class="hd text-lg no-underline hover:underline">{{ $ticket->ticket_number }}</a>
-                                            <span class="{{ $ticket->chipClass() }}">{{ $ticket->status }}</span>
+                                            <span class="{{ $ticket->chipClass() }}">{{ $ticket->staffStatusLabel() }}</span>
                                         </div>
                                         <div class="text-sm font-semibold mt-1">
                                             {{ $ticket->device?->brand_model ?? 'Device' }}
@@ -142,31 +127,10 @@
                                             @endif
                                         </div>
                                     </div>
-                                    <a href="{{ route('repairs.show', $ticket) }}" class="btn btn-q h-9 px-3 text-xs">Open ticket</a>
                                 </div>
 
-                                @if(! $ticket->isReadyForPickup())
-                                    <form action="{{ route('repairs.assign', $ticket) }}" method="POST" class="flex flex-wrap items-end gap-2.5 pt-2 border-t border-[#F0ECE2]">
-                                        @csrf
-                                        <div class="min-w-[200px] flex-1">
-                                            <label for="reassign-tech-{{ $ticket->id }}" class="block text-xs font-semibold mb-1">Reassign to</label>
-                                            <select id="reassign-tech-{{ $ticket->id }}" name="technician_id" class="input-box w-full" required>
-                                                <option value="">Select new technician...</option>
-                                                @foreach($technicians as $tech)
-                                                    @if($tech->id !== $ticket->technician_id)
-                                                        <option value="{{ $tech->id }}">
-                                                            {{ $tech->name }} ({{ $tech->active_repairs_count }} active)
-                                                        </option>
-                                                    @endif
-                                                @endforeach
-                                            </select>
-                                        </div>
-                                        <div class="min-w-[220px] flex-1">
-                                            <label for="reassign-reason-{{ $ticket->id }}" class="block text-xs font-semibold mb-1">Reassignment reason</label>
-                                            <input id="reassign-reason-{{ $ticket->id }}" type="text" name="reason" class="input-box w-full" placeholder="e.g. Specialist needed / workload balance" required>
-                                        </div>
-                                        <button type="submit" class="btn btn-q h-10 px-4">Reassign</button>
-                                    </form>
+                                @if(! $ticket->isReadyForPickup() && $ticket->hasApprovedQuotation() && ! $ticket->hasPendingRevision())
+                                    <x-repair-assignment-form :ticket="$ticket" :technicians="$technicians" />
                                 @endif
                             </article>
                         @empty

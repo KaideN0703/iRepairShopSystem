@@ -109,7 +109,7 @@ class MultiDeviceRepairOrderTest extends TestCase
         $this->get(route('portal.track', ['ref' => $phone->ticket_number]))->assertDontSee('Cracked screen');
         $this->get(route('repairs.photos.view', $photo))->assertOk()->assertHeader('Cache-Control', 'no-store, private');
         $this->get(route('portal.track', ['ref' => $order->reference_number, 'device' => $tablet->id]))
-            ->assertOk()->assertSee('Repair timeline')->assertSee('Battery fault')->assertDontSee('SECRET-IMEI');
+            ->assertOk()->assertSee('Battery fault')->assertDontSee('Repair timeline')->assertDontSee('SECRET-IMEI');
 
         $this->post(route('portal.quotations.decision', $phone->fresh()->latestQuotation), [
             'ref' => $order->reference_number, 'decision' => 'Approved',
@@ -203,6 +203,7 @@ class MultiDeviceRepairOrderTest extends TestCase
         $technician = $this->staff('jun');
         $manager = $this->staff('lea');
         $this->actingAs($technician)->post(route('repairs.claim', $phone))->assertSessionHasNoErrors();
+        $this->patch(route('repairs.status', $phone), ['status' => RepairTicket::STATUS_IN_PROGRESS])->assertSessionHasNoErrors();
         $part = Part::query()->where('stock_quantity', '>=', 2)->firstOrFail();
         $quantityBefore = $part->stock_quantity;
         $stock = ['part_id' => $part->id, 'quantity' => 1, 'operation_key' => (string) Str::uuid()];
@@ -219,7 +220,7 @@ class MultiDeviceRepairOrderTest extends TestCase
         foreach ([$phone, $tablet, $laptop] as $job) {
             $this->actingAs($manager)->post(route('repairs.cancel', $job), ['reason' => 'Customer will collect device'])->assertSessionHasNoErrors();
         }
-        $this->assertSame('Ready for Pickup', app(RepairOrderService::class)->summary($order->fresh())['status']);
+        $this->assertSame('Available for return', app(RepairOrderService::class)->summary($order->fresh())['status']);
         $this->actingAs($this->staff('cashier'))->post(route('repair-orders.release', $order), [
             'devices' => [$phone->id, $tablet->id, $laptop->id], 'recipient' => 'Verified owner', 'identity_confirmed' => '1',
         ])->assertSessionHasNoErrors();

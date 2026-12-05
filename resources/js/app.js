@@ -114,6 +114,7 @@ Alpine.data('inventoryWorkbench', (config = {}) => ({
     opDirection: 'in',
     opReason: '',
     opNotes: '',
+    opReceiptReference: '',
     opTicketId: '',
     opError: '',
     // Per-part detail & movement history modals
@@ -151,6 +152,7 @@ Alpine.data('inventoryWorkbench', (config = {}) => ({
         this.opDirection = 'in';
         this.opReason = '';
         this.opNotes = '';
+        this.opReceiptReference = '';
         this.opTicketId = '';
         this.opError = '';
         this.opModal = true;
@@ -607,21 +609,6 @@ Alpine.data('philippineAddressPicker', (config = {}) => {
             Object.values(this._controllers).forEach((c) => c?.abort());
         },
 
-        get hasAnyInput() {
-            return Boolean(
-                this.globalQuery
-                || this.regionId
-                || this.regionQuery
-                || this.provinceId
-                || this.provinceQuery
-                || this.cityMunicipalityId
-                || this.cityQuery
-                || this.barangayId
-                || this.barangayQuery
-                || this.streetAddress
-            );
-        },
-
         get completeAddressPreview() {
             if (!this.regionId && !this.cityMunicipalityId && !this.barangayId) {
                 return '';
@@ -663,13 +650,6 @@ Alpine.data('philippineAddressPicker', (config = {}) => {
             this.regionAutoSelected = false;
             this.provinceAutoSelected = false;
             this.barangayInvalidHint = false;
-        },
-
-        clearAll() {
-            this.hydrate({ province_applicable: true });
-            this.$nextTick(() => {
-                document.getElementById(`${this.idPrefix}-search`)?.focus();
-            });
         },
 
         closeAllDropdowns(except = '') {
@@ -1128,18 +1108,30 @@ Alpine.data('philippineAddressPicker', (config = {}) => {
         },
 
         // --- Keyboard navigation helpers ---
+        closeDropdown(field, event) {
+            const openKey = `${field}Open`;
+            if (this[openKey]) {
+                event.preventDefault();
+                this[openKey] = false;
+            }
+        },
+
         moveHighlight(field, delta) {
             const resultsKey = `${field}Results`;
             const highlightKey = `${field}Highlight`;
             const openKey = `${field}Open`;
             const list = this[resultsKey] || [];
-            if (!list.length) {
+            if (this[`${field}Loading`] || !list.length) {
                 this[highlightKey] = -1;
                 return;
             }
             this[openKey] = true;
             const next = this[highlightKey] + delta;
             this[highlightKey] = next < 0 ? list.length - 1 : (next >= list.length ? 0 : next);
+            this.$nextTick(() => {
+                document.getElementById(`${this.idPrefix}-${field}-option-${this[highlightKey]}`)
+                    ?.scrollIntoView({ block: 'nearest' });
+            });
         },
 
         confirmHighlight(field, event) {
@@ -1147,7 +1139,11 @@ Alpine.data('philippineAddressPicker', (config = {}) => {
             const highlightKey = `${field}Highlight`;
             const openKey = `${field}Open`;
             const list = this[resultsKey] || [];
-            if (!this[openKey] || !list.length) {
+            if (!this[openKey]) {
+                return;
+            }
+            event.preventDefault();
+            if (this[`${field}Loading`] || !list.length) {
                 return;
             }
             const idx = this[highlightKey] >= 0 ? this[highlightKey] : 0;
@@ -1155,7 +1151,6 @@ Alpine.data('philippineAddressPicker', (config = {}) => {
             if (!item) {
                 return;
             }
-            event.preventDefault();
             if (field === 'global') this.selectGlobalItem(item);
             if (field === 'region') this.selectRegion(item);
             if (field === 'province') this.selectProvince(item);
@@ -1165,7 +1160,7 @@ Alpine.data('philippineAddressPicker', (config = {}) => {
     };
 });
 
-Alpine.data('intakeBuilder', (customerLookupUrl, prefillCustomer = null, oldState = null, prefillInquiry = null) => {
+Alpine.data('intakeBuilder', (customerLookupUrl, prefillCustomer = null, oldState = null, prefillInquiry = null, prefillDeviceId = null) => {
     const restoredMode = oldState && (oldState.mode === 'new' || oldState.mode === 'existing')
         ? oldState.mode
         : (prefillInquiry && !prefillCustomer ? 'new' : 'existing');
@@ -1185,6 +1180,13 @@ Alpine.data('intakeBuilder', (customerLookupUrl, prefillCustomer = null, oldStat
             .join(' ')
             .trim();
         initialDevice.problem_description = prefillInquiry.problem_description || '';
+    }
+
+    const returningDevice = prefillCustomer?.devices?.find((device) => device.id === prefillDeviceId);
+    if (returningDevice && !prefillInquiry) {
+        initialDevice.existing_device_id = returningDevice.id;
+        initialDevice.type = returningDevice.type;
+        initialDevice.brand_model = returningDevice.brand_model;
     }
 
     let nextDeviceKey = 0;
@@ -1312,6 +1314,7 @@ Alpine.data('intakeBuilder', (customerLookupUrl, prefillCustomer = null, oldStat
             }
         },
         switchMode(newMode) {
+            if (this.mode === newMode) return;
             this.clientError = '';
             this.mode = newMode;
             this.selectedCustomerId = '';
@@ -1334,7 +1337,7 @@ Alpine.data('intakeBuilder', (customerLookupUrl, prefillCustomer = null, oldStat
             this.clientError = '';
             if (this.mode === 'existing' && !this.selectedCustomerId) {
                 event.preventDefault();
-                this.clientError = 'Select an existing customer above, or switch to Register new customer.';
+                this.clientError = 'Select an existing customer above, or switch to New customer.';
                 const searchInput = document.getElementById('ic-f');
                 if (searchInput) {
                     searchInput.focus();
@@ -1343,7 +1346,7 @@ Alpine.data('intakeBuilder', (customerLookupUrl, prefillCustomer = null, oldStat
             }
             if (this.mode === 'new' && !String(this.customerName || '').trim()) {
                 event.preventDefault();
-                this.clientError = 'Enter the new customer\'s full name, or switch to Search existing customer.';
+                this.clientError = 'Enter the new customer\'s full name, or switch to Existing customer.';
                 const nameInput = document.getElementById('ic-n');
                 if (nameInput) {
                     nameInput.focus();

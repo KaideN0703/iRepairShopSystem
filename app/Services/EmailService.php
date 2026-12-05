@@ -135,13 +135,13 @@ class EmailService
 
             $this->auditService->logTicketEvent(
                 $ticket,
-                "Emailed repair status update ({$ticket->status}) to {$recipient}.",
+                "Emailed repair status update ({$ticket->staffStatusLabel()}) to {$recipient}.",
                 $actor
             );
 
             return [
                 'success' => true,
-                'message' => "Repair status update ({$ticket->status}) emailed to {$recipient}.",
+                'message' => "Repair status update ({$ticket->staffStatusLabel()}) emailed to {$recipient}.",
             ];
         } catch (Throwable $e) {
             Log::error("Failed to send repair status email for ticket {$ticket->ticket_number} to {$recipient}: {$e->getMessage()}");

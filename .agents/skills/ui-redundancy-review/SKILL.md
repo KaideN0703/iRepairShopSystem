@@ -1,9 +1,16 @@
 ---
 name: ui-redundancy-review
-description: Review and simplify iRepairLink interfaces and repair-shop workflows. Use before building, changing, or reviewing public or staff pages, Blade components, actions, forms, navigation, status displays, or user-facing workflow steps. Detect duplicate UI and overlapping functionality, reuse business rules, compare role-specific views, and verify the result in a browser and with relevant tests.
+description: Review and simplify iRepairLink UI and repair-shop workflows. Use for every frontend task involving public or staff pages, Blade, components, navigation, forms, status displays, or user-facing interactions. Detect generic AI design patterns, fix confirmed issues within scope, preserve business rules and role permissions, and verify the rendered result in a browser.
 ---
 
 # iRepairLink UI redundancy review
+
+## Choose relevant skills
+
+- Use Impeccable for design critique, visual hierarchy, and refinement. Select the playbook that fits the affected surface.
+- Use Frontend Design when building or reshaping a layout, component, or visual hierarchy. Adapt its guidance to the established iRepairLink design and the role's tasks.
+- Use Web Design Guidelines for web UI reviews, including responsive layout, accessibility, and interaction checks. Open only the references needed for the task.
+- Include the relevant checks and rendered evidence in any delegated UI review. The implementing agent owns corrections and the final browser verification.
 
 ## Trace the workflow
 
@@ -19,8 +26,22 @@ description: Review and simplify iRepairLink interfaces and repair-shop workflow
 - Check `resources/views/components`, `resources/views/partials`, and the relevant layouts before adding UI. Reuse a Blade component for repeated markup with the same purpose. Extend its inputs only when the variation is shared. Pass prepared data and role-aware action availability from the server into the view.
 - Use consistent layout, terminology, status meanings, and control patterns across roles. Tailor visibility and available actions to each role and enforce authorization on the server. Use clear customer language, semantic HTML, visible focus, accessible names, readable contrast, usable touch targets, and text or icons alongside color for meaningful state.
 
+## Detect and correct generic AI design patterns
+
+Design around what each role needs to see, decide, or act on in the shop. Put functionality first, keep interactions simple, and reuse established patterns before introducing new ones. Aim for a professional, minimalist, accessible interface with clear reading order, familiar controls, and realistic repair-shop handoffs.
+
+Inspect the source and rendered interface on every frontend task. Run Impeccable's existing detector (`impeccable detect --json`) on the affected web surfaces when available. Use its findings as leads and confirm their impact in the rendered interface. Judge patterns by how they affect this workflow, regardless of how the interface was authored.
+
+- **Layout and hierarchy.** Flag generic dashboard templates, oversized metric strips, decorative overview sections, equal-weight cards, inconsistent spacing, and layouts that offer every role the same actions. Lead with the role's current task, the information needed to decide, and the primary action. Use existing lists, tables, or plain sections when they communicate the content clearly.
+- **Surfaces and visual effects.** Flag excessive rounding, nested cards, borders, badges, shadows, gradients, glassmorphism, and decorative effects. Keep visual treatments that establish grouping, communicate state, or support the product's established identity.
+- **Repeated content and controls.** Look for duplicate headings, buttons, labels, statuses, and descriptions. Remove filler and give each remaining element a distinct purpose. Preserve accessible labels, useful context, and meaningful feedback.
+- **Typography and color.** Flag generic type treatments, inconsistent colors, and weak hierarchy or contrast. Use established type, color, and spacing tokens. Use typography and spacing to clarify reading order and keep status understandable without color alone.
+- **Icons, motion, and interactions.** Remove excessive icons, decorative animation, and unnecessary descriptions, panels, or steps. Keep icons that aid recognition and motion that communicates feedback or continuity. Respect reduced-motion preferences. Keep confirmation and approval steps that protect customer consent, payments, custody, or inventory.
+
 ## Verify before completing the task
 
-- For user-facing changes and UI reviews, use `webapp-testing` or an available browser to inspect the rendered UI and walk the relevant workflow. Check affected staff roles and public views, relevant desktop and mobile widths, keyboard flow, focus, and the applicable success, empty, error, disabled, or denied states. Check that each visible control serves a purpose, intended actions work, and equivalent statuses agree across surfaces. For checks that save records or send notifications, use isolated test data with outbound notifications disabled or faked.
+- For every frontend implementation, use a browser to inspect the affected interface and relevant states before completion. Capture a baseline when an existing page is available. Critique the rendered reading order, primary action, spacing, readability, and fit for the user's role. Identify unnecessary elements and record concrete evidence for confirmed design problems.
+- Correct confirmed problems within the authorized scope as part of implementation. Render the updated interface again and verify the fixes. For review-only requests, report confirmed findings and recommended corrections.
+- Use `webapp-testing` or another available browser. Walk the changed workflow at relevant desktop and mobile widths. Check affected roles, keyboard operation, visible focus, contrast, and applicable success, empty, error, or denied states. Verify that the intended actions work and equivalent statuses agree across roles. Use isolated test data and disable or fake outbound notifications for checks that modify records or send messages. Browser evidence is required for a completed frontend verification. If browser access is blocked, document which checks remain unverified.
 - Run the narrowest relevant existing Laravel tests with `php artisan test --compact`. Add or update a focused regression test when behavior changes and existing coverage misses it. Cover each changed authorization boundary, status transition, or business side effect that matters. Follow the existing test and formatting rules in `AGENTS.md`.
 - Report the roles, pages, states, and tests actually checked. If a browser or test check is blocked, name the blocker and the remaining verification.

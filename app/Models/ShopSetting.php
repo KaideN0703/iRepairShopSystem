@@ -49,7 +49,7 @@ class ShopSetting extends Model
             'contact_number' => '+63 917 555 0192',
             'notify_in_system' => '1',
             'notification_channel' => 'Email',
-            'warranty_days' => '7',
+            'warranty_days' => (string) Warranty::DEFAULT_DURATION_DAYS,
             'default_reorder_level' => '2',
             'default_part_markup_percent' => '10',
             'mail_mailer' => (string) config('mail.env_defaults.mailer', 'log'),

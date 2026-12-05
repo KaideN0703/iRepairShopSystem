@@ -55,6 +55,13 @@ class RepairOrder extends Model
         return $this->hasMany(RepairTicket::class)->orderBy('id');
     }
 
+    public function canViewIntakeReceipt(User $user): bool
+    {
+        return ! $user->isTechnician()
+            || $this->received_by_user_id === $user->id
+            || $this->jobs->contains(static fn (RepairTicket $job): bool => $job->technician_id === null);
+    }
+
     /** @return HasMany<RepairOrderPayment, $this> */
     public function payments(): HasMany
     {

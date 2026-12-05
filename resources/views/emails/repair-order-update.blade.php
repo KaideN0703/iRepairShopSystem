@@ -3,7 +3,6 @@
 @section('title', $heading)
 
 @section('content')
-    <h1>{{ $heading }}</h1>
     <p>Repair order <strong>{{ $order->reference_number }}</strong></p>
     <p>{{ $bodyText }}</p>
     <ul>

@@ -1,5 +1,5 @@
 @extends('layouts.staff')
-@section('title', 'Repair #'.$order->reference_number)
+@section('title', 'Repair order '.$order->reference_number)
 @section('crumb')
     <a href="{{ auth()->user()->isCashier() ? route('invoices.index') : route('repairs.index') }}" class="hint text-sm no-underline hover:underline">{{ auth()->user()->isCashier() ? 'Counter' : 'Repairs' }}</a>
     <span class="hint" aria-hidden="true">/</span>
@@ -9,58 +9,26 @@
 @section('content')
 @php
     $user = auth()->user();
-    $canViewReceipt = ! $user->isTechnician() || $order->received_by_user_id === $user->id || $jobs->contains(static fn ($j): bool => $j->technician_id === null);
-    $hasAnyQuotation = $jobs->contains(static fn ($j): bool => $j->latestQuotation !== null || $j->approvedQuotation !== null);
     $completedCount = $summary['ready'] + $summary['released'] + $summary['returned'];
     $earliestDue = $jobs->pluck('due_date')->filter()->sort()->first();
 @endphp
 <main class="flex-1 min-w-0 w-full px-4 sm:px-7 pt-5 pb-12 flex flex-col gap-5">
     {{-- COMPACT REPAIR ORDER HEADER --}}
     <header class="flex flex-col gap-4">
-        <div class="flex flex-wrap items-start justify-between gap-3">
-            <div class="min-w-0">
-                <div class="flex flex-wrap items-center gap-2.5">
-                    <h1 class="hd text-[26px] sm:text-[30px] leading-[1.12] tracking-tight m-0">Repair #{{ $order->reference_number }}</h1>
-                    <span class="chip {{ in_array($summary['status'], ['Completed', 'Ready for Pickup'], true) ? 'rd' : ($summary['status'] === 'Cancelled' ? 'dc' : 'wp') }} shrink-0">{{ $summary['status'] }}</span>
+        <x-repair-order-heading :reference="$order->reference_number" :status="$summary['status']" :chip-class="'chip '.match ($summary['status']) {
+            'Completed', 'Ready for Pickup' => 'rd',
+            'Cancelled' => 'dc',
+            default => 'wp',
+        }">
+            {{ $summary['devices'] }} {{ Str::plural('device', $summary['devices']) }}
+            · Received {{ $order->created_at->format('M j, Y') }}
+            @if($earliestDue) · Due {{ $earliestDue->format('M j, Y') }} @endif
+            <x-slot:actions>
+                <div class="no-print">
+                    <x-repair-documents :links="$documentLinks" />
                 </div>
-                <p class="hint text-sm mt-1 mb-0">
-                    {{ $summary['devices'] }} {{ Str::plural('device', $summary['devices']) }}
-                    · Received {{ $order->created_at->format('M j, Y') }}
-                    @if($earliestDue) · Due {{ $earliestDue->format('M j, Y') }} @endif
-                </p>
-            </div>
-
-            @if($canViewReceipt || $hasAnyQuotation || $payments->isNotEmpty() || $releases->isNotEmpty())
-                <div class="shrink-0 no-print">
-                    <button type="button"
-                            id="order-docs-trigger"
-                            class="btn btn-q h-9 min-h-[36px] px-3 text-xs inline-flex items-center gap-1.5"
-                            popovertarget="order-docs-menu"
-                            aria-haspopup="menu">
-                        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
-                        <span>Documents</span>
-                        <svg class="w-3 h-3 opacity-70" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"/></svg>
-                    </button>
-                    <div id="order-docs-menu" popover="auto" class="repair-popover-menu" aria-labelledby="order-docs-trigger">
-                        @if($canViewReceipt)
-                            <a class="repair-popover-item" href="{{ route('repair-orders.receipt', $order) }}">Intake receipt</a>
-                        @endif
-                        @if($hasAnyQuotation)
-                            <a class="repair-popover-item" href="{{ route('repair-orders.quotation', $order) }}">Consolidated quotation</a>
-                        @endif
-                        @if($payments->isNotEmpty() || $releases->isNotEmpty())
-                            <hr>
-                            @foreach($payments as $payment)
-                                <a class="repair-popover-item" href="{{ route('repair-orders.payment-receipt', [$order, $payment]) }}">Payment {{ $payment->receiptNumber() }}</a>
-                            @endforeach
-                            @foreach($releases as $release)
-                                <a class="repair-popover-item" href="{{ route('repair-orders.release-receipt', [$order, $release]) }}">Handover {{ $release->acknowledgmentNumber() }}</a>
-                            @endforeach
-                        @endif
-                    </div>
-                </div>
-            @endif
-        </div>
+            </x-slot:actions>
+        </x-repair-order-heading>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div class="panel px-4 py-3.5 flex flex-col gap-0.5">
@@ -74,11 +42,7 @@
                 <span class="hint text-xs">Repair summary</span>
                 <div class="font-semibold text-[15px]">{{ $completedCount }} of {{ $summary['devices'] }} completed</div>
                 <div class="hint text-xs mt-0.5">
-                    {{ $summary['ongoing'] }} ongoing
-                    · {{ $summary['ready'] }} ready for pickup
-                    · {{ $summary['released'] }} released
-                    @if($summary['returns_due']) · {{ $summary['returns_due'] }} awaiting return @endif
-                    @if($summary['returned']) · {{ $summary['returned'] }} returned @endif
+                    <x-order-stage-counts :counts="$summary['stage_counts']" />
                 </div>
             </div>
         </div>
@@ -178,11 +142,12 @@
         @php
             $payableJobs = $jobs->filter(fn ($job) => $job->invoice && $job->isEligibleForPayment())->values();
             $releasableJobs = $jobs->filter(fn ($job) => $job->isEligibleForRelease() || $job->canReturnToCustomer())->values();
-            $autoCheckPay = $payableJobs->count() === 1;
-            $initialPayCents = $autoCheckPay
-                ? (int) round((float) ($payableJobs->first()->approved_amount ?? $payableJobs->first()->invoice->total_due) * 100)
+            $requestedDevice = request()->integer('device');
+            $selectedPayJob = $requestedDevice ? $payableJobs->firstWhere('id', $requestedDevice) : ($payableJobs->count() === 1 ? $payableJobs->first() : null);
+            $initialPayCents = $selectedPayJob
+                ? (int) round((float) ($selectedPayJob->approved_amount ?? $selectedPayJob->invoice->total_due) * 100)
                 : 0;
-            $autoCheckRelease = $releasableJobs->count() === 1;
+            $selectedReleaseJob = $requestedDevice ? $releasableJobs->firstWhere('id', $requestedDevice) : ($releasableJobs->count() === 1 ? $releasableJobs->first() : null);
         @endphp
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <section class="panel p-5 flex flex-col gap-3">
@@ -221,7 +186,7 @@
                                            name="devices[]"
                                            value="{{ $job->id }}"
                                            class="mt-1"
-                                           @checked($eligible && $autoCheckPay)
+                                           @checked($selectedPayJob?->id === $job->id)
                                            @disabled(! $eligible)>
                                     <label for="pay-{{ $job->id }}" class="min-w-0">
                                         {{ $job->deviceSummaryLabel() }} <span class="hint text-xs">{{ $job->ticket_number }}</span>
@@ -294,7 +259,7 @@
                                            name="devices[]"
                                            value="{{ $job->id }}"
                                            class="mt-1"
-                                           @checked($eligible && $autoCheckRelease)
+                                           @checked($selectedReleaseJob?->id === $job->id)
                                            @disabled(! $eligible)>
                                     <label for="release-{{ $job->id }}" class="min-w-0">
                                         {{ $job->deviceSummaryLabel() }} <span class="hint text-xs">{{ $job->ticket_number }}</span>
@@ -320,29 +285,17 @@
         </div>
     @endif
 
-    @if($activity->isNotEmpty() || $payments->isNotEmpty() || $releases->isNotEmpty())
+    @if($activity->isNotEmpty())
         <details class="panel px-5 py-3.5">
-            <summary class="cursor-pointer text-sm font-semibold">Order activity &amp; receipts ({{ $activity->count() + $payments->count() + $releases->count() }})</summary>
-            <div class="mt-3 flex flex-col gap-4">
-                @if($payments->isNotEmpty() || $releases->isNotEmpty())
-                    <ul class="m-0 p-0 list-none divide-y divide-[var(--border-row)] text-sm">
-                        @foreach($payments as $payment)
-                            <li class="py-2"><a class="lkb" href="{{ route('repair-orders.payment-receipt', [$order, $payment]) }}">Payment {{ $payment->receiptNumber() }}</a> <span class="hint text-xs">{{ $payment->created_at->format('M j, Y g:i a') }}</span></li>
-                        @endforeach
-                        @foreach($releases as $release)
-                            <li class="py-2"><a class="lkb" href="{{ route('repair-orders.release-receipt', [$order, $release]) }}">Handover {{ $release->acknowledgmentNumber() }}</a> <span class="hint text-xs">{{ $release->created_at->format('M j, Y g:i a') }}</span></li>
-                        @endforeach
-                    </ul>
-                @endif
-                @if($activity->isNotEmpty())
-                    <ul class="m-0 p-0 list-none divide-y divide-[var(--border-row)] text-xs">
-                        @foreach($activity as $event)
-                            <li class="py-2"><strong>{{ $event->repairTicket->ticket_number }}</strong> · {{ $event->event_text }}
-                                <span class="hint block">{{ $event->actor_name }} · {{ $event->created_at->format('M j, Y g:i a') }}</span>
-                            </li>
-                        @endforeach
-                    </ul>
-                @endif
+            <summary class="cursor-pointer text-sm font-semibold">Order activity ({{ $activity->count() }})</summary>
+            <div class="mt-3">
+                <ul class="m-0 p-0 list-none divide-y divide-[var(--border-row)] text-xs">
+                    @foreach($activity as $event)
+                        <li class="py-2"><strong>{{ $event->repairTicket->ticket_number }}</strong> · {{ $event->event_text }}
+                            <span class="hint block">{{ $event->actor_name }} · {{ $event->created_at->format('M j, Y g:i a') }}</span>
+                        </li>
+                    @endforeach
+                </ul>
             </div>
         </details>
     @endif

@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'identified_problem',
     'recommended_repair',
     'parts_summary',
+    'estimated_parts',
     'diagnosis_notes',
     'parts_cost',
     'labor_cost',
@@ -30,6 +31,8 @@ class RepairQuotation extends Model
 {
     public const STATUSES = ['Pending', 'Approved', 'Declined'];
 
+    public const STAFF_APPROVAL_METHODS = ['In person', 'Phone', 'Message'];
+
     /**
      * @return array<string, string>
      */
@@ -37,6 +40,7 @@ class RepairQuotation extends Model
     {
         return [
             'version' => 'integer',
+            'estimated_parts' => 'array',
             'parts_cost' => 'decimal:2',
             'labor_cost' => 'decimal:2',
             'service_fee' => 'decimal:2',

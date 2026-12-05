@@ -24,6 +24,7 @@
                     </tr>
                     <tr>
                         <td style="padding: 24px 0; color: #111827; font-size: 15px; line-height: 1.6;">
+                            <h1 style="margin: 0 0 16px; font-size: 21px; line-height: 1.3;">@yield('title', 'Service notification')</h1>
                             @yield('content')
                         </td>
                     </tr>

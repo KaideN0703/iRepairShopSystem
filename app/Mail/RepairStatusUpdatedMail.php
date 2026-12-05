@@ -22,7 +22,7 @@ class RepairStatusUpdatedMail extends Mailable
     {
         $subject = $this->ticket->isReadyForPickup()
             ? "Ready for pickup: Repair {$this->ticket->trackingReference()}"
-            : "Repair status update for {$this->ticket->trackingReference()}: {$this->ticket->status}";
+            : "Repair status update for {$this->ticket->trackingReference()}: {$this->ticket->portalStatusLabel()}";
 
         return new Envelope(subject: $subject);
     }

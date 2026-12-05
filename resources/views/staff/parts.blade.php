@@ -106,44 +106,16 @@
         @endif
     </header>
 
-    {{-- MINIMALIST KPI STRIP --}}
-    <section class="grid grid-cols-2 sm:grid-cols-3 {{ $isTech ? 'lg:grid-cols-4' : 'lg:grid-cols-5' }} gap-3 no-print" aria-label="Inventory summary">
-        <a href="{{ route('parts.index') }}" class="panel px-4 py-3.5 block no-underline hover:border-[var(--accent-amber)] transition-colors">
-            <span class="hint text-[11px] font-semibold uppercase tracking-wider block">Total SKUs</span>
-            <span class="hd text-2xl leading-tight block mt-1 tabular-nums text-[var(--ink-primary)]" x-text="summary.total_tracked">{{ $totalTracked }}</span>
-            <span class="hint text-xs tabular-nums" x-text="summary.total_units + ' units on hand'">{{ $totalUnits }} units on hand</span>
-        </a>
-        <a href="{{ route('parts.index', ['status' => 'in_stock']) }}" class="panel px-4 py-3.5 block no-underline hover:border-[var(--accent-amber)] transition-colors">
-            <span class="hint text-[11px] font-semibold uppercase tracking-wider block">Healthy Stock</span>
-            <span class="hd text-2xl leading-tight block mt-1 tabular-nums text-[var(--status-success-fg)]">{{ max(0, $totalTracked - $lowCount) }}</span>
-            <span class="hint text-xs">Above reorder level</span>
-        </a>
-        <a href="{{ route('parts.index', ['status' => 'low']) }}" class="panel px-4 py-3.5 block no-underline hover:border-[var(--accent-amber)] transition-colors">
-            <span class="hint text-[11px] font-semibold uppercase tracking-wider block">Low Stock</span>
-            <span class="hd text-2xl leading-tight block mt-1 tabular-nums text-[var(--status-warn-fg)]" x-text="Math.max(0, summary.low_count - summary.out_count)">{{ max(0, $lowCount - $outCount) }}</span>
-            <span class="hint text-xs">At or below minimum</span>
-        </a>
-        <a href="{{ route('parts.index', ['status' => 'out']) }}" class="panel px-4 py-3.5 block no-underline hover:border-[var(--accent-amber)] transition-colors">
-            <span class="hint text-[11px] font-semibold uppercase tracking-wider block">Out of Stock</span>
-            <span class="hd text-2xl leading-tight block mt-1 tabular-nums text-[var(--status-danger-fg)]" x-text="summary.out_count">{{ $outCount }}</span>
-            <span class="hint text-xs">Needs immediate order</span>
-        </a>
-        @unless($isTech)
-            <div class="panel col-span-2 sm:col-span-1 px-4 py-3.5">
-                <span class="hint text-[11px] font-semibold uppercase tracking-wider block">Cost Valuation</span>
-                <span class="hd text-2xl leading-tight block mt-1 tabular-nums text-[var(--ink-primary)]" x-text="formatCurrency(summary.valuation)">₱{{ number_format($costValuation, 2) }}</span>
-                <span class="hint text-xs">Purchase cost &times; qty</span>
-            </div>
-        @endunless
-    </section>
-
     {{-- BARCODE SCANNER WORKBENCH (SCAN -> IDENTIFY -> SELECT OPERATION -> REVIEW -> CONFIRM) --}}
     <section class="panel p-5 flex flex-col gap-4 no-print" aria-labelledby="scanner-workbench-heading">
         <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
                 <h2 id="scanner-workbench-heading" class="hd text-base m-0 text-[var(--ink-primary)]">Barcode Scanner</h2>
-                <p class="hint text-xs m-0 mt-0.5">Scan with a USB barcode scanner or enter a SKU/barcode. Scanning looks up the item without changing stock.</p>
+                <p class="hint text-xs m-0 mt-0.5">Use a USB scanner or enter a code to find a part.</p>
             </div>
+            <button type="button" class="btn btn-q" @click="scanOpen = true">
+                {{ $canManageParts ? 'Scan repair labels or adjust stock' : 'Scan a repair label' }}
+            </button>
         </div>
 
         <div class="flex flex-wrap items-end gap-3">
@@ -281,6 +253,49 @@
                 </div>
             </template>
         </div>
+        <form action="{{ route('parts.index') }}" method="GET" class="flex flex-wrap items-center gap-2 pt-4 border-t border-[var(--border-row)]">
+            <label for="parts-search" class="visually-hidden">Search inventory</label>
+            <input id="parts-search"
+                   type="search"
+                   name="q"
+                   value="{{ $search }}"
+                   placeholder="Search parts by name, code, or supplier…"
+                   class="input-box h-9 text-xs w-full sm:w-56">
+
+            <label for="parts-cat-filter" class="visually-hidden">Filter by category</label>
+            <select id="parts-cat-filter" name="category" onchange="this.form.submit()" class="input-box h-9 text-xs w-auto min-w-[130px]">
+                <option value="all" {{ $categoryFilter === 'all' ? 'selected' : '' }}>All categories</option>
+                @foreach($categories as $catOption)
+                    <option value="{{ $catOption }}" {{ $categoryFilter === $catOption ? 'selected' : '' }}>{{ $catOption }}</option>
+                @endforeach
+            </select>
+
+            <label for="parts-status-filter" class="visually-hidden">Filter by stock status</label>
+            <select id="parts-status-filter" name="status" onchange="this.form.submit()" class="input-box h-9 text-xs w-auto min-w-[120px]">
+                <option value="all" {{ $statusFilter === 'all' ? 'selected' : '' }}>All statuses</option>
+                <option value="reorder" @selected($statusFilter === 'reorder')>Low or out of stock</option>
+                <option value="in_stock" {{ $statusFilter === 'in_stock' ? 'selected' : '' }}>In stock</option>
+                <option value="low" {{ $statusFilter === 'low' ? 'selected' : '' }}>Low stock</option>
+                <option value="out" {{ $statusFilter === 'out' ? 'selected' : '' }}>Out of stock</option>
+            </select>
+
+            <label for="parts-sort" class="visually-hidden">Sort inventory</label>
+            <select id="parts-sort" name="sort" onchange="this.form.submit()" class="input-box h-9 text-xs w-auto min-w-[135px]">
+                <option value="code" {{ $sort === 'code' ? 'selected' : '' }}>Sort: SKU</option>
+                <option value="name" {{ $sort === 'name' ? 'selected' : '' }}>Sort: Product A–Z</option>
+                <option value="stock_asc" {{ $sort === 'stock_asc' ? 'selected' : '' }}>Sort: Stock low–high</option>
+                <option value="stock_desc" {{ $sort === 'stock_desc' ? 'selected' : '' }}>Sort: Stock high–low</option>
+                @unless($isTech)
+                    <option value="cost_desc" {{ $sort === 'cost_desc' ? 'selected' : '' }}>Sort: Highest cost</option>
+                @endunless
+                <option value="price_desc" {{ $sort === 'price_desc' ? 'selected' : '' }}>Sort: Highest price</option>
+            </select>
+
+            <button type="submit" class="btn btn-q h-9 px-3 text-xs">Search inventory</button>
+            @if($search !== '' || $categoryFilter !== 'all' || $statusFilter !== 'all' || $sort !== 'code')
+                <a href="{{ route('parts.index') }}" class="text-xs lk px-1">Reset</a>
+            @endif
+        </form>
     </section>
 
     {{-- COLLAPSIBLE PHYSICAL STOCK COUNTS PANEL --}}
@@ -364,56 +379,13 @@
         </section>
     @endif
 
-    {{-- INVENTORY CATALOG TABLE WITH TOOLBAR, FILTERS, SORTING, ACTION MENU & PAGINATION --}}
+    {{-- INVENTORY CATALOG TABLE --}}
     <section class="panel flex flex-col no-print" aria-labelledby="parts-table-heading">
         <div class="p-4 border-b border-[var(--border-row)] flex flex-wrap items-center justify-between gap-3">
             <h2 id="parts-table-heading" class="hd text-base m-0 text-[var(--ink-primary)]">
                 Parts Catalog
                 <span class="hint text-xs font-normal ml-1 tabular-nums">({{ $parts->total() }} {{ \Illuminate\Support\Str::plural('item', $parts->total()) }})</span>
             </h2>
-
-            <form action="{{ route('parts.index') }}" method="GET" class="flex flex-wrap items-center gap-2 flex-1 justify-end min-w-[260px]">
-                <label for="parts-search" class="visually-hidden">Search inventory</label>
-                <input id="parts-search"
-                       type="search"
-                       name="q"
-                       value="{{ $search }}"
-                       placeholder="Search SKU, barcode, product, supplier…"
-                       class="input-box h-9 text-xs w-full sm:w-56">
-
-                <label for="parts-cat-filter" class="visually-hidden">Filter by category</label>
-                <select id="parts-cat-filter" name="category" onchange="this.form.submit()" class="input-box h-9 text-xs w-auto min-w-[130px]">
-                    <option value="all" {{ $categoryFilter === 'all' ? 'selected' : '' }}>All categories</option>
-                    @foreach($categories as $catOption)
-                        <option value="{{ $catOption }}" {{ $categoryFilter === $catOption ? 'selected' : '' }}>{{ $catOption }}</option>
-                    @endforeach
-                </select>
-
-                <label for="parts-status-filter" class="visually-hidden">Filter by stock status</label>
-                <select id="parts-status-filter" name="status" onchange="this.form.submit()" class="input-box h-9 text-xs w-auto min-w-[120px]">
-                    <option value="all" {{ $statusFilter === 'all' ? 'selected' : '' }}>All statuses</option>
-                    <option value="in_stock" {{ $statusFilter === 'in_stock' ? 'selected' : '' }}>In stock</option>
-                    <option value="low" {{ $statusFilter === 'low' ? 'selected' : '' }}>Low stock</option>
-                    <option value="out" {{ $statusFilter === 'out' ? 'selected' : '' }}>Out of stock</option>
-                </select>
-
-                <label for="parts-sort" class="visually-hidden">Sort inventory</label>
-                <select id="parts-sort" name="sort" onchange="this.form.submit()" class="input-box h-9 text-xs w-auto min-w-[135px]">
-                    <option value="code" {{ $sort === 'code' ? 'selected' : '' }}>Sort: SKU</option>
-                    <option value="name" {{ $sort === 'name' ? 'selected' : '' }}>Sort: Product A–Z</option>
-                    <option value="stock_asc" {{ $sort === 'stock_asc' ? 'selected' : '' }}>Sort: Stock low–high</option>
-                    <option value="stock_desc" {{ $sort === 'stock_desc' ? 'selected' : '' }}>Sort: Stock high–low</option>
-                    @unless($isTech)
-                        <option value="cost_desc" {{ $sort === 'cost_desc' ? 'selected' : '' }}>Sort: Highest cost</option>
-                    @endunless
-                    <option value="price_desc" {{ $sort === 'price_desc' ? 'selected' : '' }}>Sort: Highest price</option>
-                </select>
-
-                <button type="submit" class="btn btn-q h-9 px-3 text-xs">Filter</button>
-                @if($search !== '' || $categoryFilter !== 'all' || $statusFilter !== 'all' || $sort !== 'code')
-                    <a href="{{ route('parts.index') }}" class="text-xs lk px-1">Reset</a>
-                @endif
-            </form>
         </div>
 
         <div class="table-scroll-wrap" tabindex="0" role="region" aria-labelledby="parts-table-heading">
@@ -494,14 +466,17 @@
                             @if($canManageParts)
                                 <td class="text-right whitespace-nowrap">
                                     <div class="flex items-center justify-end gap-1.5 whitespace-nowrap">
+                                        @if($pt->isLowStock() || $pt->reorder_requested)
+                                            @include('partials.part-reorder-action', ['part' => $pt])
+                                        @endif
                                         <button type="button"
                                                 class="sb h-8 px-2.5 text-xs"
-                                                @click="openEdit(@js($ptPayload))">
+                                                aria-label="Edit {{ $pt->name }}" @click="openEdit(@js($ptPayload))">
                                             Edit
                                         </button>
                                         <button type="button"
                                                 class="sb h-8 px-2.5 text-xs text-[var(--status-danger-fg)]"
-                                                @click="openDeletePart(@js(route('parts.destroy', $pt)), @js($pt->name))">
+                                                aria-label="Delete {{ $pt->name }}" @click="openDeletePart(@js(route('parts.destroy', $pt)), @js($pt->name))">
                                             Delete
                                         </button>
                                     </div>
@@ -543,6 +518,16 @@
             </div>
         @endif
     </section>
+
+    <dl class="m-0 flex flex-wrap gap-x-5 gap-y-2 border-y border-[var(--border-row)] py-3 text-sm" aria-label="Inventory summary">
+        <div class="flex gap-1.5"><dt class="hint">Tracked parts</dt><dd class="m-0 font-semibold tabular-nums" x-text="summary.total_tracked">{{ $totalTracked }}</dd></div>
+        <div class="flex gap-1.5"><dt class="hint">Units on hand</dt><dd class="m-0 font-semibold tabular-nums" x-text="summary.total_units">{{ $totalUnits }}</dd></div>
+        <div class="flex gap-1.5"><dt><a class="lk" href="{{ route('parts.index', ['status' => 'low']) }}">Low stock</a></dt><dd class="m-0 font-semibold tabular-nums" x-text="Math.max(0, summary.low_count - summary.out_count)">{{ max(0, $lowCount - $outCount) }}</dd></div>
+        <div class="flex gap-1.5"><dt><a class="lk" href="{{ route('parts.index', ['status' => 'out']) }}">Out of stock</a></dt><dd class="m-0 font-semibold tabular-nums" x-text="summary.out_count">{{ $outCount }}</dd></div>
+        @unless($isTech)
+            <div class="flex gap-1.5"><dt class="hint">Cost valuation</dt><dd class="m-0 font-semibold tabular-nums" x-text="formatCurrency(summary.valuation)">₱{{ number_format($costValuation, 2) }}</dd></div>
+        @endunless
+    </dl>
 
     {{-- RECENT STOCK MOVEMENTS LEDGER --}}
     <section class="panel no-print" aria-labelledby="parts-usage-heading">
@@ -659,8 +644,12 @@
                                 <span>Total Purchase Cost: <strong class="tabular-nums text-[var(--ink-primary)]" x-text="formatCurrency(opReceiveTotalCost())"></strong></span>
                             </div>
                             <div class="fld">
+                                <label for="op-receipt-reference">Supplier delivery reference</label>
+                                <input id="op-receipt-reference" name="receipt_reference" x-model="opReceiptReference" type="text" class="input-box" maxlength="100" required>
+                            </div>
+                            <div class="fld">
                                 <label for="op-notes-r">Notes (optional)</label>
-                                <input id="op-notes-r" name="notes" type="text" x-model="opNotes" class="input-box" placeholder="Invoice / delivery receipt reference">
+                                <input id="op-notes-r" name="notes" type="text" x-model="opNotes" class="input-box" placeholder="Delivery notes">
                             </div>
                         </div>
                     </template>
@@ -677,6 +666,7 @@
                                     @endforeach
                                 </select>
                             </div>
+                            <x-part-usage-purpose prefix="op" />
                             <div class="fld w-32">
                                 <label for="op-qty-rep">Quantity</label>
                                 <input id="op-qty-rep" name="quantity" type="number" min="1" max="50" x-model.number="opQty" class="input-box tabular-nums" required>
@@ -742,7 +732,7 @@
 
                     <div class="flex justify-end gap-2 pt-2">
                         <button type="button" class="btn btn-q h-9 px-4 text-xs" @click="opModal = false">Cancel</button>
-                        <button type="button" class="btn btn-p h-9 px-4 text-xs" @click="advanceToConfirm()">Review &amp; Continue</button>
+                        <button type="button" class="btn btn-p h-9 px-4 text-xs" @click="if ($el.form.reportValidity()) advanceToConfirm()">Review &amp; Continue</button>
                     </div>
                 </div>
 

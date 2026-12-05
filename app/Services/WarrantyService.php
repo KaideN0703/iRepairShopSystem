@@ -207,12 +207,14 @@ class WarrantyService
      *
      * @param  array{
      *     inspection_findings: string,
+     *     begin_repair?: bool|string,
      *     eligibility_decision: string,
      *     rejection_reason?: ?string
      * }  $data
      */
     public function submitInspection(WarrantyClaim $claim, array $data, User $actor): WarrantyClaim
     {
+        $beginRepair = (bool) ($data['begin_repair'] ?? false);
         $findings = trim((string) ($data['inspection_findings'] ?? ''));
         $decision = trim((string) ($data['eligibility_decision'] ?? ''));
         $rejectionReason = trim((string) ($data['rejection_reason'] ?? ''));
@@ -235,16 +237,22 @@ class WarrantyService
             ]);
         }
 
-        return DB::transaction(function () use ($claim, $findings, $decision, $rejectionReason, $actor): WarrantyClaim {
+        return DB::transaction(function () use ($claim, $findings, $decision, $rejectionReason, $actor, $beginRepair): WarrantyClaim {
             $locked = WarrantyClaim::query()->with(['repairTicket', 'device'])->whereKey($claim->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->status === WarrantyClaim::STATUS_PENDING_INSPECTION) {
-                $locked->status = WarrantyClaim::STATUS_UNDER_INSPECTION;
+                $locked = $this->startInspection($locked, $actor);
             }
 
             if ($locked->status !== WarrantyClaim::STATUS_UNDER_INSPECTION) {
                 throw ValidationException::withMessages([
                     'status' => "Inspection decision cannot be recorded while claim is {$locked->status}.",
+                ]);
+            }
+
+            if ($beginRepair && $decision === WarrantyClaim::ELIGIBILITY_COVERED && ! $locked->canStartRepairFromInspection($actor)) {
+                throw ValidationException::withMessages([
+                    'begin_repair' => 'Only the assigned technician or an administrator can start repair from this inspection.',
                 ]);
             }
 
@@ -304,6 +312,10 @@ class WarrantyService
                     'repair_ticket_id' => $locked->repair_ticket_id,
                     'is_read' => false,
                 ]);
+            }
+
+            if ($beginRepair && $nextStatus === WarrantyClaim::STATUS_APPROVED) {
+                return $this->startRepair($locked, $actor);
             }
 
             return $locked->fresh() ?? $locked;

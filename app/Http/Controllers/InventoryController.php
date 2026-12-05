@@ -7,7 +7,6 @@ use App\Models\RepairTicket;
 use App\Models\StockCount;
 use App\Models\StockMovement;
 use App\Models\Supplier;
-use App\Models\SupplierPurchase;
 use App\Services\AuditService;
 use App\Services\BarcodeService;
 use App\Services\InventoryService;
@@ -17,7 +16,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
@@ -42,7 +40,7 @@ class InventoryController extends Controller
         }
         $lowOnly = $request->boolean('low');
         $statusFilter = trim((string) $request->query('status', $lowOnly ? 'low' : 'all'));
-        if (! in_array($statusFilter, ['all', 'in_stock', 'low', 'out'], true)) {
+        if (! in_array($statusFilter, ['all', 'in_stock', 'low', 'out', 'reorder'], true)) {
             $statusFilter = 'all';
         }
         $sort = trim((string) $request->query('sort', 'code'));
@@ -66,6 +64,9 @@ class InventoryController extends Controller
             }
 
             if ($statusFilter === 'in_stock' && $p->isLowStock()) {
+                return false;
+            }
+            if ($statusFilter === 'reorder' && ! $p->isLowStock()) {
                 return false;
             }
             if ($statusFilter === 'low' && (! $p->isLowStock() || $p->stock_quantity === 0)) {
@@ -343,8 +344,9 @@ class InventoryController extends Controller
             'direction' => ['nullable', 'in:in,out'],
             'reason' => ['nullable', 'string', 'max:120'],
             'notes' => ['nullable', 'string', 'max:500'],
-            'supplier_name' => ['nullable', 'string', 'max:255'],
-            'unit_cost' => ['nullable', 'numeric', 'min:0'],
+            'receipt_reference' => ['required_if:type,in', 'nullable', 'string', 'max:100'],
+            'supplier_name' => ['required_if:type,in', 'nullable', 'string', 'max:255'],
+            'unit_cost' => ['required_if:type,in', 'nullable', 'numeric', 'min:0'],
             'markup_percent' => ['nullable', 'numeric', 'min:0', 'max:500'],
             'repair_ticket_id' => ['nullable', 'integer', 'exists:repair_tickets,id'],
         ]);
@@ -363,70 +365,15 @@ class InventoryController extends Controller
             ? RepairTicket::query()->find((int) $validated['repair_ticket_id'])
             : null;
 
-        if ($type === 'in' && array_key_exists('unit_cost', $validated) && $validated['unit_cost'] !== null && $validated['unit_cost'] !== '') {
-            $updated = DB::transaction(function () use ($part, $validated, $qty, $request): Part {
-                $supplierName = trim((string) ($validated['supplier_name'] ?? '')) ?: ($part->supplier_name ?: 'MetroTech Parts PH');
-                $supplier = Supplier::query()->firstOrCreate(['name' => $supplierName]);
-                $unitCost = round(max(0.0, (float) $validated['unit_cost']), 2);
-                $totalCost = round($unitCost * $qty, 2);
+        if ($type === 'in') {
+            $purchase = $this->inventoryService->receivePurchase([
+                ...$validated,
+                'part_id' => $part->id,
+                'total_cost' => round((float) $validated['unit_cost'], 2) * $qty,
+                'purchase_date' => now()->toDateString(),
+            ], $request->user());
 
-                $purchase = SupplierPurchase::query()->create([
-                    'supplier_id' => $supplier->id,
-                    'part_id' => $part->id,
-                    'supplier_name' => $supplier->name,
-                    'part_name' => $part->name,
-                    'quantity' => $qty,
-                    'unit_cost' => $unitCost,
-                    'total_cost' => $totalCost,
-                    'purchase_date' => now()->format('Y-m-d'),
-                ]);
-
-                $oldCost = (float) $part->cost_price;
-                $oldMarkup = $part->markup_percent !== null ? (float) $part->markup_percent : null;
-                $oldPrice = (float) $part->unit_price;
-                $markupPercent = array_key_exists('markup_percent', $validated) && $validated['markup_percent'] !== null && $validated['markup_percent'] !== ''
-                    ? max(0.0, (float) $validated['markup_percent'])
-                    : $part->effectiveMarkupPercent();
-                $sellingPrice = Part::calculateSellingPrice($unitCost, $markupPercent);
-
-                $part->update([
-                    'supplier_id' => $supplier->id,
-                    'supplier_name' => $supplier->name,
-                    'cost_price' => $unitCost,
-                    'markup_percent' => $markupPercent,
-                    'unit_price' => $sellingPrice,
-                    'is_price_overridden' => false,
-                    'price_override_reason' => null,
-                ]);
-
-                if (round($oldCost, 2) !== round($unitCost, 2) || round($oldPrice, 2) !== round($sellingPrice, 2)) {
-                    $this->inventoryService->recordPriceHistory(
-                        part: $part,
-                        oldCost: $oldCost,
-                        newCost: $unitCost,
-                        oldMarkup: $oldMarkup,
-                        newMarkup: $markupPercent,
-                        oldPrice: $oldPrice,
-                        newPrice: $sellingPrice,
-                        isManualOverride: false,
-                        source: 'supplier_purchase',
-                        reason: $validated['reason'] ?? "Stock received from {$supplier->name}",
-                        actor: $request->user(),
-                    );
-                }
-
-                return $this->inventoryService->adjustStock(
-                    part: $part,
-                    type: StockMovement::TYPE_IN,
-                    quantity: $qty,
-                    actor: $request->user(),
-                    reason: $validated['reason'] ?? "Received from {$supplier->name}",
-                    notes: $validated['notes'] ?? null,
-                    supplierPurchase: $purchase,
-                );
-            });
-
-            return back()->with('status_message', "Received +{$qty} {$updated->name}. Stock is now {$updated->stock_quantity}.");
+            return back()->with('status_message', "Delivery {$purchase->receipt_reference} received. Added {$qty} {$part->name} to stock.");
         }
 
         $updated = $this->inventoryService->adjustStock(

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -90,6 +91,15 @@ class Part extends Model
         return max(0.0, (float) $configured);
     }
 
+    public function matchesDeviceModel(?string $model): bool
+    {
+        $normalize = static fn (string $name): string => preg_replace('/[^\pL\pN]+/u', '', mb_strtolower($name)) ?? '';
+        $device = $normalize((string) $model);
+        $models = preg_split('/[,;|\r\n]+/u', (string) $this->compatible_model) ?: [];
+
+        return $device !== '' && in_array($device, array_map($normalize, $models), true);
+    }
+
     public static function calculateSellingPrice(float $costPrice, float $markupPercent): float
     {
         return round(max(0.0, $costPrice) * (1 + (max(0.0, $markupPercent) / 100)), 2);
@@ -160,6 +170,15 @@ class Part extends Model
     public function isLowStock(): bool
     {
         return $this->stock_quantity <= $this->reorder_level;
+    }
+
+    /**
+     * @param  Builder<Part>  $query
+     * @return Builder<Part>
+     */
+    public function scopeAtReorderLevel(Builder $query): Builder
+    {
+        return $query->whereColumn('stock_quantity', '<=', 'reorder_level');
     }
 
     public function statusLabel(): string

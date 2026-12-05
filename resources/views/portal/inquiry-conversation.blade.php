@@ -177,11 +177,13 @@
                 </div>
             </div>
 
-            <p class="m-0 text-sm text-[var(--ink-primary)] bg-[var(--surface-subtle)] border border-[var(--border-row)] rounded-lg px-3.5 py-2.5 whitespace-pre-line">{{ $inquiry->problem_description }}</p>
+            @if($inquiry->messages->first()?->message !== $inquiry->problem_description)
+                <p class="m-0 text-sm text-[var(--ink-primary)] bg-[var(--surface-subtle)] border border-[var(--border-row)] rounded-lg px-3.5 py-2.5 whitespace-pre-line">{{ $inquiry->problem_description }}</p>
+            @endif
 
             @if($inquiry->isConverted() && $inquiry->convertedRepair)
                 <div class="px-4 py-3 rounded-lg bg-[var(--status-warn-bg)] border border-[var(--accent-amber)]/35 text-sm flex flex-wrap items-center justify-between gap-3">
-                    <span><strong>Repair Ticket:</strong> {{ $inquiry->convertedRepair->trackingReference() }} ({{ $inquiry->convertedRepair->status }})</span>
+                    <span><strong>Repair Ticket:</strong> {{ $inquiry->convertedRepair->trackingReference() }} ({{ $inquiry->convertedRepair->portalStatusLabel() }})</span>
                     <a href="{{ route('portal.track', ['ref' => $inquiry->convertedRepair->trackingReference()]) }}"
                        class="btn btn-p text-xs">
                         Track repair

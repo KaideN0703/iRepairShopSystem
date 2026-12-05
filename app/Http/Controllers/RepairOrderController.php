@@ -50,8 +50,7 @@ class RepairOrderController extends Controller
             'activity' => $request->user()->isCashier() ? collect() : RepairTicketLog::query()
                 ->with('repairTicket')->whereIn('repair_ticket_id', $jobs->modelKeys())->latest('id')->limit(15)->get(),
             'canProcess' => $this->canProcess($request->user()),
-            'payments' => Gate::allows('viewAny', Invoice::class) ? $repairOrder->payments : collect(),
-            'releases' => Gate::allows('viewAny', Invoice::class) ? $repairOrder->releases : collect(),
+            'documentLinks' => $this->orders->documentLinks($repairOrder, $jobs, $request->user()),
         ]);
     }
 
@@ -59,12 +58,7 @@ class RepairOrderController extends Controller
     {
         $repairOrder->load(['customer', 'jobs.device', 'jobs.ticketDevices.device']);
         $this->authorizeView($request->user(), $repairOrder);
-        abort_if(
-            $request->user()->isTechnician()
-            && $repairOrder->received_by_user_id !== $request->user()->id
-            && ! $repairOrder->jobs->contains(static fn (RepairTicket $job): bool => $job->technician_id === null),
-            403
-        );
+        abort_unless($repairOrder->canViewIntakeReceipt($request->user()), 403);
 
         $trackUrl = route('portal.track', ['ref' => $repairOrder->reference_number]);
 

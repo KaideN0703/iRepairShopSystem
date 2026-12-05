@@ -40,20 +40,12 @@
         @endforeach
     </nav>
 
-    <section class="grid grid-cols-1 sm:grid-cols-3 gap-3" aria-label="Technician workload summary">
-        <div class="panel px-5 py-4">
-            <span class="hd text-3xl leading-none block tabular-nums">{{ $totalTechnicians }}</span>
-            <span class="font-semibold block mt-1 text-sm">Technicians</span>
-        </div>
-        <div class="panel px-5 py-4">
-            <span class="hd text-3xl leading-none block tabular-nums">{{ $assignedCount }}</span>
-            <span class="font-semibold block mt-1 text-sm">Assigned open repairs</span>
-        </div>
-        <a href="{{ route('repairs.index', ['status' => 'unassigned']) }}" class="panel px-5 py-4 block no-underline hover:border-[#F5A623] transition-colors">
-            <span class="hd text-3xl leading-none block tabular-nums">{{ $unassignedCount }}</span>
-            <span class="font-semibold block mt-1 text-sm">Unassigned tickets</span>
-        </a>
-    </section>
+    <dl class="m-0 flex flex-wrap gap-x-6 gap-y-2 text-sm" aria-label="Technician workload summary">
+        <div class="flex gap-1.5"><dt class="hint">Technicians</dt><dd class="m-0 font-semibold tabular-nums">{{ $totalTechnicians }}</dd></div>
+        <div class="flex gap-1.5"><dt class="hint">Assigned open repairs</dt><dd class="m-0 font-semibold tabular-nums">{{ $assignedCount }}</dd></div>
+        <div class="flex gap-1.5"><dt><a class="lk" href="{{ route('repairs.index', ['status' => 'unassigned']) }}">Unassigned tickets</a></dt><dd class="m-0 font-semibold tabular-nums">{{ $unassignedCount }}</dd></div>
+    </dl>
+
 
     @if($tab === 'Profiles and workload')
         <section class="panel">
@@ -63,11 +55,10 @@
                     <thead>
                         <tr>
                             <th scope="col">Technician</th>
-                            <th scope="col">Specialty</th>
-                            <th scope="col">Contact</th>
                             <th scope="col">Open</th>
                             <th scope="col">Ready</th>
-                            <th scope="col"><span class="visually-hidden">Profile</span></th>
+                            <th scope="col">Specialty</th>
+                            <th scope="col">Contact</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -77,23 +68,20 @@
                                 $readyJobs = $tech->assignedRepairs->filter(static fn (\App\Models\RepairTicket $t): bool => $t->isReadyForPickup())->count();
                             @endphp
                             <tr>
-                                <td class="font-semibold">
-                                    <span class="flex items-center gap-2.5">
+                                <th scope="row">
+                                    <a href="{{ route('technicians.index', array_filter(['view_tech' => $tech->id, 'tab' => $tab, 'q' => $search])) }}" class="lk inline-flex items-center min-h-[44px] gap-2.5" aria-label="View profile for {{ $tech->name }}">
                                         <span class="av" aria-hidden="true">{{ $tech->initials() }}</span>
-                                        <span>{{ $tech->name }}</span>
-                                    </span>
-                                </td>
-                                <td>{{ $tech->specialty ?: 'General Repair' }}</td>
-                                <td>{{ $tech->contact_number ?: $tech->email }}</td>
+                                        {{ $tech->name }}
+                                    </a>
+                                </th>
                                 <td class="font-semibold tabular-nums">{{ $openJobs }}</td>
                                 <td class="tabular-nums">{{ $readyJobs }}</td>
-                                <td>
-                                    <a href="{{ route('technicians.index', array_filter(['view_tech' => $tech->id, 'tab' => $tab, 'q' => $search])) }}" class="sb">Profile</a>
-                                </td>
+                                <td>{{ $tech->specialty ?: 'General Repair' }}</td>
+                                <td>{{ $tech->contact_number ?: $tech->email }}</td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="p-6 hint">No technicians match.</td>
+                                <td colspan="5" class="p-6 hint">No technicians match.</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -123,7 +111,7 @@
                                 </td>
                                 <td class="font-semibold">{{ $job->device?->brand_model ?? '—' }}</td>
                                 <td>{{ $job->technician?->name ?? 'Unassigned' }}</td>
-                                <td><span class="{{ $job->chipClass() }}">{{ $job->status }}</span></td>
+                                <td><span class="{{ $job->chipClass() }}">{{ $job->staffStatusLabel() }}</span></td>
                                 <td>{{ $job->formattedDue() }}</td>
                                 <td>
                                     <a href="{{ route('repairs.show', $job) }}" class="sb">Workbench</a>
@@ -230,7 +218,7 @@
                                     <a href="{{ route('technicians.index', ['ticket' => $tj->ticket_number]) }}" class="lk">{{ $tj->ticket_number }}</a>
                                     <span class="ml-1">{{ $tj->device?->brand_model }}</span>
                                 </span>
-                                <span class="hint">{{ $tj->status }} · Due {{ $tj->formattedDue() }}</span>
+                                <span class="hint">{{ $tj->staffStatusLabel() }} · Due {{ $tj->formattedDue() }}</span>
                             </div>
                         @empty
                             <div class="hint py-1.5 border-t border-[#E6EAE4]">No open repairs assigned.</div>

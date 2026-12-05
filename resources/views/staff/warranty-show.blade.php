@@ -181,7 +181,7 @@
         <section class="panel p-5 flex flex-wrap items-center justify-between gap-3">
             <div>
                 <h2 class="hd text-base m-0">Ready for Technical Inspection</h2>
-                <p class="hint text-xs mt-1 mb-0">Inspect the device to verify whether the reported issue is covered under the original repair warranty.</p>
+                <p class="hint text-xs mt-1 mb-0">Record when inspection starts, or enter completed findings below.</p>
             </div>
             <form action="{{ route('warranty.claims.start-inspection', $claim) }}" method="POST" class="m-0" x-data="{ submitting: false }" @submit="submitting = true">
                 @csrf
@@ -193,7 +193,7 @@
     {{-- ======================================================================= --}}
     {{-- TECHNICIAN: UNDER INSPECTION -> FINDINGS & ELIGIBILITY DECISION         --}}
     {{-- ======================================================================= --}}
-    @if($claim->status === \App\Models\WarrantyClaim::STATUS_UNDER_INSPECTION && $canInspect)
+    @if(in_array($claim->status, [\App\Models\WarrantyClaim::STATUS_PENDING_INSPECTION, \App\Models\WarrantyClaim::STATUS_UNDER_INSPECTION], true) && $canInspect)
         <section class="panel p-5 flex flex-col gap-4"
                  x-data="{ eligibility: @js(old('eligibility_decision', \App\Models\WarrantyClaim::ELIGIBILITY_COVERED)), submitting: false }"
                  aria-labelledby="tech-inspection-heading">
@@ -241,10 +241,15 @@
                               placeholder="e.g. Physical impact crack / liquid damage / unrelated component failure…">{{ old('rejection_reason') }}</textarea>
                 </div>
 
-                <div x-show="eligibility === 'covered'" class="p-3.5 rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-row)] text-xs">
-                    <div class="font-semibold text-[var(--ink-primary)]">Warranty repair</div>
-                    <p class="hint m-0 mt-0.5">Proceed with covered repair work without charging the customer for covered parts and labor.</p>
-                </div>
+                @if($claim->canStartRepairFromInspection($user))
+                    <div x-show="eligibility === 'covered'" class="p-3.5 rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-row)] text-xs">
+                        <label class="flex items-center gap-2 font-semibold">
+                            <input type="checkbox" name="begin_repair" value="1" @checked(old('begin_repair'))>
+                            Start covered repair now
+                        </label>
+                        <p class="hint m-0 mt-0.5">Proceed with covered repair work without charging the customer for covered parts and labor.</p>
+                    </div>
+                @endif
 
                 <button type="submit"
                         class="btn btn-p w-full justify-center"

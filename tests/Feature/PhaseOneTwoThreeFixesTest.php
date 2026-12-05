@@ -32,6 +32,19 @@ class PhaseOneTwoThreeFixesTest extends TestCase
         Mail::fake();
     }
 
+    public function test_report_export_link_downloads_exactly_the_filtered_preview(): void
+    {
+        $admin = User::factory()->create(['role' => 'Administrator', 'is_active' => true]);
+        $filters = ['tab' => 'Repairs', 'period' => '3m', 'q' => 'missing device'];
+
+        $page = $this->actingAs($admin)->get(route('reports.index', $filters))->assertOk();
+        $page->assertSee(route('reports.export', $filters));
+        $this->assertCount(0, $page->viewData('reportData')['rows']);
+
+        $download = $this->get(route('reports.export', $filters))->assertOk();
+        $this->assertSame($page->viewData('csvPreview'), $download->streamedContent());
+    }
+
     public function test_reports_csv_injection_neutralization_live_analytics_net_best_sellers_and_filtered_export_audit(): void
     {
         $admin = User::factory()->create(['role' => 'Administrator', 'is_active' => true]);
@@ -414,7 +427,7 @@ class PhaseOneTwoThreeFixesTest extends TestCase
         auth()->logout();
         $this->get(route('portal.track', ['ref' => $order->reference_number]))
             ->assertOk()
-            ->assertSee('Action required')
+            ->assertSee('Review estimate')
             ->assertSee('Approve estimate')
             ->assertSee('Combined estimates');
     }

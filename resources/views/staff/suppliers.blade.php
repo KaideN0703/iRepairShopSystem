@@ -66,7 +66,7 @@
                 </form>
             </search>
             @if($canManageSuppliers)
-                <button type="button" class="btn btn-q" @click="purchaseModal = true">Record purchase</button>
+                <button type="button" class="btn btn-q" @click="purchaseModal = true">Record supplier delivery</button>
                 <button type="button" class="btn btn-p" @click="supplierModal = true">Add supplier</button>
             @endif
         </div>
@@ -152,7 +152,7 @@
                                     : ($pur->quantity > 0 ? round((float) $pur->total_cost / $pur->quantity, 2) : 0);
                             @endphp
                             <tr>
-                                <td class="whitespace-nowrap">{{ $pur->purchase_date }}</td>
+                                <td class="whitespace-nowrap">{{ $pur->purchase_date }} @if($pur->receipt_reference)<span class="hint block">{{ $pur->receipt_reference }}</span>@endif</td>
                                 <td class="font-semibold">{{ $pur->supplier_name }}</td>
                                 <td>
                                     {{ $pur->part_name }}
@@ -245,13 +245,13 @@
                 aria-labelledby="record-purchase-title"
                 class="shop-dialog border-t-4 border-t-[#F5A623]">
             <div class="p-6 flex flex-col gap-3.5">
-                <h2 id="record-purchase-title" class="hd text-[30px] leading-tight m-0">Record purchase</h2>
+                <h2 id="record-purchase-title" class="hd text-[30px] leading-tight m-0">Record supplier delivery</h2>
                 <form action="{{ route('suppliers.purchases.store') }}" method="POST" class="flex flex-col gap-3.5">
                     @csrf
                     <div class="fld">
-                        <label for="pr-part-id">Link to inventory part (optional — auto-restocks &amp; applies markup)</label>
+                        <label for="pr-part-id">Received inventory part</label>
                         <select id="pr-part-id" name="part_id" class="input-box" x-model="purchasePartId" @change="selectPurchasePart()">
-                            <option value="">— Manual / unlinked purchase —</option>
+                            <option value="">Purchase record only (no stock change)</option>
                             @foreach($allParts ?? [] as $invPart)
                                 <option value="{{ $invPart->id }}">{{ $invPart->code }} · {{ $invPart->name }} ({{ $invPart->stock_quantity }} in stock)</option>
                             @endforeach
@@ -271,6 +271,10 @@
                                 @endforeach
                             </datalist>
                         </div>
+                    </div>
+                    <div class="fld">
+                        <label for="pr-ref">Supplier delivery reference <span class="hint">(required for inventory)</span></label>
+                        <input class="input-box" id="pr-ref" name="receipt_reference" maxlength="100" :required="purchasePartId !== ''">
                     </div>
                     <div class="fld">
                         <label for="pr-p">Part purchased</label>
@@ -296,7 +300,7 @@
                     </div>
                     <div class="flex gap-2.5 justify-end pt-2 no-print">
                         <button type="button" class="btn btn-q" @click="purchaseModal = false">Cancel</button>
-                        <button type="submit" class="btn btn-p">Save purchase</button>
+                        <button type="submit" class="btn btn-p">Record delivery</button>
                     </div>
                 </form>
             </div>

@@ -20,7 +20,7 @@
 <div style="background-color: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 6px; padding: 14px 16px; margin: 0 0 20px;">
     <div style="font-size: 12px; color: #6B7280; text-transform: uppercase; letter-spacing: 0.04em;">Official Repair Ticket</div>
     <div style="font-size: 20px; font-weight: 700; color: #111827; margin-top: 2px;">{{ $ticket->trackingReference() }}</div>
-    <div style="font-size: 13px; color: #4B5563; margin-top: 6px;">Status: <strong>{{ $ticket->status }}</strong></div>
+    <div style="font-size: 13px; color: #4B5563; margin-top: 6px;">Status: <strong>{{ $ticket->portalStatusLabel() }}</strong></div>
 </div>
 
 <p style="margin: 0 0 22px;">

@@ -89,6 +89,17 @@ class Invoice extends Model
         return $this->hasMany(InvoiceItem::class);
     }
 
+    public function counterActionUrl(): string
+    {
+        $ticket = $this->repairTicket;
+        if (! $ticket?->repairOrder) {
+            return route('invoices.show', $this);
+        }
+
+        return route('repair-orders.show', ['repairOrder' => $ticket->repairOrder, 'device' => $ticket->id])
+            .($this->isPaid() ? '#order-release-heading' : '#order-payment-heading');
+    }
+
     public function isPaid(): bool
     {
         return $this->payment_status === 'Paid';

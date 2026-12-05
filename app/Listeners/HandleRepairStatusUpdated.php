@@ -27,11 +27,11 @@ class HandleRepairStatusUpdated
 
         $actor = $event->actorName ?: 'Staff';
         $message = $ticket->isReadyForPickup()
-            ? "{$ticket->customer?->name} was notified that {$ticket->ticket_number} is ready for pickup."
+            ? "{$ticket->customer?->name} has a device ready for pickup ({$ticket->ticket_number})."
             : match ($ticket->status) {
-                'Released' => "{$ticket->ticket_number} was released to {$ticket->customer?->name} with signature.",
+                'Released' => "{$ticket->ticket_number} was released to {$ticket->customer?->name}.",
                 'On Hold', 'Waiting for parts' => "{$ticket->ticket_number} is on hold.",
-                default => "{$actor} moved {$ticket->ticket_number} to {$ticket->status}.",
+                default => "{$actor} moved {$ticket->ticket_number} to {$ticket->staffStatusLabel()}.",
             };
 
         if ((string) ShopSetting::getValue('notify_in_system', '1') === '1') {
@@ -59,7 +59,7 @@ class HandleRepairStatusUpdated
                 SystemNotification::query()->create([
                     'type' => 'Email delivery failed',
                     'channel' => 'System',
-                    'message' => "Could not deliver {$ticket->status} email to {$ticket->customer->email}: {$e->getMessage()}",
+                    'message' => "Could not deliver {$ticket->staffStatusLabel()} email to {$ticket->customer->email}: {$e->getMessage()}",
                     'repair_ticket_id' => $ticket->id,
                     'is_read' => false,
                 ]);

@@ -11,7 +11,6 @@ use App\Services\InventoryService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class SupplierController extends Controller
 {
@@ -98,6 +97,7 @@ class SupplierController extends Controller
         abort_unless(($user->isInventoryStaff() || $user->isAdministrator()) && $user->hasModuleAccess('Suppliers'), 403);
 
         $validated = $request->validate([
+            'receipt_reference' => ['required_with:part_id', 'nullable', 'string', 'max:100'],
             'purchase_date' => ['required', 'string', 'max:100'],
             'supplier_name' => ['required', 'string', 'max:255'],
             'part_id' => ['nullable', 'integer', 'exists:parts,id'],
@@ -107,87 +107,10 @@ class SupplierController extends Controller
             'markup_percent' => ['nullable', 'numeric', 'min:0', 'max:500'],
         ]);
 
-        $statusMessage = DB::transaction(function () use ($validated, $user): string {
-            $supplier = Supplier::query()->firstOrCreate(['name' => trim($validated['supplier_name'])]);
-            $quantity = (int) $validated['quantity'];
-            $totalCost = (float) $validated['total_cost'];
-            $unitCost = round($totalCost / max(1, $quantity), 2);
-
-            $linkedPart = ! empty($validated['part_id'])
-                ? Part::query()->whereKey((int) $validated['part_id'])->lockForUpdate()->first()
-                : null;
-
-            $partName = trim((string) ($validated['part_name'] ?? '')) ?: ($linkedPart?->name ?? 'Part');
-
-            $purchase = SupplierPurchase::query()->create([
-                'supplier_id' => $supplier->id,
-                'part_id' => $linkedPart?->id,
-                'supplier_name' => $supplier->name,
-                'part_name' => $partName,
-                'quantity' => $quantity,
-                'unit_cost' => $unitCost,
-                'total_cost' => $totalCost,
-                'purchase_date' => trim($validated['purchase_date']),
-            ]);
-
-            $message = 'Purchase recorded.';
-
-            if ($linkedPart !== null) {
-                $oldCost = (float) $linkedPart->cost_price;
-                $oldMarkup = $linkedPart->markup_percent !== null ? (float) $linkedPart->markup_percent : null;
-                $oldPrice = (float) $linkedPart->unit_price;
-
-                $markupPercent = array_key_exists('markup_percent', $validated) && $validated['markup_percent'] !== null && $validated['markup_percent'] !== ''
-                    ? max(0.0, (float) $validated['markup_percent'])
-                    : $linkedPart->effectiveMarkupPercent();
-
-                $sellingPrice = Part::calculateSellingPrice($unitCost, $markupPercent);
-
-                $linkedPart->update([
-                    'supplier_id' => $supplier->id,
-                    'supplier_name' => $supplier->name,
-                    'cost_price' => $unitCost,
-                    'markup_percent' => $markupPercent,
-                    'unit_price' => $sellingPrice,
-                    'is_price_overridden' => false,
-                    'price_override_reason' => null,
-                ]);
-
-                if (round($oldCost, 2) !== round($unitCost, 2) || round($oldPrice, 2) !== round($sellingPrice, 2) || ($oldMarkup !== null ? round($oldMarkup, 2) : null) !== round($markupPercent, 2)) {
-                    $this->inventoryService->recordPriceHistory(
-                        part: $linkedPart,
-                        oldCost: $oldCost,
-                        newCost: $unitCost,
-                        oldMarkup: $oldMarkup,
-                        newMarkup: $markupPercent,
-                        oldPrice: $oldPrice,
-                        newPrice: $sellingPrice,
-                        isManualOverride: false,
-                        source: 'supplier_purchase',
-                        reason: "Supplier purchase from {$supplier->name} ({$purchase->purchase_date})",
-                        actor: $user,
-                    );
-                }
-
-                $this->inventoryService->adjustStock(
-                    part: $linkedPart,
-                    type: StockMovement::TYPE_IN,
-                    quantity: $quantity,
-                    actor: $user,
-                    reason: "Supplier purchase from {$supplier->name}",
-                    supplierPurchase: $purchase,
-                );
-
-                $formattedCost = number_format($unitCost, 2);
-                $formattedSell = number_format($sellingPrice, 2);
-                $formattedMarkup = rtrim(rtrim(number_format($markupPercent, 2), '0'), '.');
-                $message = "Purchase recorded. {$linkedPart->name} restocked (+{$quantity}) at ₱{$formattedCost} cost → ₱{$formattedSell} customer price (+{$formattedMarkup}% markup).";
-            }
-
-            $this->auditService->log('user', "Purchase recorded from {$supplier->name}.", user: $user);
-
-            return $message;
-        }, attempts: 3);
+        $purchase = $this->inventoryService->receivePurchase($validated, $user);
+        $statusMessage = $purchase->part_id
+            ? "Delivery {$purchase->receipt_reference} recorded. Added {$purchase->quantity} {$purchase->part_name} to stock."
+            : 'Purchase recorded without a stock movement.';
 
         return redirect()
             ->route('suppliers.index', ['tab' => 'Purchase history'])

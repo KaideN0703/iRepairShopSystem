@@ -37,21 +37,6 @@
         @endforeach
     </nav>
 
-    <section class="grid grid-cols-1 sm:grid-cols-3 gap-3" aria-label="Notification summary">
-        <div class="panel px-5 py-4">
-            <span class="hd text-3xl leading-none block tabular-nums">{{ $sentCount }}</span>
-            <span class="font-semibold block mt-1 text-sm">Notifications sent</span>
-        </div>
-        <div class="panel px-5 py-4">
-            <span class="hd text-3xl leading-none block tabular-nums">{{ $pickupCount }}</span>
-            <span class="font-semibold block mt-1 text-sm">Ready-for-pickup alerts</span>
-        </div>
-        <div class="panel px-5 py-4">
-            <span class="hd text-3xl leading-none block tabular-nums">{{ $lowStockAlertsCount }}</span>
-            <span class="font-semibold block mt-1 text-sm">Low inventory alerts</span>
-        </div>
-    </section>
-
     <section class="panel">
         <div class="table-scroll-wrap" tabindex="0" role="region" aria-labelledby="notifications-table-caption">
             <table class="shop-table min-w-[760px]">

@@ -65,11 +65,11 @@ class InquiryManagementSystemTest extends TestCase
         });
 
         // 2. Customer opens secure conversation link without logging in
-        $this->get($conversationUrl)
+        $conversation = $this->get($conversationUrl)
             ->assertOk()
             ->assertSee($inquiry->reference_number)
-            ->assertSee('Samsung A15')
-            ->assertSee('My phone accidentally fell, and now the screen is completely black.');
+            ->assertSee('Samsung A15');
+        $this->assertSame(1, substr_count($conversation->getContent(), $inquiry->problem_description));
 
         // 3. Invalid token cannot access conversation
         $this->get(route('inquiry.conversation', ['token' => 'invalid-token-123']))
@@ -156,6 +156,7 @@ class InquiryManagementSystemTest extends TestCase
                         'brand_model' => 'Samsung A15',
                         'problem_description' => $inquiry->problem_description,
                         'physical_condition' => 'Black screen, minor frame scuff on bottom right',
+                        'photo' => UploadedFile::fake()->image('drop-off.jpg'),
                     ],
                 ],
             ]);
@@ -166,6 +167,11 @@ class InquiryManagementSystemTest extends TestCase
         $inquiry->refresh();
         $this->assertSame(Inquiry::STATUS_CONVERTED_TO_REPAIR, $inquiry->status);
         $this->assertNotNull($inquiry->converted_repair_id);
+        $photos = $inquiry->convertedRepair->photos()->orderBy('stage')->get();
+        $this->assertSame(['before_front', 'inquiry'], $photos->pluck('stage')->all());
+        foreach ($photos as $repairPhoto) {
+            Storage::disk('local')->assertExists($repairPhoto->file_path);
+        }
 
         Mail::assertSent(InquiryConvertedMail::class);
 

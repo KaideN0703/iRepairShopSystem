@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['supplier_id', 'part_id', 'supplier_name', 'part_name', 'quantity', 'unit_cost', 'total_cost', 'purchase_date'])]
+#[Fillable(['supplier_id', 'part_id', 'supplier_name', 'part_name', 'quantity', 'unit_cost', 'total_cost', 'purchase_date', 'receipt_reference'])]
 class SupplierPurchase extends Model
 {
     /**

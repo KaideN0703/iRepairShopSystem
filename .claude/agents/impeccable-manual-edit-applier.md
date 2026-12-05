@@ -95,3 +95,7 @@ No entries applied:
 ```
 
 `appliedEntryIds` must contain only entries whose every op landed. `files` must list every source file you changed. `failed` and `notes` must always be arrays. `failed` must list entries you did not fully apply.
+
+## iRepairLink frontend review
+
+Apply the iRepairLink frontend review checklist to source edits within the leased batch. Flag unrelated design issues in the handoff. The parent owns the rendered critique, any further corrections, and browser verification before completion.

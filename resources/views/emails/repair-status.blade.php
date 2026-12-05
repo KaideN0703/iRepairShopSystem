@@ -28,7 +28,7 @@
     </p>
 @else
     <p style="margin: 0 0 20px; font-size: 15px; color: #374151;">
-        We are writing to inform you that the repair status for your <strong>{{ $deviceInfo }}</strong> has been updated to <strong>{{ $ticket->status }}</strong>.
+        We are writing to inform you that the repair status for your <strong>{{ $deviceInfo }}</strong> has been updated to <strong>{{ $ticket->portalStatusLabel() }}</strong>.
     </p>
 @endif
 
@@ -43,7 +43,7 @@
     </tr>
     <tr>
         <td style="padding: 9px 0; font-size: 14px; color: #6B7280; border-bottom: 1px solid #E5E7EB;">Current Status</td>
-        <td style="padding: 9px 0; font-size: 14px; color: #111827; font-weight: 600; border-bottom: 1px solid #E5E7EB; text-align: right;">{{ $ticket->status }}</td>
+        <td style="padding: 9px 0; font-size: 14px; color: #111827; font-weight: 600; border-bottom: 1px solid #E5E7EB; text-align: right;">{{ $ticket->portalStatusLabel() }}</td>
     </tr>
 </table>
 

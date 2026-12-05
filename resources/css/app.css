@@ -64,6 +64,24 @@
     --status-danger-fg: #9A2A14;
     --status-neutral-bg: #E6EAE4;
     --status-neutral-fg: #15211D;
+    --chart-bar: #A67B28;
+    --chart-bar-hover: #C77700;
+    --chart-seg-1: #B38838;
+    --chart-seg-2: #3F5E55;
+    --chart-seg-3: #6C7F95;
+    --chart-seg-4: #7E6E62;
+    --chart-seg-5: #5D7A64;
+    --chart-seg-6: #A66A4A;
+}
+
+::selection {
+    background: var(--surface-selected);
+    color: var(--ink-primary);
+}
+
+input,
+textarea {
+    caret-color: var(--accent-amber-deep);
 }
 
 /* Auth & workspace pages declare <meta name="color-scheme" content="light dark">; sync root color-scheme & tokens without JS dependency */
@@ -124,6 +142,14 @@
         --status-danger-fg: #FCA5A5;
         --status-neutral-bg: #252A36;
         --status-neutral-fg: #D5DCE6;
+        --chart-bar: #D99B2E;
+        --chart-bar-hover: #F5A623;
+        --chart-seg-1: #E5B44D;
+        --chart-seg-2: #5FA693;
+        --chart-seg-3: #8CA8C8;
+        --chart-seg-4: #B4A293;
+        --chart-seg-5: #7EB38A;
+        --chart-seg-6: #D98E67;
 
         --auth-page: #0E1014;
         --auth-card: #161920;
@@ -181,6 +207,14 @@
     --status-danger-fg: #FCA5A5;
     --status-neutral-bg: #252A36;
     --status-neutral-fg: #D5DCE6;
+    --chart-bar: #D99B2E;
+    --chart-bar-hover: #F5A623;
+    --chart-seg-1: #E5B44D;
+    --chart-seg-2: #5FA693;
+    --chart-seg-3: #8CA8C8;
+    --chart-seg-4: #B4A293;
+    --chart-seg-5: #7EB38A;
+    --chart-seg-6: #D98E67;
 
     --auth-page: #0E1014;
     --auth-card: #161920;
@@ -688,6 +722,23 @@
     border-color: #E09416;
 }
 
+.btn.estimate-submit {
+    width: 100%;
+    height: auto;
+    min-height: 42px;
+    padding-block: 8px;
+    border: 1px solid var(--ink-primary);
+    border-radius: 9999px;
+    background: var(--ink-primary);
+    color: var(--surface-panel);
+    white-space: normal;
+}
+
+.btn.estimate-submit:hover {
+    background: var(--ink-muted);
+    border-color: var(--ink-muted);
+}
+
 .btn-q {
     background: var(--surface-panel);
     border: 1px solid var(--border-control);
@@ -1015,6 +1066,7 @@ search > form > a {
 
 /* Semantic Scrollable Data Tables (accessible region + sticky header) */
 .table-scroll-wrap {
+    position: relative;
     overflow-x: auto;
     max-inline-size: 100%;
 }
@@ -1066,6 +1118,293 @@ search > form > a {
 
 .shop-table tbody tr.is-selected {
     background: var(--surface-selected);
+}
+
+.admin-business-dashboard {
+    container: admin-business / inline-size;
+}
+
+.admin-business-dashboard a {
+    text-underline-offset: 0.2em;
+}
+
+@container admin-business (width >= 52rem) {
+    .admin-business-analytics {
+        grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    }
+}
+
+.admin-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.875rem;
+}
+
+@container admin-business (width < 46rem) {
+    .admin-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem;
+    }
+}
+
+.admin-kpi-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 1rem 1.15rem;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+    transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.admin-kpi-card:hover {
+    border-color: var(--border-control);
+    background: var(--surface-subtle);
+}
+
+.admin-kpi-card:focus-visible {
+    outline: 2px solid var(--accent-amber-deep);
+    outline-offset: 2px;
+}
+
+.admin-kpi-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    color: var(--link-amber);
+    margin-bottom: 0.15rem;
+}
+
+.admin-kpi-icon svg {
+    width: 1.05rem;
+    height: 1.05rem;
+}
+
+.admin-revenue-chart {
+    --revenue-plot-height: 12.5rem;
+    container: admin-revenue / inline-size;
+}
+
+.admin-revenue-plot {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 0.65rem;
+}
+
+.admin-revenue-axis,
+.admin-revenue-gridlines {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: var(--revenue-plot-height);
+}
+
+.admin-revenue-axis {
+    text-align: end;
+    color: var(--ink-muted);
+    font-size: 0.75rem;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.admin-revenue-columns {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--revenue-months), minmax(0, 1fr));
+    gap: 0.35rem;
+}
+
+.admin-revenue-gridlines {
+    position: absolute;
+    inset: 0 0 auto;
+    pointer-events: none;
+}
+
+.admin-revenue-gridlines > span {
+    border-block-start: 1px dashed var(--border-row);
+}
+
+.admin-revenue-gridlines > span:last-child {
+    border-block-start-style: solid;
+}
+
+.admin-revenue-col-btn {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    border-radius: 4px;
+}
+
+.admin-revenue-col-btn:focus-visible {
+    outline: 2px solid var(--accent-amber-deep);
+    outline-offset: 2px;
+}
+
+.admin-revenue-track {
+    display: flex;
+    align-items: end;
+    justify-content: center;
+    height: var(--revenue-plot-height);
+}
+
+.admin-revenue-bar {
+    display: block;
+    width: 68%;
+    max-width: 1.75rem;
+    height: var(--revenue-share);
+    background: var(--chart-bar);
+    border-radius: 4px 4px 0 0;
+    transition: background-color 150ms ease, opacity 150ms ease;
+}
+
+.admin-revenue-col-btn.is-active .admin-revenue-bar,
+.admin-revenue-col-btn:hover .admin-revenue-bar {
+    background: var(--chart-bar-hover);
+}
+
+.admin-revenue-col-btn.is-dimmed .admin-revenue-bar {
+    opacity: 0.45;
+}
+
+.admin-revenue-month {
+    display: block;
+    padding-block-start: 0.55rem;
+    color: var(--ink-muted);
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-align: center;
+    transition: color 150ms ease;
+}
+
+.admin-revenue-col-btn.is-active .admin-revenue-month {
+    color: var(--ink-primary);
+    font-weight: 700;
+}
+
+.admin-donut-seg {
+    cursor: pointer;
+    transition: opacity 150ms ease, stroke-width 150ms ease;
+}
+
+.admin-donut-legend-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.35rem 0.5rem;
+    margin-inline: -0.5rem;
+    border-radius: 6px;
+    text-decoration: none;
+    color: var(--ink-primary);
+    transition: background-color 150ms ease, opacity 150ms ease;
+}
+
+.admin-donut-legend-link:hover,
+.admin-donut-legend-link.is-active {
+    background: var(--surface-hover);
+}
+
+.admin-donut-legend-link:focus-visible {
+    outline: 2px solid var(--accent-amber-deep);
+    outline-offset: 2px;
+}
+
+.admin-attention-link:focus-visible {
+    outline: 2px solid var(--accent-amber-deep);
+    outline-offset: -2px;
+}
+
+@container admin-revenue (width < 22rem) {
+    .admin-revenue-chart {
+        --revenue-plot-height: 10rem;
+    }
+
+    .admin-revenue-columns {
+        gap: 0.2rem;
+    }
+
+    .admin-revenue-axis,
+    .admin-revenue-month {
+        font-size: 0.6875rem;
+    }
+}
+
+.admin-recent-repairs {
+    container: admin-recent / inline-size;
+    overflow-x: auto;
+    max-inline-size: 100%;
+}
+
+.admin-recent-repairs:focus-visible {
+    outline: 2px solid var(--accent-amber-deep);
+    outline-offset: -2px;
+}
+
+.admin-recent-table {
+    --label-2: "Status";
+    --label-3: "Due date";
+}
+
+@container admin-recent (width < 36rem) {
+    .admin-recent-table,
+    .admin-recent-table tbody {
+        display: block;
+    }
+
+    .admin-recent-table thead {
+        display: none;
+    }
+
+    .admin-recent-table tbody tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+        gap: 0.35rem 1rem;
+        padding: 0.85rem 1.25rem;
+    }
+
+    .admin-recent-table tbody tr + tr {
+        border-block-start: 1px solid var(--border-row);
+    }
+
+    .admin-recent-table tbody :is(th, td) {
+        display: block;
+        padding: 0;
+        border: 0;
+        min-width: 0;
+    }
+
+    .admin-recent-table tbody th {
+        grid-column: 1 / -1;
+    }
+
+    .admin-recent-table td:nth-child(2)::before {
+        content: var(--label-2) ": ";
+        color: var(--ink-muted);
+        font-size: 0.75rem;
+    }
+
+    .admin-recent-table td:nth-child(3)::before {
+        content: var(--label-3) ": ";
+        color: var(--ink-muted);
+        font-size: 0.75rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .admin-kpi-card,
+    .admin-revenue-bar,
+    .admin-revenue-month,
+    .admin-donut-seg,
+    .admin-donut-legend-link {
+        transition: none;
+    }
 }
 
 /* Native Modal Dialogs for Staff Workspace & Customer Portal */
@@ -1192,21 +1531,33 @@ dialog::backdrop {
     }
 }
 
-@keyframes backdrop-fade-in {
-    from {
-        opacity: 0;
-    }
-    to {
-        opacity: 1;
-    }
+dialog.ticket-drawer {
+    position: fixed;
+    inset: 0 0 0 auto;
+    inline-size: min(100%, 30rem);
+    max-inline-size: none;
+    block-size: 100%;
+    max-block-size: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-inline-start: 1px solid var(--border-panel);
+    background: var(--surface-panel);
+    color: var(--ink-primary);
+    overflow: hidden;
+    overscroll-behavior: contain;
 }
 
-aside[data-ticket-drawer] {
-    animation: drawer-slide-in 240ms cubic-bezier(0.16, 1, 0.3, 1);
+dialog.ticket-drawer[open] {
+    display: flex;
+    flex-direction: column;
+    animation: drawer-slide-in 200ms ease-out;
 }
 
-.ticket-drawer-backdrop {
-    animation: backdrop-fade-in 200ms ease-out;
+dialog.ticket-drawer::backdrop {
+    background: rgb(0 0 0 / 40%);
+    overflow: hidden;
+    overscroll-behavior: contain;
 }
 
 @keyframes tab-fade-in {
@@ -1337,7 +1688,7 @@ html:not([data-skeleton-variant]) .sk-variant-table {
     .workspace-live-content,
     .portal-live-content,
     .auth-live-content,
-    aside[data-ticket-drawer],
+    dialog.ticket-drawer[open],
     .drawer-skeleton-layer,
     .tab-content-pane,
     .shop-dialog,

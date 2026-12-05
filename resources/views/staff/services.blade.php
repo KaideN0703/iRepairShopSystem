@@ -8,7 +8,7 @@
           addModal: false,
           editModal: false,
           editService: {
-              id: null,
+              updateUrl: null,
               name: '',
               category: 'Repair',
               description: '',
@@ -16,9 +16,9 @@
               is_popular: false,
               is_active: true
           },
-          openEdit(svc) {
+          openEdit(svc, updateUrl) {
               this.editService = {
-                  id: svc.id,
+                  updateUrl,
                   name: svc.name || '',
                   category: svc.category || 'Repair',
                   description: svc.description || '',
@@ -127,11 +127,11 @@
                             </td>
                             <td class="text-right">
                                 <div class="inline-flex items-center gap-1.5 whitespace-nowrap">
-                                    <button type="button" class="sb" @click="openEdit(@js($svc))">Edit</button>
+                                    <button type="button" class="sb" aria-label="Edit {{ $svc->name }}" @click="openEdit(@js($svc), @js(route('services.update', $svc)))">Edit</button>
                                     <form action="{{ route('services.destroy', $svc) }}" method="POST" class="m-0 inline" onsubmit="return confirm('Delete service {{ addslashes($svc->name) }}?');">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="sb text-[#9A2A14]">Delete</button>
+                                        <button type="submit" class="sb text-[#9A2A14]" aria-label="Delete {{ $svc->name }}">Delete</button>
                                     </form>
                                 </div>
                             </td>
@@ -155,38 +155,7 @@
         <form action="{{ route('services.store') }}" method="POST" class="p-6 flex flex-col gap-3.5">
             @csrf
             <h2 id="add-service-title" class="hd text-2xl m-0">Add repair service</h2>
-            <div class="fld">
-                <label for="svc-name">Service name</label>
-                <input id="svc-name" name="name" type="text" class="input-box" placeholder="e.g. Camera Lens Replacement" required>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div class="fld">
-                    <label for="svc-cat">Category</label>
-                    <select id="svc-cat" name="category" class="input-box" required>
-                        @foreach($categories as $cat)
-                            <option value="{{ $cat }}">{{ $cat }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="fld">
-                    <label for="svc-price">Starting price in ₱ (optional)</label>
-                    <input id="svc-price" name="estimated_price" type="number" step="0.01" min="0" class="input-box" placeholder="Leave blank for diagnosis">
-                </div>
-            </div>
-            <div class="fld">
-                <label for="svc-desc">Short description</label>
-                <input id="svc-desc" name="description" type="text" class="input-box" placeholder="Brief description shown under the service name on the landing page">
-            </div>
-            <div class="flex flex-wrap gap-4 pt-1">
-                <label class="flex items-center gap-2 text-sm font-semibold cursor-pointer">
-                    <input type="checkbox" name="is_popular" value="1" class="w-4 h-4 accent-[#C77700]">
-                    Feature in Popular tab
-                </label>
-                <label class="flex items-center gap-2 text-sm font-semibold cursor-pointer">
-                    <input type="checkbox" name="is_active" value="1" class="w-4 h-4 accent-[#C77700]" checked>
-                    Active on landing page
-                </label>
-            </div>
+            <x-service-fields :categories="$categories" prefix="svc" />
             <div class="flex justify-end gap-2.5 pt-2">
                 <button type="button" class="btn btn-q" @click="addModal = false">Cancel</button>
                 <button type="submit" class="btn btn-p">Save service</button>
@@ -200,42 +169,11 @@
             closedby="any"
             aria-labelledby="edit-service-title"
             class="shop-dialog border-t-4 border-t-[#F5A623]">
-        <form :action="'{{ url('/services') }}/' + editService.id" method="POST" class="p-6 flex flex-col gap-3.5">
+        <form :action="editService.updateUrl" method="POST" class="p-6 flex flex-col gap-3.5">
             @csrf
             @method('PATCH')
             <h2 id="edit-service-title" class="hd text-2xl m-0">Edit repair service</h2>
-            <div class="fld">
-                <label for="esvc-name">Service name</label>
-                <input id="esvc-name" name="name" type="text" class="input-box" x-model="editService.name" required>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div class="fld">
-                    <label for="esvc-cat">Category</label>
-                    <select id="esvc-cat" name="category" class="input-box" x-model="editService.category" required>
-                        @foreach($categories as $cat)
-                            <option value="{{ $cat }}">{{ $cat }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="fld">
-                    <label for="esvc-price">Starting price in ₱ (optional)</label>
-                    <input id="esvc-price" name="estimated_price" type="number" step="0.01" min="0" class="input-box" x-model="editService.estimated_price" placeholder="Leave blank for diagnosis">
-                </div>
-            </div>
-            <div class="fld">
-                <label for="esvc-desc">Short description</label>
-                <input id="esvc-desc" name="description" type="text" class="input-box" x-model="editService.description">
-            </div>
-            <div class="flex flex-wrap gap-4 pt-1">
-                <label class="flex items-center gap-2 text-sm font-semibold cursor-pointer">
-                    <input type="checkbox" name="is_popular" value="1" class="w-4 h-4 accent-[#C77700]" x-model="editService.is_popular">
-                    Feature in Popular tab
-                </label>
-                <label class="flex items-center gap-2 text-sm font-semibold cursor-pointer">
-                    <input type="checkbox" name="is_active" value="1" class="w-4 h-4 accent-[#C77700]" x-model="editService.is_active">
-                    Active on landing page
-                </label>
-            </div>
+            <x-service-fields :categories="$categories" prefix="esvc" :editing="true" />
             <div class="flex justify-end gap-2.5 pt-2">
                 <button type="button" class="btn btn-q" @click="editModal = false">Cancel</button>
                 <button type="submit" class="btn btn-p">Save changes</button>

@@ -26,9 +26,6 @@
                     @endif
                 </form>
             </search>
-            @if($canCreateRepair)
-                <a href="{{ route('repairs.create') }}" class="btn btn-p">Register repair</a>
-            @endif
         </div>
     </header>
 
@@ -54,7 +51,7 @@
                         <th scope="col">Shop visits</th>
                         <th scope="col">Latest ticket</th>
                         <th scope="col">Status</th>
-                        <th scope="col" class="text-right">Action</th>
+                        @if($canCreateRepair)<th scope="col" class="text-right">Action</th>@endif
                     </tr>
                 </thead>
                 <tbody>
@@ -73,31 +70,33 @@
                             <td class="tabular-nums">{{ $row['repairs_count'] }}</td>
                             <td>
                                 @if($row['latest_ticket'])
-                                    <a href="{{ request()->fullUrlWithQuery(['ticket' => $row['latest_ticket']->ticket_number]) }}" class="lkb">
-                                        {{ $row['latest_ticket']->ticket_number }}
-                                    </a>
+                                    @can('view', $row['latest_ticket'])
+                                        <a href="{{ route('repairs.show', $row['latest_ticket']) }}" class="lkb">
+                                            {{ $row['latest_ticket']->ticket_number }}
+                                        </a>
+                                    @else
+                                        <span class="font-semibold text-sm">{{ $row['latest_ticket']->ticket_number }}</span>
+                                    @endcan
                                 @else
                                     -
                                 @endif
                             </td>
                             <td>
                                 @if($row['latest_ticket'])
-                                    <span class="{{ $row['latest_ticket']->chipClass() }}">{{ $row['latest_ticket']->status }}</span>
+                                    <span class="{{ $row['latest_ticket']->chipClass() }}">{{ $row['latest_ticket']->staffStatusLabel() }}</span>
                                 @else
                                     <span class="hint">None</span>
                                 @endif
                             </td>
-                            <td class="text-right whitespace-nowrap">
-                                @if($row['latest_ticket'] && $user->can('view', $row['latest_ticket']))
-                                    <a href="{{ route('repairs.show', $row['latest_ticket']) }}" class="sb">{{ $user->isManager() ? 'Inspect' : 'Workbench' }}</a>
-                                @else
-                                    <span class="hint">—</span>
-                                @endif
-                            </td>
+                            @if($canCreateRepair)
+                                <td class="text-right whitespace-nowrap">
+                                    <a href="{{ route('repairs.create', ['customer_id' => $row['device']->customer_id, 'device_id' => $row['device']->id]) }}" class="sb" aria-label="New repair for {{ $row['device']->brand_model }}">New repair</a>
+                                </td>
+                            @endif
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="p-6 hint">Nothing matches this search.</td>
+                            <td colspan="{{ $canCreateRepair ? 6 : 5 }}" class="p-6 hint">Nothing matches this search.</td>
                         </tr>
                     @endforelse
                 </tbody>

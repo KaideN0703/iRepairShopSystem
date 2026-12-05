@@ -232,7 +232,7 @@ class InventoryScannerAndCatalogTest extends TestCase
                 'compatible_model' => 'iPhone 11 Pro Max',
                 'bin_location' => 'Rack B-10',
                 'code' => 'P-110',
-                'supplier_name' => 'MetroTech Parts PH',
+                'supplier_name' => 'PEÑA Parts',
                 'cost_price' => 500,
                 'stock_quantity' => 2,
                 'reorder_level' => 2,
@@ -248,7 +248,8 @@ class InventoryScannerAndCatalogTest extends TestCase
         $this->actingAs($inventory)
             ->post(route('suppliers.purchases.store'), [
                 'purchase_date' => 'Nov 28, 2026',
-                'supplier_name' => 'MetroTech Parts PH',
+                'receipt_reference' => 'delivery-12',
+                'supplier_name' => 'PEÑA Parts',
                 'part_id' => $battery->id,
                 'part_name' => $battery->name,
                 'quantity' => 5,
@@ -261,9 +262,15 @@ class InventoryScannerAndCatalogTest extends TestCase
         $this->assertEquals(600.00, (float) $battery->cost_price);
         $this->assertEquals(660.00, (float) $battery->unit_price);
 
+        $this->actingAs($inventory)->post(route('parts.stock', $battery), [
+            'type' => 'in', 'quantity' => 5, 'unit_cost' => 600,
+            'supplier_name' => 'Peña Parts', 'receipt_reference' => 'DELIVERY-12',
+        ])->assertSessionHasErrors('receipt_reference');
+        $this->assertSame(7, $battery->fresh()->stock_quantity);
+
         // 3. Attaching that battery to a customer repair ticket charges the marked-up ₱660.00 customer price
         $ticket = RepairTicket::query()->firstOrFail();
-        $ticket->update(['technician_id' => $tech->id]);
+        $ticket->update(['technician_id' => $tech->id, 'status' => RepairTicket::STATUS_IN_PROGRESS]);
 
         $this->actingAs($tech)
             ->post(route('repairs.parts.attach', $ticket), [

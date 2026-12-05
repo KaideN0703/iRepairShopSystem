@@ -27,6 +27,29 @@ class BusinessWorkflowSecurityTest extends TestCase
         $this->seed(DatabaseSeeder::class);
     }
 
+    public function test_invoice_shortcut_never_generates_or_rewrites_an_invoice(): void
+    {
+        $admin = User::query()->where('email', 'admin@irepair.com')->sole();
+        $invoice = Invoice::query()->where('payment_status', 'Unpaid')->whereHas('repairTicket.approvedQuotation')->whereHas('items')->firstOrFail();
+        $lines = $invoice->items()->pluck('id')->all();
+
+        $this->actingAs($admin)->get(route('invoices.for-ticket', $invoice->repairTicket))->assertRedirect(route('invoices.show', $invoice));
+        $this->assertSame($lines, $invoice->items()->pluck('id')->all());
+
+        $ticket = $invoice->repairTicket;
+        $invoice->delete();
+        $this->get(route('invoices.for-ticket', $ticket))->assertNotFound();
+        $this->assertNull($ticket->invoice()->first());
+
+        $this->actingAs(User::query()->where('email', 'lea@irepair.com')->sole())
+            ->post(route('invoices.recover', $ticket))->assertForbidden();
+        $this->actingAs($admin)->post(route('invoices.recover', $ticket))->assertSessionHasNoErrors();
+        $recovered = $ticket->invoice()->sole();
+        $recoveredLines = $recovered->items()->pluck('id')->all();
+        $this->post(route('invoices.recover', $ticket))->assertRedirect(route('invoices.show', $recovered));
+        $this->assertSame($recoveredLines, $recovered->items()->pluck('id')->all());
+    }
+
     public function test_complete_walk_in_business_workflow_from_intake_to_cashier_release_with_previous_repair_history(): void
     {
         Mail::fake();
@@ -450,6 +473,7 @@ class BusinessWorkflowSecurityTest extends TestCase
             'revision_reason' => 'Noisy cooling fan bearing.',
         ])->assertRedirect();
         $q2 = $ticket->quotations()->where('version', 2)->firstOrFail();
+        $this->assertSame(RepairTicket::STATUS_AWAITING_CUSTOMER_APPROVAL, $ticket->ticketDevices()->sole()->status);
 
         $this->actingAs($techA)->post(route('repairs.quotations.decision', [$ticket, $q2]), [
             'decision' => 'Declined',
@@ -462,6 +486,7 @@ class BusinessWorkflowSecurityTest extends TestCase
         $this->assertSame(1, $ticket->approved_quotation_version);
         $this->assertEqualsWithDelta(2500.00, (float) $ticket->approved_amount, 0.01);
         $this->assertSame('In Progress', $ticket->status);
+        $this->assertSame(RepairTicket::STATUS_IN_PROGRESS, $ticket->ticketDevices()->sole()->status);
         $this->assertSame('Declined', $q2->fresh()->approval_status);
         $this->assertSame('Approved', $q1->fresh()->approval_status);
     }

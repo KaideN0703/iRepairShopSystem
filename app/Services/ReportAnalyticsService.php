@@ -13,6 +13,7 @@ use App\Models\RepairTicketPart;
 use App\Models\StockMovement;
 use App\Models\User;
 use Carbon\Carbon;
+use Carbon\CarbonInterface;
 
 class ReportAnalyticsService
 {
@@ -123,6 +124,37 @@ class ReportAnalyticsService
     }
 
     /**
+     * @return array{today: float, months: list<array{label: string, amount: float}>}
+     */
+    public function paidRevenueOverview(CarbonInterface $today): array
+    {
+        $yearStart = $today->copy()->startOfYear();
+        $query = Invoice::query()->toBase()
+            ->where('payment_status', 'Paid')
+            ->where('paid_at', '>=', $yearStart)
+            ->where('paid_at', '<', $today->copy()->addDay())
+            ->selectRaw('SUM(CASE WHEN paid_at >= ? THEN total_due ELSE 0 END) AS today_total', [$today]);
+
+        $months = [];
+        for ($month = 1; $month <= $today->month; $month++) {
+            $start = $yearStart->copy()->addMonths($month - 1);
+            $months['month_'.$month] = $start->format('M');
+            $query->selectRaw(
+                "SUM(CASE WHEN paid_at >= ? AND paid_at < ? THEN total_due ELSE 0 END) AS month_{$month}",
+                [$start, $start->copy()->addMonth()]
+            );
+        }
+
+        $totals = $query->first();
+        $series = [];
+        foreach ($months as $column => $label) {
+            $series[] = ['label' => $label, 'amount' => round((float) ($totals->{$column} ?? 0), 2)];
+        }
+
+        return ['today' => round((float) ($totals->today_total ?? 0), 2), 'months' => $series];
+    }
+
+    /**
      * @param  list<string>  $heads
      * @param  list<list<string>>  $rows
      */
@@ -154,11 +186,7 @@ class ReportAnalyticsService
         $devicesReleased = RepairTicket::query()->whereNotNull('released_at')->orWhere('status', RepairTicket::STATUS_RELEASED)->count();
         $rows = [];
         foreach (RepairTicket::CONTROLLED_STATUSES as $status) {
-            $statuses = array_keys(RepairTicket::GROUP_MAP, $status, true);
-            $statuses = $status === RepairTicket::STATUS_IN_PROGRESS
-                ? array_diff($statuses, [RepairTicket::STATUS_QUALITY_CHECK])
-                : $statuses;
-            $rows[] = [$status, (string) $jobs->only(array_unique([$status, ...array_diff($statuses, $status === RepairTicket::STATUS_ON_HOLD ? [RepairTicket::STATUS_AWAITING_PARTS] : [])]))->sum()];
+            $rows[] = [RepairTicket::workflowStepLabel($status), (string) $jobs->only(RepairTicket::storedStatusesFor($status))->sum()];
         }
 
         return [

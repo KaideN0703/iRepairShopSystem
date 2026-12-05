@@ -97,7 +97,7 @@ class RepairShopWorkflowTest extends TestCase
             ->assertOk()
             ->assertSee('RepairDesk')
             ->assertSee('Dashboard')
-            ->assertSee('Repair #'.$ticket->trackingReference());
+            ->assertSee(($ticket->repair_order_id ? 'Repair order ' : 'Repair ').$ticket->trackingReference());
 
         $this->actingAs($admin)
             ->get(route('invoices.show', $invoice))
@@ -222,10 +222,16 @@ class RepairShopWorkflowTest extends TestCase
 
         $this->assertSame($initialStock - 1, $part->fresh()->stock_quantity);
 
+        $this->actingAs($tech)->patch(route('repairs.status', $ticket), [
+            'status' => 'Ready for Pickup',
+            'work_performed' => 'Replaced OLED assembly.',
+        ])->assertSessionHasErrors('quality_checked');
+
         // 3. Mark Ready for Pickup -> sends email & logs notification
         $this->actingAs($tech)->patch(route('repairs.status', $ticket), [
             'status' => 'Ready for Pickup',
             'work_performed' => 'Replaced OLED assembly and secured flex connector.',
+            'quality_checked' => '1',
             'note' => 'Passed touch and brightness QA.',
             'notify_customer' => '1',
         ])->assertRedirect();
@@ -308,9 +314,10 @@ class RepairShopWorkflowTest extends TestCase
             ->assertOk()
             ->assertSee('Samsung Galaxy A54')
             ->assertSee('Hello, Marites')
-            ->assertSee('Repair progress')
-            ->assertSee($ticket->progressPercent().'%')
-            ->assertSee('role="progressbar"', false)
+            ->assertSee($ticket->portalStatusLabel())
+            ->assertSee('aria-label="Repair progress:', false)
+            ->assertDontSee('Repair timeline')
+            ->assertDontSee('Track another repair')
             ->assertDontSee('Last four digits');
 
         $this->post(route('portal.messages.store'), [
@@ -485,6 +492,7 @@ class RepairShopWorkflowTest extends TestCase
         $response = $this->actingAs($tech)->patch(route('repairs.status', $ticket), [
             'status' => 'Ready for Pickup',
             'work_performed' => 'Bench QA passed.',
+            'quality_checked' => '1',
             'notify_customer' => '1',
             'note' => 'Bench QA passed.',
         ]);
@@ -650,7 +658,7 @@ class RepairShopWorkflowTest extends TestCase
             ->assertSee('Settings');
     }
 
-    public function test_ticket_drawer_and_modals_render_smooth_transitions_and_responsive_navigation(): void
+    public function test_ticket_drawer_renders_with_native_dismissal_and_preserves_quick_view(): void
     {
         $admin = User::query()->where('email', 'admin@irepair.com')->firstOrFail();
 
@@ -658,10 +666,10 @@ class RepairShopWorkflowTest extends TestCase
             ->get(route('repairs.index', ['ticket' => 'RS-2041']))
             ->assertOk();
 
-        $response->assertSee('data-ticket-drawer', false)
-            ->assertSee('ticket-drawer-backdrop', false)
-            ->assertSee('x-transition:leave="transition ease-in duration-200"', false)
-            ->assertSee('translate-x-full', false)
+        $response->assertSee('<dialog data-ticket-drawer', false)
+            ->assertSee('closedby="any"', false)
+            ->assertSee('x-modal="true"', false)
+            ->assertSee('<form method="dialog">', false)
             ->assertSee('tab-content-pane', false);
 
         $response->assertSee('x-transition:enter="transition ease-out duration-200 transform"', false);

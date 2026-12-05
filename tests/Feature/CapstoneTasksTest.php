@@ -227,7 +227,6 @@ class CapstoneTasksTest extends TestCase
 
         $this->get(route('home'))
             ->assertOk()
-            ->assertSee('Customer Satisfaction')
             ->assertSee('What Our Customers Say')
             ->assertDontSee('id="showcase"', false);
 

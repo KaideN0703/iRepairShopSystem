@@ -26,6 +26,21 @@ class InvoicePaymentService
         public RepairOrderService $repairOrders,
     ) {}
 
+    public function recoverMissingInvoice(RepairTicket $ticket): Invoice
+    {
+        return DB::transaction(function () use ($ticket): Invoice {
+            $locked = RepairTicket::query()->lockForUpdate()->findOrFail($ticket->id);
+            if ($locked->invoice) {
+                return $locked->invoice;
+            }
+            if (! $locked->hasApprovedQuotation()) {
+                throw ValidationException::withMessages(['invoice' => 'An approved quotation is required to generate the missing invoice.']);
+            }
+
+            return $this->syncInvoiceForTicket($locked);
+        });
+    }
+
     public function syncInvoiceForTicket(RepairTicket $ticket, ?RepairQuotation $approvedQuotation = null): Invoice
     {
         return DB::transaction(function () use ($ticket, $approvedQuotation): Invoice {

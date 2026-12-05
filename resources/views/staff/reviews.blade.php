@@ -107,9 +107,17 @@
                                 <div class="font-semibold text-sm">{{ $rev->customer?->name ?? 'Customer' }}</div>
                                 <div class="hint text-xs">Public label: {{ $rev->publicDisplayName() }}</div>
                                 @if($rev->repairTicket)
-                                    <a href="{{ route('repairs.show', $rev->repairTicket) }}" class="lk text-xs font-semibold inline-block mt-1 tabular-nums">
-                                        {{ $rev->repairTicket->ticket_number }}
-                                    </a>
+                                    @can('view', $rev->repairTicket)
+                                        <a href="{{ route('repairs.show', $rev->repairTicket) }}" class="lk text-xs font-semibold inline-block mt-1 tabular-nums">
+                                            {{ $rev->repairTicket->ticket_number }}
+                                        </a>
+                                    @elseif($rev->repairTicket->repairOrder && auth()->user()->can('viewAny', \App\Models\Invoice::class))
+                                        <a href="{{ route('repair-orders.show', $rev->repairTicket->repairOrder) }}" class="lk text-xs font-semibold inline-block mt-1 tabular-nums">
+                                            {{ $rev->repairTicket->trackingReference() }}
+                                        </a>
+                                    @else
+                                        <span class="hint text-xs font-semibold inline-block mt-1 tabular-nums">{{ $rev->repairTicket->ticket_number }}</span>
+                                    @endcan
                                 @endif
                             </td>
                             <td>

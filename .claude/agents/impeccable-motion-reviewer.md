@@ -32,3 +32,7 @@ Derive the disposition: recapture for invalid or insufficient evidence; fix for 
 ## Verdict Pass
 
 After a fix batch, re-read the reports and the exact recaptured frame paths. The parent's account of the edits is not evidence. Score each prior material fix resolved, partial, or unresolved, citing the new frames, and name at most three regressions introduced by the batch. Do not start a new hunt. Keep the same disposition-first five-section contract; material_fixes contains the scored list and remaining work. A partial or unresolved fix forbids ship. Invalid recaptures require recapture and a full review on valid evidence, never a scoring pass over broken frames. A ship here covers the scored fixes, not an unbounded whole-surface approval.
+
+## iRepairLink frontend review
+
+Apply the motion checks from the iRepairLink frontend review checklist supplied by the parent. Identify motion that delays work, repeats feedback, or draws attention away from the main action. Cite the normal and reduced-motion captures. The parent applies corrections and verifies them in the browser.

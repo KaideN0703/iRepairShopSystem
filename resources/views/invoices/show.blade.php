@@ -23,29 +23,21 @@
         {{-- HEADER --}}
         <header class="flex flex-wrap gap-4 items-end justify-between">
             <div>
-                <div class="flex items-center gap-3 no-print mb-1">
-                    <a href="{{ route('invoices.index') }}" class="hint text-sm no-underline hover:underline flex items-center gap-1 min-h-[36px]">
-                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-                        Back to {{ $user->isCashier() ? 'payment queue' : 'transactions' }}
-                    </a>
-                    @if($canViewRepairTicket)
-                        <span class="hint" aria-hidden="true">&middot;</span>
-                        <a href="{{ route('repairs.show', $ticket) }}" class="hint text-sm no-underline hover:underline min-h-[36px] inline-flex items-center">
-                            View repair {{ $ticket->ticket_number }}
-                        </a>
-                    @endif
-                </div>
                 <h1 class="hd text-[28px] sm:text-[32px] leading-[1.12]">{{ $invoice->isPaid() ? 'Official Receipt' : 'Invoice' }} {{ $invoice->invoice_number }}</h1>
                 <p class="hint mt-1 mb-0 text-sm">
                     Issued {{ ($invoice->issued_at ?? $invoice->created_at)?->format('j M Y') }}
-                    @if($ticket) · Reference {{ $ticket->trackingReference() }} @endif
-                    @if($ticket?->repairOrder)<a class="lkb ml-1" href="{{ route('repair-orders.show', $ticket->repairOrder) }}">View repair order</a>@endif
-                    · Counter payment only.
+                    @if($ticket?->repairOrder)
+                        · <a class="lk" href="{{ route('repair-orders.show', ['repairOrder' => $ticket->repairOrder, 'device' => $ticket->id]) }}">Repair order {{ $ticket->trackingReference() }}</a>
+                    @elseif($canViewRepairTicket)
+                        · <a class="lk" href="{{ route('repairs.show', $ticket) }}">Repair {{ $ticket->trackingReference() }}</a>
+                    @elseif($ticket)
+                        · Repair {{ $ticket->trackingReference() }}
+                    @endif
                 </p>
             </div>
             <div class="flex flex-wrap gap-2 items-center">
                 @if($ticket)
-                    <span class="{{ $ticket->chipClass() }}">Repair: {{ $ticket->status }}</span>
+                    <span class="{{ $ticket->chipClass() }}">Repair: {{ $ticket->staffStatusLabel() }}</span>
                 @endif
                 @if($invoice->isPaid())
                     <span class="chip rd text-sm py-1.5 px-3.5">
@@ -187,7 +179,7 @@
                     <section class="panel px-6 py-4">
                         <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2.5">
                             <h2 class="hd text-[18px] leading-tight m-0">Parts consumed on this repair</h2>
-                            <span class="hint text-xs">Inventory verification — already covered by approved quotation totals</span>
+                            <span class="hint text-xs">Actual inventory used. Charges are itemized above.</span>
                         </div>
                         <div class="flex flex-col divide-y divide-[#EEEBE3]">
                             @foreach($ticket->partsUsed as $usedPart)
@@ -195,8 +187,10 @@
                                     <div class="min-w-0">
                                         <span class="font-semibold">{{ $usedPart->part_name }}</span>
                                         <span class="hint ml-1 tabular-nums">× {{ $usedPart->quantity }}</span>
+                                        @foreach($partUsageNotes->get($usedPart->part_id, []) as $usage)
+                                            <span class="hint block no-print">{{ $usage->quantity }} × {{ $usage->reason }}@if($usage->notes) · {{ $usage->notes }}@endif</span>
+                                        @endforeach
                                     </div>
-                                    <span class="tabular-nums hint">₱{{ number_format((float) $usedPart->unit_price * (int) $usedPart->quantity, 2) }}</span>
                                 </div>
                             @endforeach
                         </div>
