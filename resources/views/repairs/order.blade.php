@@ -158,16 +158,18 @@
                           x-data="{
                               totalCents: {{ $initialPayCents }},
                               amountReceived: {{ $initialPayCents > 0 ? json_encode(number_format($initialPayCents / 100, 2, '.', '')) : "''" }},
-                              method: 'Cash',
+                              method: @js(old('payment_method', 'Cash')),
+                              selectedCount: {{ $selectedPayJob ? 1 : 0 }},
                               submitting: false,
                               recalc(formEl) {
-                                  this.totalCents = Array.from(formEl.querySelectorAll('input[data-cents]:checked'))
-                                      .reduce((sum, item) => sum + Number(item.dataset.cents), 0);
+                                  const selected = Array.from(formEl.querySelectorAll('input[data-cents]:checked'));
+                                  this.selectedCount = selected.length;
+                                  this.totalCents = selected.reduce((sum, item) => sum + Number(item.dataset.cents), 0);
                               },
                               get totalPesos() { return this.totalCents / 100; },
                               get parsedReceived() { const v = parseFloat(this.amountReceived); return Number.isFinite(v) ? v : 0; },
                               get changePesos() { return Math.max(0, Math.round((this.parsedReceived - this.totalPesos) * 100) / 100); },
-                              get canSubmit() { return !this.submitting && this.totalCents > 0 && this.parsedReceived + 0.001 >= this.totalPesos; },
+                              get canSubmit() { return !this.submitting && this.selectedCount > 0 && this.amountReceived !== '' && this.parsedReceived + 0.001 >= this.totalPesos; },
                               fmt(val) { return new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(val); }
                           }"
                           @change="recalc($el)"
@@ -219,14 +221,11 @@
                                    :min="totalPesos.toFixed(2)"
                                    required>
                         </div>
-                        <div class="flex items-center justify-between text-xs font-semibold">
+                        <div x-show="method === 'Cash'" class="flex items-center justify-between text-xs font-semibold">
                             <span class="hint">Change to give</span>
                             <output aria-live="polite" class="tabular-nums" x-text="fmt(changePesos)">₱0.00</output>
                         </div>
-                        <div class="fld">
-                            <label for="order-payment-reference">Payment reference (for GCash or bank)</label>
-                            <input class="input-box" id="order-payment-reference" name="payment_reference" maxlength="150" placeholder="Optional for cash">
-                        </div>
+                        <x-payment-verification prefix="order-payment" />
                         <button type="submit"
                                 class="btn btn-p self-start disabled:opacity-50 disabled:cursor-not-allowed"
                                 :disabled="!canSubmit"
@@ -270,7 +269,7 @@
                         </fieldset>
                         <div class="fld"><label for="release-recipient">Recipient’s full name</label><input class="input-box" id="release-recipient" name="recipient" value="{{ old('recipient', $order->customer->name) }}" maxlength="255" required></div>
                         <div class="fld"><label for="release-notes">Handover notes (optional)</label><textarea class="input-box" id="release-notes" name="notes" maxlength="1000">{{ old('notes') }}</textarea></div>
-                        <div class="flex items-start gap-2 text-xs"><input type="checkbox" class="mt-0.5" id="release-verified" name="identity_confirmed" value="1" required><label for="release-verified">I verified the recipient’s identity and confirmed they accepted the devices.</label></div>
+                        <div class="flex items-start gap-2 text-xs"><input type="checkbox" class="mt-0.5" id="release-verified" name="identity_confirmed" value="1" required><label for="release-verified">I verified the customer or authorized representative and physically handed over the selected devices.</label></div>
                         <button type="submit"
                                 class="btn btn-p self-start disabled:opacity-50 disabled:cursor-not-allowed"
                                 :disabled="submitting"

@@ -10,10 +10,10 @@ use App\Services\CustomerPortalService;
 use App\Services\InquiryService;
 use App\Services\RepairOrderService;
 use App\Services\RepairTicketService;
-use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -27,7 +27,7 @@ class CustomerPortalController extends Controller
         public RepairOrderService $repairOrderService,
     ) {}
 
-    public function show(Request $request): View|JsonResponse|RedirectResponse
+    public function show(Request $request): Response|JsonResponse
     {
         $ref = $this->customerPortalService->normalizeReference((string) $request->query('ref', ''));
         $tab = (string) $request->query('tab', 'progress');
@@ -38,7 +38,6 @@ class CustomerPortalController extends Controller
         $isInquiry = str_starts_with($ref, 'INQ-');
 
         $order = null;
-        $summary = null;
         $ticket = null;
         $anchor = null;
         if ($ref !== '' && ! $isInquiry) {
@@ -57,8 +56,8 @@ class CustomerPortalController extends Controller
             return response()->json(['found' => true, 'redirect_url' => route('portal.track', ['ref' => $ref], false)]);
         }
 
-        if ($anchor !== null) {
-            $this->customerPortalService->grantAccess($request, $anchor);
+        $needsVerification = $anchor !== null && ! $this->customerPortalService->canOpenReference($request, $anchor);
+        if ($anchor !== null && ! $needsVerification) {
             $order = $anchor->repairOrder;
             $jobId = $request->query('device');
             if ($jobId !== null) {
@@ -69,28 +68,59 @@ class CustomerPortalController extends Controller
                 $ticket = $anchor;
             }
 
+            $this->customerPortalService->grantAccess($request, $anchor);
             if ($order !== null) {
-                $order->load(['jobs.device', 'jobs.invoice', 'jobs.latestQuotation', 'jobs.ticketDevices']);
-                $summary = $this->repairOrderService->summary($order);
+                $jobs = $order->jobs()->where('customer_id', $order->customer_id)
+                    ->with(['device', 'invoice', 'latestQuotation', 'approvedQuotation', 'ticketDevices.device'])
+                    ->get();
+                $order->setRelation('jobs', $jobs);
             }
 
             $ticket->loadMissing([
                 'customer', 'device', 'ticketDevices.device', 'technician', 'diagnosedBy', 'photos', 'messages',
-                'invoice', 'latestQuotation', 'approvedQuotation', 'review.images', 'logs',
+                'invoice', 'latestQuotation', 'approvedQuotation', 'review.images', 'logs', 'warranty',
             ]);
         }
 
-        return view('portal.track', [
+        $receiptReference = null;
+        if ($ticket && $ticket->hasResolvedCustody() && $ticket->invoice?->isPaid()) {
+            $receiptReference = $ticket->invoice->invoice_number;
+            if ($order && $ticket->invoice->repair_order_payment_id) {
+                $receiptReference = $order->payments()->find($ticket->invoice->repair_order_payment_id)?->receiptNumber() ?? $receiptReference;
+            }
+        }
+
+        return response()->view('portal.track', [
             'ref' => $ref,
             'tab' => $tab,
             'tried' => $ref !== '',
             'ticket' => $ticket,
             'order' => $order,
-            'orderSummary' => $summary,
+            'orderStatus' => $order && $order->jobs->count() > 1 ? $this->repairOrderService->summary($order)['status'] : null,
             'isInquiry' => $isInquiry,
-            'timeline' => $ticket ? $this->customerPortalService->timeline($ticket) : [],
+            'tracking' => $ticket ? $this->customerPortalService->tracking($ticket) : null,
+            'payment' => $ticket ? $this->customerPortalService->paymentSummary($order?->jobs ?? collect([$ticket])) : null,
+            'needsVerification' => $needsVerification,
+            'receiptReference' => $receiptReference,
             'shopSettings' => ShopSetting::allKeyed(),
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
+    public function verifyAccess(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'ref' => ['required', 'string', 'max:50'],
+            'phone' => ['required', 'string', 'max:30'],
         ]);
+        $ticket = $this->customerPortalService->findReference($data['ref']);
+        abort_unless($ticket && $ticket->repair_order_id === null, 404);
+
+        $destination = to_route('portal.track', ['ref' => $ticket->trackingReference()]);
+        if (! $this->customerPortalService->verifyLegacyAccess($request, $ticket, $data['phone'])) {
+            return $destination->withErrors(['phone' => 'Enter the same phone number you gave the shop for this repair.']);
+        }
+
+        return $destination;
     }
 
     public function sendMessage(Request $request): RedirectResponse
@@ -177,8 +207,8 @@ class CustomerPortalController extends Controller
 
         $ticket->refresh();
         $msg = $updated->isApproved()
-            ? "You approved Estimate v{$updated->version}. ".$ticket->customerStageHint()
-            : "You declined Estimate v{$updated->version}. ".($ticket->hasApprovedQuotation()
+            ? 'You approved the estimate. '.$ticket->customerStageHint()
+            : 'You declined the estimate. '.($ticket->hasApprovedQuotation()
                 ? 'Your previously approved estimate remains in effect.'
                 : 'You can collect your device at the counter.');
 

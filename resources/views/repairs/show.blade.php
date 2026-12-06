@@ -18,6 +18,7 @@
     $canCancelTicket = $user->can('cancel', $ticket);
     $canViewInvoice = ! $user->isTechnician() && $user->hasModuleAccess('Job orders and invoices');
     $isPaid = $ticket->invoice?->isPaid() ?? false;
+    $currentMilestone = collect($deviceProgress)->firstWhere('state', 'current');
 
     $latestQuotation = $ticket->quotations->first();
     $pendingQuotation = $latestQuotation && $latestQuotation->isPending() ? $latestQuotation : null;
@@ -49,7 +50,7 @@
     $hasDecisionErrors = $errors->hasAny(['decision', 'decision_method', 'decision_notes', 'quotation']) && old('estimate_version') === null;
     $hasPartErrors = $errors->hasAny(['part_id', 'quantity', 'part_scope', 'part_reason', 'compatibility_confirmed']);
     $hasPhotoErrors = $errors->hasAny(['photo', 'stage']);
-    $hasCompletionErrors = $errors->hasAny(['work_performed', 'quality_checked']);
+    $hasCompletionErrors = $errors->hasAny(['work_performed', 'quality_checked', 'completion_notes']);
     $hasAssignErrors = $errors->hasAny(['technician_id', 'reason']);
     $hasStatusNoteError = $errors->has('note') && filled(old('status'));
     $overallChipClass = match ($overallStatus) {
@@ -87,7 +88,6 @@
     slipOpen: false,
     assignModalOpen: @js($hasAssignErrors),
     scheduleModalOpen: false,
-    completeModalOpen: @js($hasCompletionErrors),
     altStatusModal: @js($hasStatusNoteError ? old('status', \App\Models\RepairTicket::STATUS_UNREPAIRABLE) : null),
     cancelOpen: false,
     lightboxPhoto: null,
@@ -103,14 +103,17 @@
         const url = new URL(window.location.href);
         url.searchParams.set('tab', key);
         window.history.replaceState(window.history.state, '', url);
-        if (focusBtn) {
-            this.$nextTick(() => {
-                const btn = document.getElementById('repair-tab-' + key);
-                if (btn) {
-                    btn.focus();
-                    btn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-                }
-            });
+        this.$nextTick(() => this.revealTab(focusBtn));
+    },
+    revealTab(focusBtn = false) {
+        const btn = document.getElementById('repair-tab-' + this.activeTab);
+        const tablist = this.$refs.tablist;
+        if (!btn || !tablist) return;
+        if (focusBtn) btn.focus({ preventScroll: true });
+        const tab = btn.getBoundingClientRect();
+        const row = tablist.getBoundingClientRect();
+        if (tab.left < row.left || tab.right > row.right) {
+            tablist.scrollBy({ left: tab.left - row.left });
         }
     },
     stepTab(delta) {
@@ -120,7 +123,7 @@
     }
 }">
     <main class="flex-1 min-w-0 w-full px-4 sm:px-7 pt-5 pb-12 flex flex-col gap-5"
-          :class="(labelOpen || slipOpen || assignModalOpen || scheduleModalOpen || completeModalOpen || altStatusModal !== null || cancelOpen || lightboxPhoto !== null || deletePhotoUrl !== null) ? 'no-print' : ''">
+          :class="(labelOpen || slipOpen || assignModalOpen || scheduleModalOpen || altStatusModal !== null || cancelOpen || lightboxPhoto !== null || deletePhotoUrl !== null) ? 'no-print' : ''">
 
         {{-- 1. COMPACT REPAIR ORDER HEADER --}}
         <header class="flex flex-col gap-4">
@@ -274,13 +277,13 @@
         @endif
 
         {{-- 3. SELECTED DEVICE WORKSPACE --}}
-        <section class="panel p-5 sm:p-6 flex flex-col gap-5" aria-labelledby="selected-device-heading">
+        <section class="panel min-w-0 p-4 sm:p-5 flex flex-col gap-4" aria-labelledby="selected-device-heading">
             {{-- SELECTED DEVICE HEADER --}}
             <div class="flex flex-wrap items-start justify-between gap-3">
                 <div class="min-w-0">
                     <div class="flex items-center gap-2 flex-wrap">
                         <h2 id="selected-device-heading" class="hd text-xl sm:text-[22px] leading-tight m-0">{{ $ticket->deviceSummaryLabel() }}</h2>
-                        <span class="{{ $ticket->chipClass() }}">{{ \App\Models\RepairTicket::workflowStepLabel($ticket->status) }}</span>
+                        <span class="{{ $ticket->chipClass() }}">{{ $currentMilestone['label'] ?? \App\Models\RepairTicket::workflowStepLabel($ticket->status) }}</span>
                     </div>
                     <p class="hint text-xs mt-1 mb-0">
                         @if($isMultiDeviceOrder)
@@ -288,9 +291,12 @@
                         @endif
                         {{ $ticket->ticket_number }}
                         @if($ticket->device?->type) · {{ $ticket->device->type }} @endif
+                        · {{ $ticket->technician ? 'Technician: '.$ticket->technician->name : 'Technician unassigned' }}
                     </p>
                 </div>
             </div>
+
+            <x-device-status-progress :steps="$deviceProgress" />
 
             {{-- EXCEPTION / HOLD STATUS NOTICE (ONLY WHEN RELEVANT) --}}
             @if($ticket->isDeclined() || $ticket->isCancelled() || $ticket->status === \App\Models\RepairTicket::STATUS_UNREPAIRABLE)
@@ -304,18 +310,20 @@
                         Estimate Declined · {{ $ticket->released_at ? 'Device returned to customer' : 'Device ready for return without repair charge' }}
                     @endif
                 </div>
-            @elseif($ticket->statusGroup() === \App\Models\RepairTicket::STATUS_ON_HOLD)
+            @elseif($ticket->status === \App\Models\RepairTicket::STATUS_ON_HOLD)
                 <div class="px-3 py-2 rounded-md text-xs font-medium bg-[var(--status-warn-bg)] text-[var(--status-warn-fg)]">
-                    {{ $ticket->status === \App\Models\RepairTicket::STATUS_AWAITING_PARTS ? 'Waiting for replacement parts before continuing repair.' : 'Repair is currently on hold.' }}
+                    Repair is currently on hold.
                 </div>
             @endif
 
             {{-- 5 SIMPLIFIED WORKSPACE TABS --}}
-            <div role="tablist" aria-label="Device repair sections" class="repair-tabs no-print">
+            <div role="tablist" aria-label="Device repair sections" class="repair-tabs no-print"
+                 x-ref="tablist" x-init="$nextTick(() => revealTab())">
                 @foreach($tabs as $tItem)
                     <button type="button"
                             role="tab"
                             id="repair-tab-{{ $tItem['key'] }}"
+                            aria-controls="repair-panel-{{ $tItem['key'] }}"
                             class="repair-tab"
                             aria-selected="{{ $defaultTab === $tItem['key'] ? 'true' : 'false' }}"
                             :aria-selected="(activeTab === '{{ $tItem['key'] }}').toString()"
@@ -328,8 +336,6 @@
                         {{ $tItem['label'] }}
                         @if($tItem['key'] === 'quotation' && $ticket->quotations->isNotEmpty())
                             <span class="hint text-xs ml-1 tabular-nums">({{ $ticket->quotations->count() }})</span>
-                        @elseif($tItem['key'] === 'repair' && $ticket->partsUsed->isNotEmpty())
-                            <span class="hint text-xs ml-1 tabular-nums">({{ $ticket->partsUsed->count() }})</span>
                         @elseif($tItem['key'] === 'media' && ($ticket->photos->count() + $ticket->messages->count()) > 0)
                             <span class="hint text-xs ml-1 tabular-nums">({{ $ticket->photos->count() + $ticket->messages->count() }})</span>
                         @endif
@@ -491,6 +497,7 @@
                                 'name' => $p->name,
                                 'unit_price' => round((float) $p->unit_price, 2),
                                 'stock_quantity' => (int) $p->stock_quantity,
+                                'compatible' => $ticket->acceptsQuotedPart($p),
                                 'option_label' => $p->name.' ('.$p->code.') — ₱'.number_format((float) $p->unit_price, 2)
                                     .($p->stock_quantity <= 0 ? ' · Out of stock' : ''),
                             ])->values();
@@ -527,6 +534,7 @@
                                   selectedPartId: '',
                                   selectedPartQty: 1,
                                   partError: '',
+                                  partsConfirmed: false,
                                   attachedParts: @js($initialEstimatedParts),
                                   parts: Number(@js(old('parts_cost', number_format($ticket->partsCost(), 2, '.', '')))) || 0,
                                   labor: Number(@js(old('labor_cost', number_format((float) $ticket->labor_cost, 2, '.', '')))) || 0,
@@ -541,6 +549,7 @@
                                       return this.catalogParts.find(p => Number(p.id) === id) || null;
                                   },
                                   switchRepairType(type) {
+                                      this.partsConfirmed = false;
                                       this.repairType = type;
                                       this.partError = '';
                                       if (type === 'labor') {
@@ -551,6 +560,7 @@
                                       }
                                   },
                                   syncAttachedParts() {
+                                      this.partsConfirmed = false;
                                       if (this.repairType === 'labor' || this.attachedParts.length === 0) {
                                           this.parts = 0;
                                           return;
@@ -632,11 +642,11 @@
                                     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                         <div class="fld">
                                             <label for="q-problem">Identified problem *</label>
-                                            <textarea id="q-problem" name="identified_problem" rows="2" class="input-box" maxlength="3000" required>{{ $diagProblem }}</textarea>
+                                            <textarea id="q-problem" name="identified_problem" rows="2" class="input-box" maxlength="3000" @input="partsConfirmed = false" required>{{ $diagProblem }}</textarea>
                                         </div>
                                         <div class="fld">
                                             <label for="q-rec">Recommended repair *</label>
-                                            <textarea id="q-rec" name="recommended_repair" rows="2" class="input-box" maxlength="3000" required>{{ $diagRecommended }}</textarea>
+                                            <textarea id="q-rec" name="recommended_repair" rows="2" class="input-box" maxlength="3000" @input="partsConfirmed = false" required>{{ $diagRecommended }}</textarea>
                                         </div>
                                     </div>
                                 @else
@@ -688,8 +698,8 @@
                                                 <option value="">Choose a replacement part…</option>
                                                 <template x-for="p in catalogParts" :key="p.id">
                                                     <option :value="p.id"
-                                                            :disabled="p.stock_quantity <= 0"
-                                                            x-text="p.option_label"></option>
+                                                            :disabled="p.stock_quantity <= 0 || !p.compatible"
+                                                            x-text="p.option_label + (p.compatible ? '' : ' · Model mismatch')"></option>
                                                 </template>
                                             </select>
                                         </div>
@@ -768,6 +778,16 @@
                                         <span>Parts subtotal</span>
                                         <span class="tabular-nums" x-text="formatMoney(parts)"></span>
                                     </div>
+                                    <label class="flex items-start gap-2 text-sm" x-show="attachedParts.length > 0 || parts > 0" x-cloak>
+                                        <input type="checkbox" name="parts_confirmed" value="1" class="mt-1" x-model="partsConfirmed">
+                                        I verified that these parts fit the device and are needed for the diagnosed problem.
+                                    </label>
+                                    @error('parts_confirmed')
+                                        <p role="alert" class="m-0 text-sm text-[var(--status-danger-fg)]">{{ $message }}</p>
+                                    @enderror
+                                    @error('estimated_parts')
+                                        <p role="alert" class="m-0 text-sm text-[var(--status-danger-fg)]">{{ $message }}</p>
+                                    @enderror
                                 </div>
 
                                 <div class="fld border-t border-[var(--border-row)] pt-3">
@@ -1128,48 +1148,6 @@
                     <div class="flex justify-end gap-2">
                         <button type="button" class="btn btn-q" @click="scheduleModalOpen = false">Cancel</button>
                         <button type="submit" class="btn btn-p">Save schedule</button>
-                    </div>
-                </form>
-            </div>
-        </dialog>
-    @endif
-
-    {{-- MODAL: COMPLETE REPAIR & MARK READY FOR PICKUP --}}
-    @if($canPerformRepair && $repairAuthorized && ! $ticket->isReadyForPickup() && $ticket->canTransitionTo(\App\Models\RepairTicket::STATUS_READY_FOR_PICKUP))
-        <dialog x-modal="completeModalOpen"
-                @close="completeModalOpen = false"
-                closedby="any"
-                aria-labelledby="complete-modal-title"
-                class="shop-dialog shop-dialog--narrow">
-            <div class="p-6 flex flex-col gap-4">
-                <div>
-                    <h2 id="complete-modal-title" class="hd text-lg m-0">Mark Ready for Pickup</h2>
-                    <p class="hint text-xs mt-1 mb-0">Once ready, this device enters the counter queue for payment and customer handover.</p>
-                </div>
-                <form action="{{ route('repairs.status', $ticket) }}" method="POST" class="flex flex-col gap-3.5">
-                    @csrf
-                    @method('PATCH')
-                    <input type="hidden" name="status" value="{{ \App\Models\RepairTicket::STATUS_READY_FOR_PICKUP }}">
-                    @if($hasCompletionErrors)
-                        <div role="alert" class="px-3 py-2 rounded-md bg-[var(--status-danger-bg)] text-[var(--status-danger-fg)] text-xs font-medium">
-                            {{ $errors->first('work_performed') ?: $errors->first('quality_checked') }}
-                        </div>
-                    @endif
-                    <div class="fld">
-                        <label for="complete-work-performed">Work performed &amp; final test summary *</label>
-                        <textarea id="complete-work-performed" name="work_performed" rows="3" class="input-box" placeholder="Describe completed repair work and quality checks" required autofocus>{{ old('work_performed', $ticket->work_performed) }}</textarea>
-                    </div>
-                    <label class="flex items-center gap-2 text-sm cursor-pointer">
-                        <input type="checkbox" name="quality_checked" value="1" class="w-4 h-4 accent-[#C77700]" required>
-                        <span>Device passed quality checks</span>
-                    </label>
-                    <label class="flex items-center gap-2 text-sm cursor-pointer">
-                        <input type="checkbox" name="notify_customer" value="1" checked class="w-4 h-4 accent-[#C77700]">
-                        <span>Notify customer by email</span>
-                    </label>
-                    <div class="flex justify-end gap-2 pt-1">
-                        <button type="button" class="btn btn-q" @click="completeModalOpen = false">Cancel</button>
-                        <button type="submit" class="btn btn-p">Mark Ready for Pickup</button>
                     </div>
                 </form>
             </div>

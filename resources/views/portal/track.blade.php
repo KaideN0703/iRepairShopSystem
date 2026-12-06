@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light">
+    <meta name="referrer" content="no-referrer">
     <script>
         (function () {
             try {
@@ -23,7 +24,7 @@
 </head>
 {{-- avoid-ai-design-ignore: SD9: Intentional iRepair Bench Paper ground (#F4F2ED) matching app.css shop tokens --}}
 <body class="m-0 theme-aware font-sans text-[15px] leading-[1.5]">
-<div class="min-h-screen flex flex-col relative"
+<div class="relative flex min-h-screen flex-col supports-[height:100dvh]:min-h-dvh"
      x-data="{
          activeTab: @js($tab),
          selectTab(tab) {
@@ -142,17 +143,6 @@
              this.reviewSelectedFiles.forEach((item) => dt.items.add(item.file));
              this.$refs.reviewPhotoInput.files = dt.files;
          },
-         openReviewSection() {
-             this.activeTab = 'progress';
-             this.$nextTick(() => {
-                 const el = document.getElementById('customer-review-section');
-                 if (el) {
-                     el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                     const star = el.querySelector('[data-review-star=\'1\']');
-                     if (star) star.focus();
-                 }
-             });
-         },
          submitConfirmedDecision() {
              if (this.decisionSubmitting) return;
              const decision = this.confirmDecision;
@@ -168,10 +158,28 @@
     @include('partials.skeleton-portal')
     @include('partials.toast')
 
-    <main id="portal-main" class="portal-live-content w-full px-4 sm:px-6 lg:px-8 pt-6 pb-12 flex-1 flex flex-col gap-5">
-        @if(! $ticket)
+    <main id="portal-main" class="portal-live-content flex w-full min-w-0 flex-1 flex-col gap-4 px-4 pt-6 pb-12 sm:px-6 lg:px-8">
+        @if($needsVerification)
+            <section class="panel w-full max-w-md mx-auto p-5 sm:p-6" aria-labelledby="verify-repair-heading">
+                <h1 id="verify-repair-heading" class="hd text-xl m-0">Confirm your repair</h1>
+                <p class="hint mt-2 mb-4">Confirm the phone number you gave the shop for this repair.</p>
+                <form method="POST" action="{{ route('portal.access.verify') }}" class="fld gap-3">
+                    @csrf
+                    <input type="hidden" name="ref" value="{{ $ref }}">
+                    <label for="portal-verify-mobile">Phone number</label>
+                    <input id="portal-verify-mobile" name="phone" class="input-box" type="tel" maxlength="30" autocomplete="tel" @error('phone') aria-invalid="true" aria-describedby="portal-verify-error" @enderror required>
+                    @error('phone')
+                        <p id="portal-verify-error" role="alert" class="m-0 text-sm text-[var(--status-danger-fg)]">{{ $message }}</p>
+                    @enderror
+                    <div class="flex flex-wrap items-center gap-3">
+                        <button class="btn btn-p" type="submit">View my repair</button>
+                        <a class="btn btn-q" href="{{ route('portal.track') }}">Use another reference</a>
+                    </div>
+                </form>
+            </section>
+        @elseif(! $ticket)
             {{-- FULL-SCREEN TRACK REPAIR SEARCH STAGE --}}
-            <div class="w-full min-h-[calc(100dvh-116px)] flex flex-col items-center justify-center gap-10 py-6 sm:py-10">
+            <div class="flex w-full flex-1 flex-col items-center justify-center gap-10 py-6 sm:py-10">
                 <div class="text-center max-w-[540px]">
                     <h1 id="track-repair-heading" class="hd text-3xl sm:text-[42px] leading-tight m-0">Track your repair or inquiry</h1>
                     <p class="hint mt-3 mb-0" id="track-reference-help">Enter the reference number on your repair slip or in your confirmation email.</p>
@@ -411,64 +419,24 @@
                 @endif
             </div>
         @else
-            @if($order)
-                <section class="panel p-5 sm:p-6 flex flex-col gap-4" aria-labelledby="tracking-order-heading">
-                    <div class="flex flex-wrap items-start justify-between gap-3">
-                        <div>
-                            <h1 id="tracking-order-heading" class="hd text-2xl m-0">Repair order {{ $order->reference_number }}</h1>
-                            <p class="hint m-0 mt-1">Received {{ $order->created_at->format('M j, Y') }} · {{ $orderSummary['status'] }}</p>
-                        </div>
-                        @if(($orderSummary['combined_estimates'] ?? 0) > 0 || ($orderSummary['paid'] ?? 0) > 0)
-                            <dl class="flex flex-wrap gap-x-5 gap-y-2 m-0 text-xs">
-                                <div>
-                                    <dt class="hint">Combined estimates</dt>
-                                    <dd class="m-0 font-semibold text-sm tabular-nums">₱{{ number_format(($orderSummary['combined_estimates'] ?? 0) / 100, 2) }}</dd>
-                                </div>
-                                <div>
-                                    <dt class="hint">Paid</dt>
-                                    <dd class="m-0 font-semibold text-sm tabular-nums text-[var(--status-success-fg)]">₱{{ number_format(($orderSummary['paid'] ?? 0) / 100, 2) }}</dd>
-                                </div>
-                                <div>
-                                    <dt class="hint">Approved unpaid</dt>
-                                    <dd class="m-0 font-semibold text-sm tabular-nums">₱{{ number_format(($orderSummary['approved_unpaid'] ?? 0) / 100, 2) }}</dd>
-                                </div>
-                                @if(($orderSummary['pending'] ?? 0) > 0)
-                                    <div>
-                                        <dt class="hint">Pending approval</dt>
-                                        <dd class="m-0 font-semibold text-sm tabular-nums text-[var(--status-warn-fg)]">₱{{ number_format(($orderSummary['pending'] ?? 0) / 100, 2) }}</dd>
-                                    </div>
-                                @endif
-                            </dl>
-                        @endif
-                    </div>
-                    <p class="m-0 text-sm">
-                        {{ $orderSummary['devices'] }} {{ Str::plural('device', $orderSummary['devices']) }}
-                        · <x-order-stage-counts :counts="$orderSummary['stage_counts']" />
-                    </p>
-                    @if($order->jobs->count() > 1)
-                        <ul class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-5 list-none m-0 p-0">
-                            @foreach($order->jobs as $job)
-                                <li class="flex items-start justify-between gap-3 p-3 rounded-lg border {{ $job->is($ticket) ? 'border-[var(--accent-amber)] bg-[var(--surface-selected)]/40' : 'border-transparent border-t-[var(--border-row)] rounded-none px-0' }}">
-                                    <div class="min-w-0 flex-1">
-                                        <div class="font-semibold wrap-break-word flex items-center gap-1.5 flex-wrap">
-                                            <span>{{ $job->deviceSummaryLabel() }}</span>
-                                            <span class="hint text-xs font-normal">(Device {{ $loop->iteration }})</span>
-                                        </div>
-                                        <div class="flex items-center justify-between gap-2 mt-0.5 text-xs">
-                                            <span class="hint">{{ $job->customerStageLabel() }}</span>
-                                        </div>
-                                    </div>
-                                    @if($job->is($ticket))
-                                        <span class="text-xs font-semibold text-[var(--status-warn-fg)] shrink-0">Viewing details</span>
-                                    @else
-                                        <a class="btn btn-q shrink-0" href="{{ route('portal.track', ['ref' => $ref, 'device' => $job->id]) }}" aria-label="View details for device {{ $loop->iteration }}">View details</a>
-                                    @endif
-                                </li>
-                            @endforeach
-                        </ul>
-                    @endif
-                </section>
+            <header>
+                <h1 class="hd text-2xl m-0">Track your repair</h1>
+                <p class="hint text-sm m-0 mt-1 wrap-anywhere">Reference <strong class="text-[var(--ink-primary)]">{{ $ticket->trackingReference() }}</strong></p>
+            </header>
+
+            @if($order && $order->jobs->count() > 1)
+                <p class="hint m-0 text-sm">Order status: {{ $orderStatus }}</p>
+                <nav aria-label="Devices in this order" class="flex flex-wrap gap-2">
+                    @foreach($order->jobs as $job)
+                        <a href="{{ route('portal.track', ['ref' => $ref, 'device' => $job->id, 'tab' => $tab]) }}"
+                           class="btn {{ $job->is($ticket) ? 'btn-p' : 'btn-q' }} text-sm" @if($job->is($ticket)) aria-current="page" @endif
+                           aria-label="View details for device {{ $loop->iteration }}: {{ $job->deviceSummaryLabel() }}">
+                            {{ $job->deviceSummaryLabel() }} ({{ $loop->iteration }})
+                        </a>
+                    @endforeach
+                </nav>
             @endif
+
             {{-- FOUND TICKET PORTAL --}}
             @if(session('portal_decision_message'))
                 <div role="status" class="px-4 py-3 rounded-lg bg-[var(--status-success-bg)] text-[var(--status-success-fg)] border border-[var(--border-panel)] text-sm font-semibold">
@@ -484,24 +452,11 @@
 
             @php
                 $firstName = explode(' ', trim($ticket->customer?->name ?? 'Customer'))[0];
-                $displayQuote = $ticket->latestQuotation ?? $ticket->approvedQuotation;
-                $pendingQuote = ($ticket->latestQuotation && $ticket->latestQuotation->isPending()) ? $ticket->latestQuotation : null;
-                $quotationAmount = $pendingQuote?->estimated_total ?? $ticket->approved_amount ?? $displayQuote?->estimated_total;
-                $finalAmount = $ticket->invoice && ($ticket->invoice->isPaid() || $ticket->isEligibleForPayment()) ? $ticket->invoice->total_due : null;
-                // Customer-safe explanation only — never expose internal technician_remarks!
-                $explanation = $ticket->customer_explanation
-                    ?: ($displayQuote?->recommended_repair ?: 'Our technician has logged your device and will post a plain-language update after inspection.');
-                $isPaid = (bool) ($ticket->invoice?->isPaid());
+                $pendingQuote = $ticket->latestQuotation?->isPending() ? $ticket->latestQuotation : null;
+                $displayQuote = $pendingQuote ?? $ticket->approvedQuotation;
+                $quotationAmount = $displayQuote?->estimated_total ?? ($ticket->hasApprovedQuotation() ? $ticket->approved_amount : null);
                 $isEligibleForReview = $ticket->isEligibleForReview();
                 $submittedReview = $ticket->review;
-                $progressPercent = $ticket->progressPercent();
-                $isReturnOutcome = $ticket->isReturnOutcome();
-                $isCompletedTone = ! $isReturnOutcome && $ticket->isFixed();
-                $progressFillClass = match (true) {
-                    $isReturnOutcome => 'bg-[var(--status-danger-fg)]',
-                    $isCompletedTone => 'bg-[var(--status-success-fg)]',
-                    default => 'bg-[var(--accent-amber)]',
-                };
 
                 $approvalNextStep = $ticket->technician_id
                     ? 'Approval authorizes your assigned technician to continue.'
@@ -518,116 +473,13 @@
                 $photoCards = array_filter($photoStages, fn (array $stage): bool => $photosByStage->has($stage['stage']));
             @endphp
 
-            {{-- ABOVE-THE-FOLD PENDING QUOTATION APPROVAL CTA --}}
-            @if($pendingQuote)
-                <section class="panel p-4 sm:p-5 border-[var(--accent-amber)] bg-[var(--status-warn-bg)] flex flex-col sm:flex-row sm:items-center justify-between gap-3" aria-label="Pending repair estimate approval">
-                    <p class="font-semibold m-0">Your estimate is ready for review.</p>
-                    <a class="btn btn-p shrink-0 self-start sm:self-auto" href="{{ route('portal.track', ['ref' => $ref, 'device' => $order ? $ticket->id : null, 'tab' => 'progress']) }}#estimate-heading">Review estimate</a>
-                </section>
-            @endif
+            @include('portal.partials.tracking-overview')
 
-            {{-- CUSTOMER GREETING STRIP --}}
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <p class="hint text-xs sm:text-sm m-0">Hello, {{ $firstName }}</p>
-                    @if($order)
-                        <h2 class="hd text-2xl sm:text-[26px] leading-[1.15] mt-0.5 mb-0">{{ $ticket->deviceSummaryLabel() }}</h2>
-                    @else
-                        <h1 class="hd text-2xl sm:text-[26px] leading-[1.15] mt-0.5 mb-0">{{ $ticket->deviceSummaryLabel() }}</h1>
-                    @endif
-                </div>
-            </div>
-
-            {{-- 2-COLUMN CUSTOMER PORTAL LAYOUT --}}
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                {{-- LEFT COLUMN: STATUS, STEPPER, QUOTE, PHOTOS & MESSAGES --}}
-                <div class="lg:col-span-8 flex flex-col gap-5 min-w-0">
-                    {{-- MAIN TICKET STATUS CARD --}}
-                    <section class="panel p-5 sm:p-6 flex flex-col gap-4" aria-label="Repair status">
-                        @unless($order)
-                            <p class="hint text-sm m-0">Reference {{ $ticket->trackingReference() }}</p>
-                        @endunless
-                        <div class="p-4 sm:p-5 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-row)] flex flex-col gap-3.5">
-                            <div class="flex items-center justify-between gap-3">
-                                <h2 class="hd text-base sm:text-[17px] leading-snug m-0 text-[var(--ink-primary)]">{{ $ticket->customerStageLabel() }}</h2>
-                                <span class="text-[var(--ink-muted)] shrink-0" aria-hidden="true">
-                                    @if($isReturnOutcome)
-                                        <svg class="w-4 h-4 text-[var(--status-danger-fg)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                                    @elseif($isCompletedTone)
-                                        <svg class="w-4 h-4 text-[var(--status-success-fg)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
-                                    @else
-                                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                                    @endif
-                                </span>
-                            </div>
-
-                            <div class="h-2 w-full rounded-full bg-[var(--surface-muted-pill)] overflow-hidden"
-                                 role="progressbar"
-                                 aria-valuenow="{{ $progressPercent }}"
-                                 aria-valuemin="0"
-                                 aria-valuemax="100"
-                                 aria-label="Repair progress: {{ $progressPercent }}%">
-                                <div class="h-full rounded-full transition-all duration-300 {{ $progressFillClass }}" style="width: {{ $progressPercent }}%"></div>
-                            </div>
-
-                            <p class="hint text-sm m-0 leading-relaxed">{{ $ticket->customerStageHint() }}</p>
-
-                            @if($ticket->updated_at)
-                                <p class="hint text-xs sm:text-[13px] m-0 flex items-center gap-2">
-                                    <span class="w-2.5 h-2.5 rounded-full bg-[#22C55E] shrink-0" aria-hidden="true"></span>
-                                    <span>Updated {{ $ticket->updated_at->diffForHumans() }}</span>
-                                </p>
-                            @endif
-                        </div>
-
-                        @if($ticket->ticketDevices->count() > 1)
-                            <div class="p-4 rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-row)] flex flex-col gap-2.5">
-                                <div class="flex items-center justify-between gap-2 flex-wrap">
-                                    <span class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--ink-muted)]">
-                                        Devices in this repair ({{ $ticket->ticketDevices->count() }})
-                                    </span>
-                                    <span class="hint text-xs">Individual status per device</span>
-                                </div>
-                                <div class="divide-y divide-[var(--border-row)]">
-                                    @foreach($ticket->ticketDevices as $tDev)
-                                        <div class="py-2.5 first:pt-0 last:pb-0 flex flex-col gap-1.5">
-                                            <div class="flex items-center justify-between gap-3 flex-wrap">
-                                                <div class="min-w-0">
-                                                    <div class="font-semibold text-sm">{{ $tDev->device?->brand_model ?? 'Device' }}</div>
-                                                    <div class="hint text-xs">{{ $tDev->problem_description }}</div>
-                                                </div>
-                                                <div class="flex items-center gap-2 shrink-0">
-                                                    @unless($ticket->isClosed())
-                                                        <span class="{{ $tDev->chipClass() }}">{{ \App\Models\RepairTicket::customerLabelForStatus($ticket->statusForDevice($tDev)) }}</span>
-                                                    @endunless
-                                                </div>
-                                            </div>
-                                        </div>
-                                    @endforeach
-                                </div>
-                            </div>
-                        @endif
-
-                        <div>
-                            <p class="hint m-0 text-sm">Reported issue</p>
-                            <p class="m-0 mt-1 wrap-anywhere">{{ $ticket->problem_description }}</p>
-                        </div>
-
-                        <dl class="grid grid-cols-1 sm:grid-cols-3 gap-3 m-0">
-                            <div><dt class="hint">Payment</dt><dd class="m-0 font-semibold">{{ $isPaid ? 'Paid' : ($finalAmount !== null ? 'Due at pickup' : 'No payment due yet') }}</dd></div>
-                            @unless($pendingQuote)
-                                <div><dt class="hint">Estimate</dt><dd class="m-0 font-semibold">{{ $quotationAmount !== null ? '₱'.number_format((float) $quotationAmount, 2) : 'Pending diagnosis' }}</dd></div>
-                            @endunless
-                            @if($finalAmount !== null)
-                                <div><dt class="hint">{{ $isPaid ? 'Total paid' : 'Balance due' }}</dt><dd class="m-0 font-semibold">₱{{ number_format((float) $finalAmount, 2) }}</dd></div>
-                            @endif
-                        </dl>
-                    </section>
-
+            <div class="flex flex-col gap-3 min-w-0">
                     {{-- MINIMALIST UNDERLINED 3-TAB BAR --}}
-                    <div role="tablist" aria-label="Repair details" class="portal-tabs">
+                    <div role="tablist" aria-label="Device information" class="portal-tabs">
                         @php $portalTabKeys = ['progress', 'photos', 'messages']; @endphp
-                        @foreach([['progress', 'Quote & plan'], ['photos', 'Photos'], ['messages', 'Messages ('.$ticket->messages->count().')']] as $tIdx => [$tKey, $tLabel])
+                        @foreach([['progress', 'Repair Details'], ['photos', 'Photos'], ['messages', 'Messages']] as $tIdx => [$tKey, $tLabel])
                             @php
                                 $prevTabKey = $portalTabKeys[($tIdx + 2) % 3];
                                 $nextTabKey = $portalTabKeys[($tIdx + 1) % 3];
@@ -636,6 +488,8 @@
                                     role="tab"
                                     id="portal-tab-{{ $tKey }}"
                                     aria-controls="portal-panel-{{ $tKey }}"
+                                    aria-selected="{{ $tab === $tKey ? 'true' : 'false' }}"
+                                    tabindex="{{ $tab === $tKey ? 0 : -1 }}"
                                     :aria-selected="(activeTab === '{{ $tKey }}').toString()"
                                     :tabindex="activeTab === '{{ $tKey }}' ? 0 : -1"
                                     class="portal-tab"
@@ -648,30 +502,31 @@
                     </div>
 
                     {{-- TAB 1: DIAGNOSIS & REPAIR PLAN / QUOTE --}}
-                    <div role="tabpanel" id="portal-panel-progress" aria-labelledby="portal-tab-progress" x-show="activeTab === 'progress'" class="flex flex-col gap-4">
+                    <div role="tabpanel" id="portal-panel-progress" aria-labelledby="portal-tab-progress" @if($tab !== 'progress') hidden @endif :hidden="activeTab !== 'progress'">
                         <section class="panel p-5 sm:p-6 flex flex-col gap-4" aria-label="Diagnosis and repair plan">
                             <div>
-                                <span class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--ink-muted)] block">
-                                    {{ $pendingQuote ? 'Estimate for your approval' : ($ticket->hasApprovedQuotation() ? 'Your approved quote' : 'Diagnosis & quote') }}
-                                </span>
-                                <h2 id="estimate-heading" tabindex="-1" class="hd text-xl leading-tight mt-1 mb-0">Diagnosis &amp; repair plan</h2>
-                                <p class="hint text-sm mt-1.5 mb-0">{{ $explanation }}</p>
+                                <h2 id="estimate-heading" tabindex="-1" class="hd text-lg m-0 scroll-mt-6">{{ $pendingQuote ? 'Estimate for your approval' : 'Diagnosis and repair plan' }}</h2>
+                                @if($ticket->customer_explanation)
+                                    <p class="hint text-sm mt-1 mb-0">{{ $ticket->customer_explanation }}</p>
+                                @elseif(!$displayQuote)
+                                    <p class="hint text-sm mt-1 mb-0">The shop will post the repair plan here once it is available.</p>
+                                @endif
                             </div>
 
                             @if($displayQuote)
                                 @if($displayQuote->revision_reason)
                                     <div class="p-3 rounded-lg bg-[var(--status-warn-bg)] text-[var(--status-warn-fg)] text-xs">
-                                        <strong>Revision reason (v{{ $displayQuote->version }}):</strong> {{ $displayQuote->revision_reason }}
+                                        <strong>Why the estimate changed:</strong> {{ $displayQuote->revision_reason }}
                                     </div>
                                 @endif
 
                                 @if($displayQuote->identified_problem || $displayQuote->recommended_repair)
                                     <div class="p-3.5 rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-row)] flex flex-col gap-1.5 text-sm">
                                         @if($displayQuote->identified_problem)
-                                            <div><span class="hint">Identified issue:</span> {{ $displayQuote->identified_problem }}</div>
+                                            <div><span class="hint">Diagnosis:</span> {{ $displayQuote->identified_problem }}</div>
                                         @endif
                                         @if($displayQuote->recommended_repair)
-                                            <div><span class="hint">Proposed repair:</span> {{ $displayQuote->recommended_repair }}</div>
+                                            <div><span class="hint">Repair solution:</span> {{ $displayQuote->recommended_repair }}</div>
                                         @endif
                                     </div>
                                 @endif
@@ -679,8 +534,8 @@
                                 <div class="divide-y divide-[var(--border-row)] border-t border-[var(--border-row)] text-sm">
                                     <div class="py-3 flex items-center justify-between gap-3">
                                         <div class="flex items-center gap-2 flex-wrap">
-                                            <span class="font-medium">{{ $displayQuote->parts_summary ?: 'Replacement parts' }}</span>
-                                            <span class="text-[10px] font-semibold uppercase tracking-[0.06em] px-2 py-0.5 rounded bg-[var(--surface-muted-pill)] text-[var(--ink-muted)]">Part</span>
+                                            <span class="font-medium">Replacement parts</span>
+                                            @if($displayQuote->parts_summary)<span class="hint text-sm">{{ $displayQuote->parts_summary }}</span>@endif
                                         </div>
                                         <span class="font-semibold tabular-nums shrink-0">₱{{ number_format((float) $displayQuote->parts_cost, 2) }}</span>
                                     </div>
@@ -688,7 +543,6 @@
                                     <div class="py-3 flex items-center justify-between gap-3">
                                         <div class="flex items-center gap-2 flex-wrap">
                                             <span class="font-medium">Repair labor</span>
-                                            <span class="text-[10px] font-semibold uppercase tracking-[0.06em] px-2 py-0.5 rounded bg-[var(--surface-muted-pill)] text-[var(--ink-muted)]">Service</span>
                                         </div>
                                         <span class="font-semibold tabular-nums shrink-0">₱{{ number_format((float) $displayQuote->labor_cost, 2) }}</span>
                                     </div>
@@ -709,24 +563,12 @@
                                 </div>
                             @endif
 
-                            <div class="flex justify-between items-baseline pt-3.5 border-t-2 border-[var(--ink-primary)]">
-                                <div>
-                                    <span class="hd text-base uppercase tracking-[0.04em] block">Total</span>
-                                    <span class="hint text-xs">
-                                        @if($pendingQuote)
-                                            {{ $pendingQuote->approval_status }} (v{{ $pendingQuote->version }})
-                                        @else
-                                            {{ $ticket->quotation_status }}
-                                            @if($ticket->approved_quotation_version)
-                                                (v{{ $ticket->approved_quotation_version }})
-                                            @endif
-                                        @endif
-                                    </span>
+                            @if($quotationAmount !== null)
+                                <div class="flex justify-between items-baseline gap-3 pt-3 border-t border-[var(--border-row)]">
+                                    <span class="font-semibold">{{ $pendingQuote ? 'Estimated total' : 'Approved device total' }}</span>
+                                    <span class="hd text-xl tabular-nums">₱{{ number_format((float) $quotationAmount, 2) }}</span>
                                 </div>
-                                <span class="hd text-2xl tabular-nums">
-                                    {{ $quotationAmount !== null ? '₱'.number_format((float) $quotationAmount, 2) : 'Pending diagnosis' }}
-                                </span>
-                            </div>
+                            @endif
 
                             @if($pendingQuote)
                                 <form x-ref="decisionForm"
@@ -759,7 +601,7 @@
                     </div>
 
             {{-- TAB 2: PHOTOS --}}
-            <div role="tabpanel" id="portal-panel-photos" aria-labelledby="portal-tab-photos" x-show="activeTab === 'photos'" x-cloak>
+            <div role="tabpanel" id="portal-panel-photos" aria-labelledby="portal-tab-photos" @if($tab !== 'photos') hidden @endif :hidden="activeTab !== 'photos'">
                 <section class="panel p-5 sm:p-6 flex flex-col gap-3" aria-label="Photo proof">
                     <h2 class="hd text-lg leading-tight m-0">Photos of your device</h2>
 
@@ -791,7 +633,7 @@
             </div>
 
             {{-- TAB 3: MESSAGES --}}
-            <div role="tabpanel" id="portal-panel-messages" aria-labelledby="portal-tab-messages" x-show="activeTab === 'messages'" x-cloak>
+            <div role="tabpanel" id="portal-panel-messages" aria-labelledby="portal-tab-messages" @if($tab !== 'messages') hidden @endif :hidden="activeTab !== 'messages'">
                 <section class="panel p-5 sm:p-6 flex flex-col gap-4" aria-label="Messages with the shop">
                     <div>
                         <h2 class="hd text-lg leading-tight m-0">Messages with the shop</h2>
@@ -831,15 +673,7 @@
                                 @endif
                             </div>
                         @empty
-                            <div class="flex flex-col gap-1 max-w-[88%] self-start">
-                                <div class="flex items-center gap-2 hint text-xs">
-                                    <span class="font-medium">iRepair Team</span>
-                                    <span>Today</span>
-                                </div>
-                                <div class="px-4 py-2.5 rounded-xl rounded-bl-sm bg-[#111] text-white border border-[#353028] text-sm">
-                                    Hi {{ $firstName }}, you can write to us here anytime about your repair.
-                                </div>
-                            </div>
+                            <p class="hint m-0">No messages yet. You can ask the shop about this repair below.</p>
                         @endforelse
                     </div>
 
@@ -1127,22 +961,28 @@
                                 </div>
                             </form>
                         </section>
-                    @elseif($ticket->isReadyForPickup())
-                        <section class="panel p-4 flex items-center justify-between gap-3 flex-wrap" aria-label="Customer review status">
-                            <div>
-                                <span class="font-semibold text-sm block text-[var(--ink-primary)]">Customer review unlocks after pickup</span>
-                                <span class="hint text-xs">Once your repaired device is handed over and marked Released, you can submit a verified review and repair photos here.</span>
-                            </div>
-                        </section>
                     @endif
-                </div>
+            </div>
 
-                {{-- RIGHT COLUMN: VISIT US, STAY UPDATED & DETAILS --}}
-                <aside class="lg:col-span-4 flex flex-col gap-5 min-w-0" aria-label="Shop location and updates">
+            @if($ticket->hasResolvedCustody() && ($ticket->invoice?->isPaid() || $ticket->warranty))
+                <section class="panel p-4 sm:p-5" aria-labelledby="portal-receipt-heading">
+                    <h2 id="portal-receipt-heading" class="hd text-lg m-0">Receipt and warranty</h2>
+                    @if($receiptReference)
+                        <dl class="m-0 mt-2 text-sm">
+                            <div><dt class="hint">Receipt reference</dt><dd class="m-0">{{ $receiptReference }}</dd></div>
+                            <div class="mt-2"><dt class="hint">Paid for this device</dt><dd class="m-0">₱{{ number_format((float) $ticket->invoice->total_due, 2) }} @if($ticket->invoice->paid_at) on {{ $ticket->invoice->paid_at->format('M j, Y') }} @endif</dd></div>
+                        </dl>
+                    @endif
+                    @if($ticket->warranty)
+                        <p class="m-0 mt-3 text-sm">Warranty: {{ $ticket->warranty->parts_covered }} @if($ticket->warranty->expires_at) through {{ $ticket->warranty->expires_at->format('M j, Y') }} @endif</p>
+                    @endif
+                </section>
+            @endif
+
+            <aside aria-label="Shop location">
                     {{-- VISIT US CARD --}}
-                    <section class="panel p-5 flex flex-col gap-3.5" aria-labelledby="visit-us-heading">
+                    <section class="panel p-4 sm:p-5 flex flex-col gap-3" aria-labelledby="visit-us-heading">
                         <div>
-                            <span class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--ink-muted)] block">Visit us</span>
                             <h2 id="visit-us-heading" class="hd text-base mt-1 mb-0">{{ $shopSettings['shop_name'] ?? 'iRepair Gadget Service Center' }}</h2>
                             <p class="hint text-xs mt-1 mb-0">{{ $shopSettings['shop_address'] ?? '2nd Floor, Padama Building, RH7 Sinsuat Ave, Cotabato City' }}</p>
                         </div>
@@ -1153,7 +993,7 @@
                                 src="https://maps.google.com/maps?q=iRepair+gadgets+service+center&amp;ll=7.2034593,124.2407189&amp;z=17&amp;t=m&amp;output=embed"
                                 class="w-full h-full border-0 block"
                                 loading="lazy"
-                                referrerpolicy="no-referrer-when-downgrade"
+                                referrerpolicy="no-referrer"
                                 allowfullscreen></iframe>
                         </div>
 
@@ -1163,7 +1003,7 @@
                             <a href="https://maps.app.goo.gl/PSLCLeA8pGYD4mFk6"
                                target="_blank"
                                rel="noopener noreferrer"
-                               class="btn btn-p w-full justify-center text-xs sm:text-sm">
+                               class="btn btn-q text-sm">
                                 <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
                                 <span>Get directions</span>
                                 <span class="visually-hidden"> (opens in new tab)</span>
@@ -1171,75 +1011,7 @@
                         </div>
                     </section>
 
-                    {{-- STAY UPDATED CARD --}}
-                    <section class="panel p-5 flex flex-col gap-3" aria-labelledby="stay-updated-heading">
-                        <div>
-                            <span class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--ink-muted)] block">Stay updated</span>
-                            <h2 id="stay-updated-heading" class="sr-only">Email notifications</h2>
-                            <p class="hint text-xs mt-1 mb-0">We’ll email you as your repair moves.</p>
-                        </div>
-
-                        <div class="flex items-center justify-between gap-3 pt-2.5 border-t border-[var(--border-row)]">
-                            <div class="flex items-center gap-3 min-w-0">
-                                <span class="w-9 h-9 rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-row)] inline-flex items-center justify-center text-[var(--link-amber)] shrink-0" aria-hidden="true">
-                                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
-                                </span>
-                                <div class="min-w-0">
-                                    <span class="font-semibold text-sm block">Email updates</span>
-                                    <span class="hint text-xs block truncate">
-                                        {{ $ticket->customer?->email ? 'Repair updates sent via email' : 'Add your email at the counter' }}
-                                    </span>
-                                </div>
-                            </div>
-                            @if($ticket->customer?->email)
-                                <span class="w-6 h-6 rounded-full bg-[var(--status-success-bg)] text-[var(--status-success-fg)] inline-flex items-center justify-center shrink-0">
-                                    <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10.5l3.5 3.5 7.5-8"/></svg>
-                                    <span class="sr-only">Email notifications active</span>
-                                </span>
-                            @endif
-                        </div>
-
-                        @if($isEligibleForReview)
-                            <div class="pt-3 border-t border-[var(--border-row)] flex items-center justify-between gap-2">
-                                @if($submittedReview)
-                                    <span class="text-xs font-semibold text-[var(--ink-primary)]">Your review</span>
-                                    <button type="button"
-                                            @click="openReviewSection()"
-                                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--status-warn-bg)] border border-[var(--accent-amber)]/35 text-[var(--status-warn-fg)] text-xs font-bold tabular-nums cursor-pointer">
-                                        <span aria-hidden="true">★</span> {{ $submittedReview->rating }}/5 Rated
-                                    </button>
-                                @else
-                                    <span class="hint text-xs">Device released?</span>
-                                    <button type="button"
-                                            @click="openReviewSection()"
-                                            class="inline-flex items-center gap-1 min-h-[36px] px-3 rounded-full bg-[var(--status-warn-bg)] hover:bg-[var(--surface-hover)] border border-[var(--accent-amber)]/40 text-[var(--link-amber)] text-xs font-bold cursor-pointer transition-colors">
-                                        <span aria-hidden="true">★</span> Rate your repair
-                                    </button>
-                                @endif
-                            </div>
-                        @endif
-                    </section>
-
-                    {{-- REPAIR DETAILS CARD --}}
-                    <section class="panel p-5 flex flex-col gap-2.5" aria-labelledby="repair-details-heading">
-                        <h2 id="repair-details-heading" class="m-0 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--ink-muted)]">Repair details</h2>
-                        <dl class="m-0 flex flex-col gap-2 text-xs sm:text-sm">
-                            <div class="flex items-center justify-between gap-2">
-                                <dt class="hint">Technician</dt>
-                                <dd class="m-0 font-semibold text-right">{{ $ticket->technician?->name ?? ($ticket->diagnosedBy?->name ?? 'Shop Bench') }}</dd>
-                            </div>
-                            <div class="flex items-center justify-between gap-2">
-                                <dt class="hint">Estimated completion</dt>
-                                <dd class="m-0 font-semibold text-right">{{ $ticket->formattedDue() }}</dd>
-                            </div>
-                            <div class="flex items-center justify-between gap-2 pt-2 border-t border-[var(--border-row)]">
-                                <dt class="hint">Payment</dt>
-                                <dd class="m-0 text-right hint">Cash, GCash, or bank transfer on pickup</dd>
-                            </div>
-                        </dl>
-                    </section>
-                </aside>
-            </div>
+            </aside>
         @endif
     </main>
 
@@ -1257,8 +1029,8 @@
                 </h2>
                 <p class="hint text-sm m-0"
                    x-text="confirmDecision === 'Approved'
-                       ? 'You are approving Estimate v{{ $pendingQuote->version }} for ₱{{ number_format((float) $pendingQuote->estimated_total, 2) }}. {{ $approvalNextStep }}'
-                       : 'You are declining Estimate v{{ $pendingQuote->version }}. {{ $ticket->approved_quotation_version ? 'Your previously approved estimate remains in effect.' : 'No repair work will be charged. You can collect your device at the counter.' }}'">
+                       ? 'You are approving this estimate for ₱{{ number_format((float) $pendingQuote->estimated_total, 2) }}. {{ $approvalNextStep }}'
+                       : 'You are declining this estimate. {{ $ticket->approved_quotation_version ? 'Your previously approved estimate remains in effect.' : 'No repair work will be charged. You can collect your device at the counter.' }}'">
                 </p>
                 <div class="flex justify-end gap-2.5 pt-2">
                     <button type="button" class="btn btn-q" @click="confirmDecision = null">Cancel</button>

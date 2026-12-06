@@ -90,10 +90,11 @@ class RepairOrderStatusTest extends TestCase
         $this->assertFalse($completed->canTransitionTo(RepairTicket::STATUS_IN_PROGRESS));
     }
 
-    public function test_repair_timeline_orders_quality_evidence_before_ready_and_release_with_identical_timestamps(): void
+    public function test_repair_timeline_uses_workflow_order_when_testing_pickup_and_release_share_timestamps(): void
     {
         $at = now()->startOfSecond();
-        $ticket = new RepairTicket(['quality_checked_at' => $at]);
+        $ticket = new RepairTicket(['quality_checked_at' => $at, 'status' => RepairTicket::STATUS_RELEASED, 'released_at' => $at]);
+        $ticket->setRelation('invoice', null);
         $ticket->created_at = $at->copy()->subDay();
         $logs = [];
         foreach (['Received', 'Testing', 'Ready for Pickup', 'Released'] as $id => $status) {
@@ -103,8 +104,12 @@ class RepairOrderStatusTest extends TestCase
             $logs[] = $log;
         }
         $ticket->setRelation('logs', new Collection($logs));
-        $events = app(CustomerPortalService::class)->timeline($ticket);
-        $this->assertSame(['Device Received', 'Quality Checking', 'Quality check passed', 'Ready for Pickup', 'Released to Customer'], array_column($events, 'label'));
+        $tracking = app(CustomerPortalService::class)->tracking($ticket);
+        $this->assertSame(['Received', 'Diagnosing', 'Under Repair', 'Testing', 'Ready for Pickup', 'Released'], array_column($tracking['steps'], 'label'));
+        $this->assertSame('Released', $tracking['current']['label']);
+        $this->assertEquals($at, $tracking['steps'][3]['date']);
+        $this->assertEquals($at, $tracking['steps'][4]['date']);
+        $this->assertEquals($at, $tracking['steps'][5]['date']);
     }
 
     /**

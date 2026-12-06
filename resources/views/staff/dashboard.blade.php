@@ -4,160 +4,10 @@
 
 @section('content')
 <main class="flex-1 min-w-0 px-4 sm:px-8 pt-6 sm:pt-7 pb-10 flex flex-col gap-5">
-    {{-- ===================================================================== --}}
-    {{-- CASHIER DASHBOARD — PAYMENT QUEUE & DEVICE RELEASE ONLY               --}}
-    {{-- ===================================================================== --}}
     @if($ordersReceivedToday !== null)
         <p class="hint m-0">{{ $ordersReceivedToday }} repair orders received today · {{ $devicesReceivedToday }} devices received today</p>
     @endif
 
-    @if($isCashier)
-        <header class="flex flex-wrap gap-4 items-start justify-between">
-            <div>
-                <h1 class="hd text-[28px] sm:text-[32px] leading-[1.12]">Payment counter</h1>
-            </div>
-            <div class="flex gap-2.5 flex-wrap items-center">
-                <search>
-                    <form action="{{ route('dashboard') }}" method="GET" class="flex gap-2 flex-wrap items-center">
-                        <label for="cashier-queue-search" class="visually-hidden">Search payment queue</label>
-                        <input id="cashier-queue-search" class="input-box w-full sm:w-[260px]" type="search" name="q" value="{{ $search }}" placeholder="Search ref #, invoice, customer, device">
-                        <button type="submit" class="btn btn-q">Search</button>
-                        @if($search !== '')
-                            <a href="{{ route('dashboard') }}" class="sb">Clear</a>
-                        @endif
-                    </form>
-                </search>
-            </div>
-        </header>
-
-        <div class="workbench-grid">
-            <div class="min-w-0 flex flex-col gap-5">
-                {{-- READY FOR PICKUP PAYMENT QUEUE --}}
-                <section class="panel" aria-labelledby="cashier-queue-heading">
-                    <div class="ph">
-                        <h2 id="cashier-queue-heading" class="hd h2">Ready for pickup — payment queue ({{ $paymentQueue->count() }})</h2>
-                        <a class="lk text-sm" href="{{ route('invoices.index', ['tab' => 'collect']) }}">All payments to collect</a>
-                    </div>
-
-                    <div class="table-scroll-wrap" tabindex="0" role="region" aria-labelledby="cashier-queue-heading">
-                        <table class="shop-table min-w-[660px]">
-                            <caption class="visually-hidden">Approved repairs ready for pickup awaiting counter payment</caption>
-                            <thead>
-                                <tr>
-                                    <th scope="col">Reference</th>
-                                    <th scope="col">Customer &amp; device</th>
-                                    <th scope="col">Approved total</th>
-                                    <th scope="col">Action</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @forelse($paymentQueue as $inv)
-                                    <tr>
-                                        <td>
-                                            <div class="font-semibold">{{ $inv->repairTicket?->ticket_number ?? $inv->invoice_number }}</div>
-                                            <div class="hint text-xs">{{ $inv->invoice_number }}</div>
-                                        </td>
-                                        <td>
-                                            <div class="font-semibold">{{ $inv->customer?->name ?? 'Customer' }}</div>
-                                            <div class="hint">{{ $inv->repairTicket?->device?->brand_model ?? 'Device' }}</div>
-                                        </td>
-                                        <td>
-                                            <div class="font-semibold tabular-nums">₱{{ number_format((float) $inv->total_due, 2) }}</div>
-                                            @if($inv->repairTicket?->approved_quotation_version)
-                                                <div class="hint text-xs">Approved v{{ $inv->repairTicket->approved_quotation_version }}</div>
-                                            @endif
-                                        </td>
-                                        <td>
-                                            <a href="{{ $inv->counterActionUrl() }}" class="btn btn-p h-9 px-3.5 text-xs">Collect payment</a>
-                                        </td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="4" class="px-5 py-6 hint">
-                                            {{ $search ? 'No ready-for-pickup repairs match your search.' : 'No unpaid ready-for-pickup repairs waiting.' }}
-                                        </td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
-
-                {{-- PAID — AWAITING DEVICE RELEASE --}}
-                <section class="panel" aria-labelledby="cashier-release-heading">
-                    <div class="ph">
-                        <h2 id="cashier-release-heading" class="hd h2">Paid — awaiting device release ({{ $releaseQueue->count() }})</h2>
-                    </div>
-
-                    <div class="table-scroll-wrap" tabindex="0" role="region" aria-labelledby="cashier-release-heading">
-                        <table class="shop-table min-w-[640px]">
-                            <caption class="visually-hidden">Paid repairs awaiting physical device release</caption>
-                            <thead>
-                                <tr>
-                                    <th scope="col">Reference</th>
-                                    <th scope="col">Customer &amp; device</th>
-                                    <th scope="col">Paid amount</th>
-                                    <th scope="col">Action</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @forelse($releaseQueue as $relInv)
-                                    <tr>
-                                        <td>
-                                            <div class="font-semibold">{{ $relInv->repairTicket?->ticket_number ?? $relInv->invoice_number }}</div>
-                                            <div class="hint text-xs">{{ $relInv->invoice_number }}</div>
-                                        </td>
-                                        <td>
-                                            <div class="font-semibold">{{ $relInv->customer?->name ?? 'Customer' }}</div>
-                                            <div class="hint">{{ $relInv->repairTicket?->device?->brand_model ?? 'Device' }}</div>
-                                        </td>
-                                        <td>
-                                            <div class="font-semibold tabular-nums">₱{{ number_format((float) $relInv->total_due, 2) }}</div>
-                                            <div class="hint text-xs">{{ $relInv->payment_method ?: 'Cash' }}</div>
-                                        </td>
-                                        <td>
-                                            <a href="{{ $relInv->counterActionUrl() }}" class="btn btn-q h-9 px-3.5 text-xs">Release device</a>
-                                        </td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="4" class="px-5 py-5 hint">No paid devices are waiting for handover.</td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
-            </div>
-
-            <aside class="flex-[1_1_320px] min-w-0 flex flex-col gap-5">
-                <section class="panel" aria-labelledby="today-tx-heading">
-                    <div class="ph">
-                        <div>
-                            <h2 id="today-tx-heading" class="hd h2">Today's transactions</h2>
-                            <p class="hint mt-1 mb-0">₱{{ number_format($paymentsTodayTotal, 2) }} collected across {{ $paymentTransactionsToday }} {{ Str::plural('transaction', $paymentTransactionsToday) }}</p>
-                        </div>
-                        <a class="lk text-sm" href="{{ route('invoices.index', ['tab' => 'history']) }}">History &amp; receipts</a>
-                    </div>
-                    @forelse($todayTransactions as $tx)
-                        <div class="flex gap-3 items-center justify-between px-5 py-3 border-t border-[#E6EAE4]">
-                            <div class="min-w-0">
-                                <div class="font-semibold truncate">{{ $tx->invoice_number }} &middot; {{ $tx->customer?->name ?? 'Customer' }}</div>
-                                <div class="hint truncate text-xs">
-                                    {{ $tx->repairTicket?->ticket_number }} &middot; {{ $tx->payment_method ?: 'Cash' }} &middot; ₱{{ number_format((float) $tx->total_due, 2) }}
-                                </div>
-                            </div>
-                            <a href="{{ route('invoices.show', $tx) }}" class="sb shrink-0">Receipt</a>
-                        </div>
-                    @empty
-                        <div class="p-5 hint">No payments collected yet today.</div>
-                    @endforelse
-                </section>
-                <p class="hint m-0">Outstanding balance in the payment queue: <strong class="tabular-nums">₱{{ number_format($outstandingPaymentsTotal, 2) }}</strong></p>
-            </aside>
-        </div>
-
-    @else
         <header class="flex flex-wrap gap-4 items-start justify-between">
             <div>
                 @if($isManager)
@@ -539,6 +389,5 @@
                 </aside>
             @endif
         </div>
-    @endif
 </main>
 @endsection

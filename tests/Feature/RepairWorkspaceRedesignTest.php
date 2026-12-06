@@ -96,28 +96,51 @@ class RepairWorkspaceRedesignTest extends TestCase
             ->assertSee('Faulty display cable')->assertSee('Replace the cable');
     }
 
+    public function test_estimate_parts_must_match_the_device_and_be_confirmed_for_the_diagnosis(): void
+    {
+        $tech = User::query()->where('email', 'jun@irepair.com')->sole();
+        $ticket = RepairTicket::factory()->create(['status' => RepairTicket::STATUS_DIAGNOSING]);
+        $part = Part::factory()->create(['compatible_model' => 'Other model', 'stock_quantity' => 5]);
+        $url = route('repairs.quotations.store', $ticket);
+        $estimate = [
+            'identified_problem' => 'Faulty charging port',
+            'recommended_repair' => 'Replace the charging port',
+            'labor_cost' => 200,
+            'estimated_parts' => [['part_id' => $part->id, 'quantity' => 1]],
+        ];
+
+        $this->actingAs($tech)->post($url, $estimate + ['parts_confirmed' => '1'])->assertSessionHasErrors('estimated_parts');
+        $part->update(['compatible_model' => $ticket->device->brand_model]);
+        $this->post($url, $estimate)->assertSessionHasErrors('parts_confirmed');
+        $this->assertSame(0, $ticket->quotations()->count());
+        $this->post($url, $estimate + ['parts_confirmed' => '1'])->assertSessionHasNoErrors();
+        $this->assertSame(1, $ticket->quotations()->count());
+    }
+
     public function test_quoted_parts_require_active_repair_and_compatibility_confirmation_and_are_only_deducted_once(): void
     {
         $tech = User::query()->where('email', 'jun@irepair.com')->sole();
         $otherTech = User::query()->where('email', 'carlo@irepair.com')->sole();
         $ticket = RepairTicket::factory()->create(['status' => RepairTicket::STATUS_DIAGNOSING]);
-        $part = Part::factory()->create(['code' => 'WORKBENCH-BATTERY', 'compatible_model' => 'A different model', 'stock_quantity' => 2, 'unit_price' => 850]);
+        $part = Part::factory()->create(['code' => 'WORKBENCH-BATTERY', 'compatible_model' => $ticket->device->brand_model, 'stock_quantity' => 2, 'unit_price' => 850]);
 
         $this->actingAs($tech)->post(route('repairs.quotations.store', $ticket), [
             'estimate_version' => 1,
             'identified_problem' => 'Faulty battery',
             'recommended_repair' => 'Replace battery',
             'labor_cost' => 200,
+            'parts_confirmed' => '1',
             'estimated_parts' => [['part_id' => $part->id, 'quantity' => 2]],
             'decision' => 'Approved',
             'decision_method' => 'In person',
             'approved_total' => '1900.00',
         ])->assertSessionHasNoErrors();
         $quotation = $ticket->fresh()->approvedQuotation;
+        $part->update(['compatible_model' => 'A different model']);
         $repairUrl = route('repairs.show', ['repairTicket' => $ticket, 'tab' => 'repair']);
         $this->get($repairUrl)->assertOk()
-            ->assertSeeInOrder(['Technician assignment', 'Repair summary', 'Replacement parts', 'Repair cost'])
-            ->assertDontSee('Repair activities and quality check');
+            ->assertSeeInOrder(['Device Status Progress', 'Repair summary', 'Replacement parts', 'Repair cost'])
+            ->assertDontSee('progress-test-results');
 
         $this->post(route('repairs.claim', $ticket))->assertRedirect($repairUrl);
         $this->actingAs($otherTech)->post(route('repairs.claim', $ticket))->assertSessionHasErrors('technician_id');
@@ -134,7 +157,10 @@ class RepairWorkspaceRedesignTest extends TestCase
         $route = route('repairs.parts.attach', $ticket);
         $this->actingAs($tech)->post($route, $installation)->assertSessionHasErrors('part_id');
         $this->patch(route('repairs.status', $ticket), ['status' => RepairTicket::STATUS_IN_PROGRESS])->assertSessionHasNoErrors();
-        $this->get($repairUrl)->assertOk()->assertSee('Complete Repair');
+        $this->get($repairUrl)->assertOk()->assertSee('Start Testing');
+        $this->patch(route('repairs.status', $ticket), ['status' => RepairTicket::STATUS_QUALITY_CHECK])
+            ->assertSessionHasErrors('status');
+        $this->assertSame(RepairTicket::STATUS_IN_PROGRESS, $ticket->fresh()->status);
         $this->post($route, $installation)->assertSessionHasErrors('compatibility_confirmed');
         $this->assertSame(2, $part->fresh()->stock_quantity);
         $this->post($route, [...$installation, 'approved_estimate_id' => $quotation->id + 1, 'compatibility_confirmed' => true])
@@ -157,20 +183,39 @@ class RepairWorkspaceRedesignTest extends TestCase
         $this->assertSame(1, $ticket->partsUsed()->sole()->quantity);
         $this->get(route('portal.track', ['ref' => $ticket->trackingReference()]))
             ->assertOk()
-            ->assertSee('Your technician is working on the repair.');
+            ->assertSee('A technician is working on your device.');
+
+        $this->patch(route('repairs.status', $ticket), [
+            'status' => RepairTicket::STATUS_AWAITING_PARTS,
+            'note' => 'Second battery shipment is delayed.',
+        ])->assertSessionHasNoErrors();
+        $this->get($repairUrl)->assertOk()
+            ->assertSee('Second battery shipment is delayed.')
+            ->assertViewHas('deviceProgress', fn (array $progress): bool => collect($progress)->firstWhere('state', 'current')['label'] === 'Waiting for Parts');
+
+        $part->update(['stock_quantity' => 1]);
+        $this->patch(route('repairs.status', $ticket), ['status' => RepairTicket::STATUS_IN_PROGRESS])
+            ->assertSessionHasNoErrors();
+        $this->post($route, [...$installation, 'operation_key' => (string) Str::uuid()])->assertSessionHasNoErrors();
+        $this->patch(route('repairs.status', $ticket), ['status' => RepairTicket::STATUS_QUALITY_CHECK, 'workspace_tab' => 'repair'])
+            ->assertRedirect($repairUrl);
+        $this->get($repairUrl)->assertOk()
+            ->assertSee('progress-test-results')
+            ->assertViewHas('deviceProgress', fn (array $progress): bool => collect($progress)->firstWhere('label', 'Waiting for Parts')['state'] === 'recorded');
     }
 
     public function test_customer_approval_saves_the_estimate_and_opens_repair_progress_before_assignment(): void
     {
         $tech = User::query()->where('email', 'jun@irepair.com')->sole();
         $ticket = RepairTicket::factory()->create(['status' => RepairTicket::STATUS_DIAGNOSING, 'technician_id' => null]);
-        $part = Part::factory()->create(['code' => 'ESTIMATE-APPROVED', 'unit_price' => 500, 'stock_quantity' => 4]);
+        $part = Part::factory()->create(['compatible_model' => $ticket->device->brand_model, 'code' => 'ESTIMATE-APPROVED', 'unit_price' => 500, 'stock_quantity' => 4]);
         $approvedAt = $this->freezeSecond();
         $estimate = [
             'estimate_version' => 1,
             'identified_problem' => 'Damaged display',
             'recommended_repair' => 'Replace display',
             'labor_cost' => '200.00',
+            'parts_confirmed' => '1',
             'estimated_parts' => [['part_id' => $part->id, 'quantity' => 1]],
             'decision' => 'Approved',
             'approved_total' => '700.00',
@@ -284,13 +329,14 @@ class RepairWorkspaceRedesignTest extends TestCase
     {
         $tech = User::query()->where('email', 'jun@irepair.com')->sole();
         $ticket = RepairTicket::factory()->create(['status' => RepairTicket::STATUS_DIAGNOSING, 'technician_id' => null]);
-        $part = Part::factory()->create(['code' => 'ESTIMATE-PRICE-CHANGED', 'unit_price' => 550]);
+        $part = Part::factory()->create(['code' => 'ESTIMATE-PRICE-CHANGED', 'compatible_model' => $ticket->device->brand_model, 'unit_price' => 550]);
 
         $this->actingAs($tech)->post(route('repairs.quotations.store', $ticket), [
             'estimate_version' => 1,
             'identified_problem' => 'Damaged display',
             'recommended_repair' => 'Replace display',
             'labor_cost' => 200,
+            'parts_confirmed' => '1',
             'estimated_parts' => [['part_id' => $part->id, 'quantity' => 1]],
             'decision' => 'Approved',
             'decision_method' => 'In person',
@@ -312,6 +358,7 @@ class RepairWorkspaceRedesignTest extends TestCase
             'estimate_version' => 1,
             'identified_problem' => 'Damaged display',
             'recommended_repair' => 'Replace display',
+            'parts_confirmed' => '1',
             'parts_cost' => 500,
             'labor_cost' => 200,
             'estimated_parts' => [['part_id' => $part->id, 'quantity' => 1]],
@@ -350,6 +397,7 @@ class RepairWorkspaceRedesignTest extends TestCase
         $this->actingAs($techA)->post(route('repairs.quotations.store', $tablet), [
             'identified_problem' => 'Shattered digitizer glass',
             'recommended_repair' => 'Replace touch glass assembly',
+            'parts_confirmed' => '1',
             'parts_summary' => 'ReadmeTab digitizer',
             'parts_cost' => '1200.00',
             'labor_cost' => '350.00',
@@ -358,6 +406,7 @@ class RepairWorkspaceRedesignTest extends TestCase
         $this->actingAs($techA)->post(route('repairs.quotations.store', $laptop), [
             'identified_problem' => 'Broken right display hinge',
             'recommended_repair' => 'Re-mount hinge assembly (labor only)',
+            'parts_confirmed' => '1',
             'parts_cost' => '0.00',
             'labor_cost' => '500.00',
         ])->assertRedirect();
@@ -454,6 +503,7 @@ class RepairWorkspaceRedesignTest extends TestCase
             'identified_problem' => 'Loose battery ribbon cable',
             'recommended_repair' => 'Re-seat connector under warranty',
             'repair_type' => 'labor',
+            'parts_confirmed' => '1',
             'parts_cost' => '0',
             'labor_cost' => '0',
         ])->assertRedirect()->assertSessionHasNoErrors();
@@ -485,12 +535,21 @@ class RepairWorkspaceRedesignTest extends TestCase
             'status' => RepairTicket::STATUS_QUALITY_CHECK,
         ])->assertSessionHasNoErrors();
         $this->assertSame(RepairTicket::STATUS_QUALITY_CHECK, $ticket->fresh()->status);
+        $this->get(route('repairs.show', ['repairTicket' => $ticket, 'tab' => 'history']))
+            ->assertOk()
+            ->assertSeeInOrder(['Device Status Progress', 'Intake &amp; Diagnosis', 'Repair Estimate', 'Repair Progress', 'Photos &amp; Messages', 'History'], false)
+            ->assertViewHas('deviceProgress', fn (array $progress): bool => collect($progress)->firstWhere('state', 'current')['label'] === 'Testing')
+            ->assertViewHas('deviceProgress', fn (array $progress): bool => array_column($progress, 'label') === [
+                'Received', 'Diagnosing', 'Waiting for Parts', 'Under Repair', 'Testing', 'Ready for Pickup', 'Completed', 'Released',
+            ])
+            ->assertViewHas('deviceProgress', fn (array $progress): bool => collect($progress)->firstWhere('label', 'Waiting for Parts')['state'] === 'optional')
+            ->assertSee('Not needed');
 
-        // Customer sees the actual workshop milestone and progress bar.
+        // Customer sees the actual workshop milestone.
         $this->get(route('portal.track', ['ref' => $ticket->trackingReference()]))
             ->assertOk()
-            ->assertSee('Quality Checking')
-            ->assertSee('aria-label="Repair progress: 84%"', false);
+            ->assertViewHas('tracking', fn (array $tracking): bool => $tracking['current']['label'] === 'Testing')
+            ->assertDontSee('role="progressbar"', false);
 
         $this->actingAs($tech)->patch(route('repairs.status', $ticket), [
             'status' => RepairTicket::STATUS_READY_FOR_PICKUP,
@@ -500,6 +559,9 @@ class RepairWorkspaceRedesignTest extends TestCase
 
         $this->assertSame(RepairTicket::STATUS_READY_FOR_PICKUP, $ticket->fresh()->status);
         $this->assertSame(0, StockMovement::query()->where('repair_ticket_id', $ticket->id)->count());
+        $this->get(route('repairs.show', ['repairTicket' => $ticket, 'tab' => 'repair']))
+            ->assertOk()
+            ->assertViewHas('deviceProgress', fn (array $progress): bool => collect($progress)->firstWhere('state', 'current')['label'] === 'Ready for Pickup');
 
         // Manager cannot mutate diagnosis or schedule
         $this->actingAs($manager)
@@ -517,13 +579,13 @@ class RepairWorkspaceRedesignTest extends TestCase
             'technician_id' => null,
         ]);
         $screen = Part::factory()->create([
-            'code' => 'LCD-EST-01',
+            'code' => 'LCD-EST-01', 'compatible_model' => $ticket->device->brand_model,
             'name' => 'Samsung A54 OLED Assembly',
             'unit_price' => 2450.00,
             'stock_quantity' => 4,
         ]);
         $battery = Part::factory()->create([
-            'code' => 'BAT-EST-01',
+            'code' => 'BAT-EST-01', 'compatible_model' => $ticket->device->brand_model,
             'name' => 'Samsung A54 Battery Pack',
             'unit_price' => 850.00,
             'stock_quantity' => 3,
@@ -545,6 +607,7 @@ class RepairWorkspaceRedesignTest extends TestCase
         $this->actingAs($tech)->post(route('repairs.quotations.store', $ticket), [
             'identified_problem' => 'Cracked OLED panel and swollen battery',
             'recommended_repair' => 'Replace OLED assembly and battery pack',
+            'parts_confirmed' => '1',
             'parts_cost' => 1.00, // tampered client value must be ignored in favor of real inventory prices
             'labor_cost' => 600.00,
             'service_fee' => 0,

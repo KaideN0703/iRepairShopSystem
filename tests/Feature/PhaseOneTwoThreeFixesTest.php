@@ -429,7 +429,7 @@ class PhaseOneTwoThreeFixesTest extends TestCase
             ->assertOk()
             ->assertSee('Review estimate')
             ->assertSee('Approve estimate')
-            ->assertSee('Combined estimates');
+            ->assertSee('Order payment summary');
     }
 
     public function test_inquiry_form_has_single_device_type_and_conditional_other_issue_field(): void

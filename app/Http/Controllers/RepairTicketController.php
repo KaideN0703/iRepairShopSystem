@@ -612,6 +612,7 @@ class RepairTicketController extends Controller
             'assignments.assignedTechnician',
             'assignments.assignedBy',
             'previousRepairHistory',
+            'approvedQuotation',
             'quotations.createdBy',
             'quotations.recordedBy',
             'partsUsed.part',
@@ -640,6 +641,7 @@ class RepairTicketController extends Controller
             'orderSummary' => $orderSummary,
             'documentLinks' => $order ? $this->repairOrderService->documentLinks($order, $orderJobs, $request->user()) : [],
             'availableParts' => $availableParts,
+            'deviceProgress' => $repairTicket->workspaceProgress(),
             'technicians' => $this->assignmentTechnicians(),
             'portalUrl' => route('portal.track'),
             'portalQr' => $this->qrCodeService->generateSvg(route('portal.track')),
@@ -785,6 +787,7 @@ class RepairTicketController extends Controller
             'revision_reason' => ['nullable', 'string', 'max:1000'],
             'zero_cost_reason' => ['nullable', 'string', 'max:500'],
             'estimated_parts' => ['nullable', 'array', 'max:20'],
+            'parts_confirmed' => ['sometimes', 'accepted'],
             'estimated_parts.*.part_id' => ['required', 'integer', 'exists:parts,id'],
             'estimated_parts.*.quantity' => ['required', 'integer', 'min:1', 'max:50'],
             'decision' => ['nullable', Rule::in(RepairQuotation::STATUSES)],
@@ -891,7 +894,11 @@ class RepairTicketController extends Controller
             ],
         );
 
-        return back()->with('status_message', "Ticket {$repairTicket->ticket_number} moved to {$updated->status}.");
+        $redirect = $request->input('workspace_tab') === 'repair'
+            ? to_route('repairs.show', ['repairTicket' => $repairTicket, 'tab' => 'repair'])
+            : back();
+
+        return $redirect->with('status_message', "Ticket {$repairTicket->ticket_number} moved to {$updated->status}.");
     }
 
     public function updateDeviceStatus(Request $request, RepairTicket $repairTicket, RepairTicketDevice $ticketDevice): RedirectResponse

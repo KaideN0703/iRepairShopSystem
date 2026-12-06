@@ -65,6 +65,7 @@ class WarrantyClaimWorkflowTest extends TestCase
             $this->actingAs($tech)->post(route('repairs.quotations.store', $job), [
                 'identified_problem' => $job->problem_description,
                 'recommended_repair' => $repairDesc,
+                'parts_confirmed' => '1',
                 'parts_cost' => '1000.00',
                 'labor_cost' => (string) ((float) $cost - 1000.0),
             ])->assertSessionHasNoErrors();

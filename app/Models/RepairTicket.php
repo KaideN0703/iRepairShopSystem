@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 
 #[Fillable([
     'ticket_number',
@@ -140,6 +141,19 @@ class RepairTicket extends Model
         'Under repair',
         'Completed',
         'Declined / Closed',
+    ];
+
+    public const TRACKING_PAYMENT_SETTLED = 'paid';
+
+    public const TRACKING_STAGES = [
+        self::STATUS_RECEIVED => 'Received',
+        self::STATUS_DIAGNOSING => 'Diagnosing',
+        self::STATUS_AWAITING_PARTS => 'Waiting for Parts',
+        self::STATUS_IN_PROGRESS => 'Under Repair',
+        self::STATUS_QUALITY_CHECK => 'Testing',
+        self::STATUS_READY_FOR_PICKUP => 'Ready for Pickup',
+        self::TRACKING_PAYMENT_SETTLED => 'Completed',
+        self::STATUS_RELEASED => 'Released',
     ];
 
     public const FLOW = [
@@ -343,6 +357,12 @@ class RepairTicket extends Model
         return $this->belongsTo(RepairOrder::class);
     }
 
+    /** @return BelongsTo<RepairOrderRelease, $this> */
+    public function orderRelease(): BelongsTo
+    {
+        return $this->belongsTo(RepairOrderRelease::class, 'repair_order_release_id');
+    }
+
     public function trackingReference(): string
     {
         return $this->repairOrder?->reference_number ?? $this->ticket_number;
@@ -536,6 +556,18 @@ class RepairTicket extends Model
         return $this->hasOne(CustomerReview::class);
     }
 
+    public function acceptsQuotedPart(Part $part): bool
+    {
+        if (blank($part->compatible_model)) {
+            return true;
+        }
+
+        $this->loadMissing(['device', 'ticketDevices.device']);
+
+        return $part->matchesDeviceModel($this->device?->brand_model)
+            || $this->ticketDevices->contains(fn (RepairTicketDevice $device): bool => $part->matchesDeviceModel($device->device?->brand_model));
+    }
+
     public function deviceSummaryLabel(): string
     {
         $items = $this->relationLoaded('ticketDevices')
@@ -712,6 +744,75 @@ class RepairTicket extends Model
             ->whereNotIn('status', [self::STATUS_RELEASED, ...self::RETURN_STATUSES]);
     }
 
+    public function trackingStatus(): string
+    {
+        $status = self::canonicalStatus($this->status);
+
+        return match (true) {
+            $status === self::STATUS_RELEASED && $this->hasResolvedCustody() => self::STATUS_RELEASED,
+            in_array($status, [self::STATUS_READY_FOR_PICKUP, self::STATUS_RELEASED], true) && $this->invoice?->isPaid() => self::TRACKING_PAYMENT_SETTLED,
+            $status === self::STATUS_RELEASED => self::STATUS_READY_FOR_PICKUP,
+            default => $status,
+        };
+    }
+
+    /** @return array<string, ?Carbon> */
+    public function trackingDates(): array
+    {
+        $current = $this->trackingStatus();
+        $dates = [];
+        foreach ($this->logs->sortBy('id') as $log) {
+            if ($log->new_status === null || $log->created_at === null) {
+                continue;
+            }
+
+            $status = self::canonicalStatus($log->new_status);
+            if ($log->previous_status !== null && self::canonicalStatus($log->previous_status) === $status) {
+                continue;
+            }
+            if ($status === $current || ! isset($dates[$status])) {
+                $dates[$status] = $log->created_at;
+            }
+        }
+
+        $dates[self::STATUS_RECEIVED] = $this->created_at;
+        $dates[self::STATUS_DIAGNOSING] ??= $this->diagnosed_at;
+        $dates[self::STATUS_READY_FOR_PICKUP] ??= $this->quality_checked_at ?? $this->completed_at;
+        $dates[self::TRACKING_PAYMENT_SETTLED] = $this->invoice?->isPaid() ? $this->invoice->paid_at : null;
+        $dates[self::STATUS_RELEASED] = $this->hasResolvedCustody() ? ($this->released_at ?? $dates[self::STATUS_RELEASED] ?? null) : null;
+
+        return $dates;
+    }
+
+    /** @return list<array{label: string, state: string, date: ?Carbon}> */
+    public function workspaceProgress(): array
+    {
+        $current = $this->trackingStatus();
+        $dates = $this->trackingDates();
+        $steps = [];
+        foreach (self::TRACKING_STAGES as $status => $label) {
+            $date = $dates[$status] ?? null;
+            $state = match (true) {
+                $status === $current => 'current',
+                $date !== null, $status === self::TRACKING_PAYMENT_SETTLED && $this->invoice?->isPaid() => 'recorded',
+                $status === self::STATUS_AWAITING_PARTS => 'optional',
+                default => 'unrecorded',
+            };
+            $steps[] = ['label' => $label, 'state' => $state, 'date' => $date];
+        }
+
+        return $steps;
+    }
+
+    public function hasUninstalledQuotedParts(): bool
+    {
+        $installed = $this->partsUsed->keyBy('part_id');
+
+        return collect($this->approvedQuotation?->estimated_parts)->contains(
+            fn (array $part): bool => ($installed->get($part['part_id'])?->quantity ?? 0) < (int) $part['quantity'],
+        );
+    }
+
     public function canTransitionTo(string $newStatus): bool
     {
         $allowed = self::STATUS_TRANSITIONS[$this->status] ?? self::STATUS_TRANSITIONS[self::canonicalStatus($this->status)] ?? [];
@@ -722,6 +823,16 @@ class RepairTicket extends Model
     public function canReturnToCustomer(): bool
     {
         return $this->isReturnOutcome() && $this->released_at === null;
+    }
+
+    public function scopeAtPickupCounter(Builder $query): Builder
+    {
+        return $query->whereNull('released_at')
+            ->whereIn('status', self::storedStatusesFor(self::STATUS_READY_FOR_PICKUP))
+            ->where('quotation_status', 'Approved')
+            ->where(fn (Builder $ready) => $ready->whereNotNull('quality_checked_at')->orWhere('ticket_number', 'not like', 'JOB-%'))
+            ->whereDoesntHave('latestQuotation', fn (Builder $quote) => $quote->where('approval_status', 'Pending'))
+            ->whereHas('invoice');
     }
 
     public function isEligibleForPayment(): bool
@@ -785,26 +896,6 @@ class RepairTicket extends Model
     public static function customerLabelForStatus(string $status): string
     {
         return self::PORTAL_LABELS[self::canonicalStatus($status)] ?? $status;
-    }
-
-    public function progressPercent(): int
-    {
-        return match (self::canonicalStatus($this->status)) {
-            self::STATUS_RECEIVED => 10,
-            self::STATUS_DIAGNOSING => 22,
-            self::STATUS_AWAITING_CUSTOMER_APPROVAL => 35,
-            self::STATUS_AWAITING_TECHNICIAN_ASSIGNMENT => 48,
-            self::STATUS_ASSIGNED => 58,
-            self::STATUS_ON_HOLD, self::STATUS_AWAITING_PARTS => 65,
-            self::STATUS_IN_PROGRESS => 72,
-            self::STATUS_QUALITY_CHECK => 84,
-            self::STATUS_READY_FOR_PICKUP => 92,
-            self::STATUS_RELEASED,
-            self::STATUS_ESTIMATE_DECLINED,
-            self::STATUS_CANCELLED,
-            self::STATUS_UNREPAIRABLE => 100,
-            default => 10,
-        };
     }
 
     public function customerStageLabel(): string

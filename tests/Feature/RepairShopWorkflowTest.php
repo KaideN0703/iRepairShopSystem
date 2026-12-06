@@ -258,6 +258,7 @@ class RepairShopWorkflowTest extends TestCase
 
         $this->actingAs($cashier)->post(route('invoices.release', $invoice), [
             'received_by_name' => 'Marites Dela Cruz',
+            'identity_confirmed' => '1',
         ])->assertRedirect();
 
         $this->assertSame('Released', $ticket->fresh()->status);
@@ -310,13 +311,14 @@ class RepairShopWorkflowTest extends TestCase
             ->assertJsonPath('found', true)
             ->assertJsonPath('redirect_url', route('portal.track', ['ref' => $ticket->trackingReference()], false));
 
+        $this->verifyRepairTracking($ticket);
         $this->get(route('portal.track', ['ref' => $ticket->trackingReference()]))
             ->assertOk()
             ->assertSee('Samsung Galaxy A54')
-            ->assertSee('Hello, Marites')
-            ->assertSee($ticket->portalStatusLabel())
-            ->assertSee('aria-label="Repair progress:', false)
-            ->assertDontSee('Repair timeline')
+            ->assertSee($ticket->trackingReference())
+            ->assertSee('aria-current="step"', false)
+            ->assertDontSee('role="progressbar"', false)
+            ->assertSee('Repair tracking timeline')
             ->assertDontSee('Track another repair')
             ->assertDontSee('Last four digits');
 

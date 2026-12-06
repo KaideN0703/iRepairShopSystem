@@ -95,6 +95,7 @@ class SystemAuditEndToEndTest extends TestCase
         $this->actingAs($tech)->post(route('repairs.quotations.store', $ticket), [
             'identified_problem' => 'OLED panel fractured; digitizer unresponsive.',
             'recommended_repair' => 'Replace iPhone 12 OLED display assembly.',
+            'parts_confirmed' => '1',
             'parts_summary' => $part->name,
             'parts_cost' => '2000.00',
             'labor_cost' => '500.00',
@@ -222,6 +223,7 @@ class SystemAuditEndToEndTest extends TestCase
         $this->actingAs($techA)->post(route('repairs.quotations.store', $iphone), [
             'identified_problem' => 'Broken LCD',
             'recommended_repair' => 'LCD replacement',
+            'parts_confirmed' => '1',
             'parts_cost' => '2000.00',
             'labor_cost' => '500.00',
         ])->assertSessionHasNoErrors();
@@ -229,6 +231,7 @@ class SystemAuditEndToEndTest extends TestCase
         $this->actingAs($techB)->post(route('repairs.quotations.store', $tablet), [
             'identified_problem' => 'Degraded battery',
             'recommended_repair' => 'Battery replacement',
+            'parts_confirmed' => '1',
             'parts_cost' => '1000.00',
             'labor_cost' => '500.00',
         ])->assertSessionHasNoErrors();
@@ -236,6 +239,7 @@ class SystemAuditEndToEndTest extends TestCase
         $this->actingAs($techC)->post(route('repairs.quotations.store', $laptop), [
             'identified_problem' => 'Loose speaker connector',
             'recommended_repair' => 'Speaker troubleshooting',
+            'parts_confirmed' => '1',
             'parts_cost' => '0.00',
             'labor_cost' => '500.00',
         ])->assertSessionHasNoErrors();
@@ -375,6 +379,7 @@ class SystemAuditEndToEndTest extends TestCase
         $this->actingAs($techA)->post(route('repairs.quotations.store', $laptopJob), [
             'identified_problem' => 'Dust buildup in cooling fan',
             'recommended_repair' => 'Internal cleaning and thermal repaste',
+            'parts_confirmed' => '1',
             'parts_cost' => '0',
             'labor_cost' => '800',
         ])->assertSessionHasNoErrors();
@@ -383,6 +388,7 @@ class SystemAuditEndToEndTest extends TestCase
         $this->actingAs($techA)->post(route('repairs.quotations.store', $phoneJob), [
             'identified_problem' => 'Shorted charging IC',
             'recommended_repair' => 'Replace charging IC',
+            'parts_confirmed' => '1',
             'parts_cost' => '600',
             'labor_cost' => '900',
         ])->assertSessionHasNoErrors();
@@ -421,6 +427,7 @@ class SystemAuditEndToEndTest extends TestCase
             'payment_method' => 'GCash',
             'amount_received' => '800',
             'payment_reference' => 'GC-9988',
+            'payment_verified' => '1',
         ])->assertSessionHasNoErrors();
         $this->actingAs($cashier)->post(route('invoices.release', $laptopJob->fresh()->invoice), [
             'received_by_name' => 'Returning Client',
@@ -485,6 +492,7 @@ class SystemAuditEndToEndTest extends TestCase
         $this->actingAs($techA)->post(route('repairs.quotations.store', $phoneJob), [
             'identified_problem' => 'PMIC also shorted',
             'recommended_repair' => 'Replace charging IC and PMIC',
+            'parts_confirmed' => '1',
             'parts_cost' => '1200',
             'labor_cost' => '1300',
         ])->assertSessionHasErrors('revision_reason');
@@ -492,6 +500,7 @@ class SystemAuditEndToEndTest extends TestCase
         $this->actingAs($techA)->post(route('repairs.quotations.store', $phoneJob), [
             'identified_problem' => 'PMIC also shorted',
             'recommended_repair' => 'Replace charging IC and PMIC',
+            'parts_confirmed' => '1',
             'parts_cost' => '1200',
             'labor_cost' => '1300',
             'revision_reason' => 'Secondary PMIC short detected after charging IC replacement.',
@@ -616,7 +625,7 @@ class SystemAuditEndToEndTest extends TestCase
         ])->assertSessionHasNoErrors();
         $this->assertSame('Approved', $probeJob->fresh()->quotation_status);
 
-        // AUDIT PROBE: Anonymous third party with only a legacy sequential ticket number can approve quotation without phone/OTP verification
+        // Legacy estimate approvals require phone confirmation.
         $legacyTicket = RepairTicket::query()->whereNull('repair_order_id')->first();
         if ($legacyTicket) {
             $legacyQuote = $legacyTicket->quotations()->create([
@@ -632,7 +641,14 @@ class SystemAuditEndToEndTest extends TestCase
             ]);
             $legacyTicket->update(['status' => RepairTicket::STATUS_AWAITING_CUSTOMER_APPROVAL, 'quotation_status' => 'Pending']);
             auth()->logout();
-            // Fresh session without ever visiting /track or verifying phone/OTP!
+            $this->flushSession();
+            $this->post(route('portal.quotations.decision', $legacyQuote), [
+                'ref' => $legacyTicket->ticket_number,
+                'decision' => 'Approved',
+            ])->assertSessionHas('portal_error');
+            $this->assertSame('Pending', $legacyQuote->fresh()->approval_status);
+
+            $this->verifyRepairTracking($legacyTicket);
             $this->post(route('portal.quotations.decision', $legacyQuote), [
                 'ref' => $legacyTicket->ticket_number,
                 'decision' => 'Approved',

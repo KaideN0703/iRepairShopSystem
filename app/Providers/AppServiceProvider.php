@@ -78,7 +78,9 @@ class AppServiceProvider extends ServiceProvider
             }
 
             $paymentQueueCount = 0;
-            if ($canInvoices) {
+            if ($canInvoices && $user->isCashier()) {
+                $paymentQueueCount = RepairTicket::query()->atPickupCounter()->count();
+            } elseif ($canInvoices) {
                 $paymentQueueCount = RepairTicket::query()
                     ->whereNull('released_at')
                     ->whereIn('status', RepairTicket::storedStatusesFor(RepairTicket::STATUS_READY_FOR_PICKUP))

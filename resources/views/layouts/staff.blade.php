@@ -143,24 +143,19 @@
                         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg>
                         <span class="flex-1">Dashboard</span>
                     </a>
-                    @if($canInquiriesNav)
-                        <a href="{{ route('inquiries.index') }}" class="ni {{ request()->routeIs('inquiries.*') ? 'on' : '' }}" @if(request()->routeIs('inquiries.*')) aria-current="page" @endif>
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-                            <span class="flex-1">Inquiries</span>
-                            @if(($unreadInquiriesCount ?? 0) > 0)<span class="bd">{{ $unreadInquiriesCount }}</span>@endif
-                        </a>
-                    @endif
                     @if($canInvoicesNav)
                         @php
                             $routeInvoice = request()->route('invoice');
-                            $cashierOnQueue = (request()->routeIs('invoices.index') && request()->query('tab', 'queue') === 'queue')
-                                || (request()->routeIs('invoices.show') && $routeInvoice?->repairTicket?->status !== 'Released');
+                            $cashierOnQueue = (request()->routeIs('invoices.index') && in_array(request()->query('tab', 'collect'), ['queue', 'collect', 'release', 'returns'], true))
+                                || (request()->routeIs('invoices.show') && $routeInvoice?->repairTicket?->status !== 'Released')
+                                || request()->routeIs('repair-orders.show');
                             $cashierOnHistory = (request()->routeIs('invoices.index') && in_array(request()->query('tab'), ['history', 'receipts'], true))
-                                || (request()->routeIs('invoices.show') && $routeInvoice?->repairTicket?->status === 'Released');
+                                || (request()->routeIs('invoices.show') && $routeInvoice?->repairTicket?->status === 'Released')
+                                || request()->routeIs('repair-orders.payment-receipt', 'repair-orders.release-receipt');
                         @endphp
-                        <a href="{{ route('invoices.index', ['tab' => 'queue']) }}" class="ni {{ ($cashierOnQueue || request()->routeIs('repair-orders.*')) ? 'on' : '' }}"{!! ($cashierOnQueue || request()->routeIs('repair-orders.*')) ? ' aria-current="page"' : '' !!}>
+                        <a href="{{ route('invoices.index', ['tab' => 'queue']) }}" class="ni {{ $cashierOnQueue ? 'on' : '' }}"{!! $cashierOnQueue ? ' aria-current="page"' : '' !!}>
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H6z"></path><path d="M14 3v5h5M9 13h7M9 17h7"></path></svg>
-                            <span class="flex-1">Ready for Pickup</span>
+                            <span class="flex-1">Pickup &amp; Payments</span>
                             @if(($paymentQueueCount ?? 0) > 0)<span class="bd">{{ $paymentQueueCount }}</span>@endif
                         </a>
                         <a href="{{ route('invoices.index', ['tab' => 'history']) }}" class="ni {{ $cashierOnHistory ? 'on' : '' }}"{!! $cashierOnHistory ? ' aria-current="page"' : '' !!}>
@@ -445,6 +440,20 @@
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"></path></svg>
                     <span class="flex-1">Customer portal</span>
                 </a>
+                @if($isCashier)
+                    <details>
+                        <summary class="ni cursor-pointer list-none">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h8m6 0h2M4 12h2m6 0h8M4 18h10m6 0h0"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>
+                            <span>Settings</span>
+                        </summary>
+                        <div class="grid gap-1 pl-4">
+                            <x-staff-theme-toggle class="ni w-full border-0 bg-transparent text-left" label="Switch theme" />
+                            @if($navUser->hasModuleAccess('Settings'))
+                                <a href="{{ route('settings.index') }}" class="ni">Shop settings</a>
+                            @endif
+                        </div>
+                    </details>
+                @endif
             </nav>
 
             <div class="border-t border-[var(--sidebar-border)] pt-3.5 mt-3 flex items-center gap-2.5">
@@ -558,14 +567,9 @@
                     </div>
                 </div>
 
-                <button type="button" id="theme-toggle" class="ib" title="Toggle color theme" aria-label="Toggle color theme">
-                    <span class="theme-opt theme-opt--to-light">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-                    </span>
-                    <span class="theme-opt theme-opt--to-dark">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-                    </span>
-                </button>
+                @unless($isCashier)
+                    <x-staff-theme-toggle />
+                @endunless
             </div>
         </header>
 

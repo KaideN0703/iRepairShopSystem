@@ -19,6 +19,13 @@ use Illuminate\Validation\ValidationException;
 
 class InvoicePaymentService
 {
+    public const PAYMENT_RULES = [
+        'payment_method' => ['required', 'in:Cash,GCash,Bank transfer'],
+        'amount_received' => ['required', 'numeric', 'min:0', 'max:9999999999.99', 'decimal:0,2'],
+        'payment_reference' => ['required_unless:payment_method,Cash', 'nullable', 'string', 'max:150'],
+        'payment_verified' => ['exclude_if:payment_method,Cash', 'accepted'],
+    ];
+
     public function __construct(
         public AuditService $auditService,
         public WarrantyService $warrantyService,
@@ -290,6 +297,9 @@ class InvoicePaymentService
                     'amount_received' => 'Amount received (₱'.number_format($amountReceived, 2).') is less than the approved total due (₱'.number_format($totalDue, 2).').',
                 ]);
             }
+            if ($data['payment_method'] !== 'Cash' && abs($amountReceived - $totalDue) > 0.001) {
+                throw ValidationException::withMessages(['amount_received' => 'The verified electronic payment must match the approved balance.']);
+            }
 
             $changeGiven = max(0.0, $amountReceived - $totalDue);
 
@@ -324,7 +334,9 @@ class InvoicePaymentService
 
             $this->auditService->logTicketEvent(
                 ticket: $ticket,
-                eventText: "Payment recorded ({$data['payment_method']}, ₱".number_format($totalDue, 2).") for {$lockedInvoice->invoice_number}. Awaiting handover release.",
+                eventText: "Payment recorded ({$data['payment_method']}, ₱".number_format($totalDue, 2).") for {$lockedInvoice->invoice_number}."
+                    .($data['payment_method'] === 'Cash' ? '' : ' Electronic transfer verified by cashier.')
+                    .' Awaiting handover release.',
                 user: $actor,
             );
 
@@ -356,6 +368,9 @@ class InvoicePaymentService
             $receivedInCents = (int) round((float) $data['amount_received'] * 100);
             if ($receivedInCents < $dueInCents) {
                 throw ValidationException::withMessages(['amount_received' => 'Amount received is less than the total due for the selected devices.']);
+            }
+            if ($data['payment_method'] !== 'Cash' && $receivedInCents !== $dueInCents) {
+                throw ValidationException::withMessages(['amount_received' => 'The verified electronic payment must match the total due for the selected devices.']);
             }
 
             $payment = $order->payments()->create([

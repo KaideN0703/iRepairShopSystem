@@ -127,8 +127,8 @@ class RoleAccessFlowTest extends TestCase
         $this->actingAs($cashier)
             ->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('Payment counter')
-            ->assertSee('Ready for pickup — payment queue')
+            ->assertSee('Pickup &amp; Payments', false)
+            ->assertSee('Pickup &amp; payment queue', false)
             ->assertDontSee('Low stock')
             ->assertDontSee('Income this year')
             ->assertDontSee('<div class="grp">Admin</div>', false);

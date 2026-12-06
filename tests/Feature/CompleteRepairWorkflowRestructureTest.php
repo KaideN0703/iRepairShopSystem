@@ -71,6 +71,7 @@ class CompleteRepairWorkflowRestructureTest extends TestCase
         $this->actingAs($techA)->post(route('repairs.quotations.store', $ticket), [
             'identified_problem' => 'Faulty USB-C charging port flex.',
             'recommended_repair' => 'Replace charging port assembly.',
+            'parts_confirmed' => '1',
             'parts_summary' => $part->name,
             'parts_cost' => '1500',
             'labor_cost' => '500',
@@ -146,6 +147,7 @@ class CompleteRepairWorkflowRestructureTest extends TestCase
         $this->actingAs($techB)->post(route('repairs.quotations.store', $ticket), [
             'identified_problem' => 'Charging IC also damaged.',
             'recommended_repair' => 'Replace charging port assembly and charging IC.',
+            'parts_confirmed' => '1',
             'parts_cost' => '2500',
             'labor_cost' => '1000',
             'revision_reason' => 'Shorted charging IC found during current draw test.',
@@ -157,7 +159,9 @@ class CompleteRepairWorkflowRestructureTest extends TestCase
 
         $this->get(route('portal.track', ['ref' => $ticket->trackingReference()]))
             ->assertOk()
-            ->assertSee('Pending (v2)')
+            ->assertSee('Estimate for your approval')
+            ->assertSee('3,500.00')
+            ->assertDontSee('Pending (v2)')
             ->assertDontSee('Pending (v1)');
 
         // Customer approves revised Estimate v2 via Portal -> returns to In Progress (already assigned to Tech B)

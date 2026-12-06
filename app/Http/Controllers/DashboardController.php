@@ -3,16 +3,20 @@
 namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
+use App\Models\Inquiry;
 use App\Models\Invoice;
 use App\Models\Part;
 use App\Models\RepairOrder;
+use App\Models\RepairOrderPayment;
 use App\Models\RepairTicket;
 use App\Models\RepairTicketDevice;
 use App\Models\StockMovement;
 use App\Models\User;
+use App\Models\WarrantyClaim;
 use App\Services\InventoryService;
 use App\Services\ReportAnalyticsService;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -29,16 +33,18 @@ class DashboardController extends Controller
         if ($user->isAdministrator()) {
             return $this->administratorDashboard($user);
         }
+        if ($user->isCashier()) {
+            return $this->cashierDashboard($request, $user);
+        }
 
         $isManager = $user->isManager();
-        $isCashier = $user->isCashier();
         $isTechnician = $user->isTechnician();
 
-        $canRepairs = ! $isCashier && $user->hasModuleAccess('Repairs');
+        $canRepairs = $user->hasModuleAccess('Repairs');
         $canCreateRepairs = $user->can('create', RepairTicket::class);
-        $canParts = ! $isCashier && $user->hasModuleAccess('Parts inventory');
+        $canParts = $user->hasModuleAccess('Parts inventory');
         $canManageParts = $user->can('create', Part::class);
-        $canSuppliers = ! $isCashier && $user->hasModuleAccess('Suppliers');
+        $canSuppliers = $user->hasModuleAccess('Suppliers');
         $canInvoices = ! $isTechnician && $user->hasModuleAccess('Job orders and invoices');
         $canAudit = $user->hasModuleAccess('Audit trail');
         $canReports = $user->hasModuleAccess('Reports');
@@ -198,7 +204,7 @@ class DashboardController extends Controller
             ? StockMovement::query()->latest('id')->limit(6)->get()
             : collect();
 
-        // Cashier & Manager payment/transaction monitoring
+        // Manager payment and transaction monitoring
         $paymentQueue = collect();
         $releaseQueue = collect();
         $todayTransactions = collect();
@@ -222,16 +228,6 @@ class DashboardController extends Controller
                 static fn (Invoice $inv): bool => (bool) ($inv->repairTicket?->isEligibleForRelease())
             )->values();
 
-            if ($isCashier && $searchLower !== '') {
-                $paymentQueue = $paymentQueue->filter(static function (Invoice $inv) use ($searchLower): bool {
-                    $hay = mb_strtolower(
-                        $inv->invoice_number.' '.($inv->repairTicket?->ticket_number ?? '').' '.($inv->repairTicket?->trackingReference() ?? '').' '.($inv->customer?->name ?? '').' '.($inv->repairTicket?->device?->brand_model ?? '')
-                    );
-
-                    return str_contains($hay, $searchLower);
-                })->values();
-            }
-
             $paidInvoices = $allInvoices->filter(static fn (Invoice $inv): bool => $inv->isPaid());
             $paymentsReceivedTotal = (float) $paidInvoices->sum('total_due');
             $todayTransactions = $paidInvoices
@@ -252,7 +248,6 @@ class DashboardController extends Controller
             'paymentTransactionsToday' => $todayTransactions->unique(fn (Invoice $invoice): string => $invoice->repair_order_payment_id
                 ? 'payment-'.$invoice->repair_order_payment_id : 'invoice-'.$invoice->id)->count(),
             'isManager' => $isManager,
-            'isCashier' => $isCashier,
             'isTechnician' => $isTechnician,
             'canRepairs' => $canRepairs,
             'canCreateRepairs' => $canCreateRepairs,
@@ -288,6 +283,96 @@ class DashboardController extends Controller
             'incomeSeries' => $incomeSeries,
             'ytdTotalThousands' => $ytdTotalThousands,
             'maxIncome' => $maxIncome,
+        ]);
+    }
+
+    private function cashierDashboard(Request $request, User $user): View
+    {
+        $filter = $request->query('pickup');
+        $filter = in_array($filter, ['unpaid', 'paid', 'released'], true) ? $filter : 'all';
+        $releasedToday = $filter === 'released' && $request->query('when') === 'today';
+        $search = $request->query('q');
+        $search = is_string($search) ? mb_substr(trim($search), 0, 120) : '';
+        $canInvoices = $user->can('viewAny', Invoice::class);
+        $today = today();
+        $day = [$today, $today->copy()->addDay()];
+
+        $queue = collect();
+        $metrics = [];
+        $recent = collect();
+        if ($canInvoices) {
+            $counter = RepairTicket::query()->atPickupCounter();
+            $handedOver = RepairTicket::query()->whereNotNull('released_at');
+            $handedOverToday = (clone $handedOver)->where('released_at', '>=', $day[0])->where('released_at', '<', $day[1]);
+            $settled = Invoice::query()->where('payment_status', 'Paid')->whereNotNull('paid_at');
+            $metrics = [
+                'Ready for Pickup' => [(clone $counter)->whereHas('invoice', fn (Builder $invoice) => $invoice->where('payment_status', '!=', 'Paid'))->count(), route('dashboard', ['pickup' => 'unpaid']).'#pickup-queue'],
+                'Awaiting Release' => [(clone $counter)->whereHas('invoice', fn (Builder $invoice) => $invoice->where('payment_status', 'Paid'))->count(), route('dashboard', ['pickup' => 'paid']).'#pickup-queue'],
+                "Today's Collections" => ['₱'.number_format((float) (clone $settled)->where('paid_at', '>=', $day[0])->where('paid_at', '<', $day[1])->sum('total_due'), 2), route('invoices.index', ['tab' => 'history', 'when' => 'today'])],
+                'Released Today' => [$handedOverToday->count(), route('dashboard', ['pickup' => 'released', 'when' => 'today']).'#pickup-queue'],
+            ];
+
+            $query = RepairTicket::query()->with(['customer', 'device', 'ticketDevices.device', 'invoice', 'repairOrder', 'orderRelease']);
+            if ($filter === 'released') {
+                $query->whereNotNull('released_at');
+                if ($releasedToday) {
+                    $query->where('released_at', '>=', $day[0])->where('released_at', '<', $day[1]);
+                }
+            } elseif ($filter === 'all') {
+                $query->where(fn (Builder $jobs) => $jobs->atPickupCounter()->orWhere(fn (Builder $released) => $released->whereNotNull('released_at')));
+            } else {
+                $query->atPickupCounter()->whereHas('invoice', fn (Builder $invoice) => $invoice->where('payment_status', $filter === 'paid' ? '=' : '!=', 'Paid'));
+            }
+
+            if ($search !== '') {
+                $pattern = '%'.mb_strtolower($search).'%';
+                $query->where(fn (Builder $jobs) => $jobs->whereRaw('LOWER(ticket_number) LIKE ?', [$pattern])
+                    ->orWhereHas('customer', fn (Builder $customer) => $customer->whereRaw('LOWER(name) LIKE ?', [$pattern]))
+                    ->orWhereHas('device', fn (Builder $device) => $device->whereRaw('LOWER(brand_model) LIKE ?', [$pattern]))
+                    ->orWhereHas('ticketDevices.device', fn (Builder $device) => $device->whereRaw('LOWER(brand_model) LIKE ?', [$pattern]))
+                    ->orWhereHas('invoice', fn (Builder $invoice) => $invoice->whereRaw('LOWER(invoice_number) LIKE ?', [$pattern]))
+                    ->orWhereHas('repairOrder', fn (Builder $order) => $order->whereRaw('LOWER(reference_number) LIKE ?', [$pattern])));
+            }
+
+            $queue = $query->orderByRaw('CASE WHEN released_at IS NULL THEN 0 ELSE 1 END')
+                ->latest('released_at')->latest('id')->paginate(12)->withQueryString()->fragment('pickup-queue');
+
+            $orderReceipts = RepairOrderPayment::query()->whereHas('invoices')->with('order.customer')
+                ->withSum('invoices', 'total_due')->latest()->latest('id')->limit(5)->get()
+                ->map(fn (RepairOrderPayment $payment) => [
+                    'reference' => $payment->receiptNumber(),
+                    'customer' => $payment->order->customer?->name,
+                    'method' => $payment->payment_method,
+                    'amount' => $payment->invoices_sum_total_due,
+                    'date' => $payment->created_at,
+                    'url' => route('repair-orders.payment-receipt', [$payment->order, $payment]),
+                ]);
+            $invoiceReceipts = $settled->whereNull('repair_order_payment_id')->with('customer')->latest('paid_at')->latest('id')->limit(5)->get()
+                ->map(fn (Invoice $invoice) => [
+                    'reference' => $invoice->invoice_number,
+                    'customer' => $invoice->customer?->name,
+                    'method' => $invoice->payment_method,
+                    'amount' => $invoice->total_due,
+                    'date' => $invoice->paid_at,
+                    'url' => route('invoices.show', $invoice),
+                ]);
+            $recent = $orderReceipts->concat($invoiceReceipts)->sortByDesc('date')->take(5);
+        }
+
+        return view('staff.cashier-dashboard', [
+            'canInvoices' => $canInvoices,
+            'metrics' => $metrics,
+            'queue' => $queue,
+            'filter' => $filter,
+            'releasedToday' => $releasedToday,
+            'search' => $search,
+            'recent' => $recent,
+            'canInquiries' => $user->hasModuleAccess('Inquiries'),
+            'canWarranty' => $user->hasModuleAccess('Warranty'),
+            'pendingInquiries' => $user->hasModuleAccess('Inquiries')
+                ? Inquiry::query()->whereIn('status', [Inquiry::STATUS_NEW, Inquiry::STATUS_WAITING_FOR_STAFF])->count() : null,
+            'pendingWarrantyClaims' => $user->hasModuleAccess('Warranty')
+                ? WarrantyClaim::query()->whereNotIn('status', WarrantyClaim::CLOSED_STATUSES)->count() : null,
         ]);
     }
 

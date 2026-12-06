@@ -25,7 +25,8 @@
             </tbody>
             <tfoot><tr><th scope="row" colspan="2">Total paid</th><td>₱{{ number_format((float) $payment->invoices->sum('total_due'), 2) }}</td></tr></tfoot>
         </table>
-        <p>Method {{ $payment->payment_method }} · Received ₱{{ number_format((float) $payment->amount_received, 2) }} · Change ₱{{ number_format((float) $payment->change_given, 2) }}</p>
+        <p>Method {{ $payment->payment_method }} · Received ₱{{ number_format((float) $payment->amount_received, 2) }}@if($payment->payment_method === 'Cash') · Change ₱{{ number_format((float) $payment->change_given, 2) }}@endif</p>
+        @if($payment->payment_reference)<p>Transaction reference {{ $payment->payment_reference }}</p>@endif
     @else
         <p>Received by {{ $release->recipient }}@if($release->releasedBy) · Handed over by {{ $release->releasedBy->name }}@endif</p>
         <ul>
@@ -39,6 +40,11 @@
             @endforeach
             @endif
         </ul>
+        @foreach($release->jobs as $job)
+            @if($job->warranty)
+                <p><strong>{{ $job->ticket_number }} warranty</strong> · {{ $job->warranty->durationDays() }} days from release, through {{ $job->warranty->expires_at->format('M j, Y') }}. Covers {{ $job->warranty->parts_covered }}.</p>
+            @endif
+        @endforeach
         @if($release->notes)<p>{{ $release->notes }}</p>@endif
     @endif
     <div class="no-print"><a href="{{ route('repair-orders.show', $order) }}">Back to repair order</a> <button type="button" onclick="window.print()">Print or save as PDF</button></div>

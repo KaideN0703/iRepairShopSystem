@@ -251,12 +251,9 @@
                                     <input class="input-box" id="amt" name="amount_received" type="number" step="0.01" min="{{ number_format((float) $invoice->total_due, 2, '.', '') }}" placeholder="{{ number_format((float) $invoice->total_due, 2, '.', '') }}" x-model="amountReceived" required>
                                 </div>
 
-                                <div class="fld">
-                                    <label for="ref">Reference number (for GCash or bank)</label>
-                                    <input class="input-box" id="ref" name="payment_reference" type="text" value="{{ old('payment_reference', $invoice->payment_reference) }}" placeholder="Optional for cash">
-                                </div>
+                                <x-payment-verification prefix="invoice-payment" />
 
-                                <div class="flex justify-between font-semibold pt-1">
+                                <div x-show="method === 'Cash'" class="flex justify-between font-semibold pt-1">
                                     <span>Change to give</span>
                                     <span class="tabular-nums" x-text="formatPeso(changeToGive)">₱0.00</span>
                                 </div>
@@ -320,9 +317,7 @@
                                         </svg>
                                         <div><button type="button" class="sb text-xs" @click="clearPad()">Clear signature</button></div>
                                     </div>
-                                    @if(str_starts_with($ticket->ticket_number, 'JOB-'))
-                                        <label class="flex items-start gap-2"><input type="checkbox" name="identity_confirmed" value="1" required> I verified the recipient’s identity and confirmed they accepted the device.</label>
-                                    @endif
+                                    <label class="flex items-start gap-2"><input type="checkbox" name="identity_confirmed" value="1" required> I verified the customer or authorized representative and physically handed over the device.</label>
                                     <button type="submit" class="btn btn-p w-full">Confirm handover &amp; mark Released</button>
                                 </form>
                             </div>

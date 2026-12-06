@@ -107,7 +107,7 @@ class CustomerSatisfactionIntegrationTest extends TestCase
         $this->get(route('portal.track', ['ref' => $readyForPickup->ticket_number]))
             ->assertOk()
             ->assertDontSee('Rate Your Repair Experience')
-            ->assertSee('Customer review unlocks after pickup');
+            ->assertDontSee('Customer review unlocks after pickup');
 
         // Backend strictly rejects both incomplete and repaired-but-unreleased transactions
         $this->post(route('portal.reviews.store'), [

@@ -149,6 +149,9 @@ class MultiDeviceRepairOrderTest extends TestCase
         $this->actingAs($technician)->post(route('repair-orders.pay', $order), $paymentData)->assertForbidden();
         $this->actingAs($cashier)->get(route('invoices.index', ['q' => $order->reference_number]))
             ->assertOk()->assertSee(route('repair-orders.show', $order))->assertSee('View order');
+        $this->get(route('dashboard', ['pickup' => 'unpaid', 'q' => $order->reference_number]))
+            ->assertOk()->assertSee('Pickup &amp; payment queue', false)
+            ->assertSee('Pixel 8')->assertSee('Collect Payment')->assertDontSee('Paperwhite');
         $this->get(route('repair-orders.show', $order))->assertOk()->assertSee('Confirm payment');
 
         $releaseData = ['devices' => [$phone->id], 'recipient' => 'Verified owner', 'identity_confirmed' => '1'];
@@ -157,7 +160,22 @@ class MultiDeviceRepairOrderTest extends TestCase
             ->assertSessionHasErrors();
         $this->assertSame(0, $order->payments()->count());
 
+        $this->travel(8)->days();
+        $this->post(route('repair-orders.pay', $order), [...$paymentData, 'payment_method' => 'GCash'])
+            ->assertSessionHasErrors(['payment_reference', 'payment_verified']);
+        $this->post(route('repair-orders.pay', $order), [
+            ...$paymentData, 'payment_method' => 'GCash', 'payment_reference' => 'TEST-GC-1', 'payment_verified' => '1',
+        ])->assertSessionHasErrors('amount_received');
+        $this->assertSame(0, $order->payments()->count());
         $this->post(route('repair-orders.pay', $order), $paymentData)->assertSessionHasNoErrors();
+        $this->get(route('dashboard', ['pickup' => 'paid', 'q' => $phone->invoice->invoice_number]))
+            ->assertOk()->assertSee('Completed')->assertSee('Release Device')->assertDontSee('Collect Payment')
+            ->assertViewHas('metrics', fn (array $metrics): bool => $metrics["Today's Collections"][0] === '₱500.00');
+        $paidProgress = collect($phone->fresh()->workspaceProgress());
+        $this->assertSame('Completed', $paidProgress->firstWhere('state', 'current')['label']);
+        $this->assertSame('unrecorded', $paidProgress->firstWhere('label', 'Released')['state']);
+        $this->assertSame('unrecorded', $paidProgress->firstWhere('label', 'Testing')['state']);
+        $this->assertSame('unrecorded', collect($tablet->fresh()->workspaceProgress())->firstWhere('label', 'Completed')['state']);
         $payment = $order->payments()->sole();
         $this->assertSame(100.0, (float) $payment->change_given);
         $this->assertSame($phone->id, $payment->invoices()->sole()->repair_ticket_id);
@@ -165,10 +183,17 @@ class MultiDeviceRepairOrderTest extends TestCase
         $this->get(route('repair-orders.payment-receipt', [$order, $payment]))->assertOk()->assertSee('500.00')->assertDontSee('Paperwhite');
 
         $this->post(route('repair-orders.release', $order), $releaseData)->assertSessionHasNoErrors();
+        $releasedProgress = collect($phone->fresh()->workspaceProgress());
+        $this->assertSame('Released', $releasedProgress->firstWhere('state', 'current')['label']);
+        $this->assertSame('recorded', $releasedProgress->firstWhere('label', 'Completed')['state']);
         $release = $order->releases()->sole();
         $this->assertSame($phone->id, $release->jobs()->sole()->id);
         $this->assertNotNull($phone->fresh()->warranty);
-        $this->get(route('repair-orders.release-receipt', [$order, $release]))->assertOk()->assertSee('Verified owner')->assertDontSee('Paperwhite');
+        $this->get(route('repair-orders.release-receipt', [$order, $release]))
+            ->assertOk()->assertSee('Verified owner')->assertSee('7 days from release')->assertDontSee('Paperwhite');
+        $this->get(route('dashboard', ['pickup' => 'released', 'when' => 'today', 'q' => $order->reference_number]))
+            ->assertOk()->assertSee('View receipt')->assertSee($release->acknowledgmentNumber())
+            ->assertViewHas('metrics', fn (array $metrics): bool => $metrics['Released Today'][0] === 1);
         $this->post(route('repair-orders.release', $order), $releaseData)->assertSessionHasErrors('release');
         $this->assertSame('Partially Released', app(RepairOrderService::class)->summary($order->fresh())['status']);
         $this->verifyRepairTracking($phone);

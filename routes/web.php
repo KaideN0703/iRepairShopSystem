@@ -53,7 +53,8 @@ Route::get('/', function (CustomerReviewService $reviewService) {
 Route::get('/customer-reviews', [CustomerReviewController::class, 'publicIndex'])->name('reviews.public');
 
 // Public Customer Tracking Portal (Mobile-first)
-Route::get('/track', [CustomerPortalController::class, 'show'])->name('portal.track');
+Route::get('/track', [CustomerPortalController::class, 'show'])->middleware('throttle:60,1,portal-track:')->name('portal.track');
+Route::post('/track/verify', [CustomerPortalController::class, 'verifyAccess'])->middleware('throttle:5,1,portal-verify:')->name('portal.access.verify');
 Route::get('/track/messages/{message}/attachment', [CustomerPortalController::class, 'messageAttachment'])->name('portal.messages.attachment');
 Route::post('/track/messages', [CustomerPortalController::class, 'sendMessage'])->middleware('throttle:20,1')->name('portal.messages.store');
 Route::post('/track/reviews', [CustomerReviewController::class, 'store'])->middleware('throttle:10,1')->name('portal.reviews.store');

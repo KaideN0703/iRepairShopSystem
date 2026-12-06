@@ -174,6 +174,7 @@ class BusinessWorkflowSecurityTest extends TestCase
         $this->actingAs($techA)->post(route('repairs.quotations.store', $ticket), [
             'identified_problem' => 'Damaged OLED assembly and swollen battery.',
             'recommended_repair' => 'Replace OLED panel and battery.',
+            'parts_confirmed' => '1',
             'parts_summary' => 'OLED assembly + OEM battery',
             'parts_cost' => '3200',
             'labor_cost' => '800',
@@ -234,6 +235,7 @@ class BusinessWorkflowSecurityTest extends TestCase
         $this->actingAs($techA)->post(route('repairs.quotations.store', $ticket), [
             'identified_problem' => 'Charging IC also shorted.',
             'recommended_repair' => 'Replace OLED, battery, and Tristar charging IC.',
+            'parts_confirmed' => '1',
             'parts_cost' => '4000',
             'labor_cost' => '1200',
             'service_fee' => '0',
@@ -244,6 +246,7 @@ class BusinessWorkflowSecurityTest extends TestCase
         $this->actingAs($techA)->post(route('repairs.quotations.store', $ticket), [
             'identified_problem' => 'Charging IC also shorted.',
             'recommended_repair' => 'Replace OLED, battery, and Tristar charging IC.',
+            'parts_confirmed' => '1',
             'parts_summary' => 'OLED + battery + charging IC',
             'parts_cost' => '4000',
             'labor_cost' => '1200',
@@ -319,6 +322,7 @@ class BusinessWorkflowSecurityTest extends TestCase
             'payment_method' => 'GCash',
             'amount_received' => '5200',
             'payment_reference' => 'GCASH-889912',
+            'payment_verified' => '1',
         ])->assertRedirect();
 
         $invoice->refresh();
@@ -351,7 +355,7 @@ class BusinessWorkflowSecurityTest extends TestCase
             ->assertOk()
             ->assertSee('Released')
             ->assertSee('Approved')
-            ->assertSee('Total paid')
+            ->assertSee('Amount paid')
             ->assertSee('5,200.00')
             ->assertDontSee('INTERNAL-ONLY-NOTE');
     }
@@ -383,6 +387,7 @@ class BusinessWorkflowSecurityTest extends TestCase
         $this->actingAs($techA)->post(route('repairs.quotations.store', $ticket), [
             'identified_problem' => 'Corroded mainboard power rails.',
             'recommended_repair' => 'Board-level IC rework.',
+            'parts_confirmed' => '1',
             'parts_cost' => '4500',
             'labor_cost' => '2500',
         ])->assertRedirect();
@@ -450,6 +455,7 @@ class BusinessWorkflowSecurityTest extends TestCase
         $this->actingAs($techA)->post(route('repairs.quotations.store', $ticket), [
             'identified_problem' => 'Degraded battery cell.',
             'recommended_repair' => 'Replace internal battery.',
+            'parts_confirmed' => '1',
             'parts_cost' => '2000',
             'labor_cost' => '500',
         ])->assertRedirect();
@@ -468,6 +474,7 @@ class BusinessWorkflowSecurityTest extends TestCase
         $this->actingAs($techA)->post(route('repairs.quotations.store', $ticket), [
             'identified_problem' => 'Worn fan bearing found during teardown.',
             'recommended_repair' => 'Battery + cooling fan assembly replacement.',
+            'parts_confirmed' => '1',
             'parts_cost' => '3500',
             'labor_cost' => '1000',
             'revision_reason' => 'Noisy cooling fan bearing.',
@@ -623,7 +630,7 @@ class BusinessWorkflowSecurityTest extends TestCase
             ->get(route('repairs.show', $ticket))
             ->assertOk()
             ->assertSee('Operations Manager')
-            ->assertSee('Technician assignment')
+            ->assertSee('Device Status Progress')
             ->assertDontSee('Save inspection &amp; diagnosis', false)
             ->assertDontSee('Save progress update');
 

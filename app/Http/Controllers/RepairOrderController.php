@@ -98,9 +98,7 @@ class RepairOrderController extends Controller
         $data = $request->validate([
             'devices' => ['required', 'array', 'min:1', 'max:25'],
             'devices.*' => ['required', 'integer', 'distinct'],
-            'payment_method' => ['required', 'in:Cash,GCash,Bank transfer'],
-            'amount_received' => ['required', 'numeric', 'min:0', 'max:9999999999.99', 'decimal:0,2'],
-            'payment_reference' => ['nullable', 'string', 'max:150'],
+            ...InvoicePaymentService::PAYMENT_RULES,
         ]);
 
         $payment = $this->payments->recordOrderPayment($repairOrder, array_map('intval', $data['devices']), $data, $request->user());
@@ -139,7 +137,7 @@ class RepairOrderController extends Controller
     public function releaseReceipt(RepairOrder $repairOrder, int $release): View
     {
         Gate::authorize('viewAny', Invoice::class);
-        $transaction = $repairOrder->releases()->with(['jobs.device', 'jobs.ticketDevices.device', 'releasedBy'])->findOrFail($release);
+        $transaction = $repairOrder->releases()->with(['jobs.device', 'jobs.ticketDevices.device', 'jobs.warranty', 'releasedBy'])->findOrFail($release);
 
         return view('repairs.order-transaction', ['order' => $repairOrder, 'payment' => null, 'release' => $transaction]);
     }

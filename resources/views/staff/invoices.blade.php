@@ -21,13 +21,14 @@
                 <div class="mb-1"><span class="chip dg">Read-only monitoring</span></div>
             @endif
             <h1 class="hd text-[28px] sm:text-[32px] leading-[1.12]">
-                {{ $user->isCashier() ? 'Counter queue & receipts' : 'Transactions & invoices' }}
+                {{ $user->isCashier() ? ($historyToday ? 'Today’s transactions' : ($tab === 'history' ? 'Transactions & receipts' : 'Pickup & payments')) : 'Transactions & invoices' }}
             </h1>
         </div>
         <div class="flex gap-2.5 flex-wrap items-center no-print">
             <search>
                 <form action="{{ route('invoices.index') }}" method="GET" class="flex gap-2 flex-wrap items-center">
                     <input type="hidden" name="tab" value="{{ $tab }}">
+                    @if($historyToday) <input type="hidden" name="when" value="today"> @endif
                     <label for="invoices-search" class="visually-hidden">Search payment queue or invoices</label>
                     <input id="invoices-search" class="input-box w-full sm:w-64" type="search" name="q" placeholder="Ref #, invoice, customer, device" value="{{ $search }}">
                     <button type="submit" class="btn btn-q">Search</button>

@@ -444,7 +444,7 @@ class RepairTicketService
     /**
      * Prepare an initial or revised repair quotation (Steps 5 & 8).
      *
-     * @param  array{identified_problem?: ?string, recommended_repair?: ?string, parts_summary?: ?string, diagnosis_notes?: ?string, parts_cost?: float|string|null, labor_cost?: float|string|null, service_fee?: float|string|null, discount?: float|string|null, revision_reason?: ?string, zero_cost_reason?: ?string, estimated_parts?: list<array{part_id: int, quantity: int}>, decision?: ?string, estimate_version?: int|string, decision_method?: ?string, approved_total?: float|string, decision_notes?: ?string}  $data
+     * @param  array{identified_problem?: ?string, recommended_repair?: ?string, parts_summary?: ?string, diagnosis_notes?: ?string, parts_cost?: float|string|null, labor_cost?: float|string|null, service_fee?: float|string|null, discount?: float|string|null, revision_reason?: ?string, zero_cost_reason?: ?string, estimated_parts?: list<array{part_id: int, quantity: int}>, parts_confirmed?: bool|string, decision?: ?string, estimate_version?: int|string, decision_method?: ?string, approved_total?: float|string, decision_notes?: ?string}  $data
      */
     public function createQuotation(RepairTicket $ticket, array $data, User $actor): RepairQuotation
     {
@@ -505,6 +505,11 @@ class RepairTicketService
 
                     foreach ($qtyByPartId as $partId => $qty) {
                         $part = $catalogParts->get($partId);
+                        if (! $lockedTicket->acceptsQuotedPart($part)) {
+                            throw ValidationException::withMessages([
+                                'estimated_parts' => "{$part->name} is not listed as compatible with this device. Verify the model and select a compatible part.",
+                            ]);
+                        }
                         if ((int) $part->stock_quantity < $qty) {
                             throw ValidationException::withMessages([
                                 'estimated_parts' => "Insufficient stock for {$part->name}: requested {$qty}, only {$part->stock_quantity} available in inventory.",
@@ -552,6 +557,11 @@ class RepairTicketService
             $diagnosisNotes = trim((string) ($data['diagnosis_notes'] ?? ''));
             $identifiedProblem = trim((string) ($data['identified_problem'] ?? $lockedTicket->findings ?? ''));
             $recommendedRepair = trim((string) ($data['recommended_repair'] ?? $lockedTicket->recommended_repair ?? ''));
+            if (($structuredEstimatedParts !== [] || $resolvedPartsSummary !== '' || $partsCost > 0) && empty($data['parts_confirmed'])) {
+                throw ValidationException::withMessages([
+                    'parts_confirmed' => 'Confirm the replacement parts fit this device and are needed for the diagnosed problem.',
+                ]);
+            }
             $resolvedNotes = $diagnosisNotes !== ''
                 ? $diagnosisNotes
                 : ($zeroCostReason !== '' ? "Zero-cost justification: {$zeroCostReason}" : null);
@@ -1019,6 +1029,10 @@ class RepairTicketService
                 throw ValidationException::withMessages([
                     'status' => 'A Manager must assign a repair technician before repair work can start.',
                 ]);
+            }
+
+            if (in_array($newStatus, [RepairTicket::STATUS_QUALITY_CHECK, RepairTicket::STATUS_READY_FOR_PICKUP], true) && $lockedTicket->hasUninstalledQuotedParts()) {
+                throw ValidationException::withMessages(['status' => 'Record installation of all required replacement parts before testing or completing the repair.']);
             }
 
             if ($newStatus === RepairTicket::STATUS_READY_FOR_PICKUP) {

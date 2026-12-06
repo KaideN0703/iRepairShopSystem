@@ -40,6 +40,7 @@ class InvoiceController extends Controller
         if (! in_array($tab, $validTabs, true)) {
             $tab = $defaultTab;
         }
+        $historyToday = $tab === 'history' && $request->query('when') === 'today';
 
         $allInvoices = Invoice::query()
             ->with(['customer', 'repairTicket.device', 'repairTicket.repairOrder', 'repairTicket.quotations', 'approvedQuotation', 'processedBy'])
@@ -76,6 +77,9 @@ class InvoiceController extends Controller
 
                 return str_contains($hay, $searchLower);
             })->values();
+        if ($historyToday) {
+            $filtered = $filtered->filter(fn (Invoice $invoice): bool => $invoice->paid_at?->isToday() ?? false)->values();
+        }
 
         $paidTodayTotal = (float) $paidInvoices
             ->filter(static fn (Invoice $inv): bool => $inv->paid_at !== null && $inv->paid_at->isToday())
@@ -104,6 +108,7 @@ class InvoiceController extends Controller
             'returnCount' => $returnCount,
             'invoices' => $filtered,
             'tab' => $tab,
+            'historyToday' => $historyToday,
             'tabs' => $validTabs,
             'totalInvoicesCount' => $user->isCashier() ? $awaitingPayment->count() + $paidInvoices->count() : $allInvoices->count(),
             'awaitingPaymentCount' => $awaitingPayment->count(),
@@ -207,11 +212,7 @@ class InvoiceController extends Controller
     {
         Gate::authorize('recordPayment', $invoice);
 
-        $validated = $request->validate([
-            'payment_method' => ['required', 'in:Cash,GCash,Bank transfer'],
-            'amount_received' => ['required', 'numeric', 'min:0', 'max:9999999999.99', 'decimal:0,2'],
-            'payment_reference' => ['nullable', 'string', 'max:150'],
-        ]);
+        $validated = $request->validate(InvoicePaymentService::PAYMENT_RULES);
 
         $updated = $this->invoicePaymentService->recordPayment($invoice, $validated, $request->user());
 
@@ -225,7 +226,7 @@ class InvoiceController extends Controller
         Gate::authorize('releaseDevice', $invoice);
 
         $validated = $request->validate([
-            'identity_confirmed' => [str_starts_with($invoice->repairTicket->ticket_number, 'JOB-') ? 'accepted' : 'nullable'],
+            'identity_confirmed' => ['accepted'],
             'received_by_name' => ['nullable', 'string', 'max:255'],
             'signature_svg_path' => ['nullable', 'string', 'max:30000'],
             'returned_accessories' => ['nullable', 'string', 'max:255'],

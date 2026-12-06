@@ -459,6 +459,7 @@ class UxAndWorkflowAuditFixesTest extends TestCase
             ->post(route('repairs.quotations.store', $ticket), [
                 'identified_problem' => 'Degraded battery cells and loose flex connector',
                 'recommended_repair' => 'Install OEM battery and reseat power connector',
+                'parts_confirmed' => '1',
                 'parts_summary' => $part->name,
                 'parts_cost' => (float) $part->selling_price,
                 'labor_cost' => 650,
@@ -588,6 +589,7 @@ class UxAndWorkflowAuditFixesTest extends TestCase
             ->post(route('repairs.quotations.store', $ticket), [
                 'identified_problem' => 'Corroded PMIC',
                 'recommended_repair' => 'Board-level IC replacement',
+                'parts_confirmed' => '1',
                 'parts_cost' => 1500,
                 'labor_cost' => 1800,
                 'service_fee' => 0,
@@ -631,7 +633,7 @@ class UxAndWorkflowAuditFixesTest extends TestCase
         $this->actingAs($admin)
             ->get(route('repairs.show', $ticket))
             ->assertOk()
-            ->assertSee('Technician assignment', false)
+            ->assertSee('Device Status Progress')
             ->assertSee('Schedule &amp; accountability', false)
             ->assertSee('Save schedule', false)
             ->assertSee('Customer slip')
@@ -663,7 +665,7 @@ class UxAndWorkflowAuditFixesTest extends TestCase
             ->get(route('repairs.show', $ticket))
             ->assertOk()
             ->assertSee('Operations Manager')
-            ->assertSee('Technician assignment')
+            ->assertSee('Device Status Progress')
             ->assertDontSee('Save schedule')
             ->assertDontSee('Save inspection &amp; diagnosis', false)
             ->assertDontSee('Save progress update');
