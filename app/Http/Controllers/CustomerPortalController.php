@@ -68,7 +68,9 @@ class CustomerPortalController extends Controller
                 $ticket = $anchor;
             }
 
-            $this->customerPortalService->grantAccess($request, $anchor);
+            if (! $this->customerPortalService->requiresPhoneVerification($anchor)) {
+                $this->customerPortalService->grantAccess($request, $anchor);
+            }
             if ($order !== null) {
                 $jobs = $order->jobs()->where('customer_id', $order->customer_id)
                     ->with(['device', 'invoice', 'latestQuotation', 'approvedQuotation', 'ticketDevices.device'])
@@ -113,7 +115,7 @@ class CustomerPortalController extends Controller
             'phone' => ['required', 'string', 'max:30'],
         ]);
         $ticket = $this->customerPortalService->findReference($data['ref']);
-        abort_unless($ticket && $ticket->repair_order_id === null, 404);
+        abort_unless($ticket && $this->customerPortalService->requiresPhoneVerification($ticket), 404);
 
         $destination = to_route('portal.track', ['ref' => $ticket->trackingReference()]);
         if (! $this->customerPortalService->verifyLegacyAccess($request, $ticket, $data['phone'])) {

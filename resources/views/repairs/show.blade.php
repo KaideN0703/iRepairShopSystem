@@ -698,8 +698,8 @@
                                                 <option value="">Choose a replacement part…</option>
                                                 <template x-for="p in catalogParts" :key="p.id">
                                                     <option :value="p.id"
-                                                            :disabled="p.stock_quantity <= 0 || !p.compatible"
-                                                            x-text="p.option_label + (p.compatible ? '' : ' · Model mismatch')"></option>
+                                                            :disabled="p.stock_quantity <= 0"
+                                                            x-text="p.option_label + (p.compatible ? '' : ' · Verify fit')"></option>
                                                 </template>
                                             </select>
                                         </div>

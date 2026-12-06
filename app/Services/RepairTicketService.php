@@ -88,12 +88,13 @@ class RepairTicketService
         User $actor,
         ?string $intakeKey = null,
         bool $notifyIntake = true,
+        bool $preserveCustomerDetails = false,
     ): array {
         if ($devicesData === []) {
             throw ValidationException::withMessages(['devices' => 'Register at least one device.']);
         }
 
-        return DB::transaction(function () use ($customerData, $devicesData, $estimateAgreed, $actor, $intakeKey, $notifyIntake): array {
+        return DB::transaction(function () use ($customerData, $devicesData, $estimateAgreed, $actor, $intakeKey, $notifyIntake, $preserveCustomerDetails): array {
             if ($intakeKey !== null) {
                 $existingOrder = RepairOrder::query()->where('intake_key', $intakeKey)->first();
                 if ($existingOrder !== null) {
@@ -155,11 +156,13 @@ class RepairTicketService
                 }
 
                 $customer = Customer::query()->findOrFail($customerData['customer_id']);
-                $customer->update(array_merge([
-                    'mobile' => $mobile,
-                    'email' => $email ?: $customer->email,
-                    'address' => $address ?: $customer->address,
-                ], $structuredAddressFields));
+                if (! $preserveCustomerDetails) {
+                    $customer->update(array_merge([
+                        'mobile' => $mobile,
+                        'email' => $email ?: $customer->email,
+                        'address' => $address ?: $customer->address,
+                    ], $structuredAddressFields));
+                }
             } else {
                 $customerName = trim((string) ($customerData['name'] ?? ''));
                 if ($customerName === '') {
@@ -168,14 +171,13 @@ class RepairTicketService
                     ]);
                 }
 
-                $normalizedMobile = Customer::normalizeMobile($mobile);
                 $contactErrors = [];
 
-                if ($email !== null && Customer::query()->whereRaw('LOWER(email) = ?', [mb_strtolower($email)])->exists()) {
+                if ($email !== null && Customer::query()->withContactEmail($email)->exists()) {
                     $contactErrors['email'] = 'This email address already belongs to a customer. Use a different email or select Existing customer.';
                 }
 
-                if (strlen($normalizedMobile) >= 7 && Customer::query()->where('mobile_normalized', $normalizedMobile)->exists()) {
+                if (Customer::query()->withContactMobile($mobile)->exists()) {
                     $contactErrors['mobile'] = 'This mobile number already belongs to a customer. Use a different number or select Existing customer.';
                 }
 
@@ -191,7 +193,7 @@ class RepairTicketService
                 ], $structuredAddressFields));
             }
 
-            if ($normalizedAddresses !== []) {
+            if (! $preserveCustomerDetails && $normalizedAddresses !== []) {
                 $customer->syncAddresses($normalizedAddresses);
             }
 
@@ -505,11 +507,6 @@ class RepairTicketService
 
                     foreach ($qtyByPartId as $partId => $qty) {
                         $part = $catalogParts->get($partId);
-                        if (! $lockedTicket->acceptsQuotedPart($part)) {
-                            throw ValidationException::withMessages([
-                                'estimated_parts' => "{$part->name} is not listed as compatible with this device. Verify the model and select a compatible part.",
-                            ]);
-                        }
                         if ((int) $part->stock_quantity < $qty) {
                             throw ValidationException::withMessages([
                                 'estimated_parts' => "Insufficient stock for {$part->name}: requested {$qty}, only {$part->stock_quantity} available in inventory.",

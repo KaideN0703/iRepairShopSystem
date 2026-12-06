@@ -58,6 +58,28 @@ class RepairShopWorkflowTest extends TestCase
         );
     }
 
+    public function test_failed_sign_ins_lock_only_that_account_and_explain_the_wait(): void
+    {
+        foreach (range(1, 5) as $attempt) {
+            $this->post(route('login.submit'), ['email' => 'lea@irepair.com', 'password' => 'wrong-password'])
+                ->assertSessionHas('auth_error', 'Incorrect email or password. Try again, or ask your administrator to reset it.');
+        }
+
+        $this->post(route('login.submit'), ['email' => 'lea@irepair.com', 'password' => 'password'])
+            ->assertSessionHas('auth_error', fn (string $message): bool => str_starts_with($message, 'Too many failed sign-in attempts.'));
+        $this->assertGuest();
+
+        foreach (['admin@irepair.com', 'jun@irepair.com', 'cashier@irepair.com', 'inventory@irepair.com', 'lea@irepair.com'] as $email) {
+            if ($email === 'lea@irepair.com') {
+                $this->travel(61)->seconds();
+            }
+
+            $this->post(route('login.submit'), ['email' => $email, 'password' => 'password'])
+                ->assertRedirect(route('dashboard'));
+            $this->post(route('logout'));
+        }
+    }
+
     public function test_all_staff_portal_modules_and_merged_views_render_cleanly(): void
     {
         $admin = User::query()->where('email', 'admin@irepair.com')->firstOrFail();
@@ -803,6 +825,24 @@ class RepairShopWorkflowTest extends TestCase
 
         $response->assertHeader('content-disposition');
         $this->assertStringContainsString($backup->filename, (string) $response->headers->get('content-disposition'));
+    }
+
+    public function test_restore_reports_failure_instead_of_success_when_nothing_can_be_restored(): void
+    {
+        $admin = User::query()->where('email', 'admin@irepair.com')->firstOrFail();
+        $incompatible = app(BackupService::class)->createBackup('Local', $admin);
+        $missing = DatabaseBackup::query()->create(['name' => 'Lost backup', 'filename' => 'backup_missing_file.sqlite', 'destination' => 'Local', 'size_label' => '1 KB']);
+        $backupCount = DatabaseBackup::query()->count();
+
+        $this->actingAs($admin)->post(route('backups.restore', $missing))
+            ->assertSessionHasErrors(['backup' => 'The file for Lost backup is missing. Nothing was restored.']);
+        $this->post(route('backups.restore', $incompatible))
+            ->assertSessionHasErrors('backup')
+            ->assertSessionMissing('status_message');
+
+        $this->assertSame($backupCount, DatabaseBackup::query()->count());
+        $this->assertFalse(AuditLog::query()->where('action_text', 'like', 'Database restored%')->exists());
+        File::delete(storage_path('app/backups/'.$incompatible->filename));
     }
 
     public function test_database_backup_mailable_renders_plain_professional_email_with_attachment(): void

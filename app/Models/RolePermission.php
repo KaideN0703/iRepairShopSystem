@@ -32,6 +32,11 @@ class RolePermission extends Model
     public const LOCKED_MODULES = ['Dashboard'];
 
     /**
+     * Modules that control other staff access. Granting them would let a role raise its own permissions.
+     */
+    public const ADMINISTRATOR_ONLY_MODULES = ['Users and roles'];
+
+    /**
      * @var array<string, array<string, bool>>|null
      */
     private static ?array $cache = null;
@@ -62,7 +67,8 @@ class RolePermission extends Model
         $normalizedRole = str_starts_with($role, 'Cashier') ? 'Cashier' : $role;
 
         return in_array($normalizedRole, self::LOCKED_ROLES, true)
-            || in_array($module, self::LOCKED_MODULES, true);
+            || in_array($module, self::LOCKED_MODULES, true)
+            || in_array($module, self::ADMINISTRATOR_ONLY_MODULES, true);
     }
 
     public static function isAllowed(string $module, string $role): bool
@@ -71,6 +77,10 @@ class RolePermission extends Model
 
         if ($normalizedRole === 'Administrator' || $module === 'Dashboard') {
             return true;
+        }
+
+        if (in_array($module, self::ADMINISTRATOR_ONLY_MODULES, true)) {
+            return false;
         }
 
         if (self::$cache === null) {

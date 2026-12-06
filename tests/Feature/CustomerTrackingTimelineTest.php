@@ -6,6 +6,7 @@ use App\Models\Customer;
 use App\Models\RepairOrder;
 use App\Models\RepairTicket;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -13,12 +14,21 @@ class CustomerTrackingTimelineTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_legacy_reference_requires_phone_confirmation_before_exposing_repair_details(): void
+    #[DataProvider('legacyReferences')]
+    public function test_legacy_reference_requires_phone_confirmation_before_exposing_repair_details(bool $migrated): void
     {
         $ticket = RepairTicket::factory()->create(['problem_description' => 'Private fault description']);
+        if ($migrated) {
+            $order = RepairOrder::query()->create([
+                'customer_id' => $ticket->customer_id,
+                'reference_number' => $ticket->ticket_number,
+            ]);
+            DB::table('repair_tickets')->where('id', $ticket->id)->update(['repair_order_id' => $order->id]);
+        }
         $route = route('portal.track', ['ref' => $ticket->ticket_number]);
 
-        $this->get($route)
+        $oldAccessKey = 'repair_access_'.hash('sha256', $ticket->ticket_number.':'.$ticket->customer_id.':'.$ticket->customer->mobile);
+        $this->withSession([$oldAccessKey => now()->addHour()->timestamp])->get($route)
             ->assertOk()
             ->assertSee('Confirm your repair')
             ->assertDontSee('Private fault description');
@@ -31,6 +41,11 @@ class CustomerTrackingTimelineTest extends TestCase
         $this->post(route('portal.access.verify'), ['ref' => $ticket->ticket_number, 'phone' => $ticket->customer->mobile])
             ->assertRedirect($route);
         $this->get($route)->assertSee('Private fault description');
+    }
+
+    public static function legacyReferences(): array
+    {
+        return ['standalone ticket' => [false], 'migrated order' => [true]];
     }
 
     #[DataProvider('trackingStages')]

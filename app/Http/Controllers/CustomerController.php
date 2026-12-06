@@ -100,69 +100,74 @@ class CustomerController extends Controller
 
         $mobile = trim($validated['mobile']);
         $email = trim((string) ($validated['email'] ?? '')) ?: null;
-        $normalizedMobile = Customer::normalizeMobile($mobile);
 
-        $existing = null;
-        if ($email !== null) {
-            $existing = Customer::query()->whereRaw('LOWER(email) = ?', [mb_strtolower($email)])->first();
-        }
+        return Customer::withContactWriteLock(function () use ($request, $validated, $resolvedPsgc, $mobile, $email): RedirectResponse {
+            $existing = null;
+            if ($email !== null) {
+                $existing = Customer::query()->withContactEmail($email)->first();
+            }
 
-        if ($existing === null && strlen($normalizedMobile) >= 7) {
-            $existing = Customer::query()
-                ->where('mobile_normalized', $normalizedMobile)
-                ->first();
-        }
+            if ($existing === null) {
+                $existing = Customer::query()
+                    ->withContactMobile($mobile)
+                    ->first();
+            }
 
-        if ($existing !== null) {
-            return redirect()
-                ->route('repairs.create', ['customer_id' => $existing->id])
-                ->with('status_message', "Existing customer {$existing->name} found — reused to avoid duplicate records.");
-        }
+            if ($existing !== null) {
+                if (! $request->user()->can('viewAny', Customer::class)) {
+                    return back()->withErrors(['mobile' => 'These contact details are already registered.'])->withInput();
+                }
 
-        $composed = implode(', ', array_filter([
-            trim((string) ($validated['barangay'] ?? '')),
-            trim((string) ($validated['municipality_city'] ?? '')),
-        ], static fn (string $v): bool => $v !== ''));
+                return redirect()
+                    ->route('repairs.create', ['customer_id' => $existing->id])
+                    ->with('status_message', "Existing customer {$existing->name} found — reused to avoid duplicate records.");
+            }
 
-        $addressesPayload = $this->extractAddressesPayload($validated);
-        $primaryAddress = $resolvedPsgc['has_structured']
-            ? $resolvedPsgc['formatted_address']
-            : ($composed !== ''
-                ? $composed
-                : ($addressesPayload !== [] ? $addressesPayload[0]['address'] : (trim((string) ($validated['address'] ?? '')) ?: null)));
+            $composed = implode(', ', array_filter([
+                trim((string) ($validated['barangay'] ?? '')),
+                trim((string) ($validated['municipality_city'] ?? '')),
+            ], static fn (string $v): bool => $v !== ''));
 
-        $customer = Customer::query()->create([
-            'name' => trim($validated['name']),
-            'mobile' => $mobile,
-            'email' => $email,
-            'address' => $primaryAddress,
-            'region_id' => $resolvedPsgc['region_id'],
-            'province_id' => $resolvedPsgc['province_id'],
-            'city_municipality_id' => $resolvedPsgc['city_municipality_id'],
-            'barangay_id' => $resolvedPsgc['barangay_id'],
-            'street_address' => $resolvedPsgc['street_address'],
-            'address_needs_review' => $resolvedPsgc['address_needs_review'],
-        ]);
+            $addressesPayload = $this->extractAddressesPayload($validated);
+            $primaryAddress = $resolvedPsgc['has_structured']
+                ? $resolvedPsgc['formatted_address']
+                : ($composed !== ''
+                    ? $composed
+                    : ($addressesPayload !== [] ? $addressesPayload[0]['address'] : (trim((string) ($validated['address'] ?? '')) ?: null)));
 
-        if ($addressesPayload !== [] && ! $resolvedPsgc['has_structured'] && $composed === '') {
-            $customer->syncAddresses($addressesPayload);
-        } elseif ($primaryAddress !== null) {
-            $customer->syncAddresses([['label' => 'Primary', 'address' => $primaryAddress, 'is_primary' => true]]);
-        }
-
-        if (! empty($validated['device_owned'])) {
-            Device::query()->create([
-                'customer_id' => $customer->id,
-                'type' => 'Phone',
-                'brand_model' => trim($validated['device_owned']),
+            $customer = Customer::query()->create([
+                'name' => trim($validated['name']),
+                'mobile' => $mobile,
+                'email' => $email,
+                'address' => $primaryAddress,
+                'region_id' => $resolvedPsgc['region_id'],
+                'province_id' => $resolvedPsgc['province_id'],
+                'city_municipality_id' => $resolvedPsgc['city_municipality_id'],
+                'barangay_id' => $resolvedPsgc['barangay_id'],
+                'street_address' => $resolvedPsgc['street_address'],
+                'address_needs_review' => $resolvedPsgc['address_needs_review'],
             ]);
-        }
 
-        $this->auditService->log('user', "{$request->user()->name} registered customer {$customer->name}.", user: $request->user());
+            if ($addressesPayload !== [] && ! $resolvedPsgc['has_structured'] && $composed === '') {
+                $customer->syncAddresses($addressesPayload);
+            } elseif ($primaryAddress !== null) {
+                $customer->syncAddresses([['label' => 'Primary', 'address' => $primaryAddress, 'is_primary' => true]]);
+            }
 
-        return redirect()
-            ->route('repairs.create', ['customer_id' => $customer->id])
-            ->with('status_message', "Customer {$customer->name} registered. Proceed with new repair intake.");
+            if (! empty($validated['device_owned'])) {
+                Device::query()->create([
+                    'customer_id' => $customer->id,
+                    'type' => 'Phone',
+                    'brand_model' => trim($validated['device_owned']),
+                ]);
+            }
+
+            $this->auditService->log('user', "{$request->user()->name} registered customer {$customer->name}.", user: $request->user());
+
+            return redirect()
+                ->route('repairs.create', ['customer_id' => $customer->id])
+                ->with('status_message', "Customer {$customer->name} registered. Proceed with new repair intake.");
+        });
     }
 
     public function update(Request $request, Customer $customer): RedirectResponse
@@ -192,88 +197,87 @@ class CustomerController extends Controller
 
         $mobile = trim($validated['mobile']);
         $email = trim((string) ($validated['email'] ?? '')) ?: null;
-        $normalizedMobile = Customer::normalizeMobile($mobile);
 
-        if ($email !== null) {
-            $duplicateEmail = Customer::query()
-                ->where('id', '!=', $customer->id)
-                ->whereRaw('LOWER(email) = ?', [mb_strtolower($email)])
-                ->exists();
-            if ($duplicateEmail) {
-                return back()->withErrors(['email' => 'Another customer already uses this email address.'])->withInput();
+        return Customer::withContactWriteLock(function () use ($request, $customer, $validated, $resolvedPsgc, $mobile, $email): RedirectResponse {
+            if ($email !== null) {
+                $duplicateEmail = Customer::query()
+                    ->where('id', '!=', $customer->id)
+                    ->withContactEmail($email)
+                    ->exists();
+                if ($duplicateEmail) {
+                    return back()->withErrors(['email' => 'Another customer already uses this email address.'])->withInput();
+                }
             }
-        }
 
-        if (strlen($normalizedMobile) >= 7) {
             $duplicateMobile = Customer::query()
                 ->where('id', '!=', $customer->id)
-                ->where('mobile_normalized', $normalizedMobile)
+                ->withContactMobile($mobile)
                 ->exists();
             if ($duplicateMobile) {
                 return back()->withErrors(['mobile' => 'Another customer already uses this mobile number.'])->withInput();
             }
-        }
 
-        $composed = implode(', ', array_filter([
-            trim((string) ($validated['barangay'] ?? '')),
-            trim((string) ($validated['municipality_city'] ?? '')),
-        ], static fn (string $v): bool => $v !== ''));
+            $composed = implode(', ', array_filter([
+                trim((string) ($validated['barangay'] ?? '')),
+                trim((string) ($validated['municipality_city'] ?? '')),
+            ], static fn (string $v): bool => $v !== ''));
 
-        $addressesPayload = $this->extractAddressesPayload($validated);
-        $fallbackAddress = $resolvedPsgc['has_structured']
-            ? $resolvedPsgc['formatted_address']
-            : ($composed !== ''
-                ? $composed
-                : (trim((string) ($validated['address'] ?? '')) ?: null));
+            $addressesPayload = $this->extractAddressesPayload($validated);
+            $fallbackAddress = $resolvedPsgc['has_structured']
+                ? $resolvedPsgc['formatted_address']
+                : ($composed !== ''
+                    ? $composed
+                    : (trim((string) ($validated['address'] ?? '')) ?: null));
 
-        $updatePayload = [
-            'name' => trim($validated['name']),
-            'mobile' => $mobile,
-            'email' => $email,
-            'address' => ($addressesPayload !== [] && ! $resolvedPsgc['has_structured'] && $composed === '')
-                ? $addressesPayload[0]['address']
-                : ($fallbackAddress ?? $customer->address),
-        ];
+            $updatePayload = [
+                'name' => trim($validated['name']),
+                'mobile' => $mobile,
+                'email' => $email,
+                'address' => ($addressesPayload !== [] && ! $resolvedPsgc['has_structured'] && $composed === '')
+                    ? $addressesPayload[0]['address']
+                    : ($fallbackAddress ?? $customer->address),
+            ];
 
-        if ($resolvedPsgc['has_structured']) {
-            $updatePayload['region_id'] = $resolvedPsgc['region_id'];
-            $updatePayload['province_id'] = $resolvedPsgc['province_id'];
-            $updatePayload['city_municipality_id'] = $resolvedPsgc['city_municipality_id'];
-            $updatePayload['barangay_id'] = $resolvedPsgc['barangay_id'];
-            $updatePayload['street_address'] = $resolvedPsgc['street_address'];
-            $updatePayload['address_needs_review'] = false;
-        }
+            if ($resolvedPsgc['has_structured']) {
+                $updatePayload['region_id'] = $resolvedPsgc['region_id'];
+                $updatePayload['province_id'] = $resolvedPsgc['province_id'];
+                $updatePayload['city_municipality_id'] = $resolvedPsgc['city_municipality_id'];
+                $updatePayload['barangay_id'] = $resolvedPsgc['barangay_id'];
+                $updatePayload['street_address'] = $resolvedPsgc['street_address'];
+                $updatePayload['address_needs_review'] = false;
+            }
 
-        $customer->update($updatePayload);
+            $customer->update($updatePayload);
 
-        if ($addressesPayload !== [] && ! $resolvedPsgc['has_structured'] && $composed === '') {
-            $customer->syncAddresses($addressesPayload);
-        } elseif ($fallbackAddress !== null) {
-            $primaryRecord = $customer->addresses()->where('is_primary', true)->first();
-            if ($primaryRecord !== null) {
-                $primaryRecord->update(['address' => $fallbackAddress]);
-            } else {
-                $customer->addresses()->create([
-                    'label' => 'Primary',
-                    'address' => $fallbackAddress,
-                    'is_primary' => true,
+            if ($addressesPayload !== [] && ! $resolvedPsgc['has_structured'] && $composed === '') {
+                $customer->syncAddresses($addressesPayload);
+            } elseif ($fallbackAddress !== null) {
+                $primaryRecord = $customer->addresses()->where('is_primary', true)->first();
+                if ($primaryRecord !== null) {
+                    $primaryRecord->update(['address' => $fallbackAddress]);
+                } else {
+                    $customer->addresses()->create([
+                        'label' => 'Primary',
+                        'address' => $fallbackAddress,
+                        'is_primary' => true,
+                    ]);
+                }
+            }
+
+            if (! empty($validated['device_owned'])) {
+                Device::query()->create([
+                    'customer_id' => $customer->id,
+                    'type' => 'Phone',
+                    'brand_model' => trim($validated['device_owned']),
                 ]);
             }
-        }
 
-        if (! empty($validated['device_owned'])) {
-            Device::query()->create([
-                'customer_id' => $customer->id,
-                'type' => 'Phone',
-                'brand_model' => trim($validated['device_owned']),
-            ]);
-        }
+            $this->auditService->log('user', "Customer {$customer->name} was updated.", user: $request->user());
 
-        $this->auditService->log('user', "Customer {$customer->name} was updated.", user: $request->user());
-
-        return redirect()
-            ->route('customers.index', ['view_customer' => $customer->id])
-            ->with('status_message', "Customer {$customer->name} updated.");
+            return redirect()
+                ->route('customers.index', ['view_customer' => $customer->id])
+                ->with('status_message', "Customer {$customer->name} updated.");
+        });
     }
 
     /**

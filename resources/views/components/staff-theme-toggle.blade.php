@@ -1,11 +1,13 @@
 @props(['label' => null])
 
+{{-- Icon button by default; with a label it renders as a menu row whose text names the theme it switches to. --}}
 <button type="button" id="theme-toggle" {{ $attributes->class(['ib' => ! $label]) }} title="Toggle color theme" @unless($label) aria-label="Toggle color theme" @endunless>
     <span class="theme-opt theme-opt--to-light">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <x-icon name="sun" />
+        @if($label)<span>Light theme</span>@endif
     </span>
     <span class="theme-opt theme-opt--to-dark">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <x-icon name="moon" />
+        @if($label)<span>Dark theme</span>@endif
     </span>
-    @if($label)<span>{{ $label }}</span>@endif
 </button>

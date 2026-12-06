@@ -96,7 +96,7 @@ class RepairWorkspaceRedesignTest extends TestCase
             ->assertSee('Faulty display cable')->assertSee('Replace the cable');
     }
 
-    public function test_estimate_parts_must_match_the_device_and_be_confirmed_for_the_diagnosis(): void
+    public function test_estimate_allows_model_mismatches_when_fit_is_confirmed_and_stock_is_available(): void
     {
         $tech = User::query()->where('email', 'jun@irepair.com')->sole();
         $ticket = RepairTicket::factory()->create(['status' => RepairTicket::STATUS_DIAGNOSING]);
@@ -109,12 +109,17 @@ class RepairWorkspaceRedesignTest extends TestCase
             'estimated_parts' => [['part_id' => $part->id, 'quantity' => 1]],
         ];
 
-        $this->actingAs($tech)->post($url, $estimate + ['parts_confirmed' => '1'])->assertSessionHasErrors('estimated_parts');
-        $part->update(['compatible_model' => $ticket->device->brand_model]);
-        $this->post($url, $estimate)->assertSessionHasErrors('parts_confirmed');
+        $this->actingAs($tech)->post($url, $estimate)->assertSessionHasErrors('parts_confirmed');
+        $this->post($url, [
+            ...$estimate,
+            'parts_confirmed' => '1',
+            'estimated_parts' => [['part_id' => $part->id, 'quantity' => 6]],
+        ])->assertSessionHasErrors('estimated_parts');
         $this->assertSame(0, $ticket->quotations()->count());
+
         $this->post($url, $estimate + ['parts_confirmed' => '1'])->assertSessionHasNoErrors();
-        $this->assertSame(1, $ticket->quotations()->count());
+        $this->assertSame($part->id, $ticket->quotations()->sole()->estimated_parts[0]['part_id']);
+        $this->assertSame(5, $part->fresh()->stock_quantity);
     }
 
     public function test_quoted_parts_require_active_repair_and_compatibility_confirmation_and_are_only_deducted_once(): void

@@ -215,14 +215,19 @@ class InventoryController extends Controller
     public function scan(Request $request): JsonResponse
     {
         Gate::authorize('viewAny', Part::class);
+        if (($request->input('mode') ?? 'lookup') !== 'lookup' && ! $request->user()->can('create', Part::class)) {
+            abort(403, 'You do not have permission to adjust inventory stock.');
+        }
 
         $validated = $request->validate([
             'code' => ['required', 'string', 'max:100'],
             'mode' => ['nullable', 'string', 'in:lookup,in,manual_in,out,damaged,adjustment'],
             'quantity' => ['nullable', 'integer', 'min:1', 'max:999'],
-            'reason' => ['nullable', 'string', 'max:120'],
+            'reason' => [Rule::requiredIf(! in_array($request->input('mode') ?? 'lookup', ['lookup', 'in'], true)), 'nullable', 'string', 'max:120'],
             'notes' => ['nullable', 'string', 'max:500'],
             'direction' => ['nullable', 'string', 'in:in,out'],
+        ], [
+            'reason.required' => 'Enter a reason for this stock change.',
         ]);
 
         $rawCode = trim($validated['code']);
@@ -231,10 +236,6 @@ class InventoryController extends Controller
         $reason = trim((string) ($validated['reason'] ?? '')) ?: null;
         $notes = trim((string) ($validated['notes'] ?? '')) ?: null;
         $direction = $validated['direction'] ?? null;
-
-        if ($mode !== 'lookup' && ! $request->user()->can('create', Part::class)) {
-            abort(403, 'You do not have permission to adjust inventory stock.');
-        }
 
         $part = Part::findByScanCode($rawCode);
         if (! $part) {
@@ -342,13 +343,14 @@ class InventoryController extends Controller
             'type' => ['required', 'in:in,manual_in,out,damaged,returned,adjustment'],
             'quantity' => ['required', 'integer', 'min:1', 'max:999'],
             'direction' => ['nullable', 'in:in,out'],
-            'reason' => ['nullable', 'string', 'max:120'],
+            'reason' => ['required_unless:type,in', 'nullable', 'string', 'max:120'],
             'notes' => ['nullable', 'string', 'max:500'],
             'receipt_reference' => ['required_if:type,in', 'nullable', 'string', 'max:100'],
             'supplier_name' => ['required_if:type,in', 'nullable', 'string', 'max:255'],
             'unit_cost' => ['required_if:type,in', 'nullable', 'numeric', 'min:0'],
             'markup_percent' => ['nullable', 'numeric', 'min:0', 'max:500'],
-            'repair_ticket_id' => ['nullable', 'integer', 'exists:repair_tickets,id'],
+        ], [
+            'reason.required_unless' => 'Enter a reason for this stock change.',
         ]);
 
         $qty = (int) $validated['quantity'];
@@ -360,10 +362,6 @@ class InventoryController extends Controller
         if ($isDeduction && $part->stock_quantity < $qty) {
             return back()->with('error_message', "Cannot deduct {$qty} — only {$part->stock_quantity} left for {$part->name}.");
         }
-
-        $linkedTicket = ! empty($validated['repair_ticket_id'])
-            ? RepairTicket::query()->find((int) $validated['repair_ticket_id'])
-            : null;
 
         if ($type === 'in') {
             $purchase = $this->inventoryService->receivePurchase([
@@ -381,7 +379,6 @@ class InventoryController extends Controller
             type: $type,
             quantity: $qty,
             actor: $request->user(),
-            ticket: $linkedTicket,
             reason: $validated['reason'] ?? null,
             notes: $validated['notes'] ?? null,
             direction: $direction,

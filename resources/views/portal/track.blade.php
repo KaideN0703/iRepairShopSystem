@@ -333,6 +333,16 @@
                         </div>
 
                         <div class="fld sm:col-span-2">
+                            <label for="inq-address">Address (optional)</label>
+                            <input id="inq-address" name="address" class="input-box" value="{{ old('address') }}"
+                                   maxlength="500" autocomplete="street-address"
+                                   @error('address') aria-invalid="true" aria-describedby="inq-address-err" @enderror>
+                            @error('address')
+                                <p id="inq-address-err" class="m-0 text-xs text-[var(--status-danger-fg)] font-semibold" role="alert">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div class="fld sm:col-span-2">
                             <label for="inq-device-type">Device type</label>
                             <select id="inq-device-type" name="device_type" class="input-box" required>
                                 @foreach(['Phone', 'Tablet', 'Laptop', 'Other'] as $dType)

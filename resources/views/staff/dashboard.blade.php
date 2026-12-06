@@ -345,18 +345,17 @@
                             <div class="ph">
                                 <div>
                                     <h2 id="income-heading" class="hd h2">Income this year</h2>
-                                    <div class="hint mt-0.5">Year to date ₱{{ $ytdTotalThousands }}k</div>
+                                    <div class="hint mt-0.5">Year to date ₱{{ number_format($ytdIncomeTotal, 2) }}</div>
                                 </div>
-                                <span class="hint">Thousand pesos</span>
                             </div>
                             <div class="relative mx-5 mt-4 mb-1.5 h-[200px] border-b border-[var(--border-row)]" aria-hidden="true">
                                 <div class="absolute inset-0 flex gap-2 items-end pb-px">
                                     @foreach($incomeSeries as $bar)
                                         @php
-                                            $barHeight = max(14, (int) round(($bar['thousands'] / $maxIncome) * 165));
+                                            $barHeight = max(4, (int) round(($bar['amount'] / $maxIncome) * 165));
                                         @endphp
                                         <div class="flex-1 flex flex-col items-center justify-end gap-1 h-full">
-                                            <span class="font-semibold text-xs">{{ round($bar['thousands']) }}</span>
+                                            <span class="font-semibold text-xs">{{ \App\Services\ReportAnalyticsService::compactPeso($bar['amount']) }}</span>
                                             <div class="w-full rounded-t-[5px] {{ $bar['isLatest'] ? 'bg-[var(--accent-amber)]' : 'bg-[var(--ink-muted)]' }}" style="height: {{ $barHeight }}px;"></div>
                                         </div>
                                     @endforeach
@@ -368,7 +367,7 @@
                                 @endforeach
                             </div>
                             <table class="visually-hidden">
-                                <caption>Monthly shop income in thousand pesos</caption>
+                                <caption>Monthly shop income in pesos</caption>
                                 <thead>
                                     <tr>
                                         <th scope="col">Month</th>
@@ -379,7 +378,7 @@
                                     @foreach($incomeSeries as $bar)
                                         <tr>
                                             <th scope="row">{{ $bar['month'] }}</th>
-                                            <td>₱{{ round($bar['thousands']) }}k</td>
+                                            <td>₱{{ number_format($bar['amount'], 2) }}</td>
                                         </tr>
                                     @endforeach
                                 </tbody>

@@ -145,6 +145,35 @@ class StaffWorkflowNavigationTest extends TestCase
             ->assertViewHas('monthlyRevenue', fn (array $months): bool => array_column($months, 'amount') === [1900.0, 2300.0]);
     }
 
+    public function test_income_reports_use_paid_invoices_for_every_calendar_month_in_the_period(): void
+    {
+        $this->travelTo(now()->setDate(2027, 4, 10));
+        $manager = User::where('email', 'lea@irepair.com')->firstOrFail();
+        MonthlyRevenue::query()->create(['year' => 2027, 'month_number' => 2, 'month_short' => 'Feb', 'amount' => 90000]);
+        foreach ([['INV-JAN', 1900, now()->setDate(2027, 1, 15)], ['INV-APR-A', 2000.50, now()], ['INV-APR-B', 299.50, now()], ['INV-UNPAID', 4900, null]] as [$number, $total, $paidAt]) {
+            $ticket = RepairTicket::factory()->create();
+            $ticket->invoice()->create([
+                'invoice_number' => $number,
+                'customer_id' => $ticket->customer_id,
+                'total_due' => $total,
+                'payment_status' => $paidAt ? 'Paid' : 'Unpaid',
+                'paid_at' => $paidAt,
+            ]);
+        }
+
+        $yearToDate = $this->actingAs($manager)->get(route('reports.index', ['tab' => 'Income']))->assertOk();
+        $this->assertSame([1900.0, 0.0, 0.0, 2300.0], array_column($yearToDate->viewData('incomeSeries'), 'amount'));
+        $this->assertSame(['Jan 2027', '1900.00'], $yearToDate->viewData('reportData')['rows'][0]);
+        $this->assertSame('₱4,200.00', $yearToDate->viewData('reportData')['tiles'][0]['n']);
+        $this->assertSame('₱2,300.00', $yearToDate->viewData('reportData')['tiles'][2]['n']);
+
+        $lastThreeMonths = $this->get(route('reports.index', ['tab' => 'Income', 'period' => '3m']))->assertOk();
+        $this->assertSame(['Feb', 'Mar', 'Apr'], array_column($lastThreeMonths->viewData('incomeSeries'), 'month'));
+        $this->assertSame([0.0, 0.0, 2300.0], array_column($lastThreeMonths->viewData('incomeSeries'), 'amount'));
+
+        $this->get(route('dashboard'))->assertOk()->assertViewHas('ytdIncomeTotal', 4200.0);
+    }
+
     public function test_admin_dashboard_distinguishes_intake_devices_from_orders_and_limits_recent_repairs(): void
     {
         $this->travelTo(today()->setDate(2027, 2, 5));

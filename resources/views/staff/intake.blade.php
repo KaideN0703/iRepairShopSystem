@@ -62,13 +62,16 @@
     @else
         @php
             $oldIntakeState = [
-                'mode' => old('customer_mode'),
-                'customer_id' => old('customer_id'),
-                'name' => old('name'),
-                'mobile' => old('mobile'),
-                'email' => old('email'),
-                'devices' => array_values((array) old('devices', [])),
+                'mode' => $oldIntakeInput['customer_mode'] ?? null,
+                'name' => $oldIntakeInput['name'] ?? null,
+                'mobile' => $oldIntakeInput['mobile'] ?? null,
+                'email' => $oldIntakeInput['email'] ?? null,
+                'devices' => array_values((array) ($oldIntakeInput['devices'] ?? [])),
             ];
+            $inquiryPrefill = $prefillInquiry?->only([
+                'customer_name', 'customer_phone', 'customer_email', 'customer_address',
+                'device_type', 'device_brand', 'device_model', 'problem_description',
+            ]);
         @endphp
         @if(!empty($prefillInquiry))
             <div class="panel px-5 py-3.5 border-l-4 border-l-[#F5A623] bg-[#FFF8EB] flex flex-wrap items-center justify-between gap-2 text-sm">
@@ -81,13 +84,13 @@
         @endif
 
         <form action="{{ route('repairs.store') }}" method="POST" enctype="multipart/form-data"
-              x-data="intakeBuilder(@js(route('repairs.intake-customers')), @js($prefillCustomer), @js($oldIntakeState), @js($prefillInquiry ?? null), @js($prefillDeviceId))"
+              x-data="intakeBuilder(@js(route('repairs.intake-customers')), @js($prefillCustomer), @js($oldIntakeState), @js($inquiryPrefill), @js($prefillDeviceId), @js($inquiryCustomerReview), @js($canSelectExistingCustomer))"
               @submit="validateBeforeSubmit($event)"
               @pageshow.window="submitting = false"
               class="workbench-grid">
             @csrf
-            <input type="hidden" name="intake_key" value="{{ old('intake_key', $intakeKey) }}">
-            <input type="hidden" name="inquiry_id" value="{{ old('inquiry_id', $prefillInquiry?->id) }}">
+            <input type="hidden" name="intake_key" value="{{ $oldIntakeInput['intake_key'] ?? $intakeKey }}">
+            <input type="hidden" name="inquiry_id" value="{{ $prefillInquiry?->id }}">
             <input type="hidden" name="customer_mode" :value="mode">
             <input type="hidden" name="customer_id" :value="selectedCustomerId">
             <div class="min-w-0 flex flex-col gap-5">
@@ -97,11 +100,23 @@
                         <h2 class="hd h2">Customer information</h2>
                     </div>
                     <div class="flex flex-wrap gap-2">
-                        <button type="button" class="tab-pill" :aria-pressed="(mode === 'existing').toString()" :class="mode === 'existing' ? 'active' : ''" @click="switchMode('existing')">Existing customer</button>
+                        @if($canSelectExistingCustomer)
+                            <button type="button" class="tab-pill" :aria-pressed="(mode === 'existing').toString()" :class="mode === 'existing' ? 'active' : ''" @click="switchMode('existing')">Existing customer</button>
+                        @endif
                         <button type="button" class="tab-pill" :aria-pressed="(mode === 'new').toString()" :class="mode === 'new' ? 'active' : ''" @click="switchMode('new')">New customer</button>
                     </div>
 
                     <div x-show="clientError" x-cloak role="alert" class="px-3 py-2 rounded-md text-xs font-medium bg-[#FCE8E6] border border-[#9A2A14]/40 text-[#9A2A14]" x-text="clientError"></div>
+
+                    @if($prefillInquiry && $inquiryCustomerReview['hasCandidates'] && ! $inquiryCustomerReview['verifiedId'])
+                        <p class="hint m-0 text-sm">
+                            @if($canSelectExistingCustomer)
+                                Review the suggested matches under Existing customer before choosing a record or registering a new customer.
+                            @else
+                                Confirm the customer’s identity with staff who can review saved customer records.
+                            @endif
+                        </p>
+                    @endif
 
                     <div x-show="mode === 'existing'" class="flex flex-col gap-3">
                         <div class="fld relative" @click.outside="customerOpen = false">
@@ -119,11 +134,11 @@
                                    :aria-activedescendant="customerOpen && customerHighlight >= 0 ? 'customer-option-' + customerHighlight : null"
                                    x-model="searchQuery"
                                    @focus="customerOpen = true; searchCustomers()"
-                                   @input="customerOpen = true; customerHighlight = -1; customers = []"
+                                   @input="editCustomerSearch()"
                                    @input.debounce.250ms="searchCustomers()"
                                    @keydown.arrow-down.prevent="moveCustomerHighlight(1)"
                                    @keydown.arrow-up.prevent="moveCustomerHighlight(-1)"
-                                   @keydown.enter="if (customerOpen && customerHighlight >= 0 && filteredCustomers[customerHighlight]) { $event.preventDefault(); pickCustomer(filteredCustomers[customerHighlight]); }"
+                                   @keydown.enter.prevent="if (customerOpen && customerHighlight >= 0 && filteredCustomers[customerHighlight]) pickCustomer(filteredCustomers[customerHighlight])"
                                    @keydown.escape="customerOpen = false">
                             <div id="ic-f-suggestions"
                                  role="listbox"
@@ -139,7 +154,7 @@
                                             :class="(selectedCustomerId === cust.id || customerHighlight === cIdx) ? 'bg-[#FFF3DA] font-semibold text-[#15211D]' : 'bg-transparent text-[#15211D] hover:bg-[#FBF7EC]'"
                                             @mousedown.prevent @click="pickCustomer(cust)">
                                         <span class="truncate" x-text="cust.name"></span>
-                                        <span class="hint text-xs shrink-0" x-text="(cust.mobile || 'no mobile') + (cust.devices && cust.devices.length ? ' · ' + cust.devices.length + ' device' + (cust.devices.length > 1 ? 's' : '') : '')"></span>
+                                        <span class="hint text-xs" x-text="customerOptionDetails(cust)"></span>
                                     </button>
                                 </template>
 
@@ -156,7 +171,8 @@
                         <input class="input-box" id="ic-n" name="name" type="text" autocomplete="name" x-model="customerName" @input="clientError = ''" :required="mode === 'new'" placeholder="For example: Marites Dela Cruz">
                     </div>
 
-                    <div class="pt-2 border-t border-[#E6EAE4] flex flex-col gap-3">
+                    <fieldset class="m-0 min-w-0 border-0 p-0 pt-2 border-t border-[#E6EAE4] flex flex-col gap-3" :disabled="usesSavedContact">
+                        <legend class="sr-only">Contact details</legend>
                         <div class="flex gap-3 flex-wrap">
                             <div class="fld flex-[1_1_220px]">
                                 <label for="ic-m">Mobile number</label>
@@ -174,7 +190,25 @@
                             :required="true"
                             listen-event="intake-address-hydrate"
                             heading="Customer Address" />
-                    </div>
+                    </fieldset>
+
+                    @if($prefillInquiry)
+                        <div x-show="usesSavedContact && selectedCustomerId" x-cloak class="flex flex-col gap-2 text-sm">
+                            <p class="hint m-0">This repair will use the saved customer details.</p>
+                            <template x-for="difference in customerDifferences" :key="difference.label">
+                                <p class="m-0">
+                                    <strong x-text="difference.label"></strong>
+                                    <span> · Inquiry </span><span x-text="difference.submitted || '—'"></span>
+                                    <span> · Saved </span><span x-text="difference.saved || '—'"></span>
+                                </p>
+                            </template>
+                        </div>
+                        <label x-show="needsCustomerConfirmation" x-cloak class="flex items-start gap-2 text-sm">
+                            <input type="checkbox" name="confirmed_customer" :value="mode === 'existing' ? selectedCustomerId : 'new'"
+                                   :disabled="!needsCustomerConfirmation" :required="needsCustomerConfirmation" x-model="customerConfirmed">
+                            I verified the customer’s identity and confirm this selection.
+                        </label>
+                    @endif
                 </section>
 
                 {{-- 2. DEVICES & PREVIOUS REPAIR HISTORY --}}

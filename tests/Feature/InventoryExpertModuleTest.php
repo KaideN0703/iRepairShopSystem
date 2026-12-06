@@ -88,6 +88,30 @@ class InventoryExpertModuleTest extends TestCase
         $this->assertSame($part->id, $openingMovement->fresh()->part_id);
     }
 
+    public function test_manual_stock_changes_require_a_reason_and_cannot_be_attributed_to_a_repair(): void
+    {
+        $inventory = User::query()->where('email', 'inventory@irepair.com')->firstOrFail();
+        $part = Part::query()->where('stock_quantity', '>', 2)->firstOrFail();
+        $ticket = RepairTicket::query()->firstOrFail();
+        $stock = $part->stock_quantity;
+
+        foreach (['out', 'damaged', 'returned', 'adjustment'] as $type) {
+            $this->actingAs($inventory)
+                ->post(route('parts.stock', $part), ['type' => $type, 'quantity' => 1, 'direction' => 'in'])
+                ->assertSessionHasErrors('reason');
+        }
+        $this->assertSame($stock, $part->fresh()->stock_quantity);
+
+        $this->post(route('parts.stock', $part), [
+            'type' => 'returned', 'quantity' => 1, 'reason' => 'Unused part found on bench', 'repair_ticket_id' => $ticket->id,
+        ])->assertSessionHasNoErrors();
+
+        $movement = StockMovement::query()->where('part_id', $part->id)->latest('id')->firstOrFail();
+        $this->assertSame($stock + 1, $part->fresh()->stock_quantity);
+        $this->assertSame('Unused part found on bench', $movement->reason);
+        $this->assertNull($movement->repair_ticket_id);
+    }
+
     public function test_physical_stock_count_posts_audited_variance_movements(): void
     {
         $inventoryStaff = User::query()->where('role', 'Inventory Staff')->firstOrFail();

@@ -31,6 +31,7 @@
          lastMessageId: {{ $lastMessageId }},
          newMessages: [],
          status: @js($inquiry->status),
+         statusLabels: @js(\App\Models\Inquiry::CUSTOMER_STATUS_LABELS),
          draft: '',
          sending: false,
          errorMsg: '',
@@ -168,8 +169,8 @@
                 </div>
 
                 <div class="flex flex-col items-start sm:items-end gap-2 shrink-0">
-                    <span class="inline-flex items-center px-3 py-1 rounded-full bg-[#111] text-[#F5A623] border border-[#353028] font-bold text-xs" x-text="status">
-                        {{ $inquiry->status }}
+                    <span class="inline-flex items-center px-3 py-1 rounded-full bg-[#111] text-[#F5A623] border border-[#353028] font-bold text-xs" x-text="statusLabels[status] ?? status">
+                        {{ \App\Models\Inquiry::CUSTOMER_STATUS_LABELS[$inquiry->status] ?? $inquiry->status }}
                     </span>
                     <a href="{{ route('portal.track') }}" class="text-xs font-semibold text-[var(--link-amber)] hover:underline">
                         Track another repair or inquiry
@@ -181,7 +182,7 @@
                 <p class="m-0 text-sm text-[var(--ink-primary)] bg-[var(--surface-subtle)] border border-[var(--border-row)] rounded-lg px-3.5 py-2.5 whitespace-pre-line">{{ $inquiry->problem_description }}</p>
             @endif
 
-            @if($inquiry->isConverted() && $inquiry->convertedRepair)
+            @if($canShowRepairTracking)
                 <div class="px-4 py-3 rounded-lg bg-[var(--status-warn-bg)] border border-[var(--accent-amber)]/35 text-sm flex flex-wrap items-center justify-between gap-3">
                     <span><strong>Repair Ticket:</strong> {{ $inquiry->convertedRepair->trackingReference() }} ({{ $inquiry->convertedRepair->portalStatusLabel() }})</span>
                     <a href="{{ route('portal.track', ['ref' => $inquiry->convertedRepair->trackingReference()]) }}"
@@ -189,6 +190,8 @@
                         Track repair
                     </a>
                 </div>
+            @elseif($inquiry->isConverted() && $inquiry->convertedRepair)
+                <p class="hint m-0 text-sm">Your repair is registered. Contact the shop if you need the tracking reference.</p>
             @endif
         </section>
 

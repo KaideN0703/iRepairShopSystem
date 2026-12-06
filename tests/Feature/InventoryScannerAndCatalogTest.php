@@ -152,6 +152,17 @@ class InventoryScannerAndCatalogTest extends TestCase
                 'mode' => 'out',
                 'quantity' => 2,
             ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('reason');
+        $this->assertSame($initialStock + 4, $battery->fresh()->stock_quantity);
+
+        $this->actingAs($inventory)
+            ->postJson(route('parts.scan'), [
+                'code' => $battery->barcode,
+                'mode' => 'out',
+                'quantity' => 2,
+                'reason' => 'Shelf recount correction',
+            ])
             ->assertOk()
             ->assertJsonPath('updated', true)
             ->assertJsonPath('part.stock_quantity', $initialStock + 2);
@@ -162,6 +173,7 @@ class InventoryScannerAndCatalogTest extends TestCase
                 'code' => $battery->barcode,
                 'mode' => 'out',
                 'quantity' => 99,
+                'reason' => 'Shelf recount correction',
             ])
             ->assertStatus(422)
             ->assertJsonPath('found', true)
@@ -188,16 +200,16 @@ class InventoryScannerAndCatalogTest extends TestCase
         $lcd = Part::query()->where('code', 'P-005')->firstOrFail();
         $initialStock = $lcd->stock_quantity;
 
-        // Global /scan accepts 1D barcode for stock in
+        // Global /scan resolves a 1D barcode to the part but never changes stock on a blind scan
         $this->actingAs($inventory)
             ->post(route('scan.lookup'), [
                 'code' => $lcd->barcode,
                 'mode' => 'in',
                 'qty' => 2,
             ])
-            ->assertRedirect(route('parts.index'));
+            ->assertRedirect(route('parts.index', ['q' => $lcd->code]));
 
-        $this->assertSame($initialStock + 2, $lcd->fresh()->stock_quantity);
+        $this->assertSame($initialStock, $lcd->fresh()->stock_quantity);
 
         // Technician and Manager can lookup via /parts/scan but cannot stock in/out
         $this->actingAs($tech)

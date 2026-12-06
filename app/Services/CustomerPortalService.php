@@ -50,12 +50,21 @@ class CustomerPortalService
 
     private function accessKey(RepairTicket $ticket): string
     {
-        return 'repair_access_'.hash('sha256', $ticket->trackingReference().':'.$ticket->customer_id.':'.$ticket->customer?->mobile);
+        return 'verified_repair_access_'.hash('sha256', $ticket->trackingReference().':'.$ticket->customer_id.':'.$ticket->customer?->mobile);
+    }
+
+    public function requiresPhoneVerification(RepairTicket $ticket): bool
+    {
+        $order = $ticket->repairOrder;
+
+        return $order === null
+            || $order->reference_number === $ticket->ticket_number
+            || preg_match('/\AREP-[0-9]{4}-[0-9A-HJKMNP-TV-Z]{12}\z/', $order->reference_number) !== 1;
     }
 
     public function canOpenReference(Request $request, RepairTicket $ticket): bool
     {
-        return $ticket->repair_order_id !== null
+        return ! $this->requiresPhoneVerification($ticket)
             || $request->user()?->can('view', $ticket)
             || $this->hasAccess($request, $ticket);
     }

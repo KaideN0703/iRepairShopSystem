@@ -28,6 +28,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Throwable;
 
 class AdminController extends Controller
 {
@@ -182,14 +183,12 @@ class AdminController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['nullable', 'email', 'unique:users,email'],
             'role' => ['required', 'string', 'in:'.implode(',', User::ROLES)],
-            'password' => ['nullable', 'string', 'min:6'],
+            'password' => ['required', 'string', 'min:8'],
             'contact_number' => ['nullable', 'string', 'max:100'],
             'specialty' => ['nullable', 'string', 'max:255'],
         ]);
 
         $email = $validated['email'] ?? (Str::slug($validated['name'], '.').'.'.random_int(10, 99).'@irepair.com');
-
-        $usedCustomPassword = $request->filled('password');
 
         $newUser = User::query()->create([
             'name' => trim($validated['name']),
@@ -197,19 +196,15 @@ class AdminController extends Controller
             'role' => $validated['role'],
             'contact_number' => ! empty($validated['contact_number']) ? trim($validated['contact_number']) : null,
             'specialty' => ! empty($validated['specialty']) ? trim($validated['specialty']) : null,
-            'password' => Hash::make($usedCustomPassword ? (string) $validated['password'] : 'password'),
+            'password' => Hash::make($validated['password']),
             'is_active' => true,
         ]);
 
         $this->auditService->log('user', "User {$newUser->name} was added as {$newUser->role}.", user: $request->user());
 
-        $message = $usedCustomPassword
-            ? "User {$newUser->name} ({$newUser->email}) added."
-            : "User {$newUser->name} ({$newUser->email}) added with a temporary password — instruct them to change it after signing in.";
-
         return redirect()
             ->route('users.index')
-            ->with('status_message', $message);
+            ->with('status_message', "User {$newUser->name} ({$newUser->email}) added.");
     }
 
     public function updateUser(Request $request, User $user): RedirectResponse
@@ -223,7 +218,7 @@ class AdminController extends Controller
             'contact_number' => ['nullable', 'string', 'max:100'],
             'specialty' => ['nullable', 'string', 'max:255'],
             'is_active' => ['nullable', 'boolean'],
-            'password' => ['nullable', 'string', 'min:6'],
+            'password' => ['nullable', 'string', 'min:8'],
         ]);
 
         if ($user->role === 'Administrator' && $validated['role'] !== 'Administrator') {
@@ -335,9 +330,11 @@ class AdminController extends Controller
         ]);
 
         if (RolePermission::isLocked($validated['module'], $validated['role'])) {
-            $reason = $validated['role'] === 'Administrator'
-                ? 'Administrator always retains full access to all modules.'
-                : 'Dashboard is always enabled as the staff workspace home.';
+            $reason = match (true) {
+                $validated['role'] === 'Administrator' => 'Administrator always retains full access to all modules.',
+                in_array($validated['module'], RolePermission::ADMINISTRATOR_ONLY_MODULES, true) => "{$validated['module']} is limited to Administrators.",
+                default => 'Dashboard is always enabled as the staff workspace home.',
+            };
 
             return redirect()
                 ->route('users.index')
@@ -525,7 +522,15 @@ class AdminController extends Controller
                 ->with('error_message', $result['message']);
         }
 
-        $backup = $this->backupService->createBackup('Local', $request->user());
+        try {
+            $backup = $this->backupService->createBackup('Local', $request->user());
+        } catch (Throwable $e) {
+            report($e);
+
+            return redirect()
+                ->route('backups.index')
+                ->with('error_message', 'The backup could not be created, so no backup was saved. '.$e->getMessage());
+        }
 
         return redirect()
             ->route('backups.index')
@@ -608,11 +613,11 @@ class AdminController extends Controller
     {
         Gate::authorize('manageBackups', User::class);
 
-        $this->backupService->restoreBackup($backup, $request->user());
+        $safetyBackup = $this->backupService->restoreBackup($backup, $request->user());
 
         return redirect()
             ->route('backups.index')
-            ->with('status_message', "Database restored from {$backup->name}.");
+            ->with('status_message', "Database restored from {$backup->name}. The data from before the restore was saved as \"{$safetyBackup->name}\".");
     }
 
     public function settings(Request $request): View

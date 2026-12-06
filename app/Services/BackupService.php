@@ -12,7 +12,11 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use League\Flysystem\AwsS3V3\AwsS3V3Adapter;
+use PDO;
+use PDOException;
+use RuntimeException;
 use Throwable;
 
 class BackupService
@@ -36,8 +40,8 @@ class BackupService
             $filename = "backup_{$timestamp}_{$nextNumber}.sqlite";
             $targetPath = $backupDir.'/'.$filename;
 
-            $sqlitePath = database_path('database.sqlite');
-            if (File::exists($sqlitePath)) {
+            $sqlitePath = $this->sqliteDatabasePath();
+            if ($sqlitePath !== null) {
                 File::copy($sqlitePath, $targetPath);
                 $bytes = File::size($targetPath);
             } else {
@@ -77,47 +81,112 @@ class BackupService
         return $backup;
     }
 
-    public function restoreBackup(DatabaseBackup $backup, ?User $actor = null): void
+    /**
+     * Replace the live database with a saved backup. The current data is saved first as a new local backup.
+     *
+     * @throws ValidationException when the backup file is missing, damaged, or does not match the database type, or applying it failed
+     */
+    public function restoreBackup(DatabaseBackup $backup, ?User $actor = null): DatabaseBackup
     {
         $sourcePath = storage_path('app/backups/'.$backup->filename);
-        $defaultConn = config('database.default');
-
-        if (File::exists($sourcePath)) {
-            if ($defaultConn === 'sqlite' && str_ends_with($backup->filename, '.sqlite')) {
-                $sqlitePath = database_path('database.sqlite');
-                if (File::exists($sqlitePath)) {
-                    $existingBackups = DatabaseBackup::query()->get()->map(fn (DatabaseBackup $b): array => $b->getAttributes())->all();
-
-                    DB::disconnect('sqlite');
-                    File::copy($sourcePath, $sqlitePath);
-                    DB::reconnect('sqlite');
-
-                    foreach ($existingBackups as $attrs) {
-                        DatabaseBackup::query()->updateOrCreate(
-                            ['filename' => $attrs['filename']],
-                            [
-                                'name' => $attrs['name'],
-                                'destination' => $attrs['destination'],
-                                'size_label' => $attrs['size_label'],
-                                'created_by' => $attrs['created_by'],
-                            ]
-                        );
-                    }
-                }
-            } elseif ($defaultConn === 'mysql' && str_ends_with($backup->filename, '.sql')) {
-                $sql = File::get($sourcePath);
-                if (! empty($sql)) {
-                    DB::unprepared($sql);
-                }
-            }
+        if (! File::exists($sourcePath)) {
+            throw ValidationException::withMessages(['backup' => "The file for {$backup->name} is missing. Nothing was restored."]);
         }
+
+        $defaultConn = config('database.default');
+        $sqlitePath = $defaultConn === 'sqlite' ? $this->sqliteDatabasePath() : null;
+        $isCompatible = ($sqlitePath !== null && str_ends_with($backup->filename, '.sqlite'))
+            || ($defaultConn === 'mysql' && str_ends_with($backup->filename, '.sql'));
+        if (! $isCompatible) {
+            throw ValidationException::withMessages(['backup' => "{$backup->name} was made for a different database type. Nothing was restored."]);
+        }
+
+        if (! $this->isRestorableFile($sourcePath, $sqlitePath !== null)) {
+            throw ValidationException::withMessages(['backup' => "The file for {$backup->name} is damaged or incomplete. Nothing was restored."]);
+        }
+
+        $safetyBackup = $this->createBackup('Local', $actor);
+        $safetyBackup->update(['name' => "Before restoring {$backup->name}"]);
+        $safetyPath = storage_path('app/backups/'.$safetyBackup->filename);
+
+        $existingBackups = DatabaseBackup::query()->get()->map(fn (DatabaseBackup $b): array => $b->getAttributes())->all();
+
+        try {
+            $this->replaceDatabaseWith($sourcePath, $sqlitePath);
+            DatabaseBackup::query()->count();
+        } catch (Throwable $e) {
+            report($e);
+            $this->replaceDatabaseWith($safetyPath, $sqlitePath);
+
+            throw ValidationException::withMessages(['backup' => "Restoring {$backup->name} failed, so the data from before the restore was put back."]);
+        }
+
+        foreach ($existingBackups as $attrs) {
+            DatabaseBackup::query()->updateOrCreate(
+                ['filename' => $attrs['filename']],
+                [
+                    'name' => $attrs['name'],
+                    'destination' => $attrs['destination'],
+                    'size_label' => $attrs['size_label'],
+                    'created_by' => $attrs['created_by'],
+                ]
+            );
+        }
+
+        $safetyBackup = DatabaseBackup::query()->where('filename', $safetyBackup->filename)->firstOrFail();
 
         $this->auditService->log(
             category: 'user',
-            actionText: "Database restored from {$backup->name}.",
+            actionText: "Database restored from {$backup->name}. Previous data saved as {$safetyBackup->name}.",
             user: $actor,
             actorName: $actor?->name ?? 'Automated System',
         );
+
+        return $safetyBackup;
+    }
+
+    private function replaceDatabaseWith(string $sourcePath, ?string $sqlitePath): void
+    {
+        if ($sqlitePath !== null) {
+            DB::disconnect('sqlite');
+            File::copy($sourcePath, $sqlitePath);
+            DB::reconnect('sqlite');
+
+            return;
+        }
+
+        DB::unprepared(File::get($sourcePath));
+    }
+
+    /**
+     * Whether a backup file is a complete snapshot of this application's database.
+     */
+    private function isRestorableFile(string $path, bool $isSqlite): bool
+    {
+        if (! $isSqlite) {
+            $sql = File::get($path);
+
+            return str_contains($sql, 'CREATE TABLE `users`') && str_ends_with(rtrim($sql), 'COMMIT;');
+        }
+
+        try {
+            $pdo = new PDO('sqlite:'.$path, options: [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+            $tables = $pdo->query("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('users', 'migrations', 'database_backups')")->fetchAll(PDO::FETCH_COLUMN);
+
+            return $pdo->query('PRAGMA quick_check')->fetchColumn() === 'ok' && count($tables) === 3;
+        } catch (PDOException) {
+            return false;
+        }
+    }
+
+    /**
+     * Path of the file-based SQLite database in use, or null for an in-memory or missing database.
+     */
+    private function sqliteDatabasePath(): ?string
+    {
+        $path = (string) config('database.connections.sqlite.database');
+
+        return $path !== '' && $path !== ':memory:' && File::exists($path) ? $path : null;
     }
 
     public function isS3Configured(): bool
@@ -319,48 +388,43 @@ class BackupService
         $out[] = 'SET time_zone = "+00:00";';
         $out[] = '';
 
-        try {
-            $connection = DB::connection();
-            /** @var array<int, object> $tables */
-            $tables = $connection->select('SHOW TABLES');
-            foreach ($tables as $t) {
-                $tableName = (string) current((array) $t);
-                /** @var array<int, object> $createTableStmt */
-                $createTableStmt = $connection->select("SHOW CREATE TABLE `{$tableName}`");
-                if (count($createTableStmt) > 0) {
-                    $row = (array) $createTableStmt[0];
-                    $createSql = $row['Create Table'] ?? null;
-                    if ($createSql) {
-                        $out[] = "DROP TABLE IF EXISTS `{$tableName}`;";
-                        $out[] = $createSql.';';
-                        $out[] = '';
-                    }
-                }
+        $connection = DB::connection();
+        $pdo = $connection->getPdo();
+        /** @var array<int, object> $tables */
+        $tables = $connection->select('SHOW TABLES');
+        if ($tables === []) {
+            throw new RuntimeException('The database has no tables to back up.');
+        }
 
-                $rows = $connection->table($tableName)->get();
-                if ($rows->isNotEmpty()) {
-                    $out[] = "-- Dumping data for table `{$tableName}`";
-                    foreach ($rows as $item) {
-                        $itemArr = (array) $item;
-                        $cols = array_map(fn (string $c): string => "`{$c}`", array_keys($itemArr));
-                        $vals = array_map(function (mixed $v): string {
-                            if ($v === null) {
-                                return 'NULL';
-                            }
-                            if (is_numeric($v) && ! str_starts_with((string) $v, '0') && ! str_contains((string) $v, '+')) {
-                                return (string) $v;
-                            }
-
-                            return "'".str_replace(['\\', "'", "\r", "\n"], ['\\\\', "\\'", '\\r', '\\n'], (string) $v)."'";
-                        }, array_values($itemArr));
-
-                        $out[] = "INSERT INTO `{$tableName}` (".implode(', ', $cols).') VALUES ('.implode(', ', $vals).');';
-                    }
+        foreach ($tables as $t) {
+            $tableName = (string) current((array) $t);
+            /** @var array<int, object> $createTableStmt */
+            $createTableStmt = $connection->select("SHOW CREATE TABLE `{$tableName}`");
+            if (count($createTableStmt) > 0) {
+                $row = (array) $createTableStmt[0];
+                $createSql = $row['Create Table'] ?? null;
+                if ($createSql) {
+                    $out[] = "DROP TABLE IF EXISTS `{$tableName}`;";
+                    $out[] = $createSql.';';
                     $out[] = '';
                 }
             }
-        } catch (Throwable) {
-            // Silently fallback if SHOW TABLES is not applicable
+
+            $rows = $connection->table($tableName)->get();
+            if ($rows->isNotEmpty()) {
+                $out[] = "-- Dumping data for table `{$tableName}`";
+                foreach ($rows as $item) {
+                    $itemArr = (array) $item;
+                    $cols = array_map(fn (string $c): string => "`{$c}`", array_keys($itemArr));
+                    $vals = array_map(
+                        fn (mixed $v): string => $v === null ? 'NULL' : $pdo->quote((string) $v),
+                        array_values($itemArr),
+                    );
+
+                    $out[] = "INSERT INTO `{$tableName}` (".implode(', ', $cols).') VALUES ('.implode(', ', $vals).');';
+                }
+                $out[] = '';
+            }
         }
 
         $out[] = 'SET FOREIGN_KEY_CHECKS=1;';

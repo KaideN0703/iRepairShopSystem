@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\Customer;
 use App\Models\Invoice;
-use App\Models\MonthlyRevenue;
 use App\Models\Part;
 use App\Models\RepairOrder;
 use App\Models\RepairTicket;
@@ -12,7 +11,6 @@ use App\Models\RepairTicketDevice;
 use App\Models\RepairTicketPart;
 use App\Models\StockMovement;
 use App\Models\User;
-use Carbon\Carbon;
 use Carbon\CarbonInterface;
 
 class ReportAnalyticsService
@@ -45,82 +43,49 @@ class ReportAnalyticsService
     }
 
     /**
-     * @return list<array{month: string, month_number: int, year: int, thousands: float, isLatest: bool}>
+     * Monthly income from settled invoices, one row per calendar month in the period (months without payments show ₱0).
+     *
+     * @return list<array{month: string, month_number: int, year: int, amount: float, isLatest: bool}>
      */
     public function getIncomeSeries(string $period = 'ytd'): array
     {
-        $limit = match ($period) {
-            '3m' => 3,
-            '6m' => 6,
-            default => 12,
+        $currentMonth = now()->startOfMonth();
+        $firstMonth = match ($period) {
+            '3m' => $currentMonth->copy()->subMonths(2),
+            '6m' => $currentMonth->copy()->subMonths(5),
+            default => $currentMonth->copy()->startOfYear(),
         };
 
-        $currentYear = (int) now()->year;
-        $query = MonthlyRevenue::query()
-            ->orderBy('year')
-            ->orderBy('month_number');
+        $totalsByMonth = Invoice::query()
+            ->where('payment_status', 'Paid')
+            ->where('paid_at', '>=', $firstMonth)
+            ->where('paid_at', '<', $currentMonth->copy()->addMonth())
+            ->get(['paid_at', 'total_due'])
+            ->groupBy(static fn (Invoice $invoice): string => $invoice->paid_at->format('Y-m'))
+            ->map(static fn ($invoices): float => round((float) $invoices->sum('total_due'), 2));
 
-        if ($period === 'ytd') {
-            $records = (clone $query)->where('year', $currentYear)->get();
-            if ($records->isEmpty()) {
-                $records = $query->get();
-            }
-        } else {
-            $records = $query->get();
+        $series = [];
+        for ($month = $firstMonth->copy(); $month->lte($currentMonth); $month->addMonth()) {
+            $series[] = [
+                'month' => $month->format('M'),
+                'month_number' => (int) $month->format('n'),
+                'year' => (int) $month->format('Y'),
+                'amount' => $totalsByMonth->get($month->format('Y-m'), 0.0),
+                'isLatest' => $month->equalTo($currentMonth),
+            ];
         }
 
-        if ($records->isEmpty()) {
-            $paidInvoices = Invoice::query()
-                ->where('payment_status', 'Paid')
-                ->whereNotNull('paid_at')
-                ->when($period === 'ytd', static fn ($q) => $q->whereYear('paid_at', $currentYear))
-                ->orderBy('paid_at')
-                ->get();
+        return $series;
+    }
 
-            if ($paidInvoices->isEmpty() && $period === 'ytd') {
-                $paidInvoices = Invoice::query()
-                    ->where('payment_status', 'Paid')
-                    ->whereNotNull('paid_at')
-                    ->orderBy('paid_at')
-                    ->get();
-            }
-
-            $grouped = $paidInvoices
-                ->groupBy(static fn (Invoice $inv): string => $inv->paid_at->format('Y-m'))
-                ->map(static function ($items, string $ym): array {
-                    $dt = Carbon::createFromFormat('Y-m', $ym);
-
-                    return [
-                        'month' => $dt->format('M'),
-                        'month_number' => (int) $dt->format('n'),
-                        'year' => (int) $dt->format('Y'),
-                        'thousands' => round(((float) $items->sum('total_due')) / 1000, 1),
-                    ];
-                })
-                ->values();
-
-            $sliced = $grouped->slice(-$limit)->values();
-            $lastIdx = $sliced->count() - 1;
-
-            return $sliced->map(static fn (array $row, int $idx): array => [
-                'month' => $row['month'],
-                'month_number' => $row['month_number'],
-                'year' => $row['year'],
-                'thousands' => $row['thousands'],
-                'isLatest' => $idx === $lastIdx,
-            ])->all();
-        }
-
-        $sliced = $records->slice(-$limit)->values();
-        $lastIdx = $sliced->count() - 1;
-
-        return $sliced->map(static fn (MonthlyRevenue $rev, int $idx): array => [
-            'month' => $rev->month_short,
-            'month_number' => (int) $rev->month_number,
-            'year' => (int) $rev->year,
-            'thousands' => round(((float) $rev->amount) / 1000, 1),
-            'isLatest' => $idx === $lastIdx,
-        ])->all();
+    /**
+     * Short peso label for chart bars, e.g. ₱850 or ₱12.5k.
+     */
+    public static function compactPeso(float $amount): string
+    {
+        return $amount >= 1000
+            ? '₱'.rtrim(rtrim(number_format($amount / 1000, 1), '0'), '.').'k'
+            : '₱'.number_format($amount);
     }
 
     /**
@@ -568,9 +533,9 @@ class ReportAnalyticsService
     private function incomeReport(string $period): array
     {
         $series = $this->getIncomeSeries($period);
-        $sum = array_sum(array_column($series, 'thousands'));
-        $best = collect($series)->sortByDesc('thousands')->first() ?? ['month' => '—', 'thousands' => 0];
-        $avg = count($series) > 0 ? round($sum / count($series), 1) : 0;
+        $sum = round(array_sum(array_column($series, 'amount')), 2);
+        $avg = count($series) > 0 ? round($sum / count($series), 2) : 0.0;
+        $today = $this->paidRevenueOverview(now()->startOfDay())['today'];
 
         $periodLabel = match ($period) {
             '3m' => 'Last 3 months',
@@ -579,17 +544,17 @@ class ReportAnalyticsService
         };
 
         $rows = array_map(static fn (array $item): array => [
-            $item['month'],
-            (string) round($item['thousands'], 1),
+            $item['month'].' '.$item['year'],
+            number_format($item['amount'], 2, '.', ''),
         ], $series);
 
         return [
             'tiles' => [
-                ['n' => '₱'.round($sum).'k', 'label' => $periodLabel],
-                ['n' => '₱'.round((float) $best['thousands']).'k', 'label' => 'Best month, '.$best['month']],
-                ['n' => '₱'.$avg.'k', 'label' => 'Monthly average'],
+                ['n' => '₱'.number_format($sum, 2), 'label' => $periodLabel],
+                ['n' => '₱'.number_format($avg, 2), 'label' => 'Monthly average'],
+                ['n' => '₱'.number_format($today, 2), 'label' => 'Collected today'],
             ],
-            'heads' => ['Month', 'Income (thousand pesos)'],
+            'heads' => ['Month', 'Income (₱)'],
             'rows' => $rows,
             'periods' => [
                 ['key' => 'ytd', 'label' => 'Year to date', 'active' => $period === 'ytd'],
@@ -637,21 +602,20 @@ class ReportAnalyticsService
     private function analyticsReport(): array
     {
         $series = $this->getIncomeSeries('ytd');
-        $yearLabel = (string) ($series[0]['year'] ?? now()->year);
-        $ytdSum = round(array_sum(array_column($series, 'thousands')), 1);
-        $last3 = array_slice($series, -3);
-        $forecast = count($last3) > 0 ? round(array_sum(array_column($last3, 'thousands')) / count($last3), 1) : 0.0;
+        $yearLabel = (string) now()->year;
+        $ytdSum = round(array_sum(array_column($series, 'amount')), 2);
+        $last3 = array_column($this->getIncomeSeries('3m'), 'amount');
+        $forecast = round(array_sum($last3) / max(1, count($last3)), 2);
 
-        $quarterSum = static function (int $startMonth, int $endMonth) use ($series): float {
+        $quarterSum = static function (int $startMonth, int $endMonth) use ($series): string {
             $total = 0.0;
             foreach ($series as $point) {
-                $m = (int) ($point['month_number'] ?? 0);
-                if ($m >= $startMonth && $m <= $endMonth) {
-                    $total += (float) $point['thousands'];
+                if ($point['month_number'] >= $startMonth && $point['month_number'] <= $endMonth) {
+                    $total += $point['amount'];
                 }
             }
 
-            return round($total, 1);
+            return number_format($total, 2, '.', '');
         };
 
         $q1 = $quarterSum(1, 3);
@@ -664,18 +628,18 @@ class ReportAnalyticsService
 
         return [
             'tiles' => [
-                ['n' => "₱{$forecast}k", 'label' => 'Next month forecast'],
-                ['n' => "₱{$ytdSum}k", 'label' => 'Year so far'],
+                ['n' => '₱'.number_format($forecast, 2), 'label' => 'Next month forecast'],
+                ['n' => '₱'.number_format($ytdSum, 2), 'label' => 'Year so far'],
                 ['n' => $lowParts->count(), 'label' => 'Parts to reorder soon'],
             ],
-            'heads' => ['Period', 'Income (thousand pesos)', 'Note'],
+            'heads' => ['Period', 'Income (₱)', 'Note'],
             'rows' => [
-                ['Q1', (string) $q1, 'Jan to Mar'],
-                ['Q2', (string) $q2, 'Apr to Jun'],
-                ['Q3', (string) $q3, 'Jul to Sep'],
-                ['Q4', (string) $q4, 'Oct to Dec'],
-                ["{$yearLabel} so far", (string) $ytdSum, 'Yearly total to date'],
-                ['Next month forecast', (string) $forecast, 'Estimate: rolling 3-month average'],
+                ['Q1', $q1, 'Jan to Mar'],
+                ['Q2', $q2, 'Apr to Jun'],
+                ['Q3', $q3, 'Jul to Sep'],
+                ['Q4', $q4, 'Oct to Dec'],
+                ["{$yearLabel} so far", number_format($ytdSum, 2, '.', ''), 'Yearly total to date'],
+                ['Next month forecast', number_format($forecast, 2, '.', ''), 'Estimate: last 3 months average'],
                 ['Parts to reorder soon', $lowNames, 'Forecast from stock levels'],
             ],
         ];

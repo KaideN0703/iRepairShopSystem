@@ -62,6 +62,28 @@ class RoleAccessFlowTest extends TestCase
         $this->assertTrue(RolePermission::isAllowed('Parts inventory', 'Cashier'));
     }
 
+    public function test_staff_account_management_stays_with_administrators_and_new_accounts_need_a_password(): void
+    {
+        $admin = User::query()->where('email', 'admin@irepair.com')->firstOrFail();
+        $manager = User::query()->where('email', 'lea@irepair.com')->firstOrFail();
+        RolePermission::query()->updateOrCreate(['module' => 'Users and roles', 'role' => 'Shop Manager'], ['is_allowed' => true]);
+
+        $this->actingAs($admin)
+            ->post(route('users.permissions.toggle'), ['module' => 'Users and roles', 'role' => 'Shop Manager'])
+            ->assertSessionHas('error_message');
+        $this->assertFalse($manager->hasModuleAccess('Users and roles'));
+
+        $this->actingAs($manager)
+            ->put(route('users.update', $manager), ['name' => $manager->name, 'email' => $manager->email, 'role' => 'Administrator', 'is_active' => 1])
+            ->assertForbidden();
+        $this->assertSame('Shop Manager', $manager->fresh()->role);
+
+        $this->actingAs($admin)
+            ->post(route('users.store'), ['name' => 'No Password Tech', 'email' => 'nopass@irepair.com', 'role' => 'Technician'])
+            ->assertSessionHasErrors('password');
+        $this->assertDatabaseMissing('users', ['email' => 'nopass@irepair.com']);
+    }
+
     public function test_inventory_staff_sees_tailored_stock_dashboard_and_is_blocked_from_repairs_and_invoices(): void
     {
         $inventory = User::query()->where('email', 'inventory@irepair.com')->firstOrFail();
@@ -118,6 +140,21 @@ class RoleAccessFlowTest extends TestCase
         $this->actingAs($tech)->get(route('users.index'))->assertForbidden();
     }
 
+    public function test_repair_leaves_previous_technicians_bench_after_reassignment(): void
+    {
+        $jun = User::query()->where('email', 'jun@irepair.com')->firstOrFail();
+        $otherTech = User::query()->where('role', 'Technician')->whereKeyNot($jun->id)->firstOrFail();
+        $ticket = RepairTicket::query()->where('technician_id', $jun->id)->firstOrFail();
+        $ticket->update(['diagnosed_by_user_id' => $jun->id, 'received_by_user_id' => $jun->id]);
+
+        $this->actingAs($jun)->get(route('dashboard'))->assertSee($ticket->ticket_number);
+
+        $ticket->update(['technician_id' => $otherTech->id]);
+
+        $this->actingAs($jun)->get(route('dashboard'))->assertDontSee($ticket->ticket_number);
+        $this->actingAs($otherTech)->get(route('dashboard'))->assertSee($ticket->ticket_number);
+    }
+
     public function test_cashier_cannot_adjust_parts_inventory_via_scan_and_sees_payment_queue_on_dashboard(): void
     {
         $cashier = User::query()->where('email', 'cashier@irepair.com')->firstOrFail();
@@ -160,11 +197,12 @@ class RoleAccessFlowTest extends TestCase
             ->assertOk()
             ->assertDontSee('Add technician');
 
-        $this->actingAs($manager)
-            ->post(route('technicians.store'), [
-                'name' => 'Unauthorized Tech',
+        $this->actingAs($admin)
+            ->post(route('technicians.index'), [
+                'name' => 'Tech Without Password',
             ])
-            ->assertForbidden();
+            ->assertMethodNotAllowed();
+        $this->assertDatabaseMissing('users', ['name' => 'Tech Without Password']);
 
         // Manager is read-only and cannot edit technician profiles
         $this->actingAs($manager)

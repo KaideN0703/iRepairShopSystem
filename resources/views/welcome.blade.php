@@ -3390,7 +3390,7 @@
 
                 <div class="field">
                   <label for="phone">Contact number*</label>
-                  <input id="phone" name="phone" type="tel" inputmode="tel" required pattern="[0-9+\-\s()]{7,25}" placeholder="09XXXXXXXXX" autocomplete="tel" data-error="err-phone">
+                  <input id="phone" name="phone" type="tel" inputmode="tel" required pattern="[0-9+\-\s\(\)]{7,25}" placeholder="09XXXXXXXXX" autocomplete="tel" data-error="err-phone">
                   <div id="err-phone" class="error-msg">Enter a valid 7–25 digit contact number.</div>
                 </div>
               </div>
@@ -3399,6 +3399,11 @@
                 <label for="email">Email address*</label>
                 <input id="email" name="email" type="email" required placeholder="maria@email.com" autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" data-error="err-email">
                 <div id="err-email" class="error-msg">Enter an email address like name@example.com.</div>
+              </div>
+
+              <div class="field">
+                <label for="inquiry-address">Address (optional)</label>
+                <input id="inquiry-address" name="address" maxlength="500" autocomplete="street-address">
               </div>
 
               <div class="field">

@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'customer_name',
     'customer_email',
     'customer_phone',
+    'customer_address',
     'device_type',
     'device_brand',
     'device_model',
@@ -53,6 +54,19 @@ class Inquiry extends Model
         self::STATUS_WAITING_FOR_STAFF,
         self::STATUS_CONVERTED_TO_REPAIR,
         self::STATUS_CLOSED,
+    ];
+
+    /**
+     * Plain-language status shown to the customer in their inquiry conversation.
+     *
+     * @var array<string, string>
+     */
+    public const CUSTOMER_STATUS_LABELS = [
+        self::STATUS_NEW => 'Sent to the shop',
+        self::STATUS_WAITING_FOR_CUSTOMER => 'Waiting for your reply',
+        self::STATUS_WAITING_FOR_STAFF => 'Waiting for the shop',
+        self::STATUS_CONVERTED_TO_REPAIR => 'Repair created',
+        self::STATUS_CLOSED => 'Closed',
     ];
 
     public const ISSUE_CATEGORIES = [
@@ -172,6 +186,18 @@ class Inquiry extends Model
     public function isConverted(): bool
     {
         return $this->status === self::STATUS_CONVERTED_TO_REPAIR || $this->converted_repair_id !== null;
+    }
+
+    public function canShareRepairTrackingWithInquiryContact(Customer $customer): bool
+    {
+        $email = mb_strtolower(trim((string) $this->customer_email));
+        $mobile = Customer::normalizeMobile((string) $this->customer_phone);
+
+        return $this->customer_id === $customer->id
+            && $email !== ''
+            && $email === mb_strtolower(trim((string) $customer->email))
+            && strlen($mobile) >= 7
+            && $mobile === Customer::normalizeMobile((string) $customer->mobile);
     }
 
     public function isClosed(): bool

@@ -152,7 +152,9 @@ class MultiDeviceRepairOrderTest extends TestCase
         $this->get(route('dashboard', ['pickup' => 'unpaid', 'q' => $order->reference_number]))
             ->assertOk()->assertSee('Pickup &amp; payment queue', false)
             ->assertSee('Pixel 8')->assertSee('Collect Payment')->assertDontSee('Paperwhite');
-        $this->get(route('repair-orders.show', $order))->assertOk()->assertSee('Confirm payment');
+        $this->get(route('repair-orders.show', $order))->assertOk()->assertSee('Confirm payment')
+            ->assertSee('Approved ₱'.number_format((float) $phone->fresh()->approvedQuotation->estimated_total, 2))
+            ->assertDontSee('Approved ₱0.00');
 
         $releaseData = ['devices' => [$phone->id], 'recipient' => 'Verified owner', 'identity_confirmed' => '1'];
         $this->post(route('repair-orders.release', $order), $releaseData)->assertSessionHasErrors('release');

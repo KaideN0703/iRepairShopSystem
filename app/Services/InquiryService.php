@@ -10,6 +10,8 @@ use App\Models\InquiryReadState;
 use App\Models\InquiryStatusHistory;
 use App\Models\SystemNotification;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -53,6 +55,7 @@ class InquiryService
      *   name: string,
      *   email: string,
      *   phone: string,
+     *   address?: ?string,
      *   device_type?: string,
      *   device_brand: string,
      *   device_model: string,
@@ -67,31 +70,17 @@ class InquiryService
         $tokenHash = hash('sha256', $plainToken);
 
         $inquiry = DB::transaction(function () use ($data, $attachment, $plainToken, $tokenHash): Inquiry {
-            $email = trim($data['email']);
-            $phone = trim($data['phone']);
-            $normalizedMobile = Customer::normalizeMobile($phone);
-
-            $matchedCustomer = Customer::query()
-                ->whereRaw('LOWER(email) = ?', [mb_strtolower($email)])
-                ->first();
-
-            if ($matchedCustomer === null && strlen($normalizedMobile) >= 7) {
-                $matchedCustomer = Customer::query()
-                    ->where('mobile_normalized', $normalizedMobile)
-                    ->first();
-            }
-
             $attachmentPath = null;
             if ($attachment !== null) {
                 $attachmentPath = $this->storePrivateAttachment($attachment);
             }
 
-            $inquiry = Inquiry::query()->create([
+            $inquiry = new Inquiry([
                 'reference_number' => $this->generateReferenceNumber(),
-                'customer_id' => $matchedCustomer?->id,
                 'customer_name' => trim($data['name']),
-                'customer_email' => $email,
-                'customer_phone' => $phone,
+                'customer_email' => trim($data['email']),
+                'customer_phone' => trim($data['phone']),
+                'customer_address' => $data['address'] ?? null,
                 'device_type' => trim((string) ($data['device_type'] ?? 'Phone')) ?: 'Phone',
                 'device_brand' => trim($data['device_brand']),
                 'device_model' => trim($data['device_model']),
@@ -104,6 +93,9 @@ class InquiryService
                 'access_token_expires_at' => now()->addDays(Inquiry::ACCESS_TOKEN_TTL_DAYS),
                 'last_activity_at' => now(),
             ]);
+
+            $inquiry->customer_id = $this->customerMatch($inquiry)['verified']?->id;
+            $inquiry->save();
 
             $initialMessage = InquiryMessage::query()->create([
                 'inquiry_id' => $inquiry->id,
@@ -152,6 +144,43 @@ class InquiryService
             'plain_token' => $plainToken,
             'conversation_url' => $conversationUrl,
         ];
+    }
+
+    /** @return array{verified: ?Customer, candidates: Collection<int, Customer>} */
+    public function customerMatch(Inquiry $inquiry): array
+    {
+        $email = trim((string) $inquiry->customer_email);
+        $mobile = Customer::normalizeMobile((string) $inquiry->customer_phone);
+
+        $candidates = Customer::query()->where(function (Builder $query) use ($inquiry, $email, $mobile): void {
+            $query->where(fn (Builder $contact) => $contact->withContactEmail($email))
+                ->orWhere(fn (Builder $contact) => $contact->withContactMobile($mobile));
+
+            if ($inquiry->customer_id !== null) {
+                $query->orWhere('id', $inquiry->customer_id);
+            }
+        })->orderBy('id')->limit(20)->get();
+
+        $verified = null;
+        if ($candidates->count() === 1) {
+            $candidate = $candidates->first();
+            $savedEmail = mb_strtolower(trim((string) $candidate->email));
+            $savedMobile = Customer::normalizeMobile((string) $candidate->mobile);
+            $matchesEmail = $email !== '' && mb_strtolower($email) === $savedEmail;
+            $matchesMobile = strlen($mobile) >= 7 && $mobile === $savedMobile;
+            $sameText = static fn (?string $submitted, ?string $saved): bool => blank($submitted)
+                || Str::lower(Str::squish($submitted)) === Str::lower(Str::squish((string) $saved));
+
+            if (($matchesEmail || $matchesMobile)
+                && ($email === '' || $matchesEmail)
+                && ($mobile === '' || $matchesMobile)
+                && $sameText($inquiry->customer_name, $candidate->name)
+                && $sameText($inquiry->customer_address, $candidate->address)) {
+                $verified = $candidate;
+            }
+        }
+
+        return ['verified' => $verified, 'candidates' => $candidates];
     }
 
     public function findByToken(string $plainToken): ?Inquiry

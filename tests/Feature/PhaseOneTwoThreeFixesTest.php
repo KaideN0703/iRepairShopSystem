@@ -91,7 +91,7 @@ class PhaseOneTwoThreeFixesTest extends TestCase
         // Analytics report computes live Q1-Q4 without hardcoded 125/142/175/442/64/61
         $analytics = $reports->buildReportTab('Analytics');
         $q1Row = collect($analytics['rows'])->firstWhere(0, 'Q1');
-        $this->assertSame('0', $q1Row[1]);
+        $this->assertSame('0.00', $q1Row[1]);
 
         // Filtered CSV export respects q parameter and logs AuditLog
         $response = $this->actingAs($admin)->get(route('reports.export', [

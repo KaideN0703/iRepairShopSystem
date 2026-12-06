@@ -53,6 +53,7 @@ class InquiryController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255'],
             'phone' => ['required', 'string', 'regex:/^[0-9+\-\s()]{7,25}$/', 'max:40'],
+            'address' => ['nullable', 'string', 'max:500'],
             'device_type' => ['nullable', 'string', 'in:Phone,Smartphone,Tablet,Tablet / iPad,Laptop,Other'],
             'device_brand' => ['required', 'string', 'max:100'],
             'device_model' => ['required', 'string', 'max:150'],
@@ -172,12 +173,14 @@ class InquiryController extends Controller
         $inquiry = $this->inquiryService->findByToken($token);
         abort_if($inquiry === null, 404);
 
-        $inquiry->load(['messages.attachments', 'convertedRepair']);
+        $inquiry->load(['messages.attachments', 'convertedRepair.customer', 'convertedRepair.repairOrder']);
         $this->inquiryService->markCustomerRead($inquiry);
 
         return view('portal.inquiry-conversation', [
             'inquiry' => $inquiry,
             'token' => $token,
+            'canShowRepairTracking' => $inquiry->convertedRepair?->customer !== null
+                && $inquiry->canShareRepairTrackingWithInquiryContact($inquiry->convertedRepair->customer),
         ]);
     }
 

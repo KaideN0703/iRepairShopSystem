@@ -58,7 +58,6 @@ function playScanTone(ok = true) {
 
 Alpine.data('barcodeScanner', () => ({
     codeInput: '',
-    scanMode: 'lookup',
 }));
 
 Alpine.data('inventoryWorkbench', (config = {}) => ({
@@ -1160,14 +1159,19 @@ Alpine.data('philippineAddressPicker', (config = {}) => {
     };
 });
 
-Alpine.data('intakeBuilder', (customerLookupUrl, prefillCustomer = null, oldState = null, prefillInquiry = null, prefillDeviceId = null) => {
-    const restoredMode = oldState && (oldState.mode === 'new' || oldState.mode === 'existing')
-        ? oldState.mode
-        : (prefillInquiry && !prefillCustomer ? 'new' : 'existing');
-    const restoredCustomerId = oldState && oldState.customer_id
-        ? Number(oldState.customer_id) || oldState.customer_id
-        : (prefillCustomer ? prefillCustomer.id : '');
-    const matchedOldCustomer = prefillCustomer;
+Alpine.data('intakeBuilder', (customerLookupUrl, prefillCustomer, oldState, prefillInquiry, prefillDeviceId, inquiryReview, canSelectExistingCustomer) => {
+    const restoredMode = !canSelectExistingCustomer || oldState.mode === 'new' || (prefillInquiry && !prefillCustomer && oldState.mode !== 'existing')
+        ? 'new'
+        : 'existing';
+    const restoreContactInput = !prefillInquiry || restoredMode === 'new';
+    const inquiryAddress = { ...extractCustomerAddressState(null), formatted_address: prefillInquiry?.customer_address || '' };
+    const compareText = (value) => String(value || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    const compareMobile = (value) => {
+        const digits = String(value || '').replace(/\D/g, '');
+        if (/^09\d{9}$/.test(digits)) return '63' + digits.slice(1);
+        if (/^9\d{9}$/.test(digits)) return '63' + digits;
+        return digits;
+    };
     let customerSearchRequest;
 
     const initialDevice = createEmptyIntakeDevice();
@@ -1199,35 +1203,60 @@ Alpine.data('intakeBuilder', (customerLookupUrl, prefillCustomer = null, oldStat
     });
 
     return {
-        mode: prefillCustomer && !(oldState && oldState.mode) ? 'existing' : restoredMode,
+        mode: restoredMode,
         searchQuery: '',
         clientError: '',
-        selectedCustomerId: restoredMode === 'existing' ? restoredCustomerId : '',
-        selectedCustomerDevices: restoredMode === 'existing' && matchedOldCustomer && Array.isArray(matchedOldCustomer.devices)
-            ? matchedOldCustomer.devices
-            : [],
-        customerName: (oldState && oldState.name !== null && oldState.name !== undefined)
-            ? oldState.name
-            : (matchedOldCustomer ? matchedOldCustomer.name : (prefillInquiry ? (prefillInquiry.customer_name || '') : '')),
-        customerMobile: (oldState && oldState.mobile !== null && oldState.mobile !== undefined)
-            ? oldState.mobile
-            : (matchedOldCustomer ? (matchedOldCustomer.mobile || '') : (prefillInquiry ? (prefillInquiry.customer_phone || '') : '')),
-        customerEmail: (oldState && oldState.email !== null && oldState.email !== undefined)
-            ? oldState.email
-            : (matchedOldCustomer ? (matchedOldCustomer.email || '') : (prefillInquiry ? (prefillInquiry.customer_email || '') : '')),
+        selectedCustomerId: restoredMode === 'existing' ? (prefillCustomer?.id ?? '') : '',
+        selectedCustomerDevices: restoredMode === 'existing' ? (prefillCustomer?.devices ?? []) : [],
+        customerName: (restoreContactInput ? oldState.name : null) ?? prefillCustomer?.name ?? prefillInquiry?.customer_name ?? '',
+        customerMobile: (restoreContactInput ? oldState.mobile : null) ?? prefillCustomer?.mobile ?? (prefillCustomer ? '' : prefillInquiry?.customer_phone ?? ''),
+        customerEmail: (restoreContactInput ? oldState.email : null) ?? prefillCustomer?.email ?? (prefillCustomer ? '' : prefillInquiry?.customer_email ?? ''),
+        savedCustomerAddress: extractCustomerAddressState(prefillCustomer).formatted_address,
+        customerConfirmed: false,
         submitting: false,
         customers: [],
         customerLoading: false,
         customerLookupFailed: false,
         devices: oldState?.devices?.length ? oldState.devices.map(makeDevice) : [makeDevice(initialDevice)],
+        get usesSavedContact() {
+            return Boolean(prefillInquiry) && this.mode === 'existing';
+        },
+        get needsCustomerConfirmation() {
+            if (!prefillInquiry) return false;
+            if (this.mode === 'new') return inquiryReview.hasCandidates;
+            return Boolean(this.selectedCustomerId) && String(this.selectedCustomerId) !== String(inquiryReview.verifiedId);
+        },
+        get customerDifferences() {
+            if (!this.usesSavedContact || !this.selectedCustomerId) return [];
+            return [
+                ['Full name', prefillInquiry.customer_name, this.customerName, compareText],
+                ['Mobile', prefillInquiry.customer_phone, this.customerMobile, compareMobile],
+                ['Email', prefillInquiry.customer_email, this.customerEmail, compareText],
+                ['Address', prefillInquiry.customer_address, this.savedCustomerAddress, compareText],
+            ].filter(([, submitted, saved, normalize]) => normalize(submitted) !== normalize(saved))
+                .map(([label, submitted, saved]) => ({ label, submitted, saved }));
+        },
+        customerOptionDetails(customer) {
+            const devices = customer.devices?.length || 0;
+            return [
+                customer.mobile || 'no mobile',
+                prefillInquiry ? customer.email : (devices ? devices + (devices === 1 ? ' device' : ' devices') : ''),
+            ].filter(Boolean).join(' · ');
+        },
         get filteredCustomers() {
             return this.customers;
         },
         async searchCustomers() {
             customerSearchRequest?.abort();
+            const search = this.searchQuery.trim();
+            if (!search && inquiryReview.candidates.length > 0) {
+                this.customers = inquiryReview.candidates;
+                this.customerLoading = false;
+                this.customerLookupFailed = false;
+                return;
+            }
             const request = new AbortController();
             customerSearchRequest = request;
-            const search = this.searchQuery.trim();
             this.customerLookupFailed = false;
             this.customerLoading = true;
             try {
@@ -1245,6 +1274,34 @@ Alpine.data('intakeBuilder', (customerLookupUrl, prefillCustomer = null, oldStat
         },
         customerOpen: false,
         customerHighlight: -1,
+        editCustomerSearch() {
+            customerSearchRequest?.abort();
+            this.customerOpen = true;
+            this.customerHighlight = -1;
+            this.customers = [];
+            if (prefillInquiry && this.selectedCustomerId) {
+                this.clearCustomerSelection();
+                this.customerName = '';
+                this.customerMobile = '';
+                this.customerEmail = '';
+                window.dispatchEvent(new CustomEvent('intake-address-hydrate', {
+                    detail: extractCustomerAddressState(null),
+                }));
+            }
+        },
+        clearCustomerSelection() {
+            this.customerConfirmed = false;
+            this.selectedCustomerId = '';
+            this.selectedCustomerDevices = [];
+            this.savedCustomerAddress = '';
+            this.devices.forEach((device, index) => {
+                if (prefillInquiry && device.existing_device_id) {
+                    device.type = index === 0 ? initialDevice.type : 'Phone';
+                    device.brand_model = index === 0 ? initialDevice.brand_model : '';
+                }
+                device.existing_device_id = '';
+            });
+        },
         moveCustomerHighlight(delta) {
             const list = this.filteredCustomers;
             if (!list.length) {
@@ -1267,17 +1324,17 @@ Alpine.data('intakeBuilder', (customerLookupUrl, prefillCustomer = null, oldStat
             this.customerOpen = false;
             this.customerHighlight = -1;
             this.searchQuery = cust.name;
+            this.clearCustomerSelection();
             this.selectedCustomerId = cust.id;
             this.selectedCustomerDevices = Array.isArray(cust.devices) ? cust.devices : [];
             this.customerName = cust.name;
             this.customerMobile = cust.mobile || '';
             this.customerEmail = cust.email || '';
+            const address = extractCustomerAddressState(cust);
+            this.savedCustomerAddress = address.formatted_address;
             window.dispatchEvent(new CustomEvent('intake-address-hydrate', {
-                detail: extractCustomerAddressState(cust),
+                detail: address,
             }));
-            this.devices.forEach((d) => {
-                d.existing_device_id = '';
-            });
             if (typeof window.toast === 'function') {
                 window.toast(`Customer selected: ${cust.name}`, 'info', 'Customer Selected');
             }
@@ -1317,17 +1374,19 @@ Alpine.data('intakeBuilder', (customerLookupUrl, prefillCustomer = null, oldStat
             if (this.mode === newMode) return;
             this.clientError = '';
             this.mode = newMode;
-            this.selectedCustomerId = '';
-            this.selectedCustomerDevices = [];
-            this.customerName = '';
-            this.customerMobile = '';
-            this.customerEmail = '';
+            this.clearCustomerSelection();
+            customerSearchRequest?.abort();
+            this.customerOpen = false;
+            this.customerHighlight = -1;
+            this.searchQuery = '';
+            this.customers = [];
+            const inquiry = newMode === 'new' ? prefillInquiry : null;
+            this.customerName = inquiry?.customer_name || '';
+            this.customerMobile = inquiry?.customer_phone || '';
+            this.customerEmail = inquiry?.customer_email || '';
             window.dispatchEvent(new CustomEvent('intake-address-hydrate', {
-                detail: extractCustomerAddressState(null),
+                detail: inquiry ? inquiryAddress : extractCustomerAddressState(null),
             }));
-            this.devices.forEach((d) => {
-                d.existing_device_id = '';
-            });
         },
         validateBeforeSubmit(event) {
             if (this.submitting) {

@@ -91,7 +91,7 @@
                     $approvedQ = $job->approvedQuotation;
                 @endphp
                 <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
-                    <div class="min-w-0 flex-1">
+                    <div class="min-w-0 flex-1 basis-60">
                         <div class="font-semibold text-sm text-[var(--ink-primary)]">{{ $job->deviceSummaryLabel() }}</div>
                         <div class="hint text-xs mt-0.5">{{ $job->ticket_number }} · {{ $job->technician?->name ?? 'Unassigned' }}</div>
                         <p class="m-0 mt-1 text-xs hint wrap-break-word">{{ $job->problem_description }}</p>
@@ -103,7 +103,7 @@
                                     @if((float) $approvedQ->discount > 0)
                                         <span>Discount −₱{{ number_format((float) $approvedQ->discount, 2) }}</span>
                                     @endif
-                                    <span class="font-semibold text-[var(--ink-primary)]">Approved ₱{{ number_format((float) $approvedQ->total_amount, 2) }}</span>
+                                    <span class="font-semibold text-[var(--ink-primary)]">Approved ₱{{ number_format((float) $approvedQ->estimated_total, 2) }}</span>
                                 @elseif($job->invoice)
                                     <span class="font-semibold text-[var(--ink-primary)]">Invoice ₱{{ number_format((float) $job->invoice->total_due, 2) }}</span>
                                 @endif
@@ -262,7 +262,7 @@
                                            @disabled(! $eligible)>
                                     <label for="release-{{ $job->id }}" class="min-w-0">
                                         {{ $job->deviceSummaryLabel() }} <span class="hint text-xs">{{ $job->ticket_number }}</span>
-                                        <span class="hint block text-xs">{{ $job->released_at ? 'Already handed over' : ($eligible ? ($job->isReturnOutcome() ? 'Available for return' : 'Paid and ready') : 'Release unavailable · '.$job->status) }}</span>
+                                        <span class="hint block text-xs">{{ $job->released_at ? 'Already handed over' : ($eligible ? ($job->isReturnOutcome() ? 'Available for return' : 'Paid and ready') : ($job->status === \App\Models\RepairTicket::STATUS_READY_FOR_PICKUP && ! $job->invoice?->isPaid() ? 'Collect payment before release' : 'Release unavailable · '.$job->status)) }}</span>
                                     </label>
                                 </div>
                             @endforeach

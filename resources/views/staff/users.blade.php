@@ -211,8 +211,8 @@
                                 <td>
                                     @if($isLocked)
                                         <span class="inline-flex items-center px-2.5 py-1 rounded text-xs font-semibold bg-[var(--surface-muted-pill)] text-[var(--ink-muted)]"
-                                              title="{{ $roleName === 'Administrator' ? 'Administrators always retain full access' : 'Dashboard is always enabled as workspace home' }}">
-                                            {{ $roleName === 'Administrator' ? 'Full access' : 'Always on' }}
+                                              title="{{ $roleName === 'Administrator' ? 'Administrators always retain full access' : ($moduleName === 'Dashboard' ? 'Dashboard is always enabled as workspace home' : 'Only Administrators can manage staff accounts and access') }}">
+                                            {{ $roleName === 'Administrator' ? 'Full access' : ($moduleName === 'Dashboard' ? 'Always on' : 'No access') }}
                                         </span>
                                     @else
                                         <form action="{{ route('users.permissions.toggle') }}" method="POST" class="inline">
@@ -287,8 +287,8 @@
                     </div>
                 </div>
                 <div class="fld">
-                    <label for="u-p">Initial password (optional — leave blank to assign temporary password)</label>
-                    <input class="input-box" id="u-p" name="password" type="password" autocomplete="new-password" placeholder="Minimum 6 characters">
+                    <label for="u-p">Initial password</label>
+                    <input class="input-box" id="u-p" name="password" type="password" autocomplete="new-password" minlength="8" placeholder="Minimum 8 characters" required>
                 </div>
                 <div class="flex gap-2.5 justify-end pt-2 no-print">
                     <button type="button" class="btn btn-q" @click="userModal = false">Cancel</button>

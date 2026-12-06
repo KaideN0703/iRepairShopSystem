@@ -246,52 +246,57 @@ class RepairTicketController extends Controller
             $registeredTickets = $ticketsQuery->get();
         }
 
-        $prefillCustomerId = $request->old('customer_id') ?: $request->query('customer_id');
-        $prefillCustomer = is_numeric($prefillCustomerId)
-            ? Customer::query()->with($this->intakeCustomerRelations())->find((int) $prefillCustomerId)
-            : null;
-
-        $inquiryId = $request->query('inquiry_id');
-        if ($inquiryId !== null) {
+        $prefillInquiry = null;
+        if ($request->query('inquiry_id') !== null) {
             abort_unless($request->user()->hasModuleAccess('Inquiries'), 403);
-        }
-
-        $prefillInquiry = is_numeric($inquiryId)
-            ? Inquiry::query()->with([
-                'customer.region:id,psgc_code,name,short_name',
-                'customer.province:id,psgc_code,name,region_id',
-                'customer.cityMunicipality:id,psgc_code,name,is_independent,region_id,province_id',
-                'customer.barangay:id,psgc_code,name,city_municipality_id',
-                'customer.devices:id,customer_id,type,brand_model,serial_imei,accessories',
-                'customer.addresses:id,customer_id,label,address,is_primary',
-            ])->find((int) $inquiryId)
-            : null;
-
-        if ($prefillInquiry && ! $prefillInquiry->isConverted() && $prefillInquiry->customer) {
-            $prefillCustomer = $prefillInquiry->customer;
-        }
-
-        if ($prefillInquiry && ! $prefillInquiry->canConvertToRepair()) {
-            return to_route('inquiries.convert', $prefillInquiry);
+            $prefillInquiry = Inquiry::query()->findOrFail($request->integer('inquiry_id'));
+            if (! $prefillInquiry->canConvertToRepair()) {
+                return to_route('inquiries.convert', $prefillInquiry);
+            }
         }
 
         $oldInput = (array) $request->session()->getOldInput();
+        if ((string) ($oldInput['inquiry_id'] ?? '') !== (string) $prefillInquiry?->id) {
+            $oldInput = [];
+        }
+
+        $canSelectExistingCustomer = $request->user()->can('viewAny', Customer::class);
+        $match = $prefillInquiry ? $this->inquiryService->customerMatch($prefillInquiry) : null;
+        $verifiedCustomer = $canSelectExistingCustomer ? $match['verified'] ?? null : null;
+        $reviewCandidates = $canSelectExistingCustomer && $match && ! $verifiedCustomer
+            ? $match['candidates']->loadMissing($this->intakeCustomerRelations())
+            : [];
+        $prefillCustomer = null;
+        if ($canSelectExistingCustomer && ($oldInput['customer_mode'] ?? null) !== 'new') {
+            $requestedCustomerId = $oldInput['customer_id'] ?? ($prefillInquiry ? null : $request->query('customer_id'));
+            $prefillCustomer = is_numeric($requestedCustomerId)
+                ? Customer::query()->with($this->intakeCustomerRelations())->find((int) $requestedCustomerId)
+                : $verifiedCustomer?->loadMissing($this->intakeCustomerRelations());
+        }
+
         $hasOldAddressInput = ! empty($oldInput['region_id'])
             || ! empty($oldInput['city_municipality_id'])
             || ! empty($oldInput['barangay_id'])
             || ! empty($oldInput['street_address'])
             || ! empty($oldInput['address']);
 
-        $initialAddress = $hasOldAddressInput
+        $initialAddress = $hasOldAddressInput && ! ($prefillInquiry && $prefillCustomer)
             ? $this->addressService->buildInitialPayloadFromOldInput($oldInput)
-            : ($prefillCustomer?->structuredAddressPayload() ?? []);
+            : ($prefillCustomer?->structuredAddressPayload() ?? ['formatted_address' => $prefillInquiry?->customer_address ?? '']);
 
         return view('staff.intake', [
             'intakeKey' => (string) Str::uuid(),
             'registeredTickets' => $registeredTickets,
             'prefillCustomer' => $prefillCustomer,
             'prefillInquiry' => $prefillInquiry,
-            'prefillDeviceId' => $prefillCustomer?->devices->find($request->integer('device_id'))?->id,
+            'prefillDeviceId' => $prefillInquiry ? null : $prefillCustomer?->devices->find($request->integer('device_id'))?->id,
+            'oldIntakeInput' => $oldInput,
+            'canSelectExistingCustomer' => $canSelectExistingCustomer,
+            'inquiryCustomerReview' => [
+                'verifiedId' => $verifiedCustomer?->id,
+                'hasCandidates' => $match !== null && $match['candidates']->isNotEmpty(),
+                'candidates' => $reviewCandidates,
+            ],
             'initialAddress' => $initialAddress,
             'portalUrl' => route('portal.track'),
             'portalQr' => $this->qrCodeService->generateSvg(route('portal.track')),
@@ -301,6 +306,7 @@ class RepairTicketController extends Controller
     public function intakeCustomers(Request $request): JsonResponse
     {
         Gate::authorize('create', RepairTicket::class);
+        Gate::authorize('viewAny', Customer::class);
         $data = $request->validate(['q' => ['nullable', 'string', 'max:120']]);
         $search = mb_strtolower(trim($data['q'] ?? ''));
 
@@ -341,11 +347,13 @@ class RepairTicketController extends Controller
             return to_route('repairs.show', $inquiry->convertedRepair);
         }
 
-        $request->merge([
-            'inquiry_id' => $inquiry->id,
-            'customer_mode' => $inquiry->customer_id ? 'existing' : 'new',
-            'customer_id' => $inquiry->customer_id,
-        ]);
+        $request->merge(['inquiry_id' => $inquiry->id]);
+        if (! $request->has('customer_mode')) {
+            $verified = $request->user()->can('viewAny', Customer::class)
+                ? $this->inquiryService->customerMatch($inquiry)['verified']
+                : null;
+            $request->merge(['customer_mode' => $verified ? 'existing' : 'new', 'customer_id' => $verified?->id]);
+        }
 
         return $this->store($request);
     }
@@ -354,8 +362,13 @@ class RepairTicketController extends Controller
     {
         Gate::authorize('create', RepairTicket::class);
 
+        $isExistingCustomer = $request->input('customer_mode') === 'existing';
+        $useSavedContact = $request->filled('inquiry_id') && $isExistingCustomer;
         if ($request->filled('inquiry_id')) {
             abort_unless($request->user()->hasModuleAccess('Inquiries'), 403);
+        }
+        if ($isExistingCustomer) {
+            Gate::authorize('viewAny', Customer::class);
         }
 
         $validated = $request->validate([
@@ -363,10 +376,11 @@ class RepairTicketController extends Controller
             'intake_key' => ['nullable', 'uuid'],
             'customer_mode' => ['required', 'in:new,existing'],
             'customer_id' => ['required_if:customer_mode,existing', 'nullable', 'integer', 'exists:customers,id'],
+            'confirmed_customer' => ['nullable', 'string', 'max:30'],
             'name' => ['required_if:customer_mode,new', 'nullable', 'string', 'max:255'],
-            'mobile' => ['required', 'string', 'regex:/\d{4}/', 'max:40'],
-            'email' => ['required', 'email', 'max:255'],
-            'address' => ['required_without_all:addresses,region_id,city_municipality_id,barangay_id,municipality_city,barangay', 'nullable', 'string', 'max:500'],
+            'mobile' => [Rule::excludeIf($useSavedContact), 'required', 'string', 'regex:/\d{4}/', 'max:40'],
+            'email' => [Rule::excludeIf($useSavedContact), 'required', 'email', 'max:255'],
+            'address' => [Rule::excludeIf($useSavedContact), 'required_without_all:addresses,region_id,city_municipality_id,barangay_id,municipality_city,barangay', 'nullable', 'string', 'max:500'],
             'region_id' => ['nullable', 'integer'],
             'province_id' => ['nullable', 'integer'],
             'city_municipality_id' => ['nullable', 'integer'],
@@ -412,7 +426,7 @@ class RepairTicketController extends Controller
             'devices.*.problem_description.required' => 'Describe what is wrong for each device.',
         ]);
 
-        $resolvedPsgc = $this->addressService->validateAndResolve($validated);
+        $resolvedPsgc = $this->addressService->validateAndResolve($useSavedContact ? [] : $validated);
 
         $composedAddress = implode(', ', array_filter([
             trim((string) ($validated['barangay'] ?? '')),
@@ -427,7 +441,7 @@ class RepairTicketController extends Controller
 
         $addressesPayload = [];
         $primaryIdx = isset($validated['primary_address_index']) ? (int) $validated['primary_address_index'] : 0;
-        if (! $resolvedPsgc['has_structured'] && ! empty($validated['addresses']) && is_array($validated['addresses'])) {
+        if (! $useSavedContact && ! $resolvedPsgc['has_structured'] && ! empty($validated['addresses'])) {
             foreach (array_values($validated['addresses']) as $aIdx => $addrRow) {
                 $addressesPayload[] = [
                     'label' => $addrRow['label'] ?? 'Home',
@@ -437,7 +451,7 @@ class RepairTicketController extends Controller
             }
         }
 
-        if ($resolvedAddress === '' && $addressesPayload === []) {
+        if (! $useSavedContact && $resolvedAddress === '' && $addressesPayload === []) {
             throw ValidationException::withMessages([
                 'address' => 'Select the customer\'s region, city/municipality, and barangay.',
             ]);
@@ -451,13 +465,13 @@ class RepairTicketController extends Controller
 
         $inquiryId = $validated['inquiry_id'] ?? null;
         $convertedInquiry = null;
-        $intakeKey = isset($validated['intake_key'])
-            ? hash('sha256', $request->user()->id.':'.$validated['intake_key'])
-            : null;
+        $intakeKey = $inquiryId !== null
+            ? hash('sha256', 'inquiry-intake:'.$inquiryId)
+            : (isset($validated['intake_key']) ? hash('sha256', $request->user()->id.':'.$validated['intake_key']) : null);
 
         try {
-            $created = DB::transaction(function () use ($validated, $resolvedPsgc, $resolvedAddress, $addressesPayload, $devicesPayload, $request, $inquiryId, $intakeKey, &$convertedInquiry): array {
-                if ($intakeKey !== null && ($existingOrder = RepairOrder::query()->where('intake_key', $intakeKey)->first())) {
+            $register = function () use ($validated, $resolvedPsgc, $resolvedAddress, $addressesPayload, $devicesPayload, $request, $inquiryId, $intakeKey, $useSavedContact, &$convertedInquiry): array {
+                if ($inquiryId === null && $intakeKey !== null && ($existingOrder = RepairOrder::query()->where('intake_key', $intakeKey)->first())) {
                     return $existingOrder->jobs->all();
                 }
                 $lockedInquiry = null;
@@ -473,10 +487,14 @@ class RepairTicketController extends Controller
                             'inquiry_id' => 'Reopen the closed inquiry before registering a repair.',
                         ]);
                     }
-                    if ($lockedInquiry->customer_id !== null
-                        && ($validated['customer_mode'] !== 'existing' || (int) ($validated['customer_id'] ?? 0) !== $lockedInquiry->customer_id)) {
+                    $match = $this->inquiryService->customerMatch($lockedInquiry);
+                    $selection = $useSavedContact ? (string) $validated['customer_id'] : 'new';
+                    $needsConfirmation = $useSavedContact
+                        ? $selection !== (string) $match['verified']?->id
+                        : $match['candidates']->isNotEmpty();
+                    if ($needsConfirmation && $selection !== ($validated['confirmed_customer'] ?? null)) {
                         throw ValidationException::withMessages([
-                            'customer_id' => 'Select the customer linked to this inquiry before registering the repair.',
+                            'customer_id' => 'Confirm the customer selection for this inquiry before registering the repair.',
                         ]);
                     }
                 }
@@ -486,7 +504,7 @@ class RepairTicketController extends Controller
                         'mode' => $validated['customer_mode'],
                         'customer_id' => $validated['customer_id'] ?? null,
                         'name' => (string) ($validated['name'] ?? ''),
-                        'mobile' => $validated['mobile'],
+                        'mobile' => (string) ($validated['mobile'] ?? ''),
                         'email' => $validated['email'] ?? null,
                         'address' => $resolvedAddress !== '' ? $resolvedAddress : null,
                         'has_structured_address' => $resolvedPsgc['has_structured'],
@@ -504,6 +522,7 @@ class RepairTicketController extends Controller
                     actor: $request->user(),
                     intakeKey: $intakeKey,
                     notifyIntake: $inquiryId === null,
+                    preserveCustomerDetails: $useSavedContact,
                 );
 
                 if ($lockedInquiry !== null && isset($tickets[0])) {
@@ -539,7 +558,10 @@ class RepairTicketController extends Controller
                 }
 
                 return $tickets;
-            }, attempts: 3);
+            };
+            $transaction = static fn (): array => DB::transaction($register, attempts: 3);
+
+            $created = Customer::withContactWriteLock($transaction);
         } catch (UniqueConstraintViolationException $exception) {
             $existingOrder = $intakeKey === null ? null : RepairOrder::query()->where('intake_key', $intakeKey)->first();
             if ($existingOrder === null) {
@@ -550,11 +572,22 @@ class RepairTicketController extends Controller
         }
 
         if ($convertedInquiry !== null && isset($created[0])) {
-            $this->emailService->sendInquiryConverted(
-                $convertedInquiry,
-                $created[0],
-                $this->inquiryService->conversationUrlFor($convertedInquiry)
-            );
+            $ticket = $created[0];
+            $order = $ticket->repairOrder;
+            if ($ticket->customer !== null && $convertedInquiry->canShareRepairTrackingWithInquiryContact($ticket->customer)) {
+                $this->emailService->sendInquiryConverted(
+                    $convertedInquiry,
+                    $ticket,
+                    $this->inquiryService->conversationUrlFor($convertedInquiry),
+                );
+            } elseif ($order !== null) {
+                $this->emailService->sendRepairOrderUpdate(
+                    $order,
+                    'Devices received for repair',
+                    'Use this tracking reference to follow your devices and review their estimates.',
+                    array_column($order->intake_receipt['devices'] ?? [], 'device'),
+                );
+            }
         }
 
         if ($request->routeIs('inquiries.convert.store')) {

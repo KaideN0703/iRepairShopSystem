@@ -97,7 +97,7 @@ class RepairOrderService
             $totals['ready'] > 0 && $totals['devices'] === $totals['ready'] + $totals['returns_due'] => 'Ready for Pickup',
             count($stageCounts) === 1 => array_key_first($stageCounts),
             $totals['ready'] + $totals['returns_due'] > 0 => 'Partially Ready',
-            default => 'Mixed stages',
+            default => 'Devices at different stages',
         }, 'stage_counts' => $stageCounts, 'combined_estimates' => $combinedEstimates, 'approved_unpaid' => $approvedUnpaid] + $totals;
     }
 

@@ -2,11 +2,16 @@
 
 namespace App\Models;
 
+use Closure;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Validation\ValidationException;
 
 #[Fillable([
     'name',
@@ -36,6 +41,55 @@ class Customer extends Model
         }
 
         return substr($digits, 0, 30);
+    }
+
+    /**
+     * @param  Builder<Customer>  $query
+     * @return Builder<Customer>
+     */
+    public function scopeWithContactEmail(Builder $query, string $email): Builder
+    {
+        $email = trim($email);
+
+        return $email !== ''
+            ? $query->whereRaw('LOWER(TRIM(email)) = LOWER(?)', [$email])
+            : $query->whereRaw('1 = 0');
+    }
+
+    /**
+     * @param  Builder<Customer>  $query
+     * @return Builder<Customer>
+     */
+    public function scopeWithContactMobile(Builder $query, string $mobile): Builder
+    {
+        $normalized = self::normalizeMobile($mobile);
+        if (strlen($normalized) < 7) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        $variants = [$normalized];
+        if (preg_match('/^639\d{9}$/D', $normalized) === 1) {
+            $national = substr($normalized, 2);
+            $variants[] = '0'.$national;
+            $variants[] = $national;
+        }
+
+        return $query->whereIn('mobile_normalized', $variants);
+    }
+
+    /**
+     * @template TResult
+     *
+     * @param  Closure(): TResult  $callback
+     * @return TResult
+     */
+    public static function withContactWriteLock(Closure $callback): mixed
+    {
+        try {
+            return Cache::lock('customers:contact-write', 120)->block(5, $callback);
+        } catch (LockTimeoutException) {
+            throw ValidationException::withMessages(['mobile' => 'Another customer registration is in progress. Please try again.']);
+        }
     }
 
     /**

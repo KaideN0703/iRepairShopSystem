@@ -10,8 +10,6 @@ use App\Services\ReportAnalyticsService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -109,36 +107,6 @@ class TeamReportController extends Controller
             'selectedTechActivity' => $selectedTechActivity,
             'search' => $search,
         ]);
-    }
-
-    public function storeTechnician(Request $request): RedirectResponse
-    {
-        Gate::authorize('create', User::class);
-
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['nullable', 'email', 'unique:users,email'],
-            'contact_number' => ['nullable', 'string', 'max:100'],
-            'specialty' => ['nullable', 'string', 'max:255'],
-        ]);
-
-        $email = $validated['email'] ?? (Str::slug($validated['name'], '.').'.'.random_int(10, 99).'@irepair.com');
-
-        $tech = User::query()->create([
-            'name' => trim($validated['name']),
-            'email' => $email,
-            'role' => 'Technician',
-            'contact_number' => trim((string) ($validated['contact_number'] ?? '')) ?: null,
-            'specialty' => trim((string) ($validated['specialty'] ?? '')) ?: 'General Repair',
-            'password' => Hash::make('password'),
-            'is_active' => true,
-        ]);
-
-        $this->auditService->log('user', "Technician {$tech->name} was added.", user: $request->user());
-
-        return redirect()
-            ->route('technicians.index')
-            ->with('status_message', "Technician {$tech->name} added.");
     }
 
     public function updateTechnician(Request $request, User $technician): RedirectResponse

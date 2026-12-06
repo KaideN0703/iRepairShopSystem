@@ -52,13 +52,13 @@
     {{-- INCOME VISUAL CHART --}}
     @if($tab === 'Income' && ! empty($incomeSeries))
         @php
-            $maxChartVal = max(1.0, ...array_column($incomeSeries, 'thousands'));
+            $maxChartVal = max(1.0, ...array_column($incomeSeries, 'amount'));
         @endphp
         <section class="panel p-5 flex flex-col gap-4" aria-label="Monthly revenue chart">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h2 class="hd text-base m-0">Monthly revenue trend</h2>
-                    <p class="hint text-xs mt-0.5 mb-0">Settled invoice revenue in thousands (₱k).</p>
+                    <p class="hint text-xs mt-0.5 mb-0">Paid invoices per month.</p>
                 </div>
                 @if(isset($reportData['periods']))
                     <nav aria-label="Report period" class="flex flex-wrap gap-1.5 items-center no-print">
@@ -77,10 +77,10 @@
                  style="grid-template-columns: repeat({{ min(12, max(3, count($incomeSeries))) }}, minmax(0, 1fr));">
                 @foreach($incomeSeries as $bar)
                     @php
-                        $heightPct = max(8, (int) round(($bar['thousands'] / $maxChartVal) * 100));
+                        $heightPct = max(3, (int) round(($bar['amount'] / $maxChartVal) * 100));
                     @endphp
                     <div class="flex flex-col items-center gap-1.5 h-full justify-end">
-                        <span class="text-[11px] font-semibold tabular-nums text-[var(--ink-primary)]">₱{{ number_format($bar['thousands'], 1) }}k</span>
+                        <span class="text-[11px] font-semibold tabular-nums text-[var(--ink-primary)]">{{ \App\Services\ReportAnalyticsService::compactPeso($bar['amount']) }}</span>
                         <div class="w-full max-w-[36px] rounded-t-md transition-all {{ $bar['isLatest'] ? 'bg-[var(--accent-amber)]' : 'bg-[var(--ink-muted)]' }}"
                              style="height: {{ $heightPct }}%;"></div>
                         <span class="text-[11px] font-medium text-[var(--ink-muted)]">{{ $bar['month'] }}</span>

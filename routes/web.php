@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AddressLookupController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
@@ -7,6 +8,7 @@ use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\CustomerPortalController;
 use App\Http\Controllers\CustomerReviewController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\GlobalSearchController;
 use App\Http\Controllers\InquiryController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\InvoiceController;
@@ -77,7 +79,7 @@ $staffLoginPath = trim((string) config('auth.staff_login_path', 'staff-portal'),
 
 Route::middleware('guest')->group(function () use ($staffLoginPath): void {
     Route::get('/'.$staffLoginPath, [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/'.$staffLoginPath, [AuthController::class, 'login'])->middleware('throttle:5,1')->name('login.submit');
+    Route::post('/'.$staffLoginPath, [AuthController::class, 'login'])->middleware('throttle:30,1')->name('login.submit');
     Route::get('/'.$staffLoginPath.'/forgot-password', [AuthController::class, 'forgotPassword'])->name('password.request');
 });
 
@@ -87,6 +89,11 @@ Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->n
 Route::middleware('auth')->group(function (): void {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::post('/scan', [DashboardController::class, 'scanLookup'])->name('scan.lookup');
+    Route::get('/search', GlobalSearchController::class)->middleware('throttle:120,1')->name('search.global');
+
+    // Signed-in staff member's own account
+    Route::get('/account', [AccountController::class, 'show'])->name('account.show');
+    Route::put('/account/password', [AccountController::class, 'updatePassword'])->middleware('throttle:10,1')->name('account.password.update');
 
     // Philippine Standard Geographic Code (PSGC) Address Autocomplete & Cascading Lookups
     Route::prefix('api/addresses')->middleware('throttle:180,1')->name('addresses.')->group(function (): void {
@@ -194,7 +201,6 @@ Route::middleware('auth')->group(function (): void {
 
     // Team & Reports
     Route::get('/technicians', [TeamReportController::class, 'technicians'])->name('technicians.index');
-    Route::post('/technicians', [TeamReportController::class, 'storeTechnician'])->name('technicians.store');
     Route::patch('/technicians/{technician}', [TeamReportController::class, 'updateTechnician'])->name('technicians.update');
 
     Route::get('/reports', [TeamReportController::class, 'reports'])->name('reports.index');

@@ -13,7 +13,6 @@ use App\Models\RepairTicketDevice;
 use App\Models\StockMovement;
 use App\Models\User;
 use App\Models\WarrantyClaim;
-use App\Services\InventoryService;
 use App\Services\ReportAnalyticsService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -24,7 +23,6 @@ class DashboardController extends Controller
 {
     public function __construct(
         public ReportAnalyticsService $reportAnalyticsService,
-        public InventoryService $inventoryService,
     ) {}
 
     public function index(Request $request): View
@@ -70,9 +68,7 @@ class DashboardController extends Controller
             if ($isTechnician) {
                 $ticketsQuery->where(static function ($q) use ($user): void {
                     $q->whereNull('technician_id')
-                        ->orWhere('technician_id', $user->id)
-                        ->orWhere('received_by_user_id', $user->id)
-                        ->orWhere('diagnosed_by_user_id', $user->id);
+                        ->orWhere('technician_id', $user->id);
                 });
             }
 
@@ -237,8 +233,8 @@ class DashboardController extends Controller
         }
 
         $incomeSeries = $canReports ? $this->reportAnalyticsService->getIncomeSeries('ytd') : [];
-        $ytdTotalThousands = $canReports ? (int) round(array_sum(array_column($incomeSeries, 'thousands'))) : 0;
-        $maxIncome = $canReports && $incomeSeries !== [] ? max(1.0, ...array_column($incomeSeries, 'thousands')) : 1.0;
+        $ytdIncomeTotal = round(array_sum(array_column($incomeSeries, 'amount')), 2);
+        $maxIncome = $incomeSeries !== [] ? max(1.0, ...array_column($incomeSeries, 'amount')) : 1.0;
 
         return view('staff.dashboard', [
             'ordersReceivedToday' => $canReports ? RepairOrder::query()->whereDate('created_at', today())->count()
@@ -281,7 +277,7 @@ class DashboardController extends Controller
             'paymentsTodayTotal' => $paymentsTodayTotal,
             'outstandingPaymentsTotal' => $outstandingPaymentsTotal,
             'incomeSeries' => $incomeSeries,
-            'ytdTotalThousands' => $ytdTotalThousands,
+            'ytdIncomeTotal' => $ytdIncomeTotal,
             'maxIncome' => $maxIncome,
         ]);
     }
@@ -430,13 +426,9 @@ class DashboardController extends Controller
 
         $validated = $request->validate([
             'code' => ['required', 'string', 'max:100'],
-            'mode' => ['nullable', 'string', 'in:lookup,in,out'],
-            'qty' => ['nullable', 'integer', 'min:1', 'max:999'],
         ]);
 
         $code = trim($validated['code']);
-        $mode = $validated['mode'] ?? 'lookup';
-        $qty = max(1, (int) ($validated['qty'] ?? 1));
 
         if (preg_match('/^(REP-[A-Z0-9-]+)$/i', $code, $matches) === 1) {
             $orderRef = strtoupper($matches[1]);
@@ -482,23 +474,6 @@ class DashboardController extends Controller
         if ($part) {
             if ($user->isCashier() || ! $user->hasModuleAccess('Parts inventory')) {
                 return back()->with('error_message', 'Your role does not have access to parts inventory.');
-            }
-
-            if ($mode === 'in' || $mode === 'out') {
-                if (! $user->can('update', $part)) {
-                    return back()->with('error_message', 'Your role has read-only access to parts inventory and cannot adjust stock.');
-                }
-
-                if ($mode === 'out' && $part->stock_quantity < $qty) {
-                    return back()->with('error_message', "Cannot stock out {$qty} — only {$part->stock_quantity} left for {$part->name}.");
-                }
-
-                $updated = $this->inventoryService->adjustStock($part, $mode, $qty, $user);
-                $verb = $mode === 'in' ? 'Stocked in' : 'Stocked out';
-
-                return redirect()
-                    ->route('parts.index')
-                    ->with('status_message', "{$verb} {$qty} x {$updated->name}. Now {$updated->stock_quantity} in stock.");
             }
 
             return redirect()->route('parts.index', ['q' => $part->code]);

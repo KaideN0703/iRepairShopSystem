@@ -125,8 +125,8 @@ class RepairOrderStatusTest extends TestCase
 
         return [
             'all newly received' => [[$received, $received], 'Received'],
-            'waiting and received devices' => [[$ongoing, $received], 'Mixed stages'],
-            'approval and intake require different actors' => [[['status' => 'Awaiting Approval'], $received], 'Mixed stages'],
+            'waiting and received devices' => [[$ongoing, $received], 'Devices at different stages'],
+            'approval and intake require different actors' => [[['status' => 'Awaiting Approval'], $received], 'Devices at different stages'],
             'waiting for assignment' => [[['status' => RepairTicket::STATUS_AWAITING_TECHNICIAN_ASSIGNMENT]], 'Awaiting Technician Assignment'],
             'one repair ready while another is ongoing' => [[$ready, $ongoing], 'Partially Ready', 12550],
             'all remaining devices available for pickup' => [[$ready, $cancelled], 'Ready for Pickup', 12550],
