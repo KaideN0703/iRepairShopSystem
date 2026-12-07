@@ -131,6 +131,9 @@
                                 <span class="flex items-center gap-2.5">
                                     <span class="av" aria-hidden="true">{{ $usr->initials() }}</span>
                                     <span>{{ $usr->name }}</span>
+                                    @if($usr->id === auth()->id())
+                                        <span class="hint text-xs font-normal">(you)</span>
+                                    @endif
                                 </span>
                             </th>
                             <td class="text-sm text-[var(--ink-primary)]">{{ $usr->email }}</td>
@@ -152,28 +155,20 @@
                                             @click="openView(@js($usr))">
                                         View
                                     </button>
-                                    <button type="button"
-                                            class="sb"
-                                            aria-label="Edit {{ $usr->name }}"
-                                            @click="openEdit(@js($usr))">
-                                        Edit
-                                    </button>
+                                    <x-icon-button icon="pencil" label="Edit {{ $usr->name }}" tip="Edit"
+                                                   x-on:click="openEdit({{ Js::from($usr) }})" />
                                     @if($usr->id !== auth()->id())
-                                        <button type="button"
-                                                class="sb text-[var(--status-danger-fg)]"
-                                                aria-label="Delete {{ $usr->name }}"
-                                            @click="openDelete(@js(route('users.destroy', $usr)), @js($usr->name), @js($usr->email))">
-                                            Delete
-                                        </button>
+                                        <x-icon-button icon="trash-2" label="Delete {{ $usr->name }}" tip="Delete" danger
+                                                       x-on:click="openDelete({{ Js::from(route('users.destroy', $usr)) }}, {{ Js::from($usr->name) }}, {{ Js::from($usr->email) }})" />
                                     @else
-                                        <span class="inline-flex items-center justify-center min-h-[36px] px-2.5 text-xs text-[var(--ink-muted)] italic" title="You cannot delete your own logged-in account">Self</span>
+                                        <span class="sb icon-btn invisible" aria-hidden="true"></span>
                                     @endif
                                 </div>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="p-6 hint">No staff accounts match.</td>
+                            <td colspan="5" class="p-0"><x-empty-state icon="user-cog" title="No staff accounts match" /></td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -461,7 +456,7 @@
                 @csrf
                 @method('DELETE')
                 <button type="button" class="btn btn-q" @click="deleteUserModal = false">Cancel</button>
-                <button type="submit" class="btn bg-[#9A2A14] border-[#9A2A14] text-white hover:bg-[#7D210F]">Delete account</button>
+                <button type="submit" class="btn btn-danger">Delete account</button>
             </form>
         </div>
     </dialog>

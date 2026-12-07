@@ -5,30 +5,33 @@
 @section('content')
 @php
     $filters = ['all' => 'All', 'unpaid' => 'Unpaid', 'paid' => 'Paid', 'released' => 'Released'];
+    $metricDescriptions = [
+        'Ready for Pickup' => 'Unpaid, waiting at the counter',
+        'Awaiting Release' => 'Paid, not yet handed over',
+        "Today's Collections" => 'Payments received today',
+        'Released Today' => 'Devices handed over today',
+    ];
     $queueUrl = fn (array $parameters = []) => route('dashboard', array_filter($parameters, fn ($value) => $value !== '' && $value !== null)).'#pickup-queue';
 @endphp
-<main class="flex w-full min-w-0 flex-1 flex-col gap-4 px-4 pt-5 pb-10 sm:px-7">
+<main class="flex w-full min-w-0 flex-1 flex-col gap-5 px-4 pt-6 pb-10 sm:px-8 sm:pt-7">
     <header>
-        <h1 class="hd m-0 text-[28px] leading-tight">Dashboard</h1>
+        <h1 class="hd m-0 text-[28px] leading-tight sm:text-[32px]">Dashboard</h1>
         <p class="hint m-0 mt-1 text-sm">Today’s counter activity, {{ Str::before(auth()->user()->name, ' ') }}.</p>
     </header>
 
     @if($canInvoices)
-        <div class="grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4" aria-label="Counter summary">
+        <section class="stat-grid" aria-label="Counter summary">
             @foreach($metrics as $label => [$value, $url])
-                <a href="{{ $url }}" class="panel min-w-0 p-3 no-underline hover:border-[var(--accent-amber-deep)] sm:p-4">
-                    <span class="hint block text-xs sm:text-sm">{{ $label }}</span>
-                    <strong class="hd mt-1 block text-xl leading-tight tabular-nums wrap-anywhere sm:text-2xl">{{ $value }}</strong>
-                </a>
+                <x-stat-card :label="$label" :value="$value" :href="$url" :description="$metricDescriptions[$label] ?? null" />
             @endforeach
-        </div>
+        </section>
     @endif
 
     <div @class(['grid items-start gap-4', 'xl:grid-cols-[minmax(0,13fr)_minmax(0,7fr)]' => $canInvoices])>
         @if($canInvoices)
             <section id="pickup-queue" class="panel min-w-0 scroll-mt-16" aria-labelledby="cashier-queue-heading">
                 <div class="flex flex-col gap-2.5 p-3 sm:p-4">
-                    <h2 id="cashier-queue-heading" class="hd m-0 text-base sm:text-lg">Pickup &amp; payment queue</h2>
+                    <h2 id="cashier-queue-heading" class="hd h2 m-0">Pickup &amp; payment queue</h2>
                     <search>
                         <form action="{{ route('dashboard') }}#pickup-queue" method="GET" class="flex flex-wrap items-center gap-2">
                             @if($filter !== 'all') <input type="hidden" name="pickup" value="{{ $filter }}"> @endif
@@ -41,17 +44,13 @@
                             @endif
                         </form>
                     </search>
-                    <nav class="flex flex-wrap items-center gap-1.5" aria-label="Filter pickup and payment queue">
+                    <nav class="flex flex-wrap items-center gap-2" aria-label="Filter pickup and payment queue">
                         @foreach($filters as $key => $label)
                             <a href="{{ $queueUrl(['pickup' => $key === 'all' ? null : $key, 'q' => $search]) }}"
                                @if($filter === $key && ! $releasedToday) aria-current="page" @endif
-                               @class([
-                                   'inline-flex min-h-9 items-center rounded-md px-3 text-sm no-underline',
-                                   'bg-[var(--status-warn-bg)] font-semibold text-[var(--status-warn-fg)]' => $filter === $key && ! $releasedToday,
-                                   'hint hover:bg-[var(--surface-hover)]' => $filter !== $key || $releasedToday,
-                               ])>{{ $label }}</a>
+                               @class(['tab-pill', 'active' => $filter === $key && ! $releasedToday])>{{ $label }}</a>
                         @endforeach
-                        @if($releasedToday)<span class="rounded-md bg-[var(--status-warn-bg)] px-3 py-1.5 text-sm font-semibold text-[var(--status-warn-fg)]" aria-current="page">Released today</span>@endif
+                        @if($releasedToday)<span class="tab-pill active" aria-current="page">Released today</span>@endif
                     </nav>
                 </div>
 
@@ -116,7 +115,7 @@
         <aside class="flex min-w-0 flex-col gap-4" aria-label="Counter follow-up">
             @if($canInquiries || $canWarranty)
                 <section class="panel px-3 py-3 sm:px-4" aria-labelledby="cashier-attention-heading">
-                    <h2 id="cashier-attention-heading" class="hd m-0 text-base">Needs attention</h2>
+                    <h2 id="cashier-attention-heading" class="hd h2 m-0">Needs attention</h2>
                     <div class="mt-1 divide-y divide-[var(--border-row)] text-sm">
                         @if($canInquiries)
                             <a href="{{ route('inquiries.index') }}" class="flex items-center justify-between gap-2 py-2.5 no-underline hover:text-[var(--link-amber)]">
@@ -135,7 +134,7 @@
             @if($canInvoices)
                 <section class="panel p-3 sm:p-4" aria-labelledby="cashier-recent-heading">
                     <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                        <h2 id="cashier-recent-heading" class="hd m-0 text-base">Recent transactions</h2>
+                        <h2 id="cashier-recent-heading" class="hd h2 m-0">Recent transactions</h2>
                         <a href="{{ route('invoices.index', ['tab' => 'history']) }}" class="lk text-xs">View transactions</a>
                     </div>
                     @if($recent->isEmpty())

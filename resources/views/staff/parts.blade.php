@@ -254,6 +254,7 @@
             </template>
         </div>
         <form action="{{ route('parts.index') }}" method="GET" class="flex flex-wrap items-center gap-2 pt-4 border-t border-[var(--border-row)]">
+            <input type="hidden" name="remember" value="1">
             <label for="parts-search" class="visually-hidden">Search inventory</label>
             <input id="parts-search"
                    type="search"
@@ -293,7 +294,7 @@
 
             <button type="submit" class="btn btn-q h-9 px-3 text-xs">Search inventory</button>
             @if($search !== '' || $categoryFilter !== 'all' || $statusFilter !== 'all' || $sort !== 'code')
-                <a href="{{ route('parts.index') }}" class="text-xs lk px-1">Reset</a>
+                <a href="{{ route('parts.index', ['reset' => 1]) }}" class="text-xs lk px-1">Reset</a>
             @endif
         </form>
     </section>
@@ -389,7 +390,7 @@
         </div>
 
         <div class="table-scroll-wrap" tabindex="0" role="region" aria-labelledby="parts-table-heading">
-            <table class="shop-table {{ $isTech ? 'min-w-[820px]' : 'min-w-[1040px]' }}">
+            <table class="shop-table shop-table--wrap-head {{ $isTech ? 'min-w-[820px]' : 'min-w-[1040px]' }}">
                 <thead>
                     <tr>
                         <th scope="col">SKU / Barcode</th>
@@ -418,7 +419,7 @@
                                 <div class="font-mono text-xs font-bold text-[var(--ink-primary)]">{{ $pt->code }}</div>
                                 <div class="font-mono text-[11px] hint mt-0.5">{{ $pt->barcode ?: '—' }}</div>
                             </td>
-                            <td>
+                            <td class="min-w-[10rem]">
                                 <div class="font-semibold text-sm text-[var(--ink-primary)]">{{ $pt->name }}</div>
                                 @if($pt->compatible_model)
                                     <div class="hint text-xs mt-0.5">{{ $pt->compatible_model }}</div>
@@ -469,26 +470,20 @@
                                         @if($pt->isLowStock() || $pt->reorder_requested)
                                             @include('partials.part-reorder-action', ['part' => $pt])
                                         @endif
-                                        <button type="button"
-                                                class="sb h-8 px-2.5 text-xs"
-                                                aria-label="Edit {{ $pt->name }}" @click="openEdit(@js($ptPayload))">
-                                            Edit
-                                        </button>
-                                        <button type="button"
-                                                class="sb h-8 px-2.5 text-xs text-[var(--status-danger-fg)]"
-                                                aria-label="Delete {{ $pt->name }}" @click="openDeletePart(@js(route('parts.destroy', $pt)), @js($pt->name))">
-                                            Delete
-                                        </button>
+                                        <x-icon-button icon="pencil" label="Edit {{ $pt->name }}" tip="Edit"
+                                                       x-on:click="openEdit({{ Js::from($ptPayload) }})" />
+                                        <x-icon-button icon="trash-2" label="Delete {{ $pt->name }}" tip="Delete" danger
+                                                       x-on:click="openDeletePart({{ Js::from(route('parts.destroy', $pt)) }}, {{ Js::from($pt->name) }})" />
                                     </div>
                                 </td>
                             @endif
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ ($isTech ? 8 : 9) + ($canManageParts ? 1 : 0) }}" class="p-10 text-center">
-                                <p class="font-semibold text-sm text-[var(--ink-primary)] m-0">No parts match your current filters.</p>
-                                <p class="hint text-xs mt-1 mb-3">Try clearing your search or switching the category/status filter.</p>
-                                <a href="{{ route('parts.index') }}" class="btn btn-q h-9 px-3.5 text-xs">Reset filters</a>
+                            <td colspan="{{ ($isTech ? 8 : 9) + ($canManageParts ? 1 : 0) }}" class="p-0">
+                                <x-empty-state icon="package" title="No parts match your current filters" description="Try clearing your search or switching the category or stock status filter.">
+                                    <a href="{{ route('parts.index', ['reset' => 1]) }}" class="btn btn-q h-9 px-3.5 text-xs">Reset filters</a>
+                                </x-empty-state>
                             </td>
                         </tr>
                     @endforelse
@@ -1022,18 +1017,18 @@
                 class="shop-dialog border-t-4 border-t-[#9A2A14]">
             <div class="p-6 flex flex-col gap-4">
                 <div class="flex items-center justify-between gap-3">
-                    <h2 id="delete-part-title" class="hd text-xl leading-tight m-0 text-[var(--status-danger-fg)]">Delete Product</h2>
+                    <h2 id="delete-part-title" class="hd text-xl leading-tight m-0 text-[var(--status-danger-fg)]">Delete product</h2>
                     <button type="button" class="sb h-8 w-8 p-0" @click="deletePartModal = false" aria-label="Close confirmation">&times;</button>
                 </div>
                 <p class="m-0 text-sm text-[var(--ink-primary)] leading-relaxed">
                     Delete <strong x-text="deletePartName"></strong> from active inventory? Historical stock movements and repair records will be safely preserved.
                 </p>
                 <div class="flex gap-2 justify-end pt-1">
-                    <button type="button" class="btn btn-q h-9 px-4 text-xs" @click="deletePartModal = false">Cancel</button>
+                    <button type="button" class="btn btn-q" @click="deletePartModal = false">Cancel</button>
                     <form :action="deletePartUrl" method="POST" class="m-0">
                         @csrf
                         @method('DELETE')
-                        <button type="submit" class="btn h-9 px-4 text-xs bg-[#9A2A14] hover:bg-[#7A1E0D] text-white border-[#9A2A14]">Delete Product</button>
+                        <button type="submit" class="btn btn-danger">Delete product</button>
                     </form>
                 </div>
             </div>

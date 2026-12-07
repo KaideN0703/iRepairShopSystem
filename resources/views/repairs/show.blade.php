@@ -1,8 +1,10 @@
 @extends('layouts.staff')
 @section('title', ($order ?? null ? 'Repair order ' : 'Repair ').$ticket->trackingReference())
+@section('recent', $ticket->ticket_number.($ticket->device?->brand_model ? ' · '.$ticket->device->brand_model : ''))
+@section('recent_note', $ticket->customer?->name ?? '')
 @section('crumb')
-    <a href="{{ route('repairs.index') }}" class="hint text-sm no-underline hover:underline">Repairs</a>
-    <span class="hint" aria-hidden="true">/</span>
+    <a href="{{ route('repairs.index') }}">Repairs</a>
+    <x-icon name="chevron-right" class="crumb-sep" />
     <span>{{ $ticket->trackingReference() }}</span>
 @endsection
 

@@ -64,9 +64,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ count($heads) }}" class="p-6 hint">
-                                No audit log entries match this search.
-                            </td>
+                            <td colspan="{{ count($heads) }}" class="p-0"><x-empty-state icon="activity" title="No audit log entries match this search" /></td>
                         </tr>
                     @endforelse
                 </tbody>

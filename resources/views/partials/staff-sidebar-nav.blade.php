@@ -28,9 +28,8 @@
                 @foreach($group['items'] as $item)
                     <li>
                         <a href="{{ $item['url'] }}"
-                           class="ni {{ $item['active'] ? 'on' : '' }}"
-                           data-tip="{{ $item['label'] }}" data-tip-when="collapsed"
-                           @if($item['active']) aria-current="page" @endif>
+                           class="ni {{ $item['active'] ? 'on' : '' }}" @if($item['active'])aria-current="page"@endif
+                           data-tip="{{ $item['label'] }}" data-tip-when="collapsed">
                             <x-icon :name="$item['icon']" />
                             <span class="ni-label">{{ $item['label'] }}</span>
                             @if($item['badge'] > 0)

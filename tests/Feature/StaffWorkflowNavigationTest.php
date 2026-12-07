@@ -345,4 +345,29 @@ class StaffWorkflowNavigationTest extends TestCase
             ->assertViewHas('receivedTodayCount', 1)
             ->assertViewHas('tickets', fn ($tickets): bool => $tickets->contains($todayTicket) && ! $tickets->contains($yesterdayTicket));
     }
+
+    public function test_command_palette_quick_actions_follow_each_roles_permissions(): void
+    {
+        $admin = User::query()->where('email', 'admin@irepair.com')->firstOrFail();
+        $manager = User::query()->where('email', 'lea@irepair.com')->firstOrFail();
+        $cashier = User::query()->where('email', 'cashier@irepair.com')->firstOrFail();
+
+        $this->actingAs($admin)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('New repair intake')
+            ->assertSee('Show low-stock parts');
+
+        $this->actingAs($manager)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertDontSee('New repair intake');
+
+        $this->actingAs($cashier)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Scan a barcode or job number')
+            ->assertDontSee('New repair intake')
+            ->assertDontSee('Show low-stock parts');
+    }
 }

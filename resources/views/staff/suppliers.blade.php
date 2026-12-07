@@ -122,7 +122,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="4" class="p-6 hint">No suppliers match this search.</td>
+                                <td colspan="4" class="p-0"><x-empty-state icon="truck" title="No suppliers match this search" /></td>
                             </tr>
                         @endforelse
                     </tbody>

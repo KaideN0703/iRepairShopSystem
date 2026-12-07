@@ -294,4 +294,33 @@ class InventoryScannerAndCatalogTest extends TestCase
         $attached = $ticket->partsUsed()->where('part_id', $battery->id)->firstOrFail();
         $this->assertEquals(660.00, (float) $attached->unit_price);
     }
+
+    public function test_parts_filter_choices_are_remembered_until_reset(): void
+    {
+        $inventory = User::query()->where('email', 'inventory@irepair.com')->firstOrFail();
+
+        $this->actingAs($inventory)
+            ->get(route('parts.index', ['remember' => 1, 'q' => '', 'category' => Part::CATEGORY_LCD, 'status' => 'all', 'sort' => 'name']))
+            ->assertOk()
+            ->assertViewHas('categoryFilter', Part::CATEGORY_LCD);
+
+        $this->actingAs($inventory)
+            ->get(route('parts.index'))
+            ->assertViewHas('categoryFilter', Part::CATEGORY_LCD)
+            ->assertViewHas('sort', 'name');
+
+        $this->actingAs($inventory)
+            ->get(route('parts.index', ['status' => 'low']))
+            ->assertViewHas('categoryFilter', 'all')
+            ->assertViewHas('statusFilter', 'low');
+
+        $this->actingAs($inventory)
+            ->get(route('parts.index', ['reset' => 1]))
+            ->assertViewHas('categoryFilter', 'all')
+            ->assertViewHas('sort', 'code');
+
+        $this->actingAs($inventory)
+            ->get(route('parts.index'))
+            ->assertViewHas('categoryFilter', 'all');
+    }
 }

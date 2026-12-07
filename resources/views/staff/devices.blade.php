@@ -96,7 +96,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ $canCreateRepair ? 6 : 5 }}" class="p-6 hint">Nothing matches this search.</td>
+                            <td colspan="{{ $canCreateRepair ? 6 : 5 }}" class="p-0"><x-empty-state icon="smartphone" title="No devices match this search" /></td>
                         </tr>
                     @endforelse
                 </tbody>

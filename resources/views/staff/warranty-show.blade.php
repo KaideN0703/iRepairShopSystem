@@ -1,8 +1,10 @@
 @extends('layouts.staff')
 @section('title', $claim->claim_number.' — Warranty Claim')
+@section('recent', $claim->claim_number)
+@section('recent_note', $claim->customer?->name ?? '')
 @section('crumb')
-    <a href="{{ route('warranty.index') }}" class="hint text-sm no-underline hover:underline">Warranty Claims</a>
-    <span class="hint" aria-hidden="true">/</span>
+    <a href="{{ route('warranty.index') }}">Warranty Claims</a>
+    <x-icon name="chevron-right" class="crumb-sep" />
     <span>{{ $claim->claim_number }}</span>
 @endsection
 

@@ -7,6 +7,9 @@
       x-data="{
           addModal: false,
           editModal: false,
+          deleteModal: false,
+          deleteUrl: null,
+          deleteName: '',
           editService: {
               updateUrl: null,
               name: '',
@@ -27,6 +30,11 @@
                   is_active: Boolean(svc.is_active)
               };
               this.editModal = true;
+          },
+          openDelete(url, name) {
+              this.deleteUrl = url;
+              this.deleteName = name;
+              this.deleteModal = true;
           }
       }">
     <header class="flex flex-wrap gap-4 items-start justify-between">
@@ -127,12 +135,10 @@
                             </td>
                             <td class="text-right">
                                 <div class="inline-flex items-center gap-1.5 whitespace-nowrap">
-                                    <button type="button" class="sb" aria-label="Edit {{ $svc->name }}" @click="openEdit(@js($svc), @js(route('services.update', $svc)))">Edit</button>
-                                    <form action="{{ route('services.destroy', $svc) }}" method="POST" class="m-0 inline" onsubmit="return confirm('Delete service {{ addslashes($svc->name) }}?');">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="sb text-[#9A2A14]" aria-label="Delete {{ $svc->name }}">Delete</button>
-                                    </form>
+                                    <x-icon-button icon="pencil" label="Edit {{ $svc->name }}" tip="Edit"
+                                                   x-on:click="openEdit({{ Js::from($svc) }}, {{ Js::from(route('services.update', $svc)) }})" />
+                                    <x-icon-button icon="trash-2" label="Delete {{ $svc->name }}" tip="Delete" danger
+                                                   x-on:click="openDelete({{ Js::from(route('services.destroy', $svc)) }}, {{ Js::from($svc->name) }})" />
                                 </div>
                             </td>
                         </tr>
@@ -179,6 +185,27 @@
                 <button type="submit" class="btn btn-p">Save changes</button>
             </div>
         </form>
+    </dialog>
+
+    {{-- DELETE SERVICE CONFIRMATION --}}
+    <dialog x-modal="deleteModal"
+            @close="deleteModal = false"
+            closedby="any"
+            aria-labelledby="delete-service-title"
+            aria-describedby="delete-service-text"
+            class="shop-dialog border-t-4 border-t-[#9A2A14]">
+        <div class="p-6 flex flex-col gap-4">
+            <h2 id="delete-service-title" class="hd text-xl leading-tight m-0 text-[var(--status-danger-fg)]">Delete service</h2>
+            <p id="delete-service-text" class="m-0 text-sm leading-relaxed">
+                Delete <strong x-text="deleteName"></strong> from the services catalog? It will no longer appear on the public site or inquiry form.
+            </p>
+            <form :action="deleteUrl" method="POST" class="m-0 flex gap-2.5 justify-end pt-1">
+                @csrf
+                @method('DELETE')
+                <button type="button" class="btn btn-q" @click="deleteModal = false">Cancel</button>
+                <button type="submit" class="btn btn-danger">Delete service</button>
+            </form>
+        </div>
     </dialog>
 </main>
 @endsection

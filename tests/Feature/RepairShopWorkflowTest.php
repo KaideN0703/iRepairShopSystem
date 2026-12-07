@@ -416,7 +416,6 @@ class RepairShopWorkflowTest extends TestCase
 
         $followDelete = $this->actingAs($inventory)->get(route('parts.index'));
         $followDelete->assertOk();
-        $followDelete->assertSee('Item Removed');
         $followDelete->assertSee('Part deleted from inventory.');
     }
 
@@ -884,7 +883,7 @@ class RepairShopWorkflowTest extends TestCase
             ->assertSee('View')
             ->assertSee('Edit')
             ->assertSee('Delete')
-            ->assertSee('Self');
+            ->assertSee('(you)');
     }
 
     public function test_admin_can_update_user_details_and_role(): void

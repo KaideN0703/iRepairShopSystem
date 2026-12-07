@@ -47,34 +47,32 @@
         abs($revenueToday - round($revenueToday)) < 0.005 ? 0 : 2
     );
 
-    $kpiCards = [
+    $currentMonthRevenue = (float) (collect($monthlyRevenue)->last()['amount'] ?? 0);
+
+    $statCards = [
         [
             'label' => 'Active repairs',
             'value' => number_format($activeRepairCount),
             'href' => route('repairs.index', ['status' => 'active']),
-            'icon' => 'wrench',
-            'currency' => false,
+            'description' => 'Open jobs in the workshop',
         ],
         [
             'label' => 'Received today',
             'value' => number_format($devicesReceivedToday),
             'href' => route('repairs.index', ['status' => 'received_today']),
-            'icon' => 'phone',
-            'currency' => false,
+            'description' => 'Devices checked in today',
         ],
         [
             'label' => 'Ready for pickup',
             'value' => number_format($readyForPickupCount),
             'href' => route('repairs.index', ['status' => \App\Models\RepairTicket::STATUS_READY_FOR_PICKUP]),
-            'icon' => 'box',
-            'currency' => false,
+            'description' => 'Waiting for the customer',
         ],
         [
             'label' => 'Revenue today',
             'value' => $revenueTodayFormatted,
             'href' => route('reports.index', ['tab' => 'Income']),
-            'icon' => 'wallet',
-            'currency' => true,
+            'description' => '₱'.number_format($currentMonthRevenue, abs($currentMonthRevenue - round($currentMonthRevenue)) < 0.005 ? 0 : 2).' so far this month',
         ],
     ];
 
@@ -98,7 +96,7 @@
             'count' => $lowStockAlertCount,
             'href' => route('parts.index', ['status' => 'reorder']),
             'tone' => 'amber',
-            'icon' => 'box',
+            'icon' => 'package',
         ],
     ];
 @endphp
@@ -112,40 +110,22 @@
         </div>
         @if($canCreateRepairs)
             <a class="btn btn-p shrink-0 gap-1.5" href="{{ route('repairs.create') }}">
-                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                <x-icon name="plus" />
                 <span>New repair</span>
             </a>
         @endif
     </header>
 
-    {{-- 4 INTERACTIVE KPI STAT CARDS --}}
-    <section aria-label="Key performance indicators">
-        <div class="admin-kpi-grid">
-            @foreach($kpiCards as $kpi)
-                <a href="{{ $kpi['href'] }}" class="panel admin-kpi-card">
-                    <span class="admin-kpi-icon" aria-hidden="true">
-                        @if($kpi['icon'] === 'wrench')
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-                        @elseif($kpi['icon'] === 'phone')
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 18h.01"/></svg>
-                        @elseif($kpi['icon'] === 'box')
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
-                        @else
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
-                        @endif
-                    </span>
-                    <span class="hint text-xs font-medium sm:text-sm">{{ $kpi['label'] }}</span>
-                    <span class="hd mt-1 leading-none tabular-nums {{ $kpi['currency'] ? 'text-[24px] wrap-anywhere sm:text-[30px]' : 'text-[28px] sm:text-[30px]' }}">{{ $kpi['value'] }}</span>
-                </a>
-            @endforeach
-        </div>
+    <section class="stat-grid" aria-label="Shop summary">
+        @foreach($statCards as $card)
+            <x-stat-card :label="$card['label']" :value="$card['value']" :href="$card['href']"
+                         :description="$card['description']" :tone="$card['tone'] ?? null" />
+        @endforeach
     </section>
 
     {{-- ANALYTICS ROW: REVENUE OVERVIEW + REPAIR BREAKDOWN DONUT --}}
     <div class="admin-business-analytics grid gap-4 sm:gap-5">
-        <section class="panel flex min-w-0 flex-col p-5" aria-labelledby="admin-revenue-heading">
-            @include('partials.admin-monthly-revenue')
-        </section>
+        <x-revenue-chart :daily="$dailyRevenue" :monthly="$monthlyRevenue" :year="$revenueYear" heading-id="admin-revenue-heading" />
 
         <section class="panel flex min-w-0 flex-col p-5"
                  aria-labelledby="admin-status-heading"
@@ -221,100 +201,96 @@
         </section>
     </div>
 
-    {{-- NEEDS ATTENTION --}}
-    <section class="panel overflow-hidden" aria-labelledby="admin-attention-heading">
-        <div class="px-5 pb-2 pt-4">
-            <h2 class="hd h2 m-0" id="admin-attention-heading">Needs attention</h2>
-        </div>
-        <ul class="m-0 list-none divide-y divide-[var(--border-row)] p-0" role="list">
-            @foreach($attention as $alert)
-                @php
-                    $isActiveAlert = $alert['count'] > 0;
-                    $toneClass = $isActiveAlert
-                        ? ($alert['tone'] === 'danger' ? 'text-[var(--status-danger-fg)]' : 'text-[var(--link-amber)]')
-                        : 'text-[var(--ink-muted)]';
-                @endphp
-                <li>
-                    <a href="{{ $alert['href'] }}" class="admin-attention-link flex min-h-[52px] items-center justify-between gap-3 px-5 py-3 no-underline transition-colors hover:bg-[var(--surface-hover)]">
-                        <span class="flex min-w-0 items-center gap-3">
-                            <span class="flex h-5 w-5 shrink-0 items-center justify-center {{ $toneClass }}" aria-hidden="true">
-                                @if($alert['icon'] === 'clock')
-                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-                                @elseif($alert['icon'] === 'users')
-                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                                @else
-                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
-                                @endif
-                            </span>
-                            <span class="truncate text-sm font-medium text-[var(--ink-primary)]">{{ $alert['label'] }}</span>
-                        </span>
-                        <span class="flex shrink-0 items-center gap-2 text-sm font-semibold tabular-nums {{ $toneClass }}">
-                            <span>{{ number_format($alert['count']) }}</span>
-                            <svg class="h-4 w-4 text-[var(--ink-muted)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-                        </span>
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    </section>
-
-    {{-- RECENT REPAIRS --}}
-    <section class="panel overflow-hidden" aria-labelledby="admin-recent-repairs-heading">
-        <div class="ph">
-            <h2 class="hd h2 m-0" id="admin-recent-repairs-heading">Recent repairs</h2>
-            <a class="lk inline-flex items-center gap-1 text-sm font-medium no-underline hover:underline" href="{{ route('repairs.index') }}">
-                <span>View all repairs</span>
-                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
-            </a>
-        </div>
-        @if($recentRepairs->isEmpty())
-            <div class="p-5 flex flex-wrap items-center justify-between gap-3">
-                <p class="hint m-0 text-sm">No repairs have been registered yet.</p>
-                @if($canCreateRepairs)
-                    <a href="{{ route('repairs.create') }}" class="btn btn-q h-9 px-3.5 text-xs">Register first repair</a>
-                @endif
+    <div class="dash-split">
+        {{-- RECENT REPAIRS --}}
+        <section class="panel overflow-hidden" aria-labelledby="admin-recent-repairs-heading">
+            <div class="ph">
+                <h2 class="hd h2 m-0" id="admin-recent-repairs-heading">Recent repairs</h2>
+                <a class="lk inline-flex items-center gap-1 text-sm font-medium no-underline hover:underline" href="{{ route('repairs.index') }}">
+                    <span>View all repairs</span>
+                    <x-icon name="arrow-right" class="h-3.5 w-3.5" />
+                </a>
             </div>
-        @else
-            <div class="admin-recent-repairs" tabindex="0" role="region" aria-labelledby="admin-recent-repairs-heading">
-                <table class="shop-table admin-recent-table text-sm">
-                    <thead>
-                        <tr>
-                            <th scope="col">Device</th>
-                            <th scope="col">Status</th>
-                            <th scope="col">Due date</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($recentRepairs as $repair)
+            @if($recentRepairs->isEmpty())
+                <div class="p-5 flex flex-wrap items-center justify-between gap-3">
+                    <p class="hint m-0 text-sm">No repairs have been registered yet.</p>
+                    @if($canCreateRepairs)
+                        <a href="{{ route('repairs.create') }}" class="btn btn-q h-9 px-3.5 text-xs">Register first repair</a>
+                    @endif
+                </div>
+            @else
+                <div class="admin-recent-repairs" tabindex="0" role="region" aria-labelledby="admin-recent-repairs-heading">
+                    <table class="shop-table admin-recent-table text-sm">
+                        <thead>
                             <tr>
-                                <th scope="row">
-                                    <a class="font-semibold text-[var(--ink-primary)] no-underline hover:text-[var(--link-amber)] hover:underline wrap-anywhere"
-                                       href="{{ route('repairs.show', $repair) }}"
-                                       title="{{ $repair->ticket_number }}">
-                                        {{ $repair->deviceSummaryLabel() }}
-                                    </a>
-                                </th>
-                                <td>
-                                    <span class="text-[var(--ink-muted)]">{{ $repair->staffStatusLabel() }}</span>
-                                </td>
-                                <td>
-                                    @if(!$repair->isClosed() && !$repair->isReadyForPickup())
-                                        @if($repair->due_date)
-                                            <time datetime="{{ $repair->due_date->toDateString() }}"
-                                                  @class(['tabular-nums', 'font-semibold text-[var(--status-danger-fg)]' => $repair->isRepairOverdue()])>{{ $repair->formattedDue() }}</time>
-                                        @else
-                                            <span class="hint">{{ $repair->due_label ?: 'Unscheduled' }}</span>
-                                        @endif
-                                    @else
-                                        <span class="hint">&mdash;</span>
-                                    @endif
-                                </td>
+                                <th scope="col">Device</th>
+                                <th scope="col">Status</th>
+                                <th scope="col">Due date</th>
                             </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody>
+                            @foreach($recentRepairs as $repair)
+                                <tr>
+                                    <th scope="row">
+                                        <a class="font-semibold text-[var(--ink-primary)] no-underline hover:text-[var(--link-amber)] hover:underline wrap-anywhere"
+                                           href="{{ route('repairs.show', $repair) }}"
+                                           title="{{ $repair->ticket_number }}">
+                                            {{ $repair->deviceSummaryLabel() }}
+                                        </a>
+                                    </th>
+                                    <td>
+                                        <span class="text-[var(--ink-muted)]">{{ $repair->staffStatusLabel() }}</span>
+                                    </td>
+                                    <td>
+                                        @if(!$repair->isClosed() && !$repair->isReadyForPickup())
+                                            @if($repair->due_date)
+                                                <time datetime="{{ $repair->due_date->toDateString() }}"
+                                                      @class(['tabular-nums', 'font-semibold text-[var(--status-danger-fg)]' => $repair->isRepairOverdue()])>{{ $repair->formattedDue() }}</time>
+                                            @else
+                                                <span class="hint">{{ $repair->due_label ?: 'Unscheduled' }}</span>
+                                            @endif
+                                        @else
+                                            <span class="hint">&mdash;</span>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </section>
+
+        {{-- NEEDS ATTENTION --}}
+        <section class="panel overflow-hidden" aria-labelledby="admin-attention-heading">
+            <div class="px-5 pb-2 pt-4">
+                <h2 class="hd h2 m-0" id="admin-attention-heading">Needs attention</h2>
             </div>
-        @endif
-    </section>
+            <ul class="m-0 list-none divide-y divide-[var(--border-row)] p-0" role="list">
+                @foreach($attention as $alert)
+                    @php
+                        $isActiveAlert = $alert['count'] > 0;
+                        $toneClass = $isActiveAlert
+                            ? ($alert['tone'] === 'danger' ? 'text-[var(--status-danger-fg)]' : 'text-[var(--link-amber)]')
+                            : 'text-[var(--ink-muted)]';
+                    @endphp
+                    <li>
+                        <a href="{{ $alert['href'] }}" class="admin-attention-link flex min-h-[52px] items-center justify-between gap-3 px-5 py-3 no-underline transition-colors hover:bg-[var(--surface-hover)]">
+                            <span class="flex min-w-0 items-center gap-3">
+                                <span class="flex h-5 w-5 shrink-0 items-center justify-center {{ $toneClass }}" aria-hidden="true">
+                                    <x-icon :name="$alert['icon']" class="h-4 w-4" />
+                                </span>
+                                <span class="truncate text-sm font-medium text-[var(--ink-primary)]">{{ $alert['label'] }}</span>
+                            </span>
+                            <span class="flex shrink-0 items-center gap-2 text-sm font-semibold tabular-nums {{ $toneClass }}">
+                                <span>{{ number_format($alert['count']) }}</span>
+                                <x-icon name="chevron-right" class="h-4 w-4 text-[var(--ink-muted)]" />
+                            </span>
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    </div>
 </main>
 @endsection

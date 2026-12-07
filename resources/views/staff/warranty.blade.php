@@ -170,7 +170,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="p-6 hint">No warranty records found.</td>
+                                <td colspan="6" class="p-0"><x-empty-state icon="shield-check" title="No warranty records found" /></td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -236,7 +236,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="p-6 hint">No warranty claims match this view.</td>
+                                <td colspan="5" class="p-0"><x-empty-state icon="shield-check" title="No warranty claims match this view" /></td>
                             </tr>
                         @endforelse
                     </tbody>

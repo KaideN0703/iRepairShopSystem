@@ -56,6 +56,7 @@ class DashboardController extends Controller
         $intakeDiagnosisTickets = collect();
         $assignedRepairTickets = collect();
         $awaitingAssignmentTickets = collect();
+        $allTickets = collect();
         $totalInPool = 0;
 
         if ($canRepairs) {
@@ -232,6 +233,10 @@ class DashboardController extends Controller
             $paymentsTodayTotal = (float) $todayTransactions->sum('total_due');
         }
 
+        $activeRepairs = $allTickets->reject(
+            static fn (RepairTicket $t): bool => in_array($t->status, RepairTicket::statusesOutsideActiveRepairWork(), true)
+        );
+
         $incomeSeries = $canReports ? $this->reportAnalyticsService->getIncomeSeries('ytd') : [];
         $ytdIncomeTotal = round(array_sum(array_column($incomeSeries, 'amount')), 2);
         $maxIncome = $incomeSeries !== [] ? max(1.0, ...array_column($incomeSeries, 'amount')) : 1.0;
@@ -261,6 +266,12 @@ class DashboardController extends Controller
             'assignedRepairTickets' => $assignedRepairTickets,
             'awaitingAssignmentTickets' => $awaitingAssignmentTickets,
             'totalInPool' => $totalInPool,
+            'activeRepairCount' => $activeRepairs->count(),
+            'overdueRepairCount' => $activeRepairs->filter(static fn (RepairTicket $t): bool => $t->isRepairOverdue())->count(),
+            'readyForPickupCount' => $allTickets->filter(static fn (RepairTicket $t): bool => $t->isReadyForPickup())->count(),
+            'benchDueCount' => $assignedRepairTickets->filter(
+                static fn (RepairTicket $t): bool => $t->isRepairOverdue() || ($t->due_date?->isToday() ?? false)
+            )->count(),
             'technicianWorkload' => $technicianWorkload,
             'recentActivity' => $recentActivity,
             'lowStockParts' => $lowStockParts,
@@ -279,6 +290,7 @@ class DashboardController extends Controller
             'incomeSeries' => $incomeSeries,
             'ytdIncomeTotal' => $ytdIncomeTotal,
             'maxIncome' => $maxIncome,
+            'dailyRevenue' => $canReports ? $this->reportAnalyticsService->paidRevenueByDay(today()) : [],
         ]);
     }
 
@@ -412,6 +424,7 @@ class DashboardController extends Controller
             'devicesReceivedToday' => $devicesReceivedToday,
             'revenueToday' => $revenue['today'],
             'monthlyRevenue' => $revenue['months'],
+            'dailyRevenue' => $this->reportAnalyticsService->paidRevenueByDay($today),
             'revenueYear' => $today->year,
             'overdueCount' => RepairTicket::query()->overdue()->count(),
             'awaitingAssignmentCount' => RepairTicket::query()->awaitingTechnicianAssignment()->count(),

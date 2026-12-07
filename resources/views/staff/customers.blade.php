@@ -70,7 +70,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="p-6 hint">No customers match.</td>
+                            <td colspan="6" class="p-0"><x-empty-state icon="users" title="No customers match" /></td>
                         </tr>
                     @endforelse
                 </tbody>

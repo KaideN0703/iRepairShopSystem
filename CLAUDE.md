@@ -163,3 +163,16 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - For public or staff UI, Blade, navigation, and user-facing workflows, open `.agents/skills/ui-redundancy-review/SKILL.md`. Apply its standards for duplicate UI, overlapping actions, unnecessary steps, business logic and repair status ownership, reusable Blade components, accessible and consistent role-based screens, browser verification, and relevant tests.
 - For every frontend task, apply the anti-AI design pattern review in `.agents/skills/ui-redundancy-review/SKILL.md`. Prioritize functionality, simplicity, consistency, and realistic role-specific workflows. Use Impeccable, Frontend Design, and Web Design Guidelines when relevant. Before completing implementation, inspect the rendered UI, critique it, remove unnecessary elements, fix confirmed problems within scope, and render again to verify the result.
 - Add specialist skills when the affected work calls for them. Use `laravel-best-practices` for backend PHP, `tailwindcss-development` for Tailwind styling, `repair-shop-inventory-expert` for inventory and parts use, `webapp-testing` for browser verification, and `testing-best-practices` for Laravel coverage. Use `infer-conventions` when explicitly asked to infer project conventions and `deploying-to-cloud` for Laravel Cloud work.
+
+## UI/UX Design Requirements
+
+- Always use the shadcn MCP server and relevant installed UI/UX skills when improving interfaces.
+- Retrieve actual component references before implementing a design.
+- Use shadcn/ui as the primary component design reference.
+- Adapt React-based references into reusable Laravel Blade components, Tailwind CSS v4, and compatible JavaScript.
+- Do not install React, Next.js, or migrate the existing frontend framework.
+- Maintain consistent typography, spacing, icons, colors, and interaction patterns.
+- Prioritize usability, accessibility, and clear navigation.
+- Avoid generic AI-generated layouts, excessive cards, gradients, badges, and unnecessary buttons.
+- Preserve all existing business logic, functionalities, and user permissions.
+- Perform browser testing after implementing UI/UX changes.

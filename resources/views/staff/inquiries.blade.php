@@ -216,7 +216,7 @@
                         </div>
                     </a>
                 @empty
-                    <div class="p-6 text-center hint text-sm">No matching inquiries.</div>
+                    <x-empty-state icon="message-square" title="No matching inquiries" />
                 @endforelse
             </div>
         </section>

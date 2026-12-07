@@ -1506,25 +1506,10 @@ Alpine.data('toastManager', (initialToasts = []) => ({
     pushToast({ message, type = 'success', title = '', duration = 4500 }) {
         const id = 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
 
-        let finalTitle = title;
-        if (!finalTitle) {
-            if (type === 'delete') {
-                finalTitle = 'Item Removed';
-            } else if (type === 'error') {
-                finalTitle = 'Attention';
-            } else if (type === 'warning') {
-                finalTitle = 'Warning';
-            } else if (type === 'info') {
-                finalTitle = 'Notice';
-            } else {
-                finalTitle = 'Success';
-            }
-        }
-
         const toast = {
             id,
             type,
-            title: finalTitle,
+            title,
             message,
             duration: Number(duration) || 4500,
             progress: 100,
@@ -2022,10 +2007,409 @@ function initThemeToggle() {
     syncThemeTitle();
 }
 
+/**
+ * Staff shell: sidebar collapse (persisted) and the mobile navigation sheet.
+ */
+const DESKTOP_SIDEBAR_QUERY = '(min-width: 1024px)';
+
+Alpine.data('staffShell', () => ({
+    scanOpen: false,
+    navOpen: false,
+    collapsed: document.documentElement.dataset.sidebar === 'collapsed',
+
+    init() {
+        window.matchMedia(DESKTOP_SIDEBAR_QUERY).addEventListener('change', (e) => {
+            if (e.matches) {
+                this.navOpen = false;
+            }
+        });
+    },
+
+    toggleSidebar() {
+        if (!window.matchMedia(DESKTOP_SIDEBAR_QUERY).matches) {
+            this.navOpen = !this.navOpen;
+            return;
+        }
+        this.collapsed = !this.collapsed;
+        if (this.collapsed) {
+            document.documentElement.dataset.sidebar = 'collapsed';
+        } else {
+            delete document.documentElement.dataset.sidebar;
+        }
+        try {
+            localStorage.setItem('sidebar-collapsed', this.collapsed ? '1' : '0');
+        } catch (_) {}
+    },
+
+    openPalette() {
+        window.dispatchEvent(new CustomEvent('palette-open'));
+    },
+}));
+
+/**
+ * Disclosure dropdown (notifications, account menu): toggles, closes on outside click / Escape,
+ * returns focus to its button, and moves between [data-menu-item] rows with the arrow keys.
+ */
+Alpine.data('dropdown', () => ({
+    open: false,
+
+    init() {
+        this.$watch('open', (isOpen) => {
+            if (isOpen) {
+                this.$nextTick(() => this.items()[0]?.focus());
+            }
+        });
+        document.addEventListener('click', (e) => {
+            if (this.open && !this.$el.contains(e.target)) {
+                this.open = false;
+            }
+        });
+    },
+
+    items() {
+        return [...this.$refs.panel.querySelectorAll('[data-menu-item]')].filter((el) => el.offsetParent !== null);
+    },
+
+    toggle() {
+        this.open = !this.open;
+    },
+
+    close(returnFocus = false) {
+        this.open = false;
+        if (returnFocus) {
+            this.$refs.button.focus();
+        }
+    },
+
+    onPanelKeydown(e) {
+        const items = this.items();
+        const index = items.indexOf(document.activeElement);
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            this.close(true);
+        } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            const step = e.key === 'ArrowDown' ? 1 : -1;
+            items[(index + step + items.length) % items.length]?.focus();
+        } else if (e.key === 'Home' || e.key === 'End') {
+            e.preventDefault();
+            (e.key === 'Home' ? items[0] : items[items.length - 1])?.focus();
+        } else if (e.key === 'Tab') {
+            this.open = false;
+        }
+    },
+}));
+
+/**
+ * Command palette: recently viewed records (per user, this browser only), quick actions,
+ * pages from the role's sidebar and permission-filtered record search from the server.
+ */
+Alpine.data('commandPalette', (config) => ({
+    open: false,
+    query: '',
+    active: 0,
+    loading: false,
+    failed: false,
+    remote: [],
+    recent: [],
+    searchedFor: '',
+    timer: null,
+    controller: null,
+
+    init() {
+        this.recent = this.readRecent();
+        if (config.current) {
+            this.remember(config.current);
+        }
+        this.$watch('query', () => this.queueSearch());
+    },
+
+    readRecent() {
+        try {
+            const stored = JSON.parse(localStorage.getItem(config.storageKey) || '[]');
+            return Array.isArray(stored) ? stored.filter((r) => r && r.url && r.title).slice(0, 6) : [];
+        } catch (_) {
+            return [];
+        }
+    },
+
+    remember(record) {
+        const list = [record, ...this.readRecent().filter((r) => r.url !== record.url)].slice(0, 6);
+        try {
+            localStorage.setItem(config.storageKey, JSON.stringify(list));
+        } catch (_) {}
+        this.recent = list.filter((r) => r.url !== window.location.origin + window.location.pathname);
+    },
+
+    show() {
+        this.query = '';
+        this.remote = [];
+        this.failed = false;
+        this.active = 0;
+        this.open = true;
+        this.$nextTick(() => this.$refs.input.focus());
+    },
+
+    queueSearch() {
+        this.active = 0;
+        clearTimeout(this.timer);
+        this.controller?.abort();
+        const q = this.query.trim();
+        if (q.length < 2) {
+            this.remote = [];
+            this.loading = false;
+            this.failed = false;
+            this.searchedFor = '';
+            return;
+        }
+        this.loading = true;
+        this.timer = setTimeout(() => this.search(q), 200);
+    },
+
+    async search(q) {
+        this.controller = new AbortController();
+        try {
+            const response = await fetch(`${config.searchUrl}?q=${encodeURIComponent(q)}`, {
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                signal: this.controller.signal,
+            });
+            if (!response.ok) {
+                throw new Error(String(response.status));
+            }
+            const data = await response.json();
+            if (q !== this.query.trim()) {
+                return;
+            }
+            this.remote = Array.isArray(data.groups) ? data.groups : [];
+            this.failed = false;
+            this.searchedFor = q;
+        } catch (error) {
+            if (error.name === 'AbortError') {
+                return;
+            }
+            this.remote = [];
+            this.failed = true;
+            this.searchedFor = q;
+        } finally {
+            if (q === this.query.trim()) {
+                this.loading = false;
+            }
+        }
+    },
+
+    get sections() {
+        const terms = this.query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+        const matches = (...fields) => {
+            const haystack = fields.filter(Boolean).join(' ').toLowerCase();
+            return terms.every((t) => haystack.includes(t));
+        };
+        const sections = [];
+        const add = (label, items) => {
+            if (items.length) {
+                sections.push({ label, items });
+            }
+        };
+
+        add('Recently viewed', this.recent
+            .filter((r) => matches(r.title, r.subtitle))
+            .map((r) => ({ label: r.title, sub: r.subtitle, url: r.url, icon: r.icon || 'clock' })));
+
+        if (terms.length) {
+            this.remote.forEach((group) => add(group.label, (group.items || []).map((i) => ({
+                label: i.title, sub: i.subtitle, url: i.url, icon: i.icon,
+            }))));
+        }
+
+        add('Quick actions', config.actions
+            .filter((a) => matches(a.label, a.keywords))
+            .map((a) => ({ label: a.label, url: a.url, action: a.action, icon: a.icon })));
+
+        add('Go to', config.pages
+            .filter((p) => matches(p.label, p.group))
+            .map((p) => ({ label: p.label, sub: p.group, url: p.url, icon: p.icon })));
+
+        add('Account', config.account
+            .filter((a) => matches(a.label, a.keywords))
+            .map((a) => ({ label: a.label, url: a.url, action: a.action, icon: a.icon, external: a.external })));
+
+        let idx = 0;
+        sections.forEach((section) => {
+            section.items = section.items.map((item) => ({ ...item, idx: idx++, key: `${section.label}|${item.url || item.action}|${item.label}` }));
+        });
+        return sections;
+    },
+
+    get flat() {
+        return this.sections.flatMap((s) => s.items);
+    },
+
+    get emptyText() {
+        const q = this.query.trim();
+        if (!q || this.loading || this.flat.length) {
+            return '';
+        }
+        if (this.failed) {
+            return 'Search is not available right now. Check your connection and try again.';
+        }
+        return q.length < 2 ? 'Keep typing to search records.' : `No results for “${q}”.`;
+    },
+
+    get liveText() {
+        if (!this.open || this.loading || !this.query.trim()) {
+            return '';
+        }
+        const count = this.flat.length;
+        return count ? `${count} ${count === 1 ? 'result' : 'results'}` : this.emptyText;
+    },
+
+    icon(name) {
+        const inner = config.icons[name] || config.icons['file-text'];
+        return `<svg class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${inner}</svg>`;
+    },
+
+    move(step) {
+        const count = this.flat.length;
+        if (!count) {
+            return;
+        }
+        this.active = (this.active + step + count) % count;
+        this.$nextTick(() => document.getElementById(`cmd-opt-${this.active}`)?.scrollIntoView({ block: 'nearest' }));
+    },
+
+    onInputKeydown(e) {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            this.move(e.key === 'ArrowDown' ? 1 : -1);
+        } else if (e.key === 'Enter' && !e.isComposing) {
+            e.preventDefault();
+            const item = this.flat[this.active];
+            if (item) {
+                this.run(item);
+            }
+        }
+    },
+
+    run(item) {
+        this.open = false;
+        if (item.url) {
+            if (item.external) {
+                window.open(item.url, '_blank', 'noopener');
+            } else {
+                window.location.assign(item.url);
+            }
+            return;
+        }
+        if (item.action === 'scan') {
+            window.dispatchEvent(new CustomEvent('shell-scan'));
+        } else if (item.action === 'theme') {
+            document.getElementById('theme-toggle')?.click();
+        } else if (item.action === 'logout') {
+            document.getElementById('logout-form')?.requestSubmit();
+        }
+    },
+}));
+
+/**
+ * One shared tooltip for [data-tip] controls. data-tip-when="collapsed" limits it to the
+ * icon-only sidebar, where the visible label is hidden.
+ */
+function initTooltips() {
+    if (document.getElementById('ui-tooltip')) {
+        return;
+    }
+    const tip = document.createElement('div');
+    tip.id = 'ui-tooltip';
+    tip.className = 'ui-tooltip';
+    tip.setAttribute('role', 'tooltip');
+    tip.hidden = true;
+    document.body.appendChild(tip);
+
+    let timer = null;
+    let current = null;
+    const canHover = window.matchMedia('(hover: hover)');
+
+    const applies = (el) => {
+        if (el.dataset.tipWhen !== 'collapsed') {
+            return true;
+        }
+        return document.documentElement.dataset.sidebar === 'collapsed'
+            && window.matchMedia(DESKTOP_SIDEBAR_QUERY).matches
+            && el.closest('#staff-sidebar') !== null;
+    };
+
+    const hide = () => {
+        clearTimeout(timer);
+        current = null;
+        tip.hidden = true;
+    };
+
+    const show = (el) => {
+        current = el;
+        tip.textContent = el.dataset.tip;
+        tip.hidden = false;
+        const rect = el.getBoundingClientRect();
+        const tipRect = tip.getBoundingClientRect();
+        let top;
+        let left;
+        if (el.closest('#staff-sidebar')) {
+            top = rect.top + rect.height / 2 - tipRect.height / 2;
+            left = rect.right + 8;
+        } else {
+            top = rect.bottom + 6;
+            left = rect.left + rect.width / 2 - tipRect.width / 2;
+        }
+        left = Math.max(8, Math.min(left, window.innerWidth - tipRect.width - 8));
+        tip.style.top = `${Math.round(top)}px`;
+        tip.style.left = `${Math.round(left)}px`;
+    };
+
+    const schedule = (el, delay) => {
+        clearTimeout(timer);
+        if (!el || !applies(el) || el.getAttribute('aria-expanded') === 'true') {
+            hide();
+            return;
+        }
+        timer = setTimeout(() => show(el), delay);
+    };
+
+    document.addEventListener('pointerover', (e) => {
+        if (!canHover.matches) {
+            return;
+        }
+        const el = e.target.closest?.('[data-tip]');
+        if (el !== current) {
+            schedule(el, current ? 0 : 300);
+        }
+    });
+    document.addEventListener('pointerout', (e) => {
+        const el = e.target.closest?.('[data-tip]');
+        if (el && !el.contains(e.relatedTarget)) {
+            hide();
+        }
+    });
+    document.addEventListener('focusin', (e) => {
+        const el = e.target.closest?.('[data-tip]');
+        if (el && el.matches(':focus-visible')) {
+            schedule(el, 0);
+        } else {
+            hide();
+        }
+    });
+    document.addEventListener('focusout', hide);
+    document.addEventListener('pointerdown', hide);
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            hide();
+        }
+    });
+    window.addEventListener('scroll', hide, true);
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     initNativeShopDialogs();
     initAccessibleTablists();
     initThemeToggle();
+    initTooltips();
 });
 
 Alpine.start();

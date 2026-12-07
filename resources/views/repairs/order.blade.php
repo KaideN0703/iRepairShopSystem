@@ -1,8 +1,10 @@
 @extends('layouts.staff')
 @section('title', 'Repair order '.$order->reference_number)
+@section('recent', $order->reference_number)
+@section('recent_note', $order->customer?->name ?? '')
 @section('crumb')
-    <a href="{{ auth()->user()->isCashier() ? route('invoices.index') : route('repairs.index') }}" class="hint text-sm no-underline hover:underline">{{ auth()->user()->isCashier() ? 'Counter' : 'Repairs' }}</a>
-    <span class="hint" aria-hidden="true">/</span>
+    <a href="{{ auth()->user()->isCashier() ? route('invoices.index') : route('repairs.index') }}">{{ auth()->user()->isCashier() ? 'Counter' : 'Repairs' }}</a>
+    <x-icon name="chevron-right" class="crumb-sep" />
     <span>{{ $order->reference_number }}</span>
 @endsection
 

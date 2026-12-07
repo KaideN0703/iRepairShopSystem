@@ -34,16 +34,17 @@ class InventoryController extends Controller
 
         $search = trim((string) $request->query('q', ''));
         $searchLower = mb_strtolower($search);
-        $categoryFilter = trim((string) $request->query('category', 'all'));
+        $rememberedFilters = $this->rememberedPartFilters($request);
+        $categoryFilter = trim((string) $request->query('category', $rememberedFilters['category'] ?? 'all'));
         if (! in_array($categoryFilter, ['all', ...Part::CATEGORIES], true)) {
             $categoryFilter = 'all';
         }
         $lowOnly = $request->boolean('low');
-        $statusFilter = trim((string) $request->query('status', $lowOnly ? 'low' : 'all'));
+        $statusFilter = trim((string) $request->query('status', $lowOnly ? 'low' : ($rememberedFilters['status'] ?? 'all')));
         if (! in_array($statusFilter, ['all', 'in_stock', 'low', 'out', 'reorder'], true)) {
             $statusFilter = 'all';
         }
-        $sort = trim((string) $request->query('sort', 'code'));
+        $sort = trim((string) $request->query('sort', $rememberedFilters['sort'] ?? 'code'));
         if (! in_array($sort, ['code', 'name', 'stock_asc', 'stock_desc', 'cost_desc', 'price_desc'], true)) {
             $sort = 'code';
         }
@@ -547,5 +548,39 @@ class InventoryController extends Controller
         }
 
         return $summary;
+    }
+
+    /**
+     * Category, stock status and sort picked in the parts filter bar are kept for the rest of the
+     * sign-in session, so coming back to Parts inventory shows the same view. Reset clears them;
+     * links that carry their own filter (low-stock alerts, quick actions) are used as given and not saved.
+     *
+     * @return array<string, string>
+     */
+    private function rememberedPartFilters(Request $request): array
+    {
+        $sessionKey = 'filters.parts';
+
+        if ($request->boolean('reset')) {
+            $request->session()->forget($sessionKey);
+
+            return [];
+        }
+
+        if ($request->boolean('remember')) {
+            $chosen = array_filter(
+                $request->only(['category', 'status', 'sort']),
+                static fn (mixed $value): bool => is_string($value) && $value !== '',
+            );
+            $request->session()->put($sessionKey, $chosen);
+
+            return $chosen;
+        }
+
+        if ($request->hasAny(['category', 'status', 'sort', 'low', 'q'])) {
+            return [];
+        }
+
+        return (array) $request->session()->get($sessionKey, []);
     }
 }

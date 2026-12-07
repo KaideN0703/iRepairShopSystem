@@ -1,8 +1,10 @@
 @extends('layouts.staff')
 @section('title', 'Invoice ' . $invoice->invoice_number)
+@section('recent', $invoice->invoice_number)
+@section('recent_note', $invoice->customer?->name ?? '')
 @section('crumb')
-    <a href="{{ route('invoices.index') }}" class="hint text-sm no-underline hover:underline">{{ auth()->user()->isCashier() ? 'Payment queue' : 'Transactions' }}</a>
-    <span class="hint" aria-hidden="true">/</span>
+    <a href="{{ route('invoices.index') }}">{{ auth()->user()->isCashier() ? 'Payment queue' : 'Transactions' }}</a>
+    <x-icon name="chevron-right" class="crumb-sep" />
     <span>{{ $invoice->invoice_number }}</span>
 @endsection
 

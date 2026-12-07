@@ -189,11 +189,13 @@ class GlobalSearchController extends Controller
     }
 
     /**
+     * The counter (cashier) workspace has no inquiries page, so cashiers do not get inquiry results.
+     *
      * @return list<array{title: string, subtitle: string, url: string, icon: string}>
      */
     private function inquiries(User $user, string $like): array
     {
-        if (! $user->hasModuleAccess('Inquiries')) {
+        if ($user->isCashier() || ! $user->hasModuleAccess('Inquiries')) {
             return [];
         }
 

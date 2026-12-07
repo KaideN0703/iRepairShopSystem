@@ -38,9 +38,9 @@
                 @endif
             </h1>
         </div>
-        <div class="flex gap-2.5 flex-wrap items-center">
-            <search>
-                <form action="{{ route('repairs.index') }}" method="GET" class="flex gap-2 flex-wrap items-center">
+        <div class="flex gap-2.5 flex-wrap items-center min-w-0 w-full sm:w-auto">
+            <search class="w-full sm:w-auto min-w-0">
+                <form action="{{ route('repairs.index') }}" method="GET" class="flex gap-2 flex-wrap items-center search-form--stack">
                     @if($scope !== '')
                         <input type="hidden" name="scope" value="{{ $scope }}">
                     @endif
@@ -52,7 +52,7 @@
                     <label for="repairs-status-filter" class="visually-hidden">Filter by status</label>
                     <select id="repairs-status-filter"
                             name="status"
-                            class="input-box w-full sm:w-auto min-w-[200px]"
+                            class="input-box w-full sm:w-auto sm:min-w-[200px]"
                             onchange="this.form.requestSubmit()">
                         @foreach($statusFilterOptions as $optValue => $optLabel)
                             <option value="{{ $optValue }}" @selected($statusFilter === $optValue)>{{ $optLabel }}</option>
@@ -174,7 +174,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ $user->isTechnician() ? 7 : 8 }}" class="p-6 hint">Nothing matches this filter or search.</td>
+                            <td colspan="{{ $user->isTechnician() ? 7 : 8 }}" class="p-0"><x-empty-state icon="wrench" title="No repairs match this filter or search" /></td>
                         </tr>
                     @endforelse
                 </tbody>

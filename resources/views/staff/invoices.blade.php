@@ -163,12 +163,12 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="p-6 hint">
-                                @if($tab === 'collect' || $tab === 'release')
-                                    {{ $tab === 'collect' ? 'No matching devices are waiting for payment.' : 'No matching paid devices are waiting for release.' }}
-                                @else
-                                    No matching payment records found.
-                                @endif
+                            <td colspan="7" class="p-0">
+                                <x-empty-state icon="receipt" :title="match ($tab) {
+                                    'collect' => 'No matching devices are waiting for payment',
+                                    'release' => 'No matching paid devices are waiting for release',
+                                    default => 'No matching payment records found',
+                                }" />
                             </td>
                         </tr>
                     @endforelse

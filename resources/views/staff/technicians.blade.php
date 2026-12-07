@@ -81,7 +81,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="p-6 hint">No technicians match.</td>
+                                <td colspan="5" class="p-0"><x-empty-state icon="user-round" title="No technicians match" /></td>
                             </tr>
                         @endforelse
                     </tbody>

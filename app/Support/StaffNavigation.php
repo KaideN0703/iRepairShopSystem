@@ -69,6 +69,18 @@ class StaffNavigation
     }
 
     /**
+     * Pages for the command palette's "Go to" group, leaving out any page a quick action already opens.
+     *
+     * @return list<array{label: string, url: string, icon: string, group: string}>
+     */
+    public function palettePages(): array
+    {
+        $actionUrls = array_column($this->quickActions(), 'url');
+
+        return array_values(array_filter($this->pages(), static fn (array $page): bool => ! in_array($page['url'], $actionUrls, true)));
+    }
+
+    /**
      * Command palette shortcuts for work the user's role is allowed to start.
      *
      * @return list<array{label: string, icon: string, url?: string, action?: string, keywords: string}>

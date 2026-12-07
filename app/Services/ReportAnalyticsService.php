@@ -89,6 +89,35 @@ class ReportAnalyticsService
     }
 
     /**
+     * Paid invoice totals for each of the last $days calendar days, ending today (days without payments show ₱0).
+     *
+     * @return list<array{date: string, amount: float}>
+     */
+    public function paidRevenueByDay(CarbonInterface $today, int $days = 30): array
+    {
+        $lastDay = $today->copy()->startOfDay();
+        $firstDay = $lastDay->copy()->subDays($days - 1);
+
+        $totalsByDay = Invoice::query()
+            ->where('payment_status', 'Paid')
+            ->where('paid_at', '>=', $firstDay)
+            ->where('paid_at', '<', $lastDay->copy()->addDay())
+            ->get(['paid_at', 'total_due'])
+            ->groupBy(static fn (Invoice $invoice): string => $invoice->paid_at->toDateString())
+            ->map(static fn ($invoices): float => round((float) $invoices->sum('total_due'), 2));
+
+        $series = [];
+        for ($day = $firstDay->copy(); $day->lte($lastDay); $day->addDay()) {
+            $series[] = [
+                'date' => $day->toDateString(),
+                'amount' => $totalsByDay->get($day->toDateString(), 0.0),
+            ];
+        }
+
+        return $series;
+    }
+
+    /**
      * @return array{today: float, months: list<array{label: string, amount: float}>}
      */
     public function paidRevenueOverview(CarbonInterface $today): array
