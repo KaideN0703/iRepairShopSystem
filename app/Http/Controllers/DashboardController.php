@@ -205,7 +205,6 @@ class DashboardController extends Controller
         $paymentQueue = collect();
         $releaseQueue = collect();
         $todayTransactions = collect();
-        $paymentsReceivedTotal = 0.0;
         $paymentsTodayTotal = 0.0;
         $outstandingPaymentsTotal = 0.0;
 
@@ -226,7 +225,6 @@ class DashboardController extends Controller
             )->values();
 
             $paidInvoices = $allInvoices->filter(static fn (Invoice $inv): bool => $inv->isPaid());
-            $paymentsReceivedTotal = (float) $paidInvoices->sum('total_due');
             $todayTransactions = $paidInvoices
                 ->filter(static fn (Invoice $inv): bool => $inv->paid_at !== null && $inv->paid_at->isToday())
                 ->values();
@@ -239,7 +237,6 @@ class DashboardController extends Controller
 
         $incomeSeries = $canReports ? $this->reportAnalyticsService->getIncomeSeries('ytd') : [];
         $ytdIncomeTotal = round(array_sum(array_column($incomeSeries, 'amount')), 2);
-        $maxIncome = $incomeSeries !== [] ? max(1.0, ...array_column($incomeSeries, 'amount')) : 1.0;
 
         return view('staff.dashboard', [
             'ordersReceivedToday' => $canReports ? RepairOrder::query()->whereDate('created_at', today())->count()
@@ -284,12 +281,10 @@ class DashboardController extends Controller
             'paymentQueue' => $paymentQueue,
             'releaseQueue' => $releaseQueue,
             'todayTransactions' => $todayTransactions,
-            'paymentsReceivedTotal' => $paymentsReceivedTotal,
             'paymentsTodayTotal' => $paymentsTodayTotal,
             'outstandingPaymentsTotal' => $outstandingPaymentsTotal,
             'incomeSeries' => $incomeSeries,
             'ytdIncomeTotal' => $ytdIncomeTotal,
-            'maxIncome' => $maxIncome,
             'dailyRevenue' => $canReports ? $this->reportAnalyticsService->paidRevenueByDay(today()) : [],
         ]);
     }

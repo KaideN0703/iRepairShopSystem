@@ -50,6 +50,24 @@ class StaffWorkflowNavigationTest extends TestCase
             ->assertOk()->assertViewHas('tickets', fn ($tickets) => $tickets->contains($assignment) && ! $tickets->contains($pending));
     }
 
+    public function test_technician_due_summary_counts_only_their_own_overdue_or_due_today_repairs(): void
+    {
+        $technician = User::where('email', 'jun@irepair.com')->firstOrFail();
+        $otherTechnician = User::where('role', 'Technician')->whereKeyNot($technician->id)->firstOrFail();
+        RepairTicket::query()->update(['due_date' => today()->addWeek(), 'due_label' => null]);
+        $mineOverdue = RepairTicket::factory()->create(['technician_id' => $technician->id, 'status' => RepairTicket::STATUS_IN_PROGRESS, 'due_date' => today()->subDay()]);
+        $mineDueToday = RepairTicket::factory()->create(['technician_id' => $technician->id, 'status' => RepairTicket::STATUS_IN_PROGRESS, 'due_date' => today()]);
+        RepairTicket::factory()->create(['technician_id' => $technician->id, 'status' => RepairTicket::STATUS_IN_PROGRESS, 'due_date' => today()->addDays(3)]);
+        RepairTicket::factory()->create(['technician_id' => $otherTechnician->id, 'status' => RepairTicket::STATUS_IN_PROGRESS, 'due_date' => today()->subDay()]);
+
+        $this->actingAs($technician)->get(route('dashboard'))
+            ->assertOk()
+            ->assertViewHas('benchDueCount', 2)
+            ->assertSee($mineOverdue->ticket_number)
+            ->assertSee($mineDueToday->ticket_number)
+            ->assertSee('Due today or overdue');
+    }
+
     public function test_technician_dashboard_keeps_customer_approval_out_of_intake_and_diagnosis(): void
     {
         $technician = User::where('email', 'jun@irepair.com')->firstOrFail();
@@ -142,7 +160,10 @@ class StaffWorkflowNavigationTest extends TestCase
 
         $this->actingAs($admin)->get(route('dashboard'))->assertOk()
             ->assertViewHas('revenueToday', 2300.0)
-            ->assertViewHas('monthlyRevenue', fn (array $months): bool => array_column($months, 'amount') === [1900.0, 2300.0]);
+            ->assertViewHas('monthlyRevenue', fn (array $months): bool => array_column($months, 'amount') === [1900.0, 2300.0])
+            ->assertViewHas('dailyRevenue', fn (array $days): bool => count($days) === 30
+                && end($days) === ['date' => '2027-02-05', 'amount' => 2300.0]
+                && array_sum(array_column($days, 'amount')) === 2300.0);
     }
 
     public function test_income_reports_use_paid_invoices_for_every_calendar_month_in_the_period(): void
