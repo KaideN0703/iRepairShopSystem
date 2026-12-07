@@ -411,7 +411,7 @@ class CustomerSatisfactionIntegrationTest extends TestCase
         // Homepage renders View All Reviews button and latest 6 reviews (omits oldest #1)
         $this->get(route('home'))
             ->assertOk()
-            ->assertSee('View All Reviews')
+            ->assertSee('View all reviews')
             ->assertSee('Based on 7 customer reviews')
             ->assertSee('Review body entry #7')
             ->assertDontSee('Review body entry #1');

@@ -650,24 +650,33 @@
                         <p class="hint text-sm mt-1 mb-0">Staff reply here, and we also email you when updates arrive.</p>
                     </div>
 
-                    <div class="flex flex-col gap-3 max-h-[360px] overflow-y-auto py-1 px-0.5" role="log" aria-live="polite" tabindex="0">
+                    <div class="rounded-xl border border-[var(--border-row)] bg-[var(--surface-subtle)] p-4 flex flex-col gap-3.5 max-h-[380px] overflow-y-auto"
+                         role="log"
+                         aria-live="polite"
+                         tabindex="0"
+                         x-init="
+                             const scrollBottom = () => $nextTick(() => { $el.scrollTop = $el.scrollHeight; });
+                             scrollBottom();
+                             $watch('activeTab', (val) => { if (val === 'messages') scrollBottom(); });
+                         ">
                         @forelse($ticket->messages as $msg)
                             @php $isCustomer = $msg->sender_type === 'customer'; @endphp
-                            <div class="flex flex-col gap-1 max-w-[88%] {{ $isCustomer ? 'self-end items-end' : 'self-start items-start' }}">
-                                <div class="flex items-center gap-2 hint text-xs">
-                                    <span class="font-medium">{{ $isCustomer ? 'You' : $msg->sender_name }}</span>
+                            <div class="flex flex-col gap-1 max-w-[min(85%,34rem)] {{ $isCustomer ? 'self-end items-end' : 'self-start items-start' }}">
+                                <div class="flex items-center gap-1.5 px-1 hint text-xs">
+                                    <span class="font-medium text-[var(--ink-muted)]">{{ $isCustomer ? 'You' : $msg->sender_name }}</span>
+                                    <span aria-hidden="true">&middot;</span>
                                     <span class="tabular-nums">{{ $msg->created_at?->format('M j, g:i a') }}</span>
                                 </div>
-                                <div class="px-4 py-2.5 rounded-xl text-sm leading-relaxed whitespace-pre-wrap {{ $isCustomer ? 'bg-[var(--status-warn-bg)] text-[var(--ink-primary)] border border-[var(--accent-amber)]/30 rounded-br-sm' : 'bg-[#111] text-white border border-[#353028] rounded-bl-sm' }}">
+                                <div class="px-3.5 py-2.5 rounded-2xl text-sm leading-relaxed {{ $isCustomer ? 'bg-[var(--status-warn-bg)] text-[var(--ink-primary)] border border-[var(--accent-amber)]/35 rounded-br-sm' : 'bg-[#15211D] text-white border border-[var(--border-panel)] rounded-bl-sm' }}">
                                     @if($msg->rating)
-                                        <div class="flex items-center gap-0.5 mb-1 text-[var(--link-amber)]" aria-label="Rated {{ $msg->rating }} out of 5 stars">
+                                        <div class="flex items-center gap-0.5 mb-1.5 text-[var(--link-amber)]" aria-label="Rated {{ $msg->rating }} out of 5 stars">
                                             @for($star = 1; $star <= 5; $star++)
                                                 <span class="text-sm leading-none" aria-hidden="true">{{ $star <= $msg->rating ? '★' : '☆' }}</span>
                                             @endfor
                                             <span class="ml-1.5 text-[11px] font-bold tabular-nums">{{ $msg->rating }}/5</span>
                                         </div>
                                     @endif
-                                    <div>{{ $msg->body }}</div>
+                                    <div class="whitespace-pre-wrap break-words">{{ trim((string) $msg->body) }}</div>
                                 </div>
                                 @if($msg->attachmentUrl())
                                     <button type="button"
@@ -683,14 +692,14 @@
                                 @endif
                             </div>
                         @empty
-                            <p class="hint m-0">No messages yet. You can ask the shop about this repair below.</p>
+                            <p class="hint m-0 py-6 text-center text-sm">No messages yet. Ask the shop about your repair below.</p>
                         @endforelse
                     </div>
 
-                    <div class="flex gap-2 overflow-x-auto pb-1">
+                    <div class="flex flex-wrap gap-2">
                         @foreach(['When will it be ready?', 'Can you call me?', 'I want to change my pickup date.'] as $quickText)
                             <button type="button"
-                                    class="inline-flex items-center min-h-[44px] px-3.5 border border-[var(--border-control)] rounded-full bg-[var(--surface-panel)] font-semibold text-[13px] cursor-pointer text-[var(--ink-primary)] shrink-0 hover:bg-[var(--surface-hover)] transition-colors"
+                                    class="inline-flex items-center min-h-[36px] px-3 py-1.5 border border-[var(--border-control)] rounded-full bg-[var(--surface-panel)] font-medium text-xs cursor-pointer text-[var(--ink-primary)] hover:bg-[var(--surface-hover)] hover:border-[var(--accent-amber-deep)] transition-colors"
                                     @click="draft = @js($quickText); $nextTick(() => document.getElementById('msg')?.focus())">
                                 {{ $quickText }}
                             </button>

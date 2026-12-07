@@ -647,6 +647,17 @@
       .hero-grid {
         grid-template-columns: 1fr;
       }
+
+      .hero-photo {
+        aspect-ratio: 16 / 10;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .hero .actions .btn {
+        flex: 1 1 100%;
+        justify-content: center;
+      }
     }
 
     .slip-state {
@@ -704,6 +715,13 @@
       cursor: pointer;
       white-space: nowrap;
       transition: color 150ms ease-out;
+    }
+
+    @media (max-width: 480px) {
+      .tablist button[role="tab"] {
+        padding-inline: 0.55rem;
+        font-size: 0.9rem;
+      }
     }
 
     .tablist button[role="tab"]:hover {
@@ -780,15 +798,6 @@
     .service-group-meta h3 {
       margin: 0 0 0.3rem;
       font-size: 1.3rem;
-    }
-
-    .service-count {
-      display: inline-block;
-      font-size: 0.8125rem;
-      font-weight: 600;
-      color: var(--status);
-      margin-block-end: 0.4rem;
-      font-variant-numeric: tabular-nums;
     }
 
     .service-group-desc {
@@ -1229,7 +1238,7 @@
     dialog.inquiry-success-dialog {
       margin: auto;
       padding: 0;
-      inline-size: min(92dvw, 480px);
+      inline-size: min(calc(100dvw - 2rem), 440px);
       background: var(--surface);
       color: var(--ink);
       border: 1px solid var(--rule);
@@ -1287,67 +1296,74 @@
     }
 
     .inquiry-modal-body {
-      padding: 1.75rem 1.75rem 1.5rem;
+      padding: 1.5rem;
       display: flex;
       flex-direction: column;
-      align-items: center;
+      gap: 1.1rem;
+    }
+
+    .inquiry-modal-head {
+      display: grid;
+      justify-items: center;
+      gap: 0.45rem;
       text-align: center;
-      gap: 0.9rem;
     }
 
     .inquiry-modal-badge {
-      inline-size: 56px;
-      block-size: 56px;
+      inline-size: 40px;
+      block-size: 40px;
       border-radius: 50%;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       background: light-dark(#dcfce7, #0c3524);
       color: light-dark(#15803d, #86efac);
-      border: 1.5px solid light-dark(#bbf7d0, #166534);
     }
 
     .inquiry-modal-badge svg {
-      inline-size: 28px;
-      block-size: 28px;
-    }
-
-    .inquiry-modal-eyebrow {
-      font-family: var(--font-mono);
-      font-size: 0.74rem;
-      font-weight: 500;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--status);
-      margin: 0;
+      inline-size: 20px;
+      block-size: 20px;
     }
 
     .inquiry-modal-title {
       font-family: var(--font-display);
-      font-size: 1.5rem;
-      line-height: 1.2;
+      font-size: 1.25rem;
+      line-height: 1.25;
       margin: 0;
       color: var(--ink);
     }
 
     .inquiry-modal-greeting {
       margin: 0;
-      font-size: 0.95rem;
-      line-height: 1.6;
+      font-size: 0.92rem;
+      line-height: 1.55;
       color: var(--muted);
     }
 
+    @media (min-width: 480px) {
+      .inquiry-modal-head {
+        grid-template-columns: auto 1fr;
+        justify-items: start;
+        align-items: center;
+        column-gap: 0.85rem;
+        text-align: start;
+      }
+
+      .inquiry-modal-badge {
+        grid-row: span 2;
+        align-self: start;
+      }
+    }
+
     .inquiry-modal-ref {
-      inline-size: 100%;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 0.75rem;
-      padding: 0.75rem 1rem;
+      padding: 0.7rem 0.9rem;
       border-radius: var(--r-control);
       background: var(--tray);
       border: 1px solid var(--rule);
-      text-align: left;
     }
 
     .inquiry-modal-ref-label {
@@ -1362,20 +1378,31 @@
       font-weight: 700;
       color: var(--ink);
       letter-spacing: 0.03em;
+      overflow-wrap: anywhere;
+    }
+
+    .inquiry-modal-copy {
+      min-height: 36px;
+      padding: 0.35rem 0.8rem;
+      font-size: 0.82rem;
+      flex: none;
     }
 
     .inquiry-modal-actions {
-      inline-size: 100%;
       display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 0.65rem;
-      margin-block-start: 0.35rem;
+      flex-direction: column-reverse;
+      gap: 0.6rem;
     }
 
     .inquiry-modal-actions .btn {
-      flex: 1 1 160px;
       justify-content: center;
+    }
+
+    @media (min-width: 480px) {
+      .inquiry-modal-actions {
+        flex-direction: row;
+        justify-content: flex-end;
+      }
     }
 
     @media (max-width: 720px) {
@@ -1581,19 +1608,6 @@
       max-inline-size: 540px;
     }
 
-    .track-icon-badge {
-      inline-size: 3.5rem;
-      block-size: 3.5rem;
-      border-radius: 14px;
-      background: var(--action-tint);
-      border: 1px solid color-mix(in srgb, var(--action) 35%, transparent);
-      color: var(--action-text);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      margin-block-end: 1.1rem;
-    }
-
     .track-hero h2 {
       font-size: clamp(1.95rem, 1.4rem + 2vw, 2.75rem);
       margin: 0;
@@ -1620,9 +1634,12 @@
 
     .track-highlights {
       inline-size: 100%;
+      margin: 0;
+      padding: 0;
+      list-style: none;
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 1rem;
+      gap: 0 1.5rem;
     }
 
     @media (max-width: 900px) {
@@ -1638,36 +1655,19 @@
     }
 
     .track-card {
-      background: var(--surface);
-      border: 1px solid var(--rule);
-      border-radius: var(--r-panel);
-      padding: 1.25rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.55rem;
-    }
-
-    .track-card-icon {
-      inline-size: 2.25rem;
-      block-size: 2.25rem;
-      border-radius: 8px;
-      background: var(--action-tint);
-      color: var(--action-text);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
+      border-block-start: 1px solid var(--rule);
+      padding-block: 1rem;
     }
 
     .track-card h3 {
-      margin: 0.2rem 0 0;
+      margin: 0;
       font-size: 0.98rem;
       line-height: 1.3;
     }
 
     .track-card p {
-      margin: 0;
-      font-size: 0.86rem;
+      margin: 0.3rem 0 0;
+      font-size: 0.88rem;
       line-height: 1.5;
       color: var(--muted);
     }
@@ -1738,14 +1738,19 @@
     .facts {
       display: grid;
       gap: 1rem;
-      margin: 1.25rem 0 1.75rem;
+      margin: 1.25rem 0 0;
     }
 
-    .facts div {
+    .facts > div {
       display: grid;
       gap: 0.2rem;
       padding-block-end: 0.85rem;
       border-block-end: 1px solid var(--rule);
+    }
+
+    .facts > div:last-child {
+      padding-block-end: 0;
+      border-block-end: 0;
     }
 
     .facts dt {
@@ -1772,6 +1777,10 @@
     @media (max-width: 860px) {
       .visit-grid {
         grid-template-columns: 1fr;
+      }
+
+      .shop-photo {
+        aspect-ratio: 16 / 10;
       }
     }
 
@@ -2225,6 +2234,10 @@
       gap: 0.95rem;
     }
 
+    .inquiry-form-grid[hidden] {
+      display: none;
+    }
+
     .inquiry-form-actions {
       display: flex;
       justify-content: flex-end;
@@ -2499,6 +2512,10 @@
       flex-direction: column;
     }
 
+    .field[hidden] {
+      display: none;
+    }
+
     .field label {
       display: block;
       font-size: 0.875rem;
@@ -2564,6 +2581,10 @@
       border-radius: var(--r-slip);
     }
 
+    #inquiry-ticket-number {
+      white-space: nowrap;
+    }
+
     .success-box p:last-child {
       margin-block-end: 0;
     }
@@ -2625,7 +2646,8 @@
 
     @media (max-width: 640px) {
       .footer-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 2rem 1.25rem;
       }
     }
 
@@ -2915,14 +2937,14 @@
     <section id="home" class="hero">
       <div class="wrap-wide hero-grid">
         <div class="hero-copy">
-          <span class="section-label">Device repair center in Cotabato City</span>
-          <h1>Phone, tablet, or laptop trouble? Get a clear quote before repair starts.</h1>
-          <p class="lead">Ask if we can fix your device before making the trip. Our technicians inspect it at the shop, share the quote for your approval, and collect payment only when it is ready for pickup.</p>
+          <span class="section-label">Device repair in Cotabato City</span>
+          <h1>Phone, tablet, and laptop repair with a clear quote first.</h1>
+          <p class="lead">Ask us online before you visit. We inspect your device, you approve the price, and you pay only at pickup.</p>
           <div class="actions">
             <a class="btn btn-primary" href="#inquiry">Ask about your device</a>
             <a class="btn btn-secondary" href="#services">Browse repair services</a>
           </div>
-          <p class="hero-location">2nd Floor, Padama Building, RH7 Sinsuat Avenue, Cotabato City. Pay on pickup via cash, GCash, or bank transfer.</p>
+          <p class="hero-location">2nd Floor, Padama Building, RH7 Sinsuat Avenue, Cotabato City</p>
           @if(($ratingSummary['count'] ?? 0) > 0)
             <a class="hero-rating-link" href="#reviews">
               <span class="review-stars" role="img" aria-label="Rated {{ number_format((float) $ratingSummary['average'], 1) }} out of 5 stars">
@@ -2959,15 +2981,15 @@
       $categoryMeta = [
           'Remove' => [
               'slug' => 'remove',
-              'desc' => 'Passcodes, pattern locks, and account activation locks cleared safely at the counter.',
+              'desc' => 'Passcodes, pattern locks, and account locks.',
           ],
           'Replace' => [
               'slug' => 'replace',
-              'desc' => 'Tested replacement panels, batteries, charging flexes, and cellular antenna components.',
+              'desc' => 'Screens, batteries, charging ports, and antennas.',
           ],
           'Repair' => [
               'slug' => 'repair',
-              'desc' => 'OS flashing, carrier openline, board-level micro-soldering, and liquid recovery.',
+              'desc' => 'Software, openline, board-level, and water damage repair.',
           ],
       ];
     @endphp
@@ -2978,7 +3000,7 @@
           <div>
             <span class="section-label">Repair services</span>
             <h2 id="services-heading">How we can fix your device</h2>
-            <p class="lead" style="margin: 0;">Select any service to pre-fill your inquiry, or search by issue below.</p>
+            <p class="lead" style="margin: 0;">Tap a service to add it to your inquiry, or search by issue.</p>
           </div>
 
           <div class="services-controls">
@@ -3016,7 +3038,6 @@
                   <section class="service-group" data-category="{{ $meta['slug'] }}" aria-labelledby="cat-{{ $meta['slug'] }}">
                     <div class="service-group-layout">
                       <div class="service-group-meta">
-                        <span class="service-count">{{ $catServices->count() }} {{ \Illuminate\Support\Str::plural('service', $catServices->count()) }}</span>
                         <h3 id="cat-{{ $meta['slug'] }}">{{ $catName }}</h3>
                         <p class="service-group-desc">{{ $meta['desc'] }}</p>
                       </div>
@@ -3048,7 +3069,7 @@
               <button class="btn btn-secondary" type="button" id="toggle-more-services" aria-expanded="false" data-more-count="{{ $extraCount }}">View more services ({{ $extraCount }} more)</button>
             </div>
 
-            <p class="no-results" id="no-service-match" hidden>No matching service found. Clear the filter or describe your device issue directly in the inquiry form.</p>
+            <p class="no-results" id="no-service-match" hidden>No matching service. Clear the search or describe the issue in the inquiry form.</p>
           </div>
         </div>
       </div>
@@ -3057,31 +3078,31 @@
     <section id="visit" class="visit-band" aria-labelledby="visit-heading">
       <div class="wrap visit-grid">
         <div>
-          <span class="section-label">Why iRepair Gadget Service Center</span>
-          <h2 id="visit-heading">Clear quotes and careful repair work</h2>
-          <p class="lead">Every repair at our Cotabato City bench follows clear intake and approval steps so you always know what is being fixed before you pay.</p>
+          <span class="section-label">Why choose us</span>
+          <h2 id="visit-heading">Clear quotes, careful repairs</h2>
+          <p class="lead">You know what is wrong and what it costs before we start.</p>
 
           <ul class="commitments">
             <li>
-              <strong>Skilled bench technicians</strong>
-              <span>Hands-on diagnostics across smartphones, tablets, and laptops for locks, displays, batteries, and boards.</span>
+              <strong>Experienced technicians</strong>
+              <span>Locks, screens, batteries, and boards on phones, tablets, and laptops.</span>
             </li>
             <li>
-              <strong>Transparent quotation before work starts</strong>
-              <span>You inspect the diagnosis and approve the repair quote before a single screw is turned.</span>
+              <strong>Quote before repair</strong>
+              <span>Nothing is fixed until you approve the price.</span>
             </li>
             <li>
-              <strong>Payment only upon pickup</strong>
-              <span>No online prepayment or hidden booking fees. Pay upon pickup in cash, GCash, or bank transfer with your reference number.</span>
+              <strong>Pay at pickup</strong>
+              <span>No deposit or booking fee. Cash, GCash, or bank transfer.</span>
             </li>
             <li>
-              <strong>Direct online inquiry thread</strong>
-              <span>Ask whether a lock can be removed or a part is in stock before making the trip.</span>
+              <strong>Ask before you visit</strong>
+              <span>Check if a lock can be removed or a part is in stock.</span>
             </li>
           </ul>
         </div>
 
-        <aside class="shop-card" aria-label="Repair bench details, payment options, and shop landmark">
+        <aside class="shop-card" aria-label="Repair bench and shop location">
           <figure class="shop-photo">
             <img
               src="/images/microscope-repair.jpg"
@@ -3098,11 +3119,7 @@
             <dl class="facts">
               <div>
                 <dt>Bench equipment</dt>
-                <dd>Stereo microscope and ESD stations for LCD replacement, charging issues, and board-level repair.</dd>
-              </div>
-              <div>
-                <dt>Payment options</dt>
-                <dd>Cash at the counter, or online via GCash and bank transfer using your repair reference number.</dd>
+                <dd>Stereo microscope and ESD-safe stations for board-level work.</dd>
               </div>
               <div>
                 <dt>{{ count($shopAddresses ?? []) > 1 ? 'Shop Locations' : 'Landmark' }}</dt>
@@ -3113,10 +3130,6 @@
                 </dd>
               </div>
             </dl>
-            <div class="actions">
-              <a class="btn btn-primary" href="#inquiry">View map &amp; send inquiry</a>
-              <button class="btn btn-secondary" type="button" id="copy-address">Copy address</button>
-            </div>
           </div>
         </aside>
       </div>
@@ -3125,7 +3138,7 @@
     <section id="workflow" class="workflow-band" aria-labelledby="workflow-heading">
       <div class="wrap">
         <span class="section-label">Shop workflow</span>
-        <h2 id="workflow-heading">From drop-off to pickup in five steps</h2>
+        <h2 id="workflow-heading">Drop-off to pickup in five steps</h2>
 
         <div class="rail-wrap">
           <div class="rail-line" aria-hidden="true">
@@ -3135,28 +3148,28 @@
           <ol class="workflow-steps">
             <li class="workflow-step">
               <span class="step-badge">1</span>
-              <h3>Inquire or visit</h3>
-              <p>Send an online inquiry to ask about your issue, or bring your device straight to our counter.</p>
+              <h3>Ask or walk in</h3>
+              <p>Send an inquiry or bring your device to the counter.</p>
             </li>
             <li class="workflow-step">
               <span class="step-badge">2</span>
-              <h3>In-person diagnosis</h3>
-              <p>A technician inspects your device at the bench and prepares a clear repair quote.</p>
+              <h3>Diagnosis</h3>
+              <p>A technician checks your device and prepares a quote.</p>
             </li>
             <li class="workflow-step">
               <span class="step-badge">3</span>
               <h3>Approval and repair</h3>
-              <p>Work starts only after you approve the quote, and you can follow status updates online.</p>
+              <p>Work starts after you approve. Follow progress online.</p>
             </li>
             <li class="workflow-step">
               <span class="step-badge">4</span>
               <h3>Quality check</h3>
-              <p>We test the repair and notify you as soon as your device is ready for pickup.</p>
+              <p>We test the repair and let you know when it is ready.</p>
             </li>
             <li class="workflow-step">
               <span class="step-badge">5</span>
-              <h3>Pay on pickup</h3>
-              <p>Check your repaired device at the counter and pay via cash, GCash, or bank transfer.</p>
+              <h3>Pay at pickup</h3>
+              <p>Check your device, then pay by cash, GCash, or bank transfer.</p>
             </li>
           </ol>
         </div>
@@ -3166,6 +3179,11 @@
     <section id="track-repair" class="track-band" aria-labelledby="track-repair-heading">
       <div class="wrap-wide">
         <div class="track-stage">
+          <div class="track-hero">
+            <h2 id="track-repair-heading">Track your repair</h2>
+            <p class="track-hero-lead">Use the <strong>reference number</strong> on your repair slip or email.</p>
+          </div>
+
           <search class="track-search-wrap" aria-labelledby="track-repair-heading">
             <form id="track-form" action="{{ route('portal.track', [], false) }}" method="GET" class="track-search-form" novalidate>
               <input type="hidden" name="from" value="home">
@@ -3183,7 +3201,7 @@
                     required
                     minlength="3"
                     maxlength="40"
-                    placeholder="Enter your repair or inquiry reference number (e.g. RS-2041 or INQ-2026-0001)"
+                    placeholder="e.g. INQ-2026-0001"
                     autocorrect="off"
                     autocapitalize="characters"
                     spellcheck="false"
@@ -3195,7 +3213,7 @@
                 </div>
                 <button class="btn btn-primary track-search-btn" type="submit" id="track-submit-btn">Search</button>
               </div>
-              <div id="err-track" class="error-msg" style="text-align: center;">Enter a valid repair or inquiry reference number (e.g. RS-2041 or INQ-2026-0001).</div>
+              <div id="err-track" class="error-msg" style="text-align: center;">Enter the reference number from your repair slip or email.</div>
               <div id="track-not-found"
                    role="alert"
                    @if(! session('track_error')) hidden @endif
@@ -3205,47 +3223,24 @@
             </form>
           </search>
 
-          <div class="track-hero">
-            <span class="track-icon-badge" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-            </span>
-            <h2 id="track-repair-heading">Track your repair</h2>
-            <p class="track-hero-lead">Enter the <strong>reference number</strong> printed on your repair slip or sent to your Gmail.</p>
-          </div>
-
-          <div class="track-highlights">
-            <article class="track-card">
-              <span class="track-card-icon" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-              </span>
-              <h3>Real-time updates</h3>
-              <p>Follow every bench stage from check-in to pickup as your technician updates your ticket.</p>
-            </article>
-
-            <article class="track-card">
-              <span class="track-card-icon" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>
-              </span>
-              <h3>Quote always visible</h3>
-              <p>Review your diagnosis, itemized parts and labor estimate, and approve online before work begins.</p>
-            </article>
-
-            <article class="track-card">
-              <span class="track-card-icon" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-              </span>
-              <h3>Direct reference code</h3>
-              <p>No login or app needed. Open your repair progress anytime using only your ticket number.</p>
-            </article>
-
-            <article class="track-card">
-              <span class="track-card-icon" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-              </span>
-              <h3>Contact the shop</h3>
-              <p>Message our team directly, inspect repair photos, and rate your experience once released.</p>
-            </article>
-          </div>
+          <ul class="track-highlights">
+            <li class="track-card">
+              <h3>Live status</h3>
+              <p>See each stage from check-in to pickup.</p>
+            </li>
+            <li class="track-card">
+              <h3>Approve your quote</h3>
+              <p>Review parts and labor, then approve online.</p>
+            </li>
+            <li class="track-card">
+              <h3>No account needed</h3>
+              <p>Your reference number is all you need.</p>
+            </li>
+            <li class="track-card">
+              <h3>Message the shop</h3>
+              <p>Ask questions and view repair photos.</p>
+            </li>
+          </ul>
         </div>
       </div>
     </section>
@@ -3306,7 +3301,7 @@
           @if(($ratingSummary['count'] ?? 0) > 6)
             <div class="satisfaction-footer-cta">
               <a href="{{ route('reviews.public') }}" class="btn btn-secondary">
-                View All Reviews &rarr;
+                View all reviews
               </a>
             </div>
           @endif
@@ -3323,38 +3318,38 @@
         <div>
           <span class="section-label">Common questions</span>
           <h2 id="faq-heading">Before you visit</h2>
-          <p class="lead" style="margin: 0;">Quick answers on visiting the shop, quotations, payment on pickup, and checking repair status.</p>
+          <p class="lead" style="margin: 0;">Visiting, quotes, payment, and repair status.</p>
         </div>
 
         <div class="faq-list" style="margin-block-start: 0;">
           <details>
             <summary>What happens after I submit an inquiry?</summary>
             <div class="faq-body">
-              <p>Our staff reviews your device details and replies by email with a link to your inquiry conversation. Submitting an inquiry lets you ask questions first — it does not confirm final pricing or start a repair.</p>
+              <p>We reply by email with a link to your conversation. An inquiry does not confirm a price or start a repair.</p>
             </div>
           </details>
           <details>
             <summary>Do I need an appointment?</summary>
             <div class="faq-body">
-              <p>No appointment needed. Visit us at 2nd Floor, Padama Building, RH7 Sinsuat Avenue, Cotabato City, and our team will check your device at the counter.</p>
+              <p>No. Walk in to 2nd Floor, Padama Building, RH7 Sinsuat Avenue, Cotabato City.</p>
             </div>
           </details>
           <details>
             <summary>Will I know the cost before the repair?</summary>
             <div class="faq-body">
-              <p>Yes. A technician examines your device in person first and shares a quotation for your approval before any repair work begins.</p>
+              <p>Yes. A technician inspects your device and you approve the quote before any work begins.</p>
             </div>
           </details>
           <details>
             <summary>When do I pay?</summary>
             <div class="faq-body">
-              <p>Payment is collected after the repair is finished, when your device is ready for pickup. You can pay in cash at the counter, or via GCash or bank transfer using your repair reference number.</p>
+              <p>At pickup, after the repair is done. Cash, GCash, or bank transfer.</p>
             </div>
           </details>
           <details>
             <summary>How can I check my repair progress?</summary>
             <div class="faq-body">
-              <p>Enter the reference number on your repair slip in the <a href="#track-repair">Track your repair</a> section above or on the <a href="{{ route('portal.track') }}">Track Repair</a> page.</p>
+              <p>Enter the reference number from your slip in <a href="#track-repair">Track your repair</a> above.</p>
             </div>
           </details>
         </div>
@@ -3367,15 +3362,14 @@
           <div class="inquiry-panel">
             <div class="inquiry-panel-head">
               <h2 id="inquiry-heading">Ask about your device</h2>
-              <p>Not sure if your device can be fixed or if a part is available? Send us the details below. Final pricing is confirmed after our technicians inspect your device in person.</p>
+              <p>Ask if we can fix it or if a part is in stock. The final price is set after we inspect your device.</p>
             </div>
 
             <div id="inquiry-success" class="success-box" role="status" aria-live="polite" tabindex="-1" hidden>
-              <p><strong>Inquiry received</strong></p>
-              <p style="margin-top: 0.4rem;">Reference Number: <strong id="inquiry-ticket-number"></strong></p>
+              <p><strong>Inquiry sent</strong> · Reference <strong id="inquiry-ticket-number"></strong></p>
               <p style="color: var(--muted); font-size: 0.9rem; margin-top: 0.45rem;">
-                Our team will review your device details and reply by email.
-                <a id="inquiry-tracking-link" href="{{ route('inquiry.track') }}" style="font-weight: 600; text-decoration: underline;">Open your inquiry conversation</a>.
+                We'll reply by email.
+                <a id="inquiry-tracking-link" href="{{ route('inquiry.track') }}" style="font-weight: 600; text-decoration: underline;">Open conversation</a>
               </p>
             </div>
 
@@ -3399,11 +3393,6 @@
                 <label for="email">Email address*</label>
                 <input id="email" name="email" type="email" required placeholder="maria@email.com" autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" data-error="err-email">
                 <div id="err-email" class="error-msg">Enter an email address like name@example.com.</div>
-              </div>
-
-              <div class="field">
-                <label for="inquiry-address">Address (optional)</label>
-                <input id="inquiry-address" name="address" maxlength="500" autocomplete="street-address">
               </div>
 
               <div class="field">
@@ -3442,9 +3431,9 @@
               </div>
 
               <div id="other-issue-field" class="field" hidden>
-                <label for="other_issue">Specify other issue*</label>
-                <input id="other_issue" name="other_issue" type="text" disabled placeholder="Specify your concern (e.g. speaker not working, camera blur, overheating)" data-error="err-other_issue">
-                <div id="err-other_issue" class="error-msg">Please specify your device concern.</div>
+                <label for="other_issue">Describe the issue*</label>
+                <input id="other_issue" name="other_issue" type="text" disabled placeholder="e.g. speaker not working, camera blur" data-error="err-other_issue">
+                <div id="err-other_issue" class="error-msg">Describe the issue.</div>
               </div>
 
               <div class="field">
@@ -3453,7 +3442,7 @@
               </div>
 
               <div class="inquiry-form-actions">
-                <button class="btn btn-primary" type="submit">Send repair inquiry</button>
+                <button class="btn btn-primary" type="submit">Send inquiry</button>
               </div>
             </form>
           </div>
@@ -3528,7 +3517,7 @@
             <li><a href="#services">Repair catalog</a></li>
             <li><a href="#visit">Why choose us</a></li>
             <li><a href="#workflow">How it works</a></li>
-            <li><a href="#reviews">Customer satisfaction</a></li>
+            <li><a href="#reviews">Reviews</a></li>
           </ul>
         </nav>
 
@@ -3563,26 +3552,25 @@
 
   <dialog class="inquiry-success-dialog" id="inquiry-success-dialog" aria-labelledby="inquiry-modal-title" aria-describedby="inquiry-modal-greeting">
     <div class="inquiry-modal-body">
-      <div class="inquiry-modal-badge" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M20 6 9 17l-5-5"/>
-        </svg>
+      <div class="inquiry-modal-head">
+        <span class="inquiry-modal-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 6 9 17l-5-5"/>
+          </svg>
+        </span>
+        <h3 class="inquiry-modal-title" id="inquiry-modal-title">Inquiry sent</h3>
+        <p class="inquiry-modal-greeting" id="inquiry-modal-greeting">We'll reply by email. Keep this reference to follow up.</p>
       </div>
-      <p class="inquiry-modal-eyebrow">Inquiry Received</p>
-      <h3 class="inquiry-modal-title" id="inquiry-modal-title">Thank you! We’ve got your inquiry.</h3>
-      <p class="inquiry-modal-greeting" id="inquiry-modal-greeting">
-        Welcome to iRepair Service Center! Our technicians are reviewing your device details and will send you a friendly reply by email shortly.
-      </p>
       <div class="inquiry-modal-ref">
         <div>
-          <span class="inquiry-modal-ref-label">Your reference number</span>
+          <span class="inquiry-modal-ref-label">Reference number</span>
           <span class="inquiry-modal-ref-code" id="inquiry-modal-ref-code">—</span>
         </div>
-        <button type="button" class="btn btn-secondary" id="inquiry-modal-copy" style="min-height: 36px; padding: 0.35rem 0.8rem; font-size: 0.82rem;">Copy</button>
+        <button type="button" class="btn btn-secondary inquiry-modal-copy" id="inquiry-modal-copy">Copy</button>
       </div>
       <div class="inquiry-modal-actions">
-        <a class="btn btn-primary" id="inquiry-modal-link" href="{{ route('inquiry.track') }}">Open conversation</a>
         <button class="btn btn-secondary" type="button" id="inquiry-modal-close">Done</button>
+        <a class="btn btn-primary" id="inquiry-modal-link" href="{{ route('inquiry.track') }}">Open conversation</a>
       </div>
     </div>
   </dialog>
@@ -3917,7 +3905,7 @@
       }
       $("#inquiry").scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth" });
       setTimeout(() => $("#name").focus({ preventScroll: true }), 420);
-      toast(`Selected service: ${serviceName}`);
+      toast(`Added ${serviceName} to your inquiry.`);
     }
 
     $$("[data-service]").forEach((btn) => {
@@ -4107,14 +4095,14 @@
       }
       if (firstInvalid) {
         firstInvalid.focus();
-        toast("Please fix the highlighted fields.", "error");
+        toast("Check the highlighted fields.", "error");
         return;
       }
 
       const submitBtn = inquiryForm.querySelector('button[type="submit"]');
       const originalText = submitBtn.textContent;
       submitBtn.disabled = true;
-      submitBtn.textContent = "Submitting...";
+      submitBtn.textContent = "Sending…";
 
       try {
         const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute("content") || "";
@@ -4156,13 +4144,11 @@
           const modalLink = $("#inquiry-modal-link");
 
           if (modalTitle) {
-            modalTitle.textContent = firstName
-              ? `Thank you, ${firstName}! We’ve got your inquiry.`
-              : "Thank you! We’ve got your inquiry.";
+            modalTitle.textContent = firstName ? `Thanks, ${firstName}. Inquiry sent.` : "Inquiry sent.";
           }
           if (modalGreeting) {
             const devicePhrase = deviceLabel ? `your ${deviceLabel}` : "your device";
-            modalGreeting.textContent = `Welcome to iRepair Service Center! Our technicians are already looking into ${devicePhrase} and will send you a friendly reply by email shortly. We’re happy to help get it back in great shape.`;
+            modalGreeting.textContent = `We'll email you about ${devicePhrase}. Keep this reference to follow up.`;
           }
           if (modalRef) modalRef.textContent = data.reference_number || "—";
           if (modalLink) modalLink.href = data.conversation_url || "{{ route('inquiry.track') }}";
@@ -4171,10 +4157,10 @@
           inquiryModal.showModal();
         } else {
           ok.focus();
+          toast(data.message || "Inquiry sent.");
         }
-        toast(data.message || "Inquiry submitted!");
       } catch {
-        toast("Network error while submitting inquiry. Please try again.", "error");
+        toast("Couldn't send. Check your connection and try again.", "error");
         submitBtn.disabled = false;
         submitBtn.textContent = originalText;
       }
@@ -4183,6 +4169,8 @@
     const inquirySuccessDialog = $("#inquiry-success-dialog");
     const inquiryModalClose = $("#inquiry-modal-close");
     const inquiryModalCopy = $("#inquiry-modal-copy");
+
+    const supportsTopLayerExit = () => CSS.supports("transition-behavior", "allow-discrete");
 
     async function closeInquiryDialog() {
       if (!inquirySuccessDialog?.open) return;

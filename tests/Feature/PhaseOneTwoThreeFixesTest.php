@@ -438,7 +438,7 @@ class PhaseOneTwoThreeFixesTest extends TestCase
         $landing = $this->get(route('home'))->assertOk();
         $this->assertSame(1, substr_count($landing->getContent(), 'for="device_type"'));
         $landing->assertDontSee('Problem description*');
-        $landing->assertSee('Specify other issue*');
+        $landing->assertSee('Describe the issue*');
 
         // Standard issue category succeeds without a separate problem description
         $standard = $this->postJson(route('portal.inquiries.store'), [

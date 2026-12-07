@@ -94,12 +94,12 @@ class InquiryController extends Controller
                 'reference_number' => $inquiry->reference_number,
                 'conversation_url' => $conversationUrl,
                 'status' => $inquiry->status,
-                'message' => "Your inquiry has been successfully submitted! Reference Number: {$inquiry->reference_number}. Our staff will review your inquiry and respond as soon as possible. You will receive an email notification when we reply.",
+                'message' => "Inquiry {$inquiry->reference_number} sent. We'll reply by email.",
             ], 201);
         }
 
         return redirect($conversationUrl)
-            ->with('inquiry_submitted', "Your inquiry has been successfully submitted! Reference Number: {$inquiry->reference_number}.");
+            ->with('inquiry_submitted', "Inquiry {$inquiry->reference_number} sent. We'll reply by email.");
     }
 
     /**

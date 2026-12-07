@@ -147,7 +147,7 @@
     <main id="portal-main" class="w-full max-w-[920px] mx-auto px-4 sm:px-5 pt-6 pb-12 flex flex-col gap-4 flex-1">
         @if(session('inquiry_submitted'))
             <div role="status" class="px-4 py-3 rounded-lg bg-[var(--status-success-bg)] text-[var(--status-success-fg)] border border-[var(--border-panel)] text-sm font-medium">
-                {{ session('inquiry_submitted') }} Our staff will review your inquiry and reply as soon as possible.
+                {{ session('inquiry_submitted') }}
             </div>
         @endif
 

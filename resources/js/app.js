@@ -1233,7 +1233,7 @@ Alpine.data('intakeBuilder', (customerLookupUrl, prefillCustomer, oldState, pref
                 ['Mobile', prefillInquiry.customer_phone, this.customerMobile, compareMobile],
                 ['Email', prefillInquiry.customer_email, this.customerEmail, compareText],
                 ['Address', prefillInquiry.customer_address, this.savedCustomerAddress, compareText],
-            ].filter(([, submitted, saved, normalize]) => normalize(submitted) !== normalize(saved))
+            ].filter(([, submitted, saved, normalize]) => normalize(submitted) !== '' && normalize(submitted) !== normalize(saved))
                 .map(([label, submitted, saved]) => ({ label, submitted, saved }));
         },
         customerOptionDetails(customer) {
