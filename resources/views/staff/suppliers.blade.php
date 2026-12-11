@@ -46,29 +46,17 @@
               return '₱' + Number(val || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
           }
       }">
-    <header class="flex flex-wrap items-center justify-between gap-4 no-print">
-        <div>
-            <div class="flex items-center gap-2">
-                <h1 class="hd text-2xl sm:text-[26px] leading-tight m-0 text-[var(--ink-primary)]">Suppliers</h1>
-                @if(! $canManageSuppliers)
-                    <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--surface-subtle)] text-[var(--ink-muted)] border border-[var(--border-panel)]">Read-only</span>
-                @endif
-            </div>
-            <p class="hint text-xs mt-1 mb-0">Who you buy parts from, and every delivery received.</p>
-        </div>
+    <x-page-header title="Suppliers" description="Who you buy parts from, and every delivery received.">
+        @unless($canManageSuppliers)
+            <x-slot:meta><span class="chip cp">Read-only</span></x-slot:meta>
+        @endunless
         @if($canManageSuppliers)
-            <div class="flex flex-wrap items-center gap-2">
-                <button type="button" class="btn btn-q h-9 px-3.5 text-xs" @click="purchaseModal = true">
-                    <x-icon name="truck" class="w-4 h-4 shrink-0" />
-                    <span>Record delivery</span>
-                </button>
-                <button type="button" class="btn btn-p h-9 px-4 text-xs" @click="supplierModal = true">
-                    <x-icon name="plus" class="w-4 h-4 shrink-0" />
-                    <span>Add supplier</span>
-                </button>
-            </div>
+            <x-slot:actions>
+                <x-button icon="truck" x-on:click="purchaseModal = true">Record delivery</x-button>
+                <x-button variant="primary" icon="plus" x-on:click="supplierModal = true">Add supplier</x-button>
+            </x-slot:actions>
         @endif
-    </header>
+    </x-page-header>
 
     <div class="flex flex-wrap items-center justify-between gap-2 no-print">
         <nav aria-label="Supplier sections" class="flex flex-wrap gap-2">
@@ -88,7 +76,7 @@
                 <input id="suppliers-search" class="input-box h-9 text-xs w-full pl-9" type="search" name="q" placeholder="Search supplier or part" value="{{ $search }}" enterkeyhint="search">
             </div>
             @if($search !== '')
-                <a href="{{ route('suppliers.index', ['tab' => $tab]) }}" class="btn btn-q h-9 px-3 text-xs">Clear</a>
+                <x-button :href="route('suppliers.index', ['tab' => $tab])">Clear</x-button>
             @endif
         </form>
     </div>
@@ -160,7 +148,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="p-6 text-center hint text-xs">No deliveries recorded yet.</td>
+                                <td colspan="6" class="p-0"><x-empty-state icon="package" title="No deliveries recorded yet" /></td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -170,103 +158,55 @@
     @endif
 
     @if($canManageSuppliers)
-        {{-- ADD SUPPLIER MODAL --}}
-        <dialog x-modal="supplierModal"
-                @close="supplierModal = false"
-                closedby="any"
-                aria-labelledby="add-supplier-title"
-                class="shop-dialog border-t-4 border-t-[#F5A623]">
-            <div class="p-6 flex flex-col gap-3.5">
-                <h2 id="add-supplier-title" class="hd text-xl leading-tight m-0 text-[var(--ink-primary)]">Add supplier</h2>
-                <form action="{{ route('suppliers.store') }}" method="POST" class="flex flex-col gap-3.5">
-                    @csrf
-                    <div class="fld">
-                        <label for="sp-n">Supplier name</label>
-                        <input class="input-box" id="sp-n" name="name" type="text" autocomplete="organization" required>
-                    </div>
-                    <div class="fld">
-                        <label for="sp-c">Phone or email</label>
-                        <input class="input-box" id="sp-c" name="contact_number" type="tel" autocomplete="tel" placeholder="0917-800-4411">
-                    </div>
-                    <div class="fld">
-                        <label for="sp-p">What they supply (optional)</label>
-                        <input class="input-box" id="sp-p" name="parts_supplied" type="text" placeholder="Displays, batteries, flex cables">
-                    </div>
-                    <div class="flex gap-2.5 justify-end pt-2 no-print">
-                        <button type="button" class="btn btn-q h-9 px-4 text-xs" @click="supplierModal = false">Cancel</button>
-                        <button type="submit" class="btn btn-p h-9 px-4 text-xs">Save supplier</button>
-                    </div>
-                </form>
-            </div>
-        </dialog>
+        <x-dialog model="supplierModal" title="Add supplier">
+            <form action="{{ route('suppliers.store') }}" method="POST" class="flex flex-col gap-3.5">
+                @csrf
+                <x-field label="Supplier name" name="name" id="sp-n" autocomplete="organization" required />
+                <x-field label="Phone or email" name="contact_number" id="sp-c" type="tel" autocomplete="tel" placeholder="0917-800-4411" />
+                <x-field label="What they supply (optional)" name="parts_supplied" id="sp-p" placeholder="Displays, batteries, flex cables" />
+                <div class="dialog-footer no-print">
+                    <x-button x-on:click="supplierModal = false">Cancel</x-button>
+                    <x-button variant="primary" type="submit">Save supplier</x-button>
+                </div>
+            </form>
+        </x-dialog>
 
-        {{-- RECORD PURCHASE MODAL --}}
-        <dialog x-modal="purchaseModal"
-                @close="purchaseModal = false"
-                closedby="any"
-                aria-labelledby="record-purchase-title"
-                class="shop-dialog border-t-4 border-t-[#F5A623]">
-            <div class="p-6 flex flex-col gap-3.5">
-                <h2 id="record-purchase-title" class="hd text-xl leading-tight m-0 text-[var(--ink-primary)]">Record delivery</h2>
-                <form action="{{ route('suppliers.purchases.store') }}" method="POST" class="flex flex-col gap-3.5">
-                    @csrf
-                    <div class="fld">
-                        <label for="pr-part-id">Part received</label>
-                        <select id="pr-part-id" name="part_id" class="input-box" x-model="purchasePartId" @change="selectPurchasePart()">
-                            <option value="">Not a stocked part (record only)</option>
-                            @foreach($allParts ?? [] as $invPart)
-                                <option value="{{ $invPart->id }}">{{ $invPart->code }} · {{ $invPart->name }} ({{ $invPart->stock_quantity }} in stock)</option>
+        <x-dialog model="purchaseModal" title="Record delivery">
+            <form action="{{ route('suppliers.purchases.store') }}" method="POST" class="flex flex-col gap-3.5">
+                @csrf
+                <x-field as="select" label="Part received" name="part_id" id="pr-part-id" x-model="purchasePartId" x-on:change="selectPurchasePart()">
+                    <option value="">Not a stocked part (record only)</option>
+                    @foreach($allParts ?? [] as $invPart)
+                        <option value="{{ $invPart->id }}">{{ $invPart->code }} · {{ $invPart->name }} ({{ $invPart->stock_quantity }} in stock)</option>
+                    @endforeach
+                </x-field>
+                <div class="flex gap-3 flex-wrap">
+                    <x-field label="Supplier" name="supplier_name" id="pr-s" class="flex-[1_1_220px]" list="supplier-names" x-model="purchaseSupplier" placeholder="Supplier name" required>
+                        <datalist id="supplier-names">
+                            @foreach($suppliers as $sup)
+                                <option value="{{ $sup->name }}"></option>
                             @endforeach
-                        </select>
-                    </div>
-                    <div class="flex gap-3 flex-wrap">
-                        <div class="fld flex-[1_1_220px]">
-                            <label for="pr-s">Supplier</label>
-                            <input class="input-box" id="pr-s" name="supplier_name" type="text" list="supplier-names" x-model="purchaseSupplier" placeholder="Supplier name" required>
-                            <datalist id="supplier-names">
-                                @foreach($suppliers as $sup)
-                                    <option value="{{ $sup->name }}"></option>
-                                @endforeach
-                            </datalist>
-                        </div>
-                        <div class="fld flex-[1_1_150px]">
-                            <label for="pr-d">Delivery date</label>
-                            <input class="input-box" id="pr-d" name="purchase_date" type="date" value="{{ now()->toDateString() }}" max="{{ now()->toDateString() }}" required>
-                        </div>
-                    </div>
-                    <div class="fld">
-                        <label for="pr-ref">Delivery receipt no.</label>
-                        <input class="input-box" id="pr-ref" name="receipt_reference" maxlength="100" :required="purchasePartId !== ''">
-                    </div>
-                    <div class="fld" x-show="purchasePartId === ''">
-                        <label for="pr-p">What was bought</label>
-                        <input class="input-box" id="pr-p" name="part_name" type="text" x-model="purchasePartName" :required="purchasePartId === ''" :disabled="purchasePartId !== ''">
-                    </div>
-                    <div class="grid grid-cols-3 gap-2.5">
-                        <div class="fld">
-                            <label for="pr-q">Quantity</label>
-                            <input class="input-box tabular-nums" id="pr-q" name="quantity" type="number" min="1" x-model.number="purchaseQty" required>
-                        </div>
-                        <div class="fld">
-                            <label for="pr-u">Unit cost (₱)</label>
-                            <input class="input-box tabular-nums" id="pr-u" name="unit_cost" type="number" step="0.01" min="0" x-model.number="purchaseUnitCost" required>
-                        </div>
-                        <div class="fld" x-show="purchasePartId !== ''" x-cloak>
-                            <label for="pr-m">Markup (%)</label>
-                            <input class="input-box tabular-nums" id="pr-m" name="markup_percent" type="number" step="0.01" min="0" max="500" x-model.number="purchaseMarkup" :disabled="purchasePartId === ''">
-                        </div>
-                    </div>
-                    <div class="p-3 rounded-md bg-[var(--surface-subtle)] border border-[var(--border-row)] text-xs flex flex-wrap justify-between gap-2">
-                        <span x-show="purchasePartId !== ''" x-cloak>New selling price: <strong class="tabular-nums text-[var(--ink-primary)]" x-text="formatPeso(purchaseCustomerPrice())"></strong></span>
-                        <span>Total cost: <strong class="tabular-nums text-[var(--ink-primary)]" x-text="formatPeso(purchaseTotalCost())"></strong></span>
-                    </div>
-                    <div class="flex gap-2.5 justify-end pt-2 no-print">
-                        <button type="button" class="btn btn-q h-9 px-4 text-xs" @click="purchaseModal = false">Cancel</button>
-                        <button type="submit" class="btn btn-p h-9 px-4 text-xs">Save delivery</button>
-                    </div>
-                </form>
-            </div>
-        </dialog>
+                        </datalist>
+                    </x-field>
+                    <x-field label="Delivery date" name="purchase_date" id="pr-d" type="date" class="flex-[1_1_150px]" :value="now()->toDateString()" :max="now()->toDateString()" required />
+                </div>
+                <x-field label="Delivery receipt no." name="receipt_reference" id="pr-ref" maxlength="100" ::required="purchasePartId !== ''" />
+                <x-field label="What was bought" name="part_name" id="pr-p" x-show="purchasePartId === ''" x-model="purchasePartName" ::required="purchasePartId === ''" ::disabled="purchasePartId !== ''" />
+                <div class="grid grid-cols-3 gap-2.5">
+                    <x-field label="Quantity" name="quantity" id="pr-q" type="number" control-class="tabular-nums" min="1" x-model.number="purchaseQty" required />
+                    <x-field label="Unit cost (₱)" name="unit_cost" id="pr-u" type="number" control-class="tabular-nums" step="0.01" min="0" x-model.number="purchaseUnitCost" required />
+                    <x-field label="Markup (%)" name="markup_percent" id="pr-m" type="number" control-class="tabular-nums" step="0.01" min="0" max="500" x-show="purchasePartId !== ''" x-cloak x-model.number="purchaseMarkup" ::disabled="purchasePartId === ''" />
+                </div>
+                <div class="p-3 rounded-md bg-[var(--surface-subtle)] border border-[var(--border-row)] text-xs flex flex-wrap justify-between gap-2">
+                    <span x-show="purchasePartId !== ''" x-cloak>New selling price: <strong class="tabular-nums text-[var(--ink-primary)]" x-text="formatPeso(purchaseCustomerPrice())"></strong></span>
+                    <span>Total cost: <strong class="tabular-nums text-[var(--ink-primary)]" x-text="formatPeso(purchaseTotalCost())"></strong></span>
+                </div>
+                <div class="dialog-footer no-print">
+                    <x-button x-on:click="purchaseModal = false">Cancel</x-button>
+                    <x-button variant="primary" type="submit">Save delivery</x-button>
+                </div>
+            </form>
+        </x-dialog>
     @endif
 </main>
 @endsection
