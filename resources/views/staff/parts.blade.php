@@ -59,37 +59,19 @@
           }
       }">
 
-    {{-- PAGE HEADER --}}
-    <header class="flex flex-wrap items-center justify-between gap-4 no-print">
-        <div>
-            <div class="flex items-center gap-2">
-                <h1 class="hd text-2xl sm:text-[26px] leading-tight m-0 text-[var(--ink-primary)]">Parts inventory</h1>
-                @if(! $canManageParts)
-                    <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--surface-subtle)] text-[var(--ink-muted)] border border-[var(--border-panel)]">Read-only</span>
-                @endif
-            </div>
-            <p class="hint text-xs mt-1 mb-0">
-                {{ $canManageParts ? 'Scan a label or search, then click a part to receive or correct its stock.' : 'Scan a label or search to check stock and shelf location.' }}
-            </p>
-        </div>
-
+    <x-page-header title="Parts inventory"
+                   :description="$canManageParts ? 'Scan a label or search, then click a part to receive or correct its stock.' : 'Scan a label or search to check stock and shelf location.'">
+        @unless($canManageParts)
+            <x-slot:meta><span class="chip cp">Read-only</span></x-slot:meta>
+        @endunless
         @if($canManageParts)
-            <div class="grid grid-cols-2 gap-2 w-full sm:flex sm:flex-wrap sm:items-center sm:w-auto">
-                <button type="button" class="btn btn-q h-9 px-3.5 text-xs" @click="stockCountsOpen = !stockCountsOpen" :aria-expanded="stockCountsOpen">
-                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>
-                    <span>Stock counts</span>
-                </button>
-                <button type="button" class="btn btn-q h-9 px-3.5 text-xs" @click="openLabels()">
-                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5v14M7 5v14M11 5v14M15 5v14M19 5v14M21 5v14"/></svg>
-                    <span>Print barcodes</span>
-                </button>
-                <button type="button" class="btn btn-p h-9 px-4 text-xs col-span-2 order-first sm:order-none" @click="openAdd()">
-                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                    <span>Add part</span>
-                </button>
-            </div>
+            <x-slot:actions class="grid grid-cols-2 w-full sm:flex sm:w-auto">
+                <x-button icon="clipboard-check" x-on:click="stockCountsOpen = !stockCountsOpen" x-bind:aria-expanded="stockCountsOpen">Stock counts</x-button>
+                <x-button icon="scan-barcode" x-on:click="openLabels()">Print barcodes</x-button>
+                <x-button variant="primary" icon="plus" class="col-span-2 order-first sm:order-none" x-on:click="openAdd()">Add part</x-button>
+            </x-slot:actions>
         @endif
-    </header>
+    </x-page-header>
 
     <section class="stat-grid no-print" aria-label="Inventory summary">
         <x-stat-card label="Tracked parts" :value="number_format($totalTracked)"
@@ -119,7 +101,7 @@
                                 <option value="{{ $catOption }}">{{ $catOption }}</option>
                             @endforeach
                         </select>
-                        <button type="submit" class="btn btn-p h-9 px-3.5 text-xs">Start count</button>
+                        <x-button variant="primary" type="submit">Start count</x-button>
                     </form>
                 @else
                     <span class="chip dg">Counting · {{ $activeStockCount->reference_number }}</span>
@@ -209,16 +191,8 @@
                         <div class="flex flex-wrap items-center justify-end gap-2">
                             <p class="hint text-xs m-0 mr-auto" x-show="uncountedCount > 0" x-cloak
                                x-text="uncountedCount + ' of ' + countItems.length + (countItems.length === 1 ? ' part' : ' parts') + ' not counted yet. Those keep their current stock.'"></p>
-                            <button type="submit"
-                                    formaction="{{ route('parts.stock-counts.update', $activeStockCount) }}"
-                                    name="_method"
-                                    value="PATCH"
-                                    class="btn btn-q h-9 px-4 text-xs">
-                                Save draft
-                            </button>
-                            <button type="submit" class="btn btn-p h-9 px-4 text-xs">
-                                Finish count and update stock
-                            </button>
+                            <x-button type="submit" :formaction="route('parts.stock-counts.update', $activeStockCount)" name="_method" value="PATCH">Save draft</x-button>
+                            <x-button variant="primary" type="submit">Finish count and update stock</x-button>
                         </div>
                     </form>
                 </div>
@@ -280,7 +254,7 @@
             </select>
 
             @if($search !== '' || $categoryFilter !== 'all' || $statusFilter !== 'all' || $sort !== 'code')
-                <a href="{{ route('parts.index', ['reset' => 1]) }}" class="btn btn-q h-9 px-3 text-xs">Clear</a>
+                <x-button :href="route('parts.index', ['reset' => 1])">Clear</x-button>
             @endif
 
             <span class="hint text-xs tabular-nums ml-auto">{{ number_format($parts->total()) }} {{ \Illuminate\Support\Str::plural('part', $parts->total()) }}</span>
@@ -351,9 +325,9 @@
                             <td colspan="{{ ($isTech ? 5 : 6) + ($canManageParts ? 1 : 0) }}" class="p-0">
                                 <x-empty-state icon="package" title="No parts found" description="Try another search, or clear the filters.">
                                     @if($canManageParts && $searchLooksLikeCode)
-                                        <button type="button" class="btn btn-p h-9 px-3.5 text-xs" @click="openAdd(@js($search))">Add part with barcode {{ $search }}</button>
+                                        <x-button variant="primary" x-on:click="openAdd({{ Js::from($search) }})">Add part with barcode {{ $search }}</x-button>
                                     @endif
-                                    <a href="{{ route('parts.index', ['reset' => 1]) }}" class="btn btn-q h-9 px-3.5 text-xs">Clear filters</a>
+                                    <x-button :href="route('parts.index', ['reset' => 1])">Clear filters</x-button>
                                 </x-empty-state>
                             </td>
                         </tr>
@@ -363,22 +337,7 @@
         </div>
 
         @if($parts->hasPages())
-            <div class="px-4 py-3 border-t border-[var(--border-row)] flex flex-wrap items-center justify-between gap-3 text-xs">
-                <span class="hint tabular-nums">{{ $parts->firstItem() }}–{{ $parts->lastItem() }} of {{ $parts->total() }}</span>
-                <div class="flex items-center gap-1.5">
-                    @if($parts->onFirstPage())
-                        <span class="sb h-8 px-3 opacity-50 pointer-events-none">Previous</span>
-                    @else
-                        <a href="{{ $parts->previousPageUrl() }}" class="sb h-8 px-3 no-underline">Previous</a>
-                    @endif
-                    <span class="px-2.5 hint tabular-nums">Page {{ $parts->currentPage() }} of {{ $parts->lastPage() }}</span>
-                    @if($parts->hasMorePages())
-                        <a href="{{ $parts->nextPageUrl() }}" class="sb h-8 px-3 no-underline">Next</a>
-                    @else
-                        <span class="sb h-8 px-3 opacity-50 pointer-events-none">Next</span>
-                    @endif
-                </div>
-            </div>
+            <div class="px-4 py-3 border-t border-[var(--border-row)]">{{ $parts->links() }}</div>
         @endif
     </section>
 
@@ -439,18 +398,10 @@
         </div>
     </section>
 
-    {{-- STOCK OPERATION MODAL (RECEIVE / ADJUST / DAMAGED, WITH REVIEW -> CONFIRM) --}}
-    <dialog x-modal="opModal"
-            @close="opModal = false"
-            closedby="any"
-            aria-labelledby="op-modal-title"
-            class="shop-dialog border-t-4 border-t-[#F5A623]">
-        <div class="p-6 flex flex-col gap-4" x-show="opPart">
-            <div class="flex items-start justify-between gap-3">
-                <h2 id="op-modal-title" class="hd text-xl leading-tight m-0 text-[var(--ink-primary)]" x-text="opStep === 'form' ? opTitle() : 'Check and save'"></h2>
-                <button type="button" class="sb h-8 w-8 p-0" @click="opModal = false" aria-label="Close"><x-icon name="x" class="w-4 h-4" /></button>
-            </div>
-
+    {{-- STOCK OPERATION (RECEIVE / ADJUST / DAMAGED), WITH A CHECK-AND-SAVE STEP --}}
+    <x-dialog model="opModal">
+        <x-slot:title x-text="opStep === 'form' ? opTitle() : 'Check and save'"></x-slot:title>
+        <div class="flex flex-col gap-4" x-show="opPart">
             <div class="p-3 rounded-md bg-[var(--surface-subtle)] border border-[var(--border-row)] flex items-center justify-between gap-3 text-xs">
                 <div class="min-w-0">
                     <div class="font-semibold text-[var(--ink-primary)] truncate" x-text="opPart?.name"></div>
@@ -472,85 +423,47 @@
                 <div x-show="opStep === 'form'" class="flex flex-col gap-3">
                     <template x-if="opType === 'receive'">
                         <div class="flex flex-col gap-3">
-                            <div class="fld">
-                                <label for="op-supplier">Supplier</label>
-                                <input id="op-supplier" name="supplier_name" type="text" list="parts-supplier-options" x-model="opSupplier" class="input-box" placeholder="Supplier name" required>
-                            </div>
-                            <div class="fld">
-                                <label for="op-receipt-reference">Delivery receipt no.</label>
-                                <input id="op-receipt-reference" name="receipt_reference" x-model="opReceiptReference" type="text" class="input-box" maxlength="100" required>
-                            </div>
+                            <x-field label="Supplier" name="supplier_name" id="op-supplier" list="parts-supplier-options" x-model="opSupplier" placeholder="Supplier name" required />
+                            <x-field label="Delivery receipt no." name="receipt_reference" id="op-receipt-reference" x-model="opReceiptReference" maxlength="100" required />
                             <div class="grid grid-cols-3 gap-2.5">
-                                <div class="fld">
-                                    <label for="op-qty-r">Quantity</label>
-                                    <input id="op-qty-r" name="quantity" type="number" min="1" max="999" x-model.number="opQty" class="input-box tabular-nums" required>
-                                </div>
-                                <div class="fld">
-                                    <label for="op-cost">Unit cost (₱)</label>
-                                    <input id="op-cost" name="unit_cost" type="number" step="0.01" min="0" x-model.number="opUnitCost" class="input-box tabular-nums" required>
-                                </div>
-                                <div class="fld">
-                                    <label for="op-markup">Markup (%)</label>
-                                    <input id="op-markup" name="markup_percent" type="number" step="0.01" min="0" max="500" x-model.number="opMarkup" class="input-box tabular-nums" required>
-                                </div>
+                                <x-field label="Quantity" name="quantity" id="op-qty-r" type="number" control-class="tabular-nums" min="1" max="999" x-model.number="opQty" required />
+                                <x-field label="Unit cost (₱)" name="unit_cost" id="op-cost" type="number" control-class="tabular-nums" step="0.01" min="0" x-model.number="opUnitCost" required />
+                                <x-field label="Markup (%)" name="markup_percent" id="op-markup" type="number" control-class="tabular-nums" step="0.01" min="0" max="500" x-model.number="opMarkup" required />
                             </div>
                             <div class="p-3 rounded-md bg-[var(--surface-subtle)] border border-[var(--border-row)] text-xs flex flex-wrap justify-between gap-2">
                                 <span>New selling price: <strong class="tabular-nums text-[var(--ink-primary)]" x-text="formatCurrency(opReceiveSellingPrice())"></strong></span>
                                 <span>Total cost: <strong class="tabular-nums text-[var(--ink-primary)]" x-text="formatCurrency(opReceiveTotalCost())"></strong></span>
                             </div>
-                            <div class="fld">
-                                <label for="op-notes-r">Notes (optional)</label>
-                                <input id="op-notes-r" name="notes" type="text" x-model="opNotes" class="input-box" placeholder="Delivery notes">
-                            </div>
+                            <x-field label="Notes (optional)" name="notes" id="op-notes-r" x-model="opNotes" placeholder="Delivery notes" />
                         </div>
                     </template>
 
                     <template x-if="opType === 'damaged'">
                         <div class="flex flex-col gap-3">
-                            <div class="fld w-32">
-                                <label for="op-qty-d">Quantity</label>
-                                <input id="op-qty-d" name="quantity" type="number" min="1" max="999" x-model.number="opQty" class="input-box tabular-nums" required>
-                            </div>
-                            <div class="fld">
-                                <label for="op-reason-d">What is wrong with it</label>
-                                <input id="op-reason-d" name="reason" type="text" x-model="opReason" class="input-box" placeholder="e.g. DOA screen, cracked flex cable, swollen battery" required>
-                            </div>
-                            <div class="fld">
-                                <label for="op-notes-d">Notes (optional)</label>
-                                <input id="op-notes-d" name="notes" type="text" x-model="opNotes" class="input-box" placeholder="e.g. Returned to supplier">
-                            </div>
+                            <x-field label="Quantity" name="quantity" id="op-qty-d" type="number" class="w-32" control-class="tabular-nums" min="1" max="999" x-model.number="opQty" required />
+                            <x-field label="What is wrong with it" name="reason" id="op-reason-d" x-model="opReason" placeholder="e.g. DOA screen, cracked flex cable, swollen battery" required />
+                            <x-field label="Notes (optional)" name="notes" id="op-notes-d" x-model="opNotes" placeholder="e.g. Returned to supplier" />
                         </div>
                     </template>
 
                     <template x-if="opType === 'adjust'">
                         <div class="flex flex-col gap-3">
                             <div class="grid grid-cols-2 gap-3">
-                                <div class="fld">
-                                    <label for="op-dir">Add or remove</label>
-                                    <select id="op-dir" name="direction" x-model="opDirection" class="input-box">
-                                        <option value="in">Add to stock</option>
-                                        <option value="out">Remove from stock</option>
-                                    </select>
-                                </div>
-                                <div class="fld">
-                                    <label for="op-qty-a">Quantity</label>
-                                    <input id="op-qty-a" name="quantity" type="number" min="1" max="999" x-model.number="opQty" class="input-box tabular-nums" required>
-                                </div>
+                                <x-field as="select" label="Add or remove" name="direction" id="op-dir" x-model="opDirection">
+                                    <option value="in">Add to stock</option>
+                                    <option value="out">Remove from stock</option>
+                                </x-field>
+                                <x-field label="Quantity" name="quantity" id="op-qty-a" type="number" control-class="tabular-nums" min="1" max="999" x-model.number="opQty" required />
                             </div>
-                            <div class="fld">
-                                <label for="op-reason-a">Reason</label>
-                                <input id="op-reason-a" name="reason" type="text" x-model="opReason" class="input-box" placeholder="e.g. Shelf recount correction" required>
-                            </div>
-                            <div class="fld">
-                                <label for="op-notes-a">Notes (optional)</label>
-                                <input id="op-notes-a" name="notes" type="text" x-model="opNotes" class="input-box" placeholder="Anything the next person should know">
-                            </div>
+                            <x-field label="Reason" name="reason" id="op-reason-a" x-model="opReason" placeholder="e.g. Shelf recount correction" required />
+                            <x-field label="Notes (optional)" name="notes" id="op-notes-a" x-model="opNotes" placeholder="Anything the next person should know" />
                         </div>
                     </template>
 
-                    <div class="flex justify-end gap-2 pt-2">
-                        <button type="button" class="btn btn-q h-9 px-4 text-xs" @click="opModal = false">Cancel</button>
-                        <button type="button" class="btn btn-p h-9 px-4 text-xs" @click="if ($el.form.reportValidity()) advanceToConfirm()">Continue</button>
+                    <div class="dialog-footer">
+                        <x-button x-on:click="opModal = false">Cancel</x-button>
+                        <x-button variant="primary" x-ref="opContinue"
+                                  x-on:click="if ($el.form.reportValidity()) { advanceToConfirm(); if (opStep === 'confirm') $nextTick(() => $refs.opSave.focus()); }">Continue</x-button>
                     </div>
                 </div>
 
@@ -568,29 +481,20 @@
                         </template>
                     </div>
 
-                    <div class="flex justify-end gap-2 pt-1">
-                        <button type="button" class="btn btn-q h-9 px-4 text-xs" @click="opStep = 'form'">Back</button>
-                        <button type="submit" class="btn btn-p h-9 px-4 text-xs">Save</button>
+                    <div class="dialog-footer">
+                        <x-button x-on:click="opStep = 'form'; $nextTick(() => $refs.opContinue.focus())">Back</x-button>
+                        <x-button variant="primary" type="submit" x-ref="opSave">Save</x-button>
                     </div>
                 </div>
             </form>
         </div>
-    </dialog>
+    </x-dialog>
 
     {{-- PART DIALOG: opened from a row or an exact scan. The one place for a part's stock actions. --}}
-    <dialog x-modal="detailModal"
-            @close="detailModal = false"
-            closedby="any"
-            aria-labelledby="detail-modal-title"
-            class="shop-dialog border-t-4 border-t-[#F5A623]">
-        <div class="p-6 flex flex-col gap-4" x-show="detailPart">
-            <div class="flex items-start justify-between gap-3">
-                <div class="min-w-0">
-                    <span class="font-mono text-xs hint" x-text="detailPart?.code + (detailPart?.barcode ? ' · ' + detailPart.barcode : '')"></span>
-                    <h2 id="detail-modal-title" class="hd text-xl m-0 mt-0.5 text-[var(--ink-primary)]" x-text="detailPart?.name"></h2>
-                </div>
-                <button type="button" class="sb h-8 w-8 p-0" @click="detailModal = false" aria-label="Close"><x-icon name="x" class="w-4 h-4" /></button>
-            </div>
+    <x-dialog model="detailModal">
+        <x-slot:title x-text="detailPart?.name"></x-slot:title>
+        <x-slot:description class="font-mono" x-text="detailPart?.code + (detailPart?.barcode ? ' · ' + detailPart.barcode : '')"></x-slot:description>
+        <div class="flex flex-col gap-4" x-show="detailPart">
             <dl class="grid grid-cols-2 gap-3 text-xs m-0">
                 <div><dt class="hint">In stock</dt><dd class="m-0 font-bold tabular-nums text-sm text-[var(--ink-primary)]"><span x-text="detailPart?.stock_quantity"></span> <span :class="detailPart?.chip_class" x-text="detailPart?.status_label"></span></dd></div>
                 <div><dt class="hint">Minimum stock</dt><dd class="m-0 font-medium tabular-nums text-[var(--ink-primary)]" x-text="detailPart?.reorder_level"></dd></div>
@@ -605,35 +509,26 @@
             </dl>
             <div class="flex flex-wrap items-center gap-2 pt-4 border-t border-[var(--border-row)]">
                 @if($canManageParts)
-                    <button type="button" class="btn btn-p h-9 px-3.5 text-xs" @click="openOperation('receive', detailPart)">Receive stock</button>
-                    <button type="button" class="btn btn-q h-9 px-3 text-xs" @click="openOperation('adjust', detailPart)">Adjust</button>
-                    <button type="button" class="btn btn-q h-9 px-3 text-xs text-[var(--status-danger-fg)]" @click="openOperation('damaged', detailPart)">Mark damaged</button>
+                    <x-button variant="primary" x-on:click="openOperation('receive', detailPart)">Receive stock</x-button>
+                    <x-button x-on:click="openOperation('adjust', detailPart)">Adjust</x-button>
+                    <x-button class="text-[var(--status-danger-fg)]" x-on:click="openOperation('damaged', detailPart)">Mark damaged</x-button>
                 @endif
                 <div class="flex items-center gap-2 sm:ml-auto">
-                    <button type="button" class="btn btn-q h-9 px-3 text-xs" @click="openHistory(detailPart)">History</button>
+                    <x-button x-on:click="openHistory(detailPart)">History</x-button>
                     @if($canManageParts)
-                        <button type="button" class="btn btn-q h-9 px-3 text-xs" @click="openLabels(detailPart.id)">Label</button>
-                        <button type="button" class="btn btn-q h-9 px-3 text-xs" @click="openEdit(detailPart)">Edit</button>
+                        <x-button x-on:click="openLabels(detailPart.id)">Label</x-button>
+                        <x-button x-on:click="openEdit(detailPart)">Edit</x-button>
                     @endif
                 </div>
             </div>
         </div>
-    </dialog>
+    </x-dialog>
 
-    {{-- PER-PART MOVEMENT HISTORY MODAL --}}
-    <dialog x-modal="historyModal"
-            @close="historyModal = false"
-            closedby="any"
-            aria-labelledby="history-modal-title"
-            class="shop-dialog shop-dialog--wide border-t-4 border-t-[#F5A623]">
-        <div class="p-6 flex flex-col gap-4" x-show="historyPart">
-            <div class="flex items-start justify-between gap-3">
-                <div class="min-w-0">
-                    <h2 id="history-modal-title" class="hd text-xl m-0 text-[var(--ink-primary)]" x-text="historyPart?.name"></h2>
-                    <p class="hint text-xs m-0 mt-0.5">Stock history · <span class="font-mono" x-text="historyPart?.code"></span></p>
-                </div>
-                <button type="button" class="sb h-8 w-8 p-0" @click="historyModal = false" aria-label="Close"><x-icon name="x" class="w-4 h-4" /></button>
-            </div>
+    {{-- PER-PART MOVEMENT HISTORY --}}
+    <x-dialog model="historyModal" size="wide">
+        <x-slot:title x-text="historyPart?.name"></x-slot:title>
+        <x-slot:description x-text="'Stock history · ' + (historyPart?.code ?? '')"></x-slot:description>
+        <div class="flex flex-col gap-3" x-show="historyPart">
             <div class="table-scroll-wrap">
                 <table class="shop-table min-w-[540px]">
                     <thead>
@@ -669,218 +564,159 @@
                     </tbody>
                 </table>
             </div>
-            <div class="flex items-center justify-between gap-3">
-                <p class="hint text-xs m-0" x-show="historyHasMore">Showing the latest 25 changes.</p>
-                <button type="button" class="btn btn-q h-9 px-4 text-xs ml-auto" @click="historyModal = false">Close</button>
-            </div>
+            <p class="hint text-xs m-0" x-show="historyHasMore">Showing the latest 25 changes.</p>
         </div>
-    </dialog>
+    </x-dialog>
 
     @if($canManageParts)
-        {{-- ADD / EDIT PART MODAL --}}
-        <dialog x-modal="partModal"
-                @close="partModal = false"
-                closedby="any"
-                aria-labelledby="part-modal-title"
-                class="shop-dialog border-t-4 border-t-[#F5A623]">
-            <div class="p-6 flex flex-col gap-3.5">
-                <h2 id="part-modal-title" class="hd text-xl leading-tight m-0 text-[var(--ink-primary)]" x-text="editPart ? 'Edit part' : 'Add part'"></h2>
-                <form :action="editPart ? `/parts/${editPart.id}` : '{{ route('parts.store') }}'" method="POST" class="flex flex-col gap-3.5">
-                    @csrf
-                    <template x-if="editPart"><input type="hidden" name="_method" value="PATCH"></template>
+        {{-- ADD / EDIT PART --}}
+        <x-dialog model="partModal">
+            <x-slot:title x-text="editPart ? 'Edit part' : 'Add part'">Add part</x-slot:title>
+            <form :action="editPart ? `/parts/${editPart.id}` : '{{ route('parts.store') }}'" method="POST" class="flex flex-col gap-3.5">
+                @csrf
+                <template x-if="editPart"><input type="hidden" name="_method" value="PATCH"></template>
 
-                    <div class="fld">
-                        <label for="f-pn">Part name</label>
-                        <input class="input-box" id="f-pn" name="name" type="text" :value="editPart ? editPart.name : ''" placeholder="e.g. Battery iPhone 13 or LCD Samsung A54 OLED" required>
-                    </div>
+                <x-field label="Part name" name="name" id="f-pn" ::value="editPart ? editPart.name : ''" placeholder="e.g. Battery iPhone 13 or LCD Samsung A54 OLED" required />
+                <x-field label="Fits which device" name="compatible_model" id="f-pm" ::value="editPart ? (editPart.compatible_model || '') : ''" placeholder="e.g. iPhone 13 / A2633" />
 
-                    <div class="fld">
-                        <label for="f-pm">Fits which device</label>
-                        <input class="input-box" id="f-pm" name="compatible_model" type="text" :value="editPart ? (editPart.compatible_model || '') : ''" placeholder="e.g. iPhone 13 / A2633">
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-3">
-                        <div class="fld">
-                            <label for="f-pcat">Category</label>
-                            <select id="f-pcat" name="category" x-model="draftCategory" class="input-box" required>
-                                @foreach($categories as $catOption)
-                                    <option value="{{ $catOption }}">{{ $catOption }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="fld">
-                            <label for="f-pb">Shelf location</label>
-                            <input class="input-box" id="f-pb" name="bin_location" type="text" :value="editPart ? (editPart.bin_location || '') : ''" placeholder="e.g. Rack B-02">
-                        </div>
-                    </div>
-
-                    <div class="flex gap-3 flex-wrap">
-                        <div class="fld flex-[1_1_160px]">
-                            <label for="f-pc">SKU</label>
-                            <input class="input-box font-mono" id="f-pc" name="code" type="text" x-model="draftCode" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="Leave blank to auto-fill">
-                        </div>
-                        <div class="fld flex-[1_1_180px]">
-                            <label for="f-pbc">Barcode</label>
-                            <input class="input-box font-mono" id="f-pbc" name="barcode" type="text" x-model="draftBarcode" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="Scan or type barcode">
-                        </div>
-                    </div>
-
-                    <div class="fld">
-                        <label for="f-ps">Supplier</label>
-                        <input class="input-box" id="f-ps" name="supplier_name" type="text" list="parts-supplier-options" :value="editPart ? (editPart.supplier_name || '') : ''" placeholder="Pick or type a supplier">
-                        <datalist id="parts-supplier-options">
-                            @foreach($supplierNames as $supplierOption)
-                                <option value="{{ $supplierOption }}"></option>
-                            @endforeach
-                        </datalist>
-                    </div>
-
-                    {{-- PRICING & MARKUP SECTION --}}
-                    <div class="p-3.5 rounded-md bg-[var(--surface-subtle)] border border-[var(--border-row)] flex flex-col gap-3">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-xs font-semibold text-[var(--ink-primary)]">Pricing</span>
-                            <label class="flex items-center gap-1.5 text-xs font-medium cursor-pointer select-none text-[var(--ink-muted)]">
-                                <input type="checkbox" name="is_price_overridden" value="1" x-model="draftPriceOverridden" @change="if (draftPriceOverridden && !draftOverridePrice) draftOverridePrice = calculatedSellingPrice()" class="w-4 h-4 accent-[#F5A623]">
-                                Set price manually
-                            </label>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                            <div class="fld">
-                                <label for="f-pcost">Cost (₱)</label>
-                                <input class="input-box tabular-nums" id="f-pcost" name="cost_price" type="number" step="0.01" min="0" x-model.number="draftCostPrice" required>
-                            </div>
-                            <div class="fld">
-                                <label for="f-pmarkup">Markup (%)</label>
-                                <input class="input-box tabular-nums" id="f-pmarkup" name="markup_percent" type="number" step="0.01" min="0" max="500" x-model.number="draftMarkupPercent" required>
-                            </div>
-                            <div class="fld">
-                                <label for="f-pp" x-text="draftPriceOverridden ? 'Selling price (₱)' : 'Selling price'">Selling price</label>
-                                <template x-if="!draftPriceOverridden">
-                                    <input class="input-box tabular-nums font-bold bg-[var(--surface-panel)]" id="f-pp" type="text" :value="formatCurrency(calculatedSellingPrice())" readonly tabindex="-1">
-                                </template>
-                                <template x-if="draftPriceOverridden">
-                                    <input class="input-box tabular-nums font-bold" id="f-pp" type="number" step="0.01" min="0" x-model.number="draftOverridePrice" required>
-                                </template>
-                                <input type="hidden" name="unit_price" :value="effectiveSellingPrice()">
-                            </div>
-                        </div>
-
-                        <div class="flex flex-wrap items-center justify-between gap-2 text-xs hint">
-                            <span>Profit per unit: <strong class="tabular-nums text-[var(--ink-primary)]" x-text="(calculatedMarkupAmount() >= 0 ? '+' : '') + formatCurrency(calculatedMarkupAmount())"></strong></span>
-                            <span>Profit margin: <strong class="tabular-nums text-[var(--ink-primary)]" x-text="calculatedProfitMargin() + '%'"></strong></span>
-                        </div>
-
-                        <div class="fld" x-show="draftPriceOverridden" x-cloak>
-                            <label for="f-por">Why this price</label>
-                            <input class="input-box text-xs" id="f-por" name="price_override_reason" type="text" x-model="draftOverrideReason" placeholder="e.g. Promotional pricing or market adjustment">
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-3">
-                        <div class="fld">
-                            <label for="f-pl" x-text="editPart ? 'In stock' : 'Starting stock'">Starting stock</label>
-                            <input class="input-box tabular-nums"
-                                   :class="editPart ? 'bg-[var(--surface-subtle)] opacity-75' : ''"
-                                   id="f-pl"
-                                   name="stock_quantity"
-                                   type="number"
-                                   min="0"
-                                   :readonly="Boolean(editPart)"
-                                   :value="editPart ? editPart.stock_quantity : '0'">
-                        </div>
-                        <div class="fld">
-                            <label for="f-pa">Minimum stock</label>
-                            <input class="input-box tabular-nums" id="f-pa" name="reorder_level" type="number" min="0" :value="editPart ? editPart.reorder_level : '2'">
-                        </div>
-                    </div>
-                    <p x-show="editPart" x-cloak class="hint text-xs -mt-2 m-0">
-                        To change stock, open the part and use Receive stock or Adjust.
-                    </p>
-
-                    <div class="flex gap-2 justify-end pt-2 no-print">
-                        <button type="button" class="btn btn-q h-9 px-4 text-xs" @click="partModal = false">Cancel</button>
-                        <button type="submit" class="btn btn-p h-9 px-4 text-xs">Save part</button>
-                    </div>
-                </form>
-            </div>
-        </dialog>
-
-        {{-- BARCODE LABELS PRINT SHEET MODAL --}}
-        <dialog x-modal="labelsModal"
-                @close="labelsModal = false"
-                closedby="any"
-                aria-labelledby="part-labels-title"
-                class="shop-dialog shop-dialog--wide border-t-[6px] border-t-[#F5A623]">
-            <div class="p-6 flex flex-col gap-3.5">
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                    <h2 id="part-labels-title" class="hd text-xl leading-tight m-0 text-[var(--ink-primary)]">Print barcode labels</h2>
-                    <div class="no-print">
-                        <label for="label-filter" class="visually-hidden">Labels to print</label>
-                        <select id="label-filter" class="input-box h-9 text-xs w-auto min-w-[160px]"
-                                :value="labelFilter"
-                                @change="selectedLabelId = null; labelFilter = $event.target.value">
-                            <option value="single" x-show="selectedLabelId !== null" :disabled="selectedLabelId === null">Selected part</option>
-                            <option value="all">All categories</option>
-                            @foreach($labelCategories as $labelCategory)
-                                <option value="{{ $labelCategory }}">{{ $labelCategory }}</option>
-                            @endforeach
-                        </select>
-                    </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <x-field as="select" label="Category" name="category" id="f-pcat" x-model="draftCategory" required>
+                        @foreach($categories as $catOption)
+                            <option value="{{ $catOption }}">{{ $catOption }}</option>
+                        @endforeach
+                    </x-field>
+                    <x-field label="Shelf location" name="bin_location" id="f-pb" ::value="editPart ? (editPart.bin_location || '') : ''" placeholder="e.g. Rack B-02" />
                 </div>
-                <p class="hint m-0 text-xs no-print">Stick these on shelf bins. The scanner reads the barcode.</p>
+
+                <div class="flex gap-3 flex-wrap">
+                    <x-field label="SKU" name="code" id="f-pc" class="flex-[1_1_160px]" control-class="font-mono" x-model="draftCode" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="Leave blank to auto-fill" />
+                    <x-field label="Barcode" name="barcode" id="f-pbc" class="flex-[1_1_180px]" control-class="font-mono" x-model="draftBarcode" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="Scan or type barcode" />
+                </div>
+
+                <x-field label="Supplier" name="supplier_name" id="f-ps" list="parts-supplier-options" ::value="editPart ? (editPart.supplier_name || '') : ''" placeholder="Pick or type a supplier">
+                    <datalist id="parts-supplier-options">
+                        @foreach($supplierNames as $supplierOption)
+                            <option value="{{ $supplierOption }}"></option>
+                        @endforeach
+                    </datalist>
+                </x-field>
+
+                {{-- PRICING & MARKUP --}}
+                <div class="p-3.5 rounded-md bg-[var(--surface-subtle)] border border-[var(--border-row)] flex flex-col gap-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-semibold text-[var(--ink-primary)]">Pricing</span>
+                        <label class="flex items-center gap-1.5 text-xs font-medium cursor-pointer select-none text-[var(--ink-muted)]">
+                            <input type="checkbox" name="is_price_overridden" value="1" x-model="draftPriceOverridden" @change="if (draftPriceOverridden && !draftOverridePrice) draftOverridePrice = calculatedSellingPrice()" class="w-4 h-4 accent-[#F5A623]">
+                            Set price manually
+                        </label>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <x-field label="Cost (₱)" name="cost_price" id="f-pcost" type="number" control-class="tabular-nums" step="0.01" min="0" x-model.number="draftCostPrice" required />
+                        <x-field label="Markup (%)" name="markup_percent" id="f-pmarkup" type="number" control-class="tabular-nums" step="0.01" min="0" max="500" x-model.number="draftMarkupPercent" required />
+                        {{-- Read-only calculated price or a manual price; the label text changes with the mode. --}}
+                        <div class="fld">
+                            <label for="f-pp" x-text="draftPriceOverridden ? 'Selling price (₱)' : 'Selling price'">Selling price</label>
+                            <template x-if="!draftPriceOverridden">
+                                <input class="input-box tabular-nums font-bold bg-[var(--surface-panel)]" id="f-pp" type="text" :value="formatCurrency(calculatedSellingPrice())" readonly tabindex="-1">
+                            </template>
+                            <template x-if="draftPriceOverridden">
+                                <input class="input-box tabular-nums font-bold" id="f-pp" type="number" step="0.01" min="0" x-model.number="draftOverridePrice" required>
+                            </template>
+                            <input type="hidden" name="unit_price" :value="effectiveSellingPrice()">
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs hint">
+                        <span>Profit per unit: <strong class="tabular-nums text-[var(--ink-primary)]" x-text="(calculatedMarkupAmount() >= 0 ? '+' : '') + formatCurrency(calculatedMarkupAmount())"></strong></span>
+                        <span>Profit margin: <strong class="tabular-nums text-[var(--ink-primary)]" x-text="calculatedProfitMargin() + '%'"></strong></span>
+                    </div>
+
+                    <x-field label="Why this price" name="price_override_reason" id="f-por" x-show="draftPriceOverridden" x-cloak x-model="draftOverrideReason" placeholder="e.g. Promotional pricing or market adjustment" />
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="fld">
+                        <label for="f-pl" x-text="editPart ? 'In stock' : 'Starting stock'">Starting stock</label>
+                        <input class="input-box tabular-nums"
+                               :class="editPart ? 'bg-[var(--surface-subtle)] opacity-75' : ''"
+                               id="f-pl"
+                               name="stock_quantity"
+                               type="number"
+                               min="0"
+                               aria-describedby="f-pl-hint"
+                               :readonly="Boolean(editPart)"
+                               :value="editPart ? editPart.stock_quantity : '0'">
+                    </div>
+                    <x-field label="Minimum stock" name="reorder_level" id="f-pa" type="number" control-class="tabular-nums" min="0" ::value="editPart ? editPart.reorder_level : '2'" />
+                </div>
+                <p id="f-pl-hint" x-show="editPart" x-cloak class="fld-hint -mt-2">
+                    To change stock, open the part and use Receive stock or Adjust.
+                </p>
+
+                <div class="dialog-footer no-print">
+                    <x-button x-on:click="partModal = false">Cancel</x-button>
+                    <x-button variant="primary" type="submit">Save part</x-button>
+                </div>
+            </form>
+        </x-dialog>
+
+        {{-- BARCODE LABEL SHEET --}}
+        <x-dialog model="labelsModal" size="wide" title="Print barcode labels" description="Stick these on shelf bins. The scanner reads the barcode.">
+            <div class="flex flex-col gap-3.5">
+                <div class="no-print">
+                    <label for="label-filter" class="visually-hidden">Labels to print</label>
+                    <select id="label-filter" class="input-box w-auto min-w-[160px]"
+                            :value="labelFilter"
+                            @change="selectedLabelId = null; labelFilter = $event.target.value">
+                        <option value="single" x-show="selectedLabelId !== null" :disabled="selectedLabelId === null">Selected part</option>
+                        <option value="all">All categories</option>
+                        @foreach($labelCategories as $labelCategory)
+                            <option value="{{ $labelCategory }}">{{ $labelCategory }}</option>
+                        @endforeach
+                    </select>
+                </div>
                 <div class="grid grid-cols-[repeat(auto-fill,minmax(215px,1fr))] gap-3">
                     @foreach($allParts as $labelPart)
                         @php $lbc = $barcodeMap[$labelPart->id]; @endphp
                         <div x-show="shouldShowLabel({{ $labelPart->id }}, '{{ $labelPart->category }}')"
-                             class="border border-dashed border-[var(--border-control)] rounded-md p-3.5 bg-white text-[#111111] flex flex-col items-center gap-2 text-center break-inside-avoid">
+                             class="barcode-label rounded-md p-3.5 flex flex-col items-center gap-2 text-center break-inside-avoid">
                             <div class="w-full flex items-center justify-between gap-2 text-[11px]">
                                 <span class="font-semibold">{{ $labelPart->category }}</span>
-                                <span class="text-[#4F5D56]">{{ $labelPart->bin_location ?: 'Shelf Bin' }}</span>
+                                <span class="barcode-label-muted">{{ $labelPart->bin_location ?: 'Shelf Bin' }}</span>
                             </div>
                             <span class="font-bold text-sm leading-snug">{{ $labelPart->name }}</span>
                             @if($labelPart->compatible_model)
-                                <span class="text-[11px] text-[#4F5D56] leading-tight">{{ $labelPart->compatible_model }}</span>
+                                <span class="barcode-label-muted text-[11px] leading-tight">{{ $labelPart->compatible_model }}</span>
                             @endif
                             <span class="hd text-base leading-none">{{ $labelPart->code }}</span>
-                            <svg viewBox="{{ $lbc['viewBox'] }}" class="w-full max-w-[195px] h-12 bg-white mt-0.5" role="img" aria-label="Code 128 barcode for {{ $lbc['value'] }}">
-                                <path d="{{ $lbc['path'] }}" fill="#111"></path>
+                            <svg viewBox="{{ $lbc['viewBox'] }}" class="w-full max-w-[195px] h-12 mt-0.5" role="img" aria-label="Code 128 barcode for {{ $lbc['value'] }}">
+                                <path d="{{ $lbc['path'] }}" fill="currentColor"></path>
                             </svg>
                             <span class="font-mono text-xs tracking-wider font-semibold">{{ $lbc['value'] }}</span>
                         </div>
                     @endforeach
                 </div>
-                <div class="flex gap-2 justify-end no-print">
-                    <button type="button" class="btn btn-q h-9 px-4 text-xs" @click="labelsModal = false">Close</button>
-                    <button type="button" class="btn btn-p h-9 px-4 text-xs" onclick="window.print()">Print</button>
+                <div class="dialog-footer no-print">
+                    <x-button variant="primary" onclick="window.print()">Print</x-button>
                 </div>
             </div>
-        </dialog>
+        </x-dialog>
 
-        {{-- DELETE PART CONFIRMATION MODAL --}}
-        <dialog x-modal="deletePartModal"
-                @close="deletePartModal = false"
-                closedby="any"
-                aria-labelledby="delete-part-title"
-                class="shop-dialog border-t-4 border-t-[#9A2A14]">
-            <div class="p-6 flex flex-col gap-4">
-                <div class="flex items-center justify-between gap-3">
-                    <h2 id="delete-part-title" class="hd text-xl leading-tight m-0 text-[var(--status-danger-fg)]">Delete part?</h2>
-                    <button type="button" class="sb h-8 w-8 p-0" @click="deletePartModal = false" aria-label="Close"><x-icon name="x" class="w-4 h-4" /></button>
-                </div>
-                <p class="m-0 text-sm text-[var(--ink-primary)] leading-relaxed">
-                    <strong x-text="deletePartName"></strong> will be removed from the parts list. Its stock history and repair records are kept.
-                </p>
-                <div class="flex gap-2 justify-end pt-1">
-                    <button type="button" class="btn btn-q" @click="deletePartModal = false">Cancel</button>
-                    <form :action="deletePartUrl" method="POST" class="m-0">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit" class="btn btn-danger">Delete part</button>
-                    </form>
-                </div>
+        {{-- DELETE PART CONFIRMATION --}}
+        <x-dialog model="deletePartModal" size="narrow" title="Delete part?">
+            <p class="m-0 text-sm text-[var(--ink-primary)] leading-relaxed">
+                <strong x-text="deletePartName"></strong> will be removed from the parts list. Its stock history and repair records are kept.
+            </p>
+            <div class="dialog-footer pt-4">
+                <x-button x-on:click="deletePartModal = false">Cancel</x-button>
+                <form :action="deletePartUrl" method="POST" class="m-0">
+                    @csrf
+                    @method('DELETE')
+                    <x-button variant="danger" type="submit">Delete part</x-button>
+                </form>
             </div>
-        </dialog>
+        </x-dialog>
     @endif
 </main>
 @endsection

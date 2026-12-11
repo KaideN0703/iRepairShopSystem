@@ -1903,6 +1903,27 @@ Alpine.data('toastManager', (initialToasts = []) => ({
  * Native <dialog> synchronization directive (x-modal="expr")
  * Bridges Alpine boolean state with showModal(), close(), and returnValue reset.
  */
+/**
+ * showModal() focuses the first focusable element. In <x-dialog> that can be the close button when the
+ * body renders a tick later. Enter on it (a barcode scanner ends every code with Enter) would close the
+ * dialog, so move focus to the first visible field, or to the dialog itself when it has no fields.
+ */
+function moveInitialFocusOffCloseButton(dialog) {
+    if (!dialog.open || !document.activeElement?.matches('[data-dialog-close]')) {
+        return;
+    }
+
+    const field = [...dialog.querySelectorAll('input:not([type="hidden"]):not([readonly]), select, textarea')]
+        .find((element) => element.offsetParent !== null && !element.disabled);
+
+    if (field) {
+        field.focus();
+    } else {
+        dialog.setAttribute('tabindex', '-1');
+        dialog.focus();
+    }
+}
+
 Alpine.directive('modal', (el, { expression }, { evaluateLater, effect }) => {
     if (!(el instanceof HTMLDialogElement)) {
         return;
@@ -1914,6 +1935,7 @@ Alpine.directive('modal', (el, { expression }, { evaluateLater, effect }) => {
         getOpen((shouldOpen) => {
             if (shouldOpen && !el.open) {
                 el.showModal();
+                Alpine.nextTick(() => moveInitialFocusOffCloseButton(el));
             } else if (!shouldOpen && el.open) {
                 el.close();
             }

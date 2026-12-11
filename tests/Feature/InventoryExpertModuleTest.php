@@ -296,6 +296,18 @@ class InventoryExpertModuleTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_parts_list_next_page_link_keeps_the_category_filter(): void
+    {
+        Part::factory()->count(16)->create(['category' => Part::CATEGORY_LCD]);
+
+        $response = $this->actingAs($this->inventoryStaff())
+            ->get(route('parts.index', ['category' => Part::CATEGORY_LCD]));
+
+        $response->assertOk();
+        $response->assertSee('rel="next"', false);
+        $response->assertSee(route('parts.index', ['category' => Part::CATEGORY_LCD, 'page' => 2]));
+    }
+
     public function test_part_movement_history_includes_movements_older_than_recent_shop_activity(): void
     {
         $inventory = $this->inventoryStaff();

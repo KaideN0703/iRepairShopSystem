@@ -18,6 +18,6 @@
         @endif
     </div>
     @isset($actions)
-        <div class="page-actions">{{ $actions }}</div>
+        <div {{ $actions->attributes->class('page-actions') }}>{{ $actions }}</div>
     @endisset
 </header>
