@@ -36,12 +36,12 @@
     })();
   </script>
   <meta name="csrf-token" content="{{ csrf_token() }}">
-  <title>iRepairLink — {{ $shopName }}</title>
+  <title>iRepairLink | {{ $shopName }}</title>
   <meta name="description" content="Phone, tablet, and laptop repair at {{ $shopName }} in Cotabato City. Lock removal, hardware replacement, and board repair.">
   <link rel="icon" href="/images/irepair-logo.jpg" type="image/jpeg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@600;700&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
     :root {
       --ground-light: #f8f9fb;
@@ -102,7 +102,6 @@
 
       --font-display: "Barlow", "IBM Plex Sans", system-ui, sans-serif;
       --font-body: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
-      --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 
       --wrap: 100%;
       --r-slip: 5px;
@@ -181,6 +180,19 @@
       outline-offset: 3px;
     }
 
+    ::selection {
+      background: var(--action-tint);
+      color: var(--ink);
+    }
+
+    :where(.lead, .faq-body, .inquiry-panel-head) a {
+      color: var(--action-text);
+      font-weight: 600;
+      text-decoration-line: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 0.2em;
+    }
+
     .skip-link {
       position: absolute;
       inset-inline-start: -9999px;
@@ -257,13 +269,6 @@
       max-inline-size: 54ch;
     }
 
-    .section-label {
-      display: inline-block;
-      font-size: 0.875rem;
-      font-weight: 600;
-      color: var(--action-text);
-      margin: 0 0 0.5rem;
-    }
 
     .btn {
       display: inline-flex;
@@ -592,6 +597,25 @@
       border-block-end: 1px solid var(--rule);
     }
 
+    .hero h1 {
+      font-size: clamp(2.35rem, 1.4rem + 3.1vw, 3.9rem);
+      line-height: 1.02;
+      letter-spacing: -0.03em;
+      max-inline-size: 16ch;
+      margin-block-end: 0.4em;
+    }
+
+    .hero h1 > span {
+      display: block;
+    }
+
+    .hero .lead {
+      font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
+      line-height: 1.55;
+      max-inline-size: 44ch;
+      margin-block-end: 1.75rem;
+    }
+
     .hero-grid {
       display: grid;
       grid-template-columns: 1.04fr 0.96fr;
@@ -656,6 +680,16 @@
     .hero-location-text {
       margin: 0;
       max-inline-size: none;
+    }
+
+    .hero-shop-name,
+    .hero-landmark {
+      display: block;
+    }
+
+    .hero-shop-name {
+      color: var(--ink);
+      font-weight: 600;
     }
 
     .hours-status-badge {
@@ -1315,7 +1349,8 @@
     }
 
     .dialog-zoom-level {
-      font-family: var(--font-mono);
+      font-family: var(--font-body);
+      font-variant-numeric: tabular-nums slashed-zero;
       font-size: 0.78rem;
       min-inline-size: 3.1rem;
       text-align: center;
@@ -1473,7 +1508,8 @@
     }
 
     .inquiry-modal-ref-code {
-      font-family: var(--font-mono);
+      font-family: var(--font-body);
+      font-variant-numeric: tabular-nums slashed-zero;
       font-size: 1rem;
       font-weight: 700;
       color: var(--ink);
@@ -1591,7 +1627,8 @@
       background: var(--surface);
       border: 2px solid var(--action);
       color: var(--action-text);
-      font-family: var(--font-mono);
+      font-family: var(--font-body);
+      font-variant-numeric: tabular-nums slashed-zero;
       font-size: 0.875rem;
       font-weight: 500;
       display: grid;
@@ -2579,7 +2616,8 @@
       padding: 0;
       margin-block-end: 0.65rem;
       font-size: 0.85rem;
-      font-family: var(--font-mono);
+      font-family: var(--font-body);
+      font-variant-numeric: tabular-nums slashed-zero;
       text-transform: uppercase;
       letter-spacing: 0.06em;
       font-weight: 600;
@@ -2798,11 +2836,11 @@
 
     .footer-col-title {
       margin: 0 0 0.9rem;
-      font-size: 0.75rem;
+      font-family: var(--font-body);
+      font-size: 0.875rem;
       font-weight: 600;
-      letter-spacing: 0.09em;
-      text-transform: uppercase;
-      color: #9aa3b2;
+      letter-spacing: 0;
+      color: #c7ccd4;
     }
 
     .footer-col-list {
@@ -3079,7 +3117,7 @@
           <ul id="site-menu" class="site-menu" popover="auto">
             <li><a href="#services">Services</a></li>
             <li><a href="#visit">Why choose us</a></li>
-            <li><a href="#workflow">Workflow</a></li>
+            <li><a href="#workflow">How it works</a></li>
             <li><a href="#track-repair">Track repair</a></li>
             <li><a href="#reviews">Reviews</a></li>
             <li><a href="#faq">Questions</a></li>
@@ -3111,9 +3149,8 @@
     <section id="home" class="hero">
       <div class="wrap-wide hero-grid">
         <div class="hero-copy">
-          <span class="section-label">Device repair in Cotabato City</span>
-          <h1>Phone, tablet, and laptop repair with a clear quote first.</h1>
-          <p class="lead">Ask us online before you visit. We inspect your device, you approve the price, and you pay only at pickup.</p>
+          <h1><span>Broken phone, tablet, or laptop?</span> <span>Know the price before we fix it.</span></h1>
+          <p class="lead">Tell us what's wrong online or walk in. A technician checks your device, you approve the price, and you pay only when you pick it up.</p>
           <div class="actions">
             <a class="btn btn-primary" href="#inquiry">Ask about your device</a>
             @if($messengerUrl !== '')
@@ -3123,10 +3160,10 @@
                 <span class="visually-hidden"> (opens in new tab)</span>
               </a>
             @endif
-            <a class="btn btn-secondary" href="#services">Browse repair services</a>
+            <a class="btn btn-secondary" href="#track-repair">Track your repair</a>
           </div>
           <div class="hero-location">
-            <p class="hero-location-text">{{ $primaryAddress }}@if($shopLandmark !== '') · {{ $shopLandmark }}@endif</p>
+            <p class="hero-location-text"><strong class="hero-shop-name">{{ $shopName }}</strong> {{ $primaryAddress }}@if($shopLandmark !== '')<span class="hero-landmark">{{ $shopLandmark }}</span>@endif</p>
             @if($shopHoursStatus !== null)
               <span class="hours-status-badge {{ $shopHoursStatus['is_open'] ? 'is-open' : 'is-closed' }}" id="hero-hours-badge">
                 <span class="hours-status-dot" aria-hidden="true"></span>
@@ -3189,9 +3226,8 @@
       <div class="wrap-wide">
         <div class="services-toolbar">
           <div>
-            <span class="section-label">Repair services</span>
-            <h2 id="services-heading">How we can fix your device</h2>
-            <p class="lead" style="margin: 0;">Tap a service to add it to your inquiry, or search by issue.</p>
+            <h2 id="services-heading">What's wrong with your device?</h2>
+            <p class="lead" style="margin: 0;">Pick a problem to add it to your inquiry, or search for it.</p>
           </div>
 
           @if($hasServices)
@@ -3215,7 +3251,7 @@
                 id="service-filter"
                 class="service-search"
                 type="search"
-                placeholder="Search issue (e.g. LCD, FRP, Wi-Fi)"
+                placeholder="Search, e.g. LCD or battery"
                 autocomplete="off"
               >
             </div>
@@ -3286,9 +3322,8 @@
     <section id="visit" class="visit-band" aria-labelledby="visit-heading">
       <div class="wrap visit-grid">
         <div>
-          <span class="section-label">Why choose us</span>
           <h2 id="visit-heading">Clear quotes, careful repairs</h2>
-          <p class="lead">You know what is wrong and what it costs before we start.</p>
+          <p class="lead">What to expect when you bring a device to {{ $shopName }}.</p>
 
           <ul class="commitments">
             <li>
@@ -3328,7 +3363,6 @@
             >
           </figure>
           <div class="shop-card-body">
-            <span class="section-label">Inside the repair bench</span>
             <h3>{{ $shopName }}</h3>
             <dl class="facts">
               <div>
@@ -3382,7 +3416,6 @@
 
     <section id="workflow" class="workflow-band" aria-labelledby="workflow-heading">
       <div class="wrap">
-        <span class="section-label">Shop workflow</span>
         <h2 id="workflow-heading">Drop-off to pickup in five steps</h2>
 
         <div class="rail-wrap">
@@ -3398,18 +3431,18 @@
             </li>
             <li class="workflow-step">
               <span class="step-badge">2</span>
-              <h3>Diagnosis</h3>
-              <p>A technician checks your device and prepares a quote.</p>
+              <h3>We check your device</h3>
+              <p>A technician finds the problem and gives you a quote.</p>
             </li>
             <li class="workflow-step">
               <span class="step-badge">3</span>
-              <h3>Approval and repair</h3>
-              <p>Work starts after you approve. Follow progress online.</p>
+              <h3>You approve, we repair</h3>
+              <p>Work starts only after you say yes. Follow each stage online.</p>
             </li>
             <li class="workflow-step">
               <span class="step-badge">4</span>
-              <h3>Quality check</h3>
-              <p>We test the repair and let you know when it is ready.</p>
+              <h3>We test the repair</h3>
+              <p>We check that everything works and tell you when it's ready.</p>
             </li>
             <li class="workflow-step">
               <span class="step-badge">5</span>
@@ -3493,7 +3526,7 @@
     <section id="reviews" class="satisfaction-band" aria-labelledby="reviews-heading">
       <div class="wrap-wide">
         <div class="satisfaction-header">
-          <h2 id="reviews-heading">What Our Customers Say</h2>
+          <h2 id="reviews-heading">What our customers say</h2>
 
           @if(($ratingSummary['count'] ?? 0) > 0)
             <div class="satisfaction-summary" aria-label="Customer satisfaction summary">
@@ -3561,9 +3594,8 @@
     <section id="faq" class="faq-band" aria-labelledby="faq-heading">
       <div class="wrap-wide faq-grid">
         <div>
-          <span class="section-label">Common questions</span>
           <h2 id="faq-heading">Before you visit</h2>
-          <p class="lead" style="margin: 0;">Visiting, quotes, payment, and repair status.</p>
+          <p class="lead" style="margin: 0;">Don't see your question? <a href="#inquiry">Send us an inquiry</a> and we'll reply by email.</p>
         </div>
 
         <div class="faq-list" style="margin-block-start: 0;">
@@ -3765,8 +3797,8 @@
     <div class="wrap-wide">
       <div class="footer-statement">
         <p class="footer-statement-title">
-          Every Repair,
-          <span class="footer-statement-accent">One Clear View.</span>
+          Every repair,
+          <span class="footer-statement-accent">one clear view.</span>
         </p>
         <p class="footer-statement-sub">Built inside a working repair shop in Cotabato City.</p>
       </div>
@@ -3800,7 +3832,7 @@
         </nav>
 
         <nav aria-labelledby="footer-col-portal">
-          <h2 id="footer-col-portal" class="footer-col-title">Customer Portal</h2>
+          <h2 id="footer-col-portal" class="footer-col-title">Customer portal</h2>
           <ul class="footer-col-list">
             <li><a href="{{ route('portal.track') }}">Track your repair</a></li>
             <li><a href="{{ route('inquiry.track') }}">Track your inquiry</a></li>
@@ -3810,7 +3842,7 @@
         </nav>
 
         <nav aria-labelledby="footer-col-contact">
-          <h2 id="footer-col-contact" class="footer-col-title">Shop &amp; Contact</h2>
+          <h2 id="footer-col-contact" class="footer-col-title">Shop and contact</h2>
           <ul class="footer-col-list">
             <li><a href="{{ $mapsDirectionsUrl }}" target="_blank" rel="noopener noreferrer">Get directions<span class="visually-hidden"> (opens in new tab)</span></a></li>
             @if($shopPhone1 !== '')
@@ -3845,7 +3877,7 @@
       </div>
 
       <div class="footer-meta">
-        <span>&copy; {{ date('Y') }} iRepairLink — {{ $shopName }}. All rights reserved.</span>
+        <span>&copy; {{ date('Y') }} iRepairLink, {{ $shopName }}. All rights reserved.</span>
         <span>Pay on pickup: {{ $paymentMethods }}</span>
       </div>
     </div>
@@ -4223,26 +4255,43 @@
 
     searchInput?.addEventListener("input", filterServices);
 
-    const concernInput = $("#concern");
-    concernInput?.addEventListener("input", () => {
-      delete concernInput.dataset.autofilled;
+    const serviceIssueRules = [
+      [/lcd|screen|display|glass|touch/i, "LCD / Screen Problem"],
+      [/charg|port/i, "Charging Port"],
+      [/batter|power/i, "Battery / Power Issue"],
+      [/water|liquid/i, "Water / Liquid Damage"],
+      [/software|boot|firmware|update/i, "Software / Bootloop"],
+      [/board|hardware|short/i, "Board / Hardware Repair"],
+    ];
+
+    $("#issue_category")?.addEventListener("change", (e) => {
+      if (e.target.dataset.autofilling !== "true") delete e.target.dataset.autofilled;
     });
+
+    function fillInquiryIssue(serviceName) {
+      const select = $("#issue_category");
+      if (!select || (select.value !== "" && select.dataset.autofilled !== "true")) return false;
+      const match = serviceIssueRules.find(([pattern]) => pattern.test(serviceName));
+      const category = match ? match[1] : "Other Concern";
+      if (![...select.options].some((option) => option.value === category)) return false;
+      select.value = category;
+      select.dataset.autofilled = "true";
+      select.dataset.autofilling = "true";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      delete select.dataset.autofilling;
+      const otherIssue = $("#other_issue");
+      if (category === "Other Concern" && otherIssue) otherIssue.value = serviceName;
+      return true;
+    }
 
     function selectServiceAndScroll(serviceName) {
       $$(".service-tile").forEach((tile) => {
         tile.setAttribute("aria-pressed", tile.dataset.service === serviceName);
       });
-      if (concernInput) {
-        if (!concernInput.value.trim() || concernInput.dataset.autofilled === "true") {
-          concernInput.value = `Service needed: ${serviceName} — `;
-          concernInput.dataset.autofilled = "true";
-        }
-        concernInput.classList.add("is-highlighted");
-        setTimeout(() => concernInput.classList.remove("is-highlighted"), 1600);
-      }
+      const added = fillInquiryIssue(serviceName);
       $("#inquiry").scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth" });
       setTimeout(() => $("#name").focus({ preventScroll: true }), 420);
-      toast(`Added ${serviceName} to your inquiry.`);
+      toast(added ? `Added ${serviceName} to your inquiry.` : "Your inquiry form is below.");
     }
 
     $$("[data-service]").forEach((btn) => {

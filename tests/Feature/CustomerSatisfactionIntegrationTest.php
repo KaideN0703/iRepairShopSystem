@@ -69,7 +69,7 @@ class CustomerSatisfactionIntegrationTest extends TestCase
         $this->get(route('home'))
             ->assertOk()
             ->assertDontSee('id="showcase"', false)
-            ->assertSee('What Our Customers Say')
+            ->assertSee('What our customers say')
             ->assertSee('No customer reviews yet.')
             ->assertDontSee('View All Reviews');
     }
