@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Part;
-use App\Models\RepairTicket;
 use App\Models\StockCount;
 use App\Models\StockMovement;
 use App\Models\Supplier;
@@ -54,10 +53,6 @@ class InventoryController extends Controller
         $outCount = $allParts->where('stock_quantity', 0)->count();
         $totalUnits = (int) $allParts->sum('stock_quantity');
         $costValuation = $allParts->sum(static fn (Part $p): float => $p->costInventoryValue());
-        $valuation = $costValuation;
-
-        $batteryParts = $allParts->where('category', Part::CATEGORY_BATTERY);
-        $lcdParts = $allParts->where('category', Part::CATEGORY_LCD);
 
         $filtered = $allParts->filter(static function (Part $p) use ($categoryFilter, $statusFilter, $searchLower): bool {
             if ($categoryFilter !== 'all' && $p->category !== $categoryFilter) {
@@ -124,28 +119,8 @@ class InventoryController extends Controller
         $usageHistory = StockMovement::query()
             ->with(['part', 'user'])
             ->latest('id')
-            ->limit(40)
+            ->limit(20)
             ->get();
-
-        $partMovementsMap = [];
-        foreach ($usageHistory as $mv) {
-            if (! $mv->part_id) {
-                continue;
-            }
-            $partMovementsMap[$mv->part_id] ??= [];
-            if (count($partMovementsMap[$mv->part_id]) < 10) {
-                $partMovementsMap[$mv->part_id][] = [
-                    'when' => $mv->created_at?->format('M j, Y g:i A') ?? '—',
-                    'type' => $mv->typeLabel(),
-                    'qty' => $mv->quantity,
-                    'before' => $mv->balance_before,
-                    'after' => $mv->balance_after,
-                    'reason' => $mv->reason ?? '—',
-                    'ticket' => $mv->ticket_number,
-                    'user' => $mv->user?->name ?? 'System',
-                ];
-            }
-        }
 
         $stockCounts = StockCount::query()
             ->with(['items.part', 'conductor', 'finalizer'])
@@ -154,32 +129,6 @@ class InventoryController extends Controller
             ->get();
 
         $activeStockCount = $stockCounts->first(static fn (StockCount $sc): bool => $sc->isInProgress());
-
-        $user = $request->user();
-        $activeRepairTickets = collect();
-        if ($user->isTechnician() || $user->isAdministrator()) {
-            $ticketQuery = RepairTicket::query()
-                ->with(['device', 'customer'])
-                ->whereNotNull('technician_id')
-                ->where('quotation_status', 'Approved')
-                ->whereNotIn('status', [
-                    RepairTicket::STATUS_READY_FOR_PICKUP,
-                    RepairTicket::STATUS_RELEASED,
-                    RepairTicket::STATUS_ESTIMATE_DECLINED,
-                    RepairTicket::STATUS_CANCELLED,
-                    RepairTicket::STATUS_UNREPAIRABLE,
-                    'Ready for pickup',
-                    'Completed',
-                    'Declined / Closed',
-                ])
-                ->latest('id');
-
-            if ($user->isTechnician()) {
-                $ticketQuery->where('technician_id', $user->id);
-            }
-
-            $activeRepairTickets = $ticketQuery->limit(30)->get();
-        }
 
         $supplierNames = Supplier::query()->orderBy('name')->pluck('name');
 
@@ -190,19 +139,12 @@ class InventoryController extends Controller
             'barcodeMap' => $barcodeMap,
             'totalTracked' => $allParts->count(),
             'totalUnits' => $totalUnits,
-            'batteryCount' => $batteryParts->count(),
-            'batteryUnits' => $batteryParts->sum('stock_quantity'),
-            'lcdCount' => $lcdParts->count(),
-            'lcdUnits' => $lcdParts->sum('stock_quantity'),
             'lowCount' => $lowCount,
             'outCount' => $outCount,
-            'valuation' => $valuation,
             'costValuation' => $costValuation,
-            'usageHistory' => $usageHistory->take(20),
-            'partMovementsMap' => $partMovementsMap,
+            'usageHistory' => $usageHistory,
             'stockCounts' => $stockCounts,
             'activeStockCount' => $activeStockCount,
-            'activeRepairTickets' => $activeRepairTickets,
             'supplierNames' => $supplierNames,
             'search' => $search,
             'categoryFilter' => $categoryFilter,
@@ -213,30 +155,51 @@ class InventoryController extends Controller
         ]);
     }
 
+    /**
+     * The latest stock movements of one part, for the movement history dialog.
+     */
+    public function movements(Part $part): JsonResponse
+    {
+        Gate::authorize('viewAny', Part::class);
+
+        $limit = 25;
+        $movements = $part->movements()
+            ->with('user')
+            ->latest('id')
+            ->limit($limit + 1)
+            ->get();
+
+        return response()->json([
+            'movements' => $movements->take($limit)->map(static fn (StockMovement $movement): array => [
+                'when' => $movement->created_at?->format('M j, Y g:i A') ?? '—',
+                'type' => $movement->typeLabel(),
+                'qty' => $movement->quantity,
+                'before' => $movement->balance_before,
+                'after' => $movement->balance_after,
+                'reason' => $movement->reason ?? '—',
+                'ticket' => $movement->ticket_number,
+                'user' => $movement->user?->name ?? 'System',
+            ])->values(),
+            'has_more' => $movements->count() > $limit,
+        ]);
+    }
+
+    /**
+     * Scanning only looks a part up. Stock changes go through the stock operation form
+     * (parts.stock) or the repair ticket, which collect the supplier, receipt and reason.
+     */
     public function scan(Request $request): JsonResponse
     {
         Gate::authorize('viewAny', Part::class);
-        if (($request->input('mode') ?? 'lookup') !== 'lookup' && ! $request->user()->can('create', Part::class)) {
-            abort(403, 'You do not have permission to adjust inventory stock.');
-        }
 
         $validated = $request->validate([
             'code' => ['required', 'string', 'max:100'],
-            'mode' => ['nullable', 'string', 'in:lookup,in,manual_in,out,damaged,adjustment'],
-            'quantity' => ['nullable', 'integer', 'min:1', 'max:999'],
-            'reason' => [Rule::requiredIf(! in_array($request->input('mode') ?? 'lookup', ['lookup', 'in'], true)), 'nullable', 'string', 'max:120'],
-            'notes' => ['nullable', 'string', 'max:500'],
-            'direction' => ['nullable', 'string', 'in:in,out'],
+            'mode' => ['nullable', 'string', 'in:lookup'],
         ], [
-            'reason.required' => 'Enter a reason for this stock change.',
+            'mode.in' => 'Scanning only looks up parts. Use a stock operation to change stock.',
         ]);
 
         $rawCode = trim($validated['code']);
-        $mode = $validated['mode'] ?? 'lookup';
-        $qty = max(1, (int) ($validated['quantity'] ?? 1));
-        $reason = trim((string) ($validated['reason'] ?? '')) ?: null;
-        $notes = trim((string) ($validated['notes'] ?? '')) ?: null;
-        $direction = $validated['direction'] ?? null;
 
         $part = Part::findByScanCode($rawCode);
         if (! $part) {
@@ -246,50 +209,6 @@ class InventoryController extends Controller
                 'scanned_code' => strtoupper($rawCode),
                 'message' => "No inventory part matches barcode or code '{$rawCode}'.",
             ], 404);
-        }
-
-        if ($mode !== 'lookup') {
-            Gate::authorize('update', $part);
-
-            $isDeduction = in_array($mode, ['out', 'damaged'], true)
-                || ($mode === 'adjustment' && $direction !== 'in');
-
-            if ($isDeduction && $part->stock_quantity < $qty) {
-                return response()->json([
-                    'found' => true,
-                    'updated' => false,
-                    'mode' => $mode,
-                    'message' => "Cannot deduct {$qty} — only {$part->stock_quantity} left for {$part->name}.",
-                    'part' => $this->serializePart($part, $request),
-                ], 422);
-            }
-
-            $updated = $this->inventoryService->adjustStock(
-                part: $part,
-                type: $mode,
-                quantity: $qty,
-                actor: $request->user(),
-                reason: $reason,
-                notes: $notes,
-                direction: $direction,
-            );
-
-            $verb = match ($mode) {
-                'in', 'manual_in' => 'Stocked in',
-                'damaged' => 'Recorded damaged',
-                'adjustment' => $direction === 'in' ? 'Adjusted (+)' : 'Adjusted (-)',
-                default => 'Stocked out',
-            };
-
-            return response()->json([
-                'found' => true,
-                'updated' => true,
-                'mode' => $mode,
-                'quantity' => $qty,
-                'message' => "{$verb} {$qty} x {$updated->name}. Now {$updated->stock_quantity} in stock.",
-                'part' => $this->serializePart($updated, $request),
-                'summary' => $this->summaryPayload($request),
-            ]);
         }
 
         return response()->json([
@@ -523,31 +442,6 @@ class InventoryController extends Controller
         }
 
         return $payload;
-    }
-
-    /**
-     * @return array<string, int|float>
-     */
-    private function summaryPayload(Request $request): array
-    {
-        $allParts = Part::query()->get(['category', 'stock_quantity', 'reorder_level', 'cost_price', 'unit_price']);
-        $batteries = $allParts->where('category', Part::CATEGORY_BATTERY);
-        $lcds = $allParts->where('category', Part::CATEGORY_LCD);
-
-        $summary = [
-            'total_tracked' => $allParts->count(),
-            'total_units' => (int) $allParts->sum('stock_quantity'),
-            'battery_units' => (int) $batteries->sum('stock_quantity'),
-            'lcd_units' => (int) $lcds->sum('stock_quantity'),
-            'low_count' => $allParts->filter(static fn (Part $p): bool => $p->isLowStock())->count(),
-            'out_count' => $allParts->where('stock_quantity', 0)->count(),
-        ];
-
-        if (! $request->user()->isTechnician()) {
-            $summary['valuation'] = (float) $allParts->sum(static fn (Part $p): float => $p->costInventoryValue());
-        }
-
-        return $summary;
     }
 
     /**

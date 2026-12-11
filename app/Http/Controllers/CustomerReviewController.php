@@ -126,8 +126,11 @@ class CustomerReviewController extends Controller
             'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ], [
             'rating.required' => 'Please select a star rating from 1 to 5.',
+            'rating.min' => 'Rating must be at least 1 star.',
+            'rating.max' => 'Rating cannot exceed 5 stars.',
             'feedback.max' => 'Customer feedback must not exceed 1,000 characters.',
             'photos.max' => 'You may upload at most 3 photographs per review.',
+            'photos.*.image' => 'Each uploaded file must be a valid image.',
             'photos.*.mimes' => 'Only JPG, JPEG, PNG, and WebP photographs are supported.',
             'photos.*.max' => 'Each photograph must be 5 MB or smaller.',
         ]);
@@ -218,7 +221,7 @@ class CustomerReviewController extends Controller
             'counts' => $counts,
             'summary' => $this->reviewService->summaryMetrics(),
             'hideReasons' => CustomerReview::HIDE_REASONS,
-            'canModerate' => $request->user()->isAdministrator() || $request->user()->isManager(),
+            'canModerate' => $request->user()->hasModuleAccess('Customer reviews'),
             'filters' => [
                 'rating' => $rating,
                 'photo_filter' => $photoFilter,
@@ -232,7 +235,7 @@ class CustomerReviewController extends Controller
     public function moderate(Request $request, CustomerReview $review): RedirectResponse
     {
         $user = $request->user();
-        abort_unless($user->isAdministrator() || $user->isManager(), 403);
+        abort_unless($user->hasModuleAccess('Customer reviews'), 403);
 
         $validated = $request->validate([
             'action' => ['required', Rule::in(['hide', 'restore'])],
@@ -253,7 +256,7 @@ class CustomerReviewController extends Controller
             ]);
 
             $this->auditService->log(
-                category: 'system',
+                category: 'user',
                 actionText: "Hid customer review #{$review->id} (Reason: {$reason}).",
                 user: $user,
             );
@@ -269,7 +272,7 @@ class CustomerReviewController extends Controller
         ]);
 
         $this->auditService->log(
-            category: 'system',
+            category: 'user',
             actionText: "Restored customer review #{$review->id} to published status.",
             user: $user,
         );

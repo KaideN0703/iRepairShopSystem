@@ -69,6 +69,11 @@ class StockCountService
     }
 
     /**
+     * When a shelf quantity is entered or changed, the item's system quantity is re-read from
+     * live stock at that moment. The variance is therefore measured against what the system
+     * showed when the shelf was counted, and stock used or received later is not undone at
+     * finalization. Re-saving an unchanged count keeps the earlier system quantity.
+     *
      * @param  array<int, array{counted_quantity?: int|string|null, notes?: ?string}>  $itemsPayload
      */
     public function saveCounts(StockCount $stockCount, array $itemsPayload): StockCount
@@ -81,7 +86,7 @@ class StockCountService
                 ]);
             }
 
-            $items = $lockedCount->items()->get()->keyBy('id');
+            $items = $lockedCount->items()->with('part')->get()->keyBy('id');
 
             foreach ($itemsPayload as $itemId => $entry) {
                 $item = $items->get((int) $itemId);
@@ -91,10 +96,14 @@ class StockCountService
 
                 $rawQty = $entry['counted_quantity'] ?? null;
                 $counted = ($rawQty !== '' && $rawQty !== null) ? max(0, (int) $rawQty) : null;
-                $variance = $counted !== null ? ($counted - $item->system_quantity) : 0;
+                $systemQuantity = $counted !== null && $counted !== $item->counted_quantity && $item->part !== null
+                    ? $item->part->stock_quantity
+                    : $item->system_quantity;
+                $variance = $counted !== null ? ($counted - $systemQuantity) : 0;
                 $note = trim((string) ($entry['notes'] ?? '')) ?: null;
 
                 $item->update([
+                    'system_quantity' => $systemQuantity,
                     'counted_quantity' => $counted,
                     'variance' => $variance,
                     'notes' => $note,
@@ -128,11 +137,12 @@ class StockCountService
                     continue;
                 }
 
-                $delta = $item->counted_quantity - $lockedPart->stock_quantity;
-                $item->update([
-                    'system_quantity' => $lockedPart->stock_quantity,
-                    'variance' => $delta,
-                ]);
+                $delta = $item->counted_quantity - $item->system_quantity;
+                if ($delta < 0 && $lockedPart->stock_quantity < abs($delta)) {
+                    throw ValidationException::withMessages([
+                        'stock_count' => "Recount {$lockedPart->name}: its stock changed to {$lockedPart->stock_quantity} after it was counted.",
+                    ]);
+                }
 
                 if ($delta !== 0) {
                     $this->inventoryService->adjustStock(

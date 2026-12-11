@@ -6,7 +6,9 @@
             <dd class="m-0 max-w-prose wrap-anywhere">{{ $ticket->problem_description }}</dd>
         </div>
         <div><dt class="hint">Assigned technician</dt><dd class="m-0">{{ $ticket->technician?->name ?? 'Not assigned yet' }}</dd></div>
-        <div><dt class="hint">Estimated completion</dt><dd class="m-0">{{ $ticket->due_date?->format('M j, Y') ?? ($ticket->due_label ?: 'To be confirmed') }}</dd></div>
+        @unless(in_array($ticket->status, [...\App\Models\RepairTicket::RETURN_STATUSES, \App\Models\RepairTicket::STATUS_RELEASED], true))
+            <div><dt class="hint">Estimated completion</dt><dd class="m-0">{{ $ticket->due_date?->format('M j, Y') ?? ($ticket->due_label ?: 'To be confirmed') }}</dd></div>
+        @endunless
     </dl>
     @if($ticket->ticketDevices->count() > 1)
         <ul class="mt-3 mb-0 list-none p-0 divide-y divide-[var(--border-row)] text-sm" role="list" aria-label="Devices in this repair">

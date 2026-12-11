@@ -56,38 +56,184 @@ function playScanTone(ok = true) {
     }
 }
 
+/**
+ * Same normalization as Part::findByScanCode(): trim, drop the QR "PART:" prefix, uppercase.
+ */
+function normalizeScanCode(raw) {
+    let code = String(raw ?? '').trim();
+    if (code.toUpperCase().startsWith('PART:')) {
+        code = code.slice(5).trim();
+    }
+    return code.toUpperCase();
+}
+
+function partMatchesScan(part, code) {
+    return code !== ''
+        && (String(part.code ?? '').toUpperCase() === code || String(part.barcode ?? '').toUpperCase() === code);
+}
+
+const scanMessageClasses = {
+    success: 'bg-[var(--status-success-bg)] text-[var(--status-success-fg)]',
+    warning: 'bg-[var(--status-warn-bg)] text-[var(--status-warn-fg)]',
+    error: 'bg-[var(--status-danger-bg)] text-[var(--status-danger-fg)]',
+};
+
+/**
+ * Physical stock count by scanner: each scan of a part label adds one to that part's count.
+ * Nothing is saved until staff select Save draft or Finalize.
+ */
+Alpine.data('stockCountScanner', (config = {}) => ({
+    countItems: config.items || [],
+    countOutsideParts: config.outsideParts || [],
+    counts: config.counts || {},
+    countScanCode: '',
+    countScanMessage: '',
+    countScanTone: 'success',
+    lastCountedItemId: null,
+    get uncountedCount() {
+        return this.countItems.filter((item) => String(this.counts[item.id] ?? '').trim() === '').length;
+    },
+    countScan() {
+        const code = normalizeScanCode(this.countScanCode);
+        this.countScanCode = '';
+        if (code === '') {
+            return;
+        }
+
+        const item = this.countItems.find((candidate) => partMatchesScan(candidate, code));
+        if (!item) {
+            const outside = this.countOutsideParts.find((candidate) => partMatchesScan(candidate, code));
+            this.lastCountedItemId = null;
+            this.reportCountScan(outside ? `${outside.name} (${outside.code}) is not part of this count.` : `No part matches "${code}".`, 'error');
+            return;
+        }
+
+        const current = parseInt(this.counts[item.id], 10);
+        this.counts[item.id] = (Number.isNaN(current) ? 0 : current) + 1;
+        this.lastCountedItemId = item.id;
+        this.reportCountScan(`Counted ${item.name} (${item.code}): ${this.counts[item.id]}`, 'success');
+        this.$nextTick(() => document.getElementById(`stock-count-row-${item.id}`)?.scrollIntoView({ block: 'nearest' }));
+    },
+    reportCountScan(message, tone) {
+        this.countScanMessage = message;
+        this.countScanTone = tone;
+        playScanTone(tone === 'success');
+    },
+    get countScanMessageClass() {
+        return scanMessageClasses[this.countScanTone];
+    },
+}));
+
+/**
+ * Repair ticket part scanning: the technician scans the part in hand. A part on the approved
+ * estimate gets its install quantity filled in; any other part is flagged before it is recorded.
+ * Installing still needs the Install Part button.
+ */
+Alpine.data('repairPartScanner', (config = {}) => ({
+    scanParts: config.parts || [],
+    quotedParts: config.quoted || {},
+    neededPartNames: config.neededNames || [],
+    partScanCode: '',
+    partScanMessage: '',
+    partScanTone: 'success',
+    scannedQuantities: {},
+    highlightedPartId: null,
+    offeredPartId: null,
+    partScan() {
+        const code = normalizeScanCode(this.partScanCode);
+        this.partScanCode = '';
+        this.offeredPartId = null;
+        this.highlightedPartId = null;
+        if (code === '') {
+            return;
+        }
+
+        const part = this.scanParts.find((candidate) => partMatchesScan(candidate, code));
+        if (!part) {
+            this.reportPartScan(`No part matches "${code}".`, 'error');
+            return;
+        }
+
+        const quoted = this.quotedParts[part.id];
+        if (quoted) {
+            this.matchQuotedPart(part, quoted);
+            return;
+        }
+
+        if (part.stock <= 0) {
+            this.reportPartScan(`${part.name} (${part.code}) has no stock.`, 'error');
+            return;
+        }
+
+        if (Object.keys(this.quotedParts).length > 0) {
+            this.offeredPartId = part.id;
+            const needed = this.neededPartNames.length ? ` This repair needs: ${this.neededPartNames.join(', ')}.` : '';
+            this.reportPartScan(`${part.name} (${part.code}) is not on the approved estimate.${needed}`, 'warning');
+            return;
+        }
+
+        this.openAddPartFor(part.id);
+        this.reportPartScan(`Selected ${part.name} (${part.code}). Choose how it relates to the estimate, then select Install Part.`, 'success');
+    },
+    matchQuotedPart(part, quoted) {
+        if (quoted.remaining <= 0) {
+            this.reportPartScan(`${part.name} is already fully installed on this repair.`, 'warning');
+            return;
+        }
+        if (quoted.installLimit <= 0) {
+            this.reportPartScan(`${part.name} is on the estimate, but none is in stock.`, 'error');
+            return;
+        }
+
+        const previous = this.scannedQuantities[part.id] || 0;
+        if (previous >= quoted.installLimit) {
+            this.highlightedPartId = String(part.id);
+            this.reportPartScan(`All ${quoted.installLimit} ${part.name} already scanned. Select Install Part to record them.`, 'warning');
+            return;
+        }
+
+        const quantity = previous + 1;
+        this.scannedQuantities[part.id] = quantity;
+        this.highlightedPartId = String(part.id);
+        const input = document.getElementById(`install-quantity-${part.id}`);
+        if (input) {
+            input.value = quantity;
+            input.scrollIntoView({ block: 'nearest' });
+        }
+        this.reportPartScan(`Matched ${part.name}: ${quantity} of ${quoted.remaining} needed. Select Install Part to record it.`, 'success');
+    },
+    openAddPartFor(partId) {
+        this.offeredPartId = null;
+        this.addPartOpen = true;
+        this.damagedOpen = false;
+        this.$nextTick(() => {
+            const select = document.getElementById('ap-id');
+            if (select) {
+                select.value = String(partId);
+                select.dispatchEvent(new Event('change'));
+            }
+            document.getElementById('ap-scope')?.focus();
+        });
+    },
+    reportPartScan(message, tone) {
+        this.partScanMessage = message;
+        this.partScanTone = tone;
+        playScanTone(tone === 'success');
+    },
+    get partScanMessageClass() {
+        return scanMessageClasses[this.partScanTone];
+    },
+}));
+
 Alpine.data('barcodeScanner', () => ({
     codeInput: '',
 }));
 
 Alpine.data('inventoryWorkbench', (config = {}) => ({
-    scanUrl: config.scanUrl || '',
-    csrfToken: config.csrfToken || '',
     canManage: Boolean(config.canManage),
     showValuation: Boolean(config.showValuation),
     defaultMarkupPercent: Number(config.defaultMarkupPercent ?? 10),
     partsMap: config.partsMap || {},
-    partMovementsMap: config.partMovementsMap || {},
-    summary: config.summary || {
-        total_tracked: 0,
-        total_units: 0,
-        battery_units: 0,
-        lcd_units: 0,
-        low_count: 0,
-        out_count: 0,
-        valuation: 0,
-    },
-    qty: 1,
-    scanMode: 'lookup',
-    scanCode: '',
-    scanReason: '',
-    scanning: false,
-    continuousFocus: true,
-    lastResult: null,
-    notFoundCode: '',
-    statusMessage: '',
-    statusTone: 'info',
-    recentScans: [],
     partModal: false,
     editPart: null,
     draftCategory: 'Battery',
@@ -101,7 +247,7 @@ Alpine.data('inventoryWorkbench', (config = {}) => ({
     labelsModal: false,
     labelFilter: 'all',
     selectedLabelId: null,
-    // Dedicated operation modal (SCAN -> IDENTIFY -> SELECT OPERATION -> REVIEW -> CONFIRM)
+    // Stock operation dialog (enter details -> review -> confirm)
     opModal: false,
     opType: 'receive',
     opStep: 'form',
@@ -114,54 +260,100 @@ Alpine.data('inventoryWorkbench', (config = {}) => ({
     opReason: '',
     opNotes: '',
     opReceiptReference: '',
-    opTicketId: '',
     opError: '',
-    // Per-part detail & movement history modals
+    // Part dialog (details + stock actions) and movement history dialog
     detailModal: false,
     detailPart: null,
     historyModal: false,
     historyPart: null,
-    openMenuId: null,
-    toggleRowMenu(id) {
-        this.openMenuId = this.openMenuId === id ? null : id;
+    historyMovements: [],
+    historyHasMore: false,
+    historyLoading: false,
+    historyError: '',
+    /**
+     * The search box doubles as the scanner input: an exact SKU or barcode match opens that
+     * part's dialog; anything else submits the search and filters the table.
+     */
+    openScannedPart(event) {
+        const input = event.target.elements.q;
+        const code = normalizeScanCode(input?.value);
+        const part = code === '' ? null : Object.values(this.partsMap).find((candidate) => partMatchesScan(candidate, code));
+        if (!part) {
+            return;
+        }
+        event.preventDefault();
+        input.value = '';
+        playScanTone(true);
+        this.openDetail(part);
     },
-    closeRowMenu() {
-        this.openMenuId = null;
+    leaveDetailThen(open) {
+        if (!this.detailModal) {
+            open();
+            return;
+        }
+        this.detailModal = false;
+        this.$nextTick(open);
     },
     openDetail(part) {
-        this.closeRowMenu();
         this.detailPart = this.partsMap[part.id] || part;
         this.detailModal = true;
     },
     openHistory(part) {
-        this.closeRowMenu();
+        this.leaveDetailThen(() => this.loadHistory(part));
+    },
+    async loadHistory(part) {
         this.historyPart = this.partsMap[part.id] || part;
+        this.historyMovements = [];
+        this.historyHasMore = false;
+        this.historyError = '';
+        this.historyLoading = true;
         this.historyModal = true;
+
+        const partId = this.historyPart.id;
+        try {
+            const response = await fetch(`/parts/${partId}/movements`, {
+                headers: { Accept: 'application/json' },
+            });
+            if (!response.ok) {
+                throw new Error(String(response.status));
+            }
+            const data = await response.json();
+            if (this.historyPart?.id === partId) {
+                this.historyMovements = data.movements || [];
+                this.historyHasMore = Boolean(data.has_more);
+            }
+        } catch (_) {
+            if (this.historyPart?.id === partId) {
+                this.historyError = 'Could not load the movement history. Close and try again.';
+            }
+        } finally {
+            if (this.historyPart?.id === partId) {
+                this.historyLoading = false;
+            }
+        }
     },
     openOperation(type, part) {
-        this.closeRowMenu();
-        const live = this.partsMap[part.id] || part;
-        this.opType = type;
-        this.opStep = 'form';
-        this.opPart = live;
-        this.opQty = 1;
-        this.opSupplier = live.supplier_name || '';
-        this.opUnitCost = Number(live.cost_price ?? 0);
-        this.opMarkup = Number(live.markup_percent ?? this.defaultMarkupPercent);
-        this.opDirection = 'in';
-        this.opReason = '';
-        this.opNotes = '';
-        this.opReceiptReference = '';
-        this.opTicketId = '';
-        this.opError = '';
-        this.opModal = true;
+        this.leaveDetailThen(() => {
+            const live = this.partsMap[part.id] || part;
+            this.opType = type;
+            this.opStep = 'form';
+            this.opPart = live;
+            this.opQty = 1;
+            this.opSupplier = live.supplier_name || '';
+            this.opUnitCost = Number(live.cost_price ?? 0);
+            this.opMarkup = Number(live.markup_percent ?? this.defaultMarkupPercent);
+            this.opDirection = 'in';
+            this.opReason = '';
+            this.opNotes = '';
+            this.opReceiptReference = '';
+            this.opError = '';
+            this.opModal = true;
+        });
     },
     opTitle() {
         return {
             receive: 'Receive stock',
-            repair: 'Use part for repair',
             damaged: 'Mark damaged / DOA',
-            return: 'Return unused parts',
             adjust: 'Stock adjustment',
         }[this.opType] || 'Inventory operation';
     },
@@ -169,9 +361,7 @@ Alpine.data('inventoryWorkbench', (config = {}) => ({
         if (!this.opPart) return 0;
         const current = Number(this.opPart.stock_quantity || 0);
         const qty = Math.max(1, parseInt(this.opQty, 10) || 1);
-        const isAdd = this.opType === 'receive'
-            || this.opType === 'return'
-            || (this.opType === 'adjust' && this.opDirection === 'in');
+        const isAdd = this.opType === 'receive' || (this.opType === 'adjust' && this.opDirection === 'in');
         return isAdd ? current + qty : current - qty;
     },
     opReceiveSellingPrice() {
@@ -185,17 +375,12 @@ Alpine.data('inventoryWorkbench', (config = {}) => ({
         return Math.round(cost * qty * 100) / 100;
     },
     opFormAction() {
-        if (!this.opPart) return '#';
-        if (this.opType === 'repair') {
-            return `/repairs/${this.opTicketId}/parts`;
-        }
-        return `/parts/${this.opPart.id}/stock`;
+        return this.opPart ? `/parts/${this.opPart.id}/stock` : '#';
     },
     opBackendType() {
         return {
             receive: 'in',
             damaged: 'damaged',
-            return: 'returned',
             adjust: 'adjustment',
         }[this.opType] || 'in';
     },
@@ -206,11 +391,7 @@ Alpine.data('inventoryWorkbench', (config = {}) => ({
             this.opError = 'Quantity must be at least 1.';
             return;
         }
-        if (this.opType === 'repair' && !this.opTicketId) {
-            this.opError = 'Select an active approved repair ticket.';
-            return;
-        }
-        if ((this.opType === 'damaged' || this.opType === 'return' || this.opType === 'adjust') && !this.opReason.trim()) {
+        if ((this.opType === 'damaged' || this.opType === 'adjust') && !this.opReason.trim()) {
             this.opError = 'Please enter a reason for this stock movement.';
             return;
         }
@@ -256,6 +437,9 @@ Alpine.data('inventoryWorkbench', (config = {}) => ({
         this.partModal = true;
     },
     openEdit(part) {
+        this.leaveDetailThen(() => this.showEditForm(part));
+    },
+    showEditForm(part) {
         this.editPart = part;
         this.draftCategory = part.category || 'LCD';
         this.draftCode = part.code || '';
@@ -269,123 +453,22 @@ Alpine.data('inventoryWorkbench', (config = {}) => ({
         this.draftOverrideReason = part.price_override_reason || '';
         this.partModal = true;
     },
-    openLabels(partId = null, filter = 'all') {
-        this.selectedLabelId = partId;
-        this.labelFilter = partId !== null ? 'single' : filter;
-        this.labelsModal = true;
+    openLabels(partId = null) {
+        this.leaveDetailThen(() => {
+            this.selectedLabelId = partId;
+            this.labelFilter = partId !== null ? 'single' : 'all';
+            this.labelsModal = true;
+        });
     },
     shouldShowLabel(partId, category) {
         if (this.labelFilter === 'single') {
             return this.selectedLabelId === partId;
         }
-        if (this.labelFilter === 'Battery' || this.labelFilter === 'LCD') {
-            return category === this.labelFilter;
-        }
-        return true;
-    },
-    focusScannerInput() {
-        this.$nextTick(() => {
-            if (this.$refs.scanInput) {
-                this.$refs.scanInput.focus();
-                this.$refs.scanInput.select();
-            }
-        });
+        return this.labelFilter === 'all' || category === this.labelFilter;
     },
     formatCurrency(val) {
         const num = Number(val || 0);
         return `₱${num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-    },
-    async submitScan(overrideMode = null, overrideCode = null, direction = null) {
-        const raw = String(overrideCode !== null ? overrideCode : this.scanCode).trim();
-        if (!raw || this.scanning) {
-            return;
-        }
-        // Safe-by-default: raw scans always perform lookup first; stock mutations require an explicit action.
-        const activeMode = overrideMode || 'lookup';
-        const activeQty = Math.max(1, Math.min(999, parseInt(this.qty, 10) || 1));
-
-        this.scanning = true;
-        this.notFoundCode = '';
-        this.statusMessage = '';
-
-        try {
-            const response = await fetch(this.scanUrl, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Accept: 'application/json',
-                    'X-CSRF-TOKEN': this.csrfToken,
-                },
-                body: JSON.stringify({
-                    code: raw,
-                    mode: activeMode,
-                    quantity: activeQty,
-                    reason: this.scanReason || undefined,
-                    direction: direction || undefined,
-                }),
-            });
-
-            const data = await response.json().catch(() => ({}));
-
-            if (response.ok && data.found && data.part) {
-                this.partsMap[data.part.id] = data.part;
-                if (data.summary) {
-                    this.summary = data.summary;
-                }
-                this.lastResult = data.part;
-                this.statusMessage = data.message || `Scanned ${data.part.name}.`;
-                this.statusTone = data.updated ? 'success' : 'info';
-                this.recentScans.unshift({
-                    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
-                    code: data.part.code,
-                    name: data.part.name,
-                    category: data.part.category,
-                    mode: activeMode,
-                    qty: activeQty,
-                    stock: data.part.stock_quantity,
-                    updated: Boolean(data.updated),
-                });
-                if (this.recentScans.length > 8) {
-                    this.recentScans.pop();
-                }
-                playScanTone(true);
-                if (typeof window.toast === 'function') {
-                    window.toast(this.statusMessage, data.updated ? 'success' : 'info', data.updated ? 'Stock Updated' : 'Item Found');
-                }
-                if (overrideCode === null) {
-                    this.scanCode = '';
-                }
-            } else if (response.status === 404) {
-                this.lastResult = null;
-                this.notFoundCode = data.scanned_code || raw.toUpperCase();
-                this.statusMessage = data.message || `No Battery or LCD matches '${raw}'.`;
-                this.statusTone = 'warning';
-                playScanTone(false);
-                if (typeof window.toast === 'function') {
-                    window.toast(this.statusMessage, 'warning', 'Not Found');
-                }
-            } else {
-                if (data.part) {
-                    this.partsMap[data.part.id] = data.part;
-                    this.lastResult = data.part;
-                }
-                this.statusMessage = data.message || 'Could not process scanned code.';
-                this.statusTone = 'error';
-                playScanTone(false);
-                if (typeof window.toast === 'function') {
-                    window.toast(this.statusMessage, 'error', 'Scan Blocked');
-                }
-            }
-        } catch (_) {
-            this.statusMessage = 'Network error while looking up scanned code.';
-            this.statusTone = 'error';
-            playScanTone(false);
-        } finally {
-            this.scanning = false;
-            if (this.continuousFocus && !this.partModal && !this.labelsModal) {
-                this.focusScannerInput();
-            }
-        }
     },
 }));
 
@@ -2405,11 +2488,69 @@ function initTooltips() {
     window.addEventListener('scroll', hide, true);
 }
 
+/**
+ * A USB barcode scanner types its code very fast and ends with Enter, into whatever has focus.
+ * When no field has focus, send that burst to the page's scan box ([data-scan-target]) so a scan
+ * works without clicking the box first. People type far slower, so normal typing never matches.
+ * The highest data-scan-target value wins when a page has more than one visible scan box.
+ */
+function initScannerCapture() {
+    const maxGapBetweenKeysMs = 50;
+    const minimumCodeLength = 3;
+    let buffer = '';
+    let lastKeyAt = 0;
+
+    const isEditable = (element) => element instanceof HTMLElement
+        && (element.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(element.tagName));
+
+    const visibleScanTarget = () => [...document.querySelectorAll('[data-scan-target]')]
+        .filter((element) => element.offsetParent !== null && !element.disabled)
+        .sort((a, b) => Number(b.dataset.scanTarget || 0) - Number(a.dataset.scanTarget || 0))[0] ?? null;
+
+    document.addEventListener('keydown', (event) => {
+        if (event.ctrlKey || event.metaKey || event.altKey || isEditable(event.target) || document.querySelector('dialog[open]')) {
+            buffer = '';
+            return;
+        }
+
+        const now = performance.now();
+        if (now - lastKeyAt > maxGapBetweenKeysMs) {
+            buffer = '';
+        }
+        lastKeyAt = now;
+
+        if (event.key !== 'Enter') {
+            if (event.key.length === 1) {
+                buffer += event.key;
+            }
+            return;
+        }
+
+        const code = buffer;
+        buffer = '';
+        const target = code.length >= minimumCodeLength ? visibleScanTarget() : null;
+        if (!target) {
+            return;
+        }
+
+        event.preventDefault();
+        target.focus();
+        target.value = code;
+        target.dispatchEvent(new Event('input', { bubbles: true }));
+        if (target.dataset.scanSubmit === 'form' && target.form) {
+            target.form.requestSubmit();
+        } else {
+            target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        }
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     initNativeShopDialogs();
     initAccessibleTablists();
     initThemeToggle();
     initTooltips();
+    initScannerCapture();
 });
 
 Alpine.start();

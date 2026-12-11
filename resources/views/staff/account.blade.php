@@ -35,7 +35,7 @@
     <section class="panel p-5 sm:p-6 flex flex-col gap-4" aria-labelledby="account-password-title">
         <div>
             <h2 id="account-password-title" class="hd h2">Change password</h2>
-            <p class="hint text-sm m-0 mt-1">Use at least 8 characters. You stay signed in on this device.</p>
+            <p class="hint text-sm m-0 mt-1">Use at least 8 characters with uppercase, lowercase, and a number. You stay signed in on this device.</p>
         </div>
         <form action="{{ route('account.password.update') }}" method="POST" class="grid gap-4 max-w-md" data-lock-submit>
             @csrf

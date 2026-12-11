@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Mail\DatabaseBackupMail;
 use App\Models\DatabaseBackup;
+use App\Models\RolePermission;
 use App\Models\ShopSetting;
 use App\Models\SystemNotification;
 use App\Models\User;
@@ -134,6 +135,9 @@ class BackupService
         }
 
         $safetyBackup = DatabaseBackup::query()->where('filename', $safetyBackup->filename)->firstOrFail();
+
+        ShopSetting::clearCache();
+        RolePermission::clearCache();
 
         $this->auditService->log(
             category: 'user',

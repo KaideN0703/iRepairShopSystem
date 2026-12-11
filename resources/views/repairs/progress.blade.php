@@ -13,6 +13,39 @@
     $partIds = $quotedParts->keys()->merge($installedParts->keys())->unique();
     $hasReplacementWork = $partIds->isNotEmpty() || (float) $approvedEstimate?->parts_cost > 0 || filled($approvedEstimate?->parts_summary) || $approvedEstimate === null;
     $inventoryParts = $availableParts->keyBy('id');
+    $partRows = $partIds->mapWithKeys(function ($partId) use ($quotedParts, $installedParts, $inventoryParts, $ticket) {
+        $quoted = $quotedParts->get($partId);
+        $installed = $installedParts->get($partId);
+        $part = $inventoryParts->get($partId);
+        $required = (int) ($quoted['quantity'] ?? 0);
+        $remaining = max(0, $required - ($installed?->quantity ?? 0));
+
+        return [$partId => [
+            'quoted' => $quoted,
+            'installed' => $installed,
+            'part' => $part,
+            'name' => $quoted['name'] ?? $installed?->part_name ?? $part?->name ?? 'Replacement part',
+            'required' => $required,
+            'remaining' => $remaining,
+            'installLimit' => min($remaining, $part?->stock_quantity ?? 0),
+            'verifyFit' => $part && ! $part->matchesDeviceModel($ticket->device?->brand_model),
+        ]];
+    });
+    $estimatedPartRows = $partRows->filter(fn (array $row): bool => $row['required'] > 0);
+    $partScanConfig = [
+        'parts' => $availableParts->map(fn ($scanPart) => [
+            'id' => $scanPart->id,
+            'code' => $scanPart->code,
+            'barcode' => $scanPart->barcode,
+            'name' => $scanPart->name,
+            'stock' => $scanPart->stock_quantity,
+        ])->values(),
+        'quoted' => $estimatedPartRows->map(fn (array $row): array => [
+            'remaining' => $row['remaining'],
+            'installLimit' => $row['installLimit'],
+        ]),
+        'neededNames' => $estimatedPartRows->filter(fn (array $row): bool => $row['remaining'] > 0)->pluck('name')->values(),
+    ];
     $canManageAssignment = $canAssignTechnician && $ticket->hasApprovedQuotation() && ! $ticket->hasPendingRevision() && ! $isPaid && ! $ticket->isFixed();
     $starting = $stage === \App\Models\RepairTicket::STATUS_ASSIGNED;
     $resuming = $stage === \App\Models\RepairTicket::STATUS_ON_HOLD;
@@ -100,13 +133,36 @@
 
 <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,13fr)_minmax(0,7fr)] lg:gap-5">
     <div class="flex min-w-0 flex-col gap-4">
-        <section aria-labelledby="progress-parts" class="flex min-w-0 flex-col gap-3">
+        <section aria-labelledby="progress-parts" class="flex min-w-0 flex-col gap-3" x-data="repairPartScanner(@js($partScanConfig))">
             <div class="flex flex-wrap items-baseline justify-between gap-2">
                 <h3 id="progress-parts" class="hd m-0 text-base">Replacement parts</h3>
                 @if($requiredQuantity > 0)
                     <span class="hint text-xs tabular-nums">{{ $installedQuantity }} of {{ $requiredQuantity }} installed</span>
                 @endif
             </div>
+            @if($canInstallParts && $hasReplacementWork)
+                <div class="flex flex-col gap-2 no-print">
+                    <div class="fld max-w-md">
+                        <label for="repair-part-scan">Scan the part you are installing</label>
+                        <input id="repair-part-scan"
+                               data-scan-target="1"
+                               type="text"
+                               x-model="partScanCode"
+                               @keydown.enter="if (!$event.isComposing) { $event.preventDefault(); partScan(); }"
+                               autocomplete="off"
+                               autocorrect="off"
+                               autocapitalize="characters"
+                               spellcheck="false"
+                               enterkeyhint="done"
+                               placeholder="Scan the part label"
+                               class="input-box font-mono text-sm">
+                    </div>
+                    <div x-show="partScanMessage" x-cloak class="flex flex-wrap items-center gap-2 px-3 py-2 rounded-md text-xs font-semibold" :class="partScanMessageClass">
+                        <p class="m-0" role="status" aria-live="polite" x-text="partScanMessage"></p>
+                        <button type="button" class="lk text-xs" x-show="offeredPartId" @click="openAddPartFor(offeredPartId)">Record as substitute or additional part</button>
+                    </div>
+                </div>
+            @endif
             @if($quotedParts->isEmpty() && filled($approvedEstimate?->parts_summary))
                 <p class="hint m-0 text-sm">{{ $approvedEstimate->parts_summary }}</p>
             @endif
@@ -121,18 +177,13 @@
                                 <th scope="col" class="py-2 pl-2 text-right">Installed</th>
                             </tr>
                         </thead>
-                        @foreach($partIds as $partId)
+                        @foreach($partRows as $partId => $row)
                             @php
-                                $quoted = $quotedParts->get($partId);
-                                $installed = $installedParts->get($partId);
-                                $part = $inventoryParts->get($partId);
-                                $name = $quoted['name'] ?? $installed?->part_name ?? $part?->name ?? 'Replacement part';
-                                $required = (int) ($quoted['quantity'] ?? 0);
-                                $remaining = max(0, $required - ($installed?->quantity ?? 0));
-                                $installLimit = min($remaining, $part?->stock_quantity ?? 0);
-                                $verifyFit = $part && ! $part->matchesDeviceModel($ticket->device?->brand_model);
+                                ['quoted' => $quoted, 'installed' => $installed, 'part' => $part, 'name' => $name, 'required' => $required,
+                                    'remaining' => $remaining, 'installLimit' => $installLimit, 'verifyFit' => $verifyFit] = $row;
                             @endphp
-                            <tbody class="border-b border-[var(--border-row)] last:border-0">
+                            <tbody class="border-b border-[var(--border-row)] last:border-0"
+                                   :class="highlightedPartId === @js((string) $partId) && 'bg-[var(--status-success-bg)]'">
                                 <tr>
                                     <th scope="row" class="py-2.5 pr-2 align-top font-medium wrap-anywhere">
                                         {{ $name }}
@@ -213,43 +264,12 @@
             {{-- ADD PART FORM --}}
             @if($canInstallParts && $hasReplacementWork)
                 <form id="progress-add-part" x-show="addPartOpen" x-cloak
-                      x-data="{ ticketScanCode: '', ticketScanMsg: '', verifyFit: false }"
+                      x-data="{ verifyFit: false }"
                       action="{{ route('repairs.parts.attach', $ticket) }}" method="POST"
                       class="flex flex-col gap-3 border-t border-[var(--border-row)] pt-3 no-print">
                     @csrf
                     <input type="hidden" name="operation_key" value="{{ Str::uuid() }}">
                     <input type="hidden" name="approved_estimate_id" value="{{ $approvedEstimate?->id }}">
-                    <div class="flex flex-wrap gap-2 items-end">
-                        <div class="fld flex-[1_1_220px]">
-                            <label for="ticket-part-scan">Scan part barcode / SKU (optional)</label>
-                            <input id="ticket-part-scan"
-                                   type="text"
-                                   x-model="ticketScanCode"
-                                   @keydown.enter.prevent="
-                                       if (!ticketScanCode.trim()) return;
-                                       fetch('{{ route('parts.scan') }}', {
-                                           method: 'POST',
-                                           headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
-                                           body: JSON.stringify({ code: ticketScanCode.trim(), mode: 'lookup' })
-                                       }).then(r => r.json()).then(d => {
-                                           if (d.found && d.part) {
-                                               const sel = document.getElementById('ap-id');
-                                               if (sel) {
-                                                   sel.value = String(d.part.id);
-                                                   sel.dispatchEvent(new Event('change'));
-                                               }
-                                               ticketScanMsg = 'Matched: ' + d.part.name + ' (' + d.part.stock_quantity + ' in stock)';
-                                               ticketScanCode = '';
-                                           } else {
-                                               ticketScanMsg = d.message || 'Part not found.';
-                                           }
-                                       }).catch(() => { ticketScanMsg = 'Lookup failed.'; });
-                                   "
-                                   class="input-box font-mono text-xs"
-                                   placeholder="Scan barcode and press Enter">
-                        </div>
-                        <span x-show="ticketScanMsg" x-cloak role="status" class="text-xs font-medium text-[var(--status-success-fg)] pb-2" x-text="ticketScanMsg"></span>
-                    </div>
                     <x-part-usage-purpose prefix="ap" />
                     <div class="flex flex-wrap gap-3 items-end">
                         <div class="fld flex-[1_1_240px]">

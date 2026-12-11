@@ -332,8 +332,8 @@ class SystemAuditEndToEndTest extends TestCase
         // Create a part with ONLY 1 stock left
         $scarcePart = Part::query()->create([
             'code' => 'P-SCARCE',
-            'name' => 'Rare Charging IC',
-            'category' => Part::CATEGORY_BOARD_IC,
+            'name' => 'Battery Rare Model',
+            'category' => Part::CATEGORY_BATTERY,
             'cost_price' => 500,
             'markup_percent' => 20,
             'unit_price' => 600,

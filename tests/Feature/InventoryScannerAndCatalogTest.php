@@ -113,7 +113,7 @@ class InventoryScannerAndCatalogTest extends TestCase
             ->assertSessionHasErrors('barcode');
     }
 
-    public function test_ajax_scanner_endpoint_supports_qr_and_1d_barcodes_and_updates_stock(): void
+    public function test_ajax_scanner_endpoint_looks_up_qr_and_1d_barcodes_without_changing_stock(): void
     {
         $inventory = User::query()->where('email', 'inventory@irepair.com')->firstOrFail();
         $battery = Part::query()->where('code', 'P-002')->firstOrFail();
@@ -131,55 +131,26 @@ class InventoryScannerAndCatalogTest extends TestCase
             ->assertJsonPath('part.code', 'P-002')
             ->assertJsonPath('part.category', Part::CATEGORY_BATTERY);
 
-        // 2. Stock in using QR PART: prefix
+        // 2. Lookup by QR label with the PART: prefix
+        $this->actingAs($inventory)
+            ->postJson(route('parts.scan'), ['code' => 'PART:p-002'])
+            ->assertOk()
+            ->assertJsonPath('found', true)
+            ->assertJsonPath('part.code', 'P-002');
+
+        // 3. Scanning never changes stock, even for staff who may receive stock
         $this->actingAs($inventory)
             ->postJson(route('parts.scan'), [
                 'code' => 'PART:p-002',
                 'mode' => 'in',
                 'quantity' => 4,
             ])
-            ->assertOk()
-            ->assertJsonPath('found', true)
-            ->assertJsonPath('updated', true)
-            ->assertJsonPath('part.stock_quantity', $initialStock + 4);
-
-        $this->assertSame($initialStock + 4, $battery->fresh()->stock_quantity);
-
-        // 3. Stock out using barcode
-        $this->actingAs($inventory)
-            ->postJson(route('parts.scan'), [
-                'code' => $battery->barcode,
-                'mode' => 'out',
-                'quantity' => 2,
-            ])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors('reason');
-        $this->assertSame($initialStock + 4, $battery->fresh()->stock_quantity);
+            ->assertJsonValidationErrors(['mode' => 'Scanning only looks up parts. Use a stock operation to change stock.']);
 
-        $this->actingAs($inventory)
-            ->postJson(route('parts.scan'), [
-                'code' => $battery->barcode,
-                'mode' => 'out',
-                'quantity' => 2,
-                'reason' => 'Shelf recount correction',
-            ])
-            ->assertOk()
-            ->assertJsonPath('updated', true)
-            ->assertJsonPath('part.stock_quantity', $initialStock + 2);
+        $this->assertSame($initialStock, $battery->fresh()->stock_quantity);
 
-        // 4. Prevent stock out beyond available quantity
-        $this->actingAs($inventory)
-            ->postJson(route('parts.scan'), [
-                'code' => $battery->barcode,
-                'mode' => 'out',
-                'quantity' => 99,
-                'reason' => 'Shelf recount correction',
-            ])
-            ->assertStatus(422)
-            ->assertJsonPath('found', true)
-            ->assertJsonPath('updated', false);
-
-        // 5. Unknown code returns 404 with scanned_code for quick add
+        // 4. Unknown code returns 404 with scanned_code for quick add
         $this->actingAs($inventory)
             ->postJson(route('parts.scan'), [
                 'code' => '8999999999999',
@@ -194,7 +165,6 @@ class InventoryScannerAndCatalogTest extends TestCase
     {
         $inventory = User::query()->where('email', 'inventory@irepair.com')->firstOrFail();
         $tech = User::query()->where('email', 'jun@irepair.com')->firstOrFail();
-        $manager = User::query()->where('email', 'lea@irepair.com')->firstOrFail();
         $cashier = User::query()->where('email', 'cashier@irepair.com')->firstOrFail();
 
         $lcd = Part::query()->where('code', 'P-005')->firstOrFail();
@@ -211,19 +181,11 @@ class InventoryScannerAndCatalogTest extends TestCase
 
         $this->assertSame($initialStock, $lcd->fresh()->stock_quantity);
 
-        // Technician and Manager can lookup via /parts/scan but cannot stock in/out
+        // Technician can lookup via /parts/scan
         $this->actingAs($tech)
             ->postJson(route('parts.scan'), ['code' => $lcd->barcode, 'mode' => 'lookup'])
             ->assertOk()
             ->assertJsonPath('found', true);
-
-        $this->actingAs($tech)
-            ->postJson(route('parts.scan'), ['code' => $lcd->barcode, 'mode' => 'in', 'quantity' => 1])
-            ->assertForbidden();
-
-        $this->actingAs($manager)
-            ->postJson(route('parts.scan'), ['code' => $lcd->barcode, 'mode' => 'out', 'quantity' => 1])
-            ->assertForbidden();
 
         // Cashier cannot access /parts/scan at all
         $this->actingAs($cashier)
@@ -265,7 +227,7 @@ class InventoryScannerAndCatalogTest extends TestCase
                 'part_id' => $battery->id,
                 'part_name' => $battery->name,
                 'quantity' => 5,
-                'total_cost' => 3000,
+                'unit_cost' => 600,
             ])
             ->assertRedirect(route('suppliers.index', ['tab' => 'Purchase history']));
 

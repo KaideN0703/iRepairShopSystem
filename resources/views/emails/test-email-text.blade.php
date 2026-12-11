@@ -1,22 +1,13 @@
-{{ $shopName }}
-@if(!empty($branchName)){{ $branchName }}
-@endif
-------------------------------------------------------------
+Email settings verified
 
-Hello,
+{!! !empty($firstName) ? "Hello {$firstName}," : 'Hello,' !!}
 
-This message confirms that outgoing email delivery for {{ $shopName }} is properly configured and operational. Customer notifications, repair status updates, and payment receipts will be dispatched through this mail connection.
+Outgoing email is working. Inquiry replies and repair status updates will be sent to customers from this address.
 
-Transport: {{ strtoupper($mailDriver) }}
-@if($host)
-Mail Server: {{ $host }}
-@endif
-Initiated By: {{ $actorName }}
-Date & Time: {{ now()->format('j M Y, g:i A T') }}
+Sent via: {!! $sentVia !!}
+Sent by: {!! $actorName !!}
+Date & time: {!! $sentAtPht !!}
 
-Store profile and mail transport settings can be managed at any time under Settings > Email & Notifications.
+This is a test message from Settings › Email & Notifications. No action is needed.
 
-Regards,
-{{ $shopName }}
-@if(!empty($contactNumber))Contact: {{ $contactNumber }}
-@endif
+@include('emails.partials.text-footer')

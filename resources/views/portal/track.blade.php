@@ -1016,7 +1016,7 @@
                                 allowfullscreen></iframe>
                         </div>
 
-                        <p class="hint text-xs m-0">Hours · <strong class="font-semibold text-[var(--ink-primary)]">{{ $shopSettings['business_hours'] ?? '10:00 AM–6:00 PM' }}</strong></p>
+                        <p class="hint text-xs m-0">Hours · <strong class="font-semibold text-[var(--ink-primary)]">{{ ($shopSettings['business_hours'] ?? '') !== '' ? $shopSettings['business_hours'] : '10:00 AM–6:00 PM' }}</strong></p>
 
                         <div class="flex items-center gap-2">
                             <a href="https://maps.app.goo.gl/PSLCLeA8pGYD4mFk6"

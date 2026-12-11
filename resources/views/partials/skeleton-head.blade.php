@@ -87,7 +87,8 @@
             if (p.indexOf('/track') === 0) {
                 return 'portal';
             }
-            if (p === {{ \Illuminate\Support\Js::from(route('login', [], false)) }} || p === {{ \Illuminate\Support\Js::from(route('password.request', [], false)) }}) {
+            var staffResetPrefix = {{ \Illuminate\Support\Js::from('/'.(trim((string) config('auth.staff_login_path', 'staff-portal'), '/') ?: 'staff-portal').'/reset-password/') }};
+            if (p === {{ \Illuminate\Support\Js::from(route('login', [], false)) }} || p === {{ \Illuminate\Support\Js::from(route('password.request', [], false)) }} || p.indexOf(staffResetPrefix) === 0) {
                 return 'auth';
             }
             return 'table';

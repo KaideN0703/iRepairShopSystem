@@ -1,3 +1,26 @@
+@php
+  $shopName = trim((string) setting('shop_name', 'iRepair Gadget Service Center')) ?: 'iRepair Gadget Service Center';
+  $shopTagline = trim((string) setting('shop_tagline', 'Phone, tablet, and laptop repair, diagnosed first and quoted before work starts.')) ?: 'Phone, tablet, and laptop repair, diagnosed first and quoted before work starts.';
+  $resolvedAddresses = (isset($shopAddresses) && is_array($shopAddresses) && $shopAddresses !== [])
+      ? $shopAddresses
+      : \App\Models\ShopSetting::shopAddressesList();
+  $primaryAddress = $resolvedAddresses[0] ?? \App\Models\ShopSetting::DEFAULT_ADDRESS;
+  $shopLandmark = trim((string) setting('shop_landmark', ''));
+  $shopPhone1 = trim((string) setting('shop_phone_1', '0976 066 6634'));
+  $shopPhone2 = trim((string) setting('shop_phone_2', '0927 838 2900'));
+  $shopEmail = trim((string) setting('shop_email', ''));
+  $businessHoursSchedule = \App\Models\ShopSetting::businessHoursSchedule();
+  $businessHours = \App\Models\ShopSetting::formattedBusinessHours();
+  $shopHoursStatus = \App\Support\BusinessHours::status($businessHoursSchedule);
+  $warrantyText = trim((string) setting('warranty_text', ''));
+  $paymentMethods = trim((string) setting('payment_methods_text', \App\Models\ShopSetting::DEFAULT_PAYMENT_METHODS)) ?: \App\Models\ShopSetting::DEFAULT_PAYMENT_METHODS;
+  $rawEmbedUrl = trim((string) setting('maps_embed_url', \App\Models\ShopSetting::DEFAULT_MAPS_EMBED_URL));
+  $mapsEmbedUrl = \App\Models\ShopSetting::isSafeMapsEmbedUrl($rawEmbedUrl) ? $rawEmbedUrl : \App\Models\ShopSetting::DEFAULT_MAPS_EMBED_URL;
+  $mapsDirectionsUrl = trim((string) setting('maps_directions_url', \App\Models\ShopSetting::DEFAULT_MAPS_DIRECTIONS_URL)) ?: \App\Models\ShopSetting::DEFAULT_MAPS_DIRECTIONS_URL;
+  $facebookPageUrl = trim((string) setting('facebook_page_url', ''));
+  $rawMessengerUrl = trim((string) setting('messenger_url', ''));
+  $messengerUrl = \App\Models\ShopSetting::isValidMessengerUrl($rawMessengerUrl) ? $rawMessengerUrl : '';
+@endphp
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -13,8 +36,8 @@
     })();
   </script>
   <meta name="csrf-token" content="{{ csrf_token() }}">
-  <title>iRepairLink — iRepair Gadget Service Center</title>
-  <meta name="description" content="Phone, tablet, and laptop repair at iRepair Gadget Service Center in Cotabato City. Lock removal, hardware replacement, and board repair.">
+  <title>iRepairLink — {{ $shopName }}</title>
+  <meta name="description" content="Phone, tablet, and laptop repair at {{ $shopName }} in Cotabato City. Lock removal, hardware replacement, and board repair.">
   <link rel="icon" href="/images/irepair-logo.jpg" type="image/jpeg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -623,7 +646,48 @@
       border-block-start: 1px solid var(--rule);
       font-size: 0.9rem;
       color: var(--muted);
-      max-inline-size: 50ch;
+      max-inline-size: 56ch;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem 0.75rem;
+    }
+
+    .hero-location-text {
+      margin: 0;
+      max-inline-size: none;
+    }
+
+    .hours-status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.2rem 0.65rem;
+      border-radius: var(--r-pill);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+
+    .hours-status-badge.is-open {
+      background: var(--ok-bg);
+      color: var(--ok);
+      border: 1px solid color-mix(in srgb, var(--ok) 28%, transparent);
+    }
+
+    .hours-status-badge.is-closed {
+      background: var(--tray);
+      color: var(--muted);
+      border: 1px solid var(--rule);
+    }
+
+    .hours-status-dot {
+      inline-size: 0.45rem;
+      block-size: 0.45rem;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
     }
 
     .hero-photo {
@@ -864,14 +928,14 @@
       line-height: 1.3;
     }
 
-    .service-tile svg {
+    .service-tile-top svg {
       flex-shrink: 0;
       margin-block-start: 0.15rem;
       color: var(--muted);
       transition: translate 150ms ease-out, color 150ms ease-out;
     }
 
-    .service-tile:hover svg {
+    .service-tile:hover .service-tile-top svg {
       color: var(--action-text);
       translate: 3px 0;
     }
@@ -880,6 +944,50 @@
       font-size: 0.8125rem;
       line-height: 1.4;
       color: var(--muted);
+    }
+
+    .service-tile-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.35rem 0.75rem;
+      margin-block-start: auto;
+      padding-block-start: 0.35rem;
+      border-block-start: 1px solid var(--rule);
+      font-size: 0.8125rem;
+    }
+
+    .service-tile-price {
+      font-weight: 600;
+      color: var(--action-text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .service-tile-price.is-diagnosis {
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .service-tile-turnaround {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      color: var(--muted);
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+
+    .service-tile-turnaround svg {
+      flex-shrink: 0;
+      color: var(--muted);
+    }
+
+    .services-price-note {
+      margin: 1.35rem 0 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+      max-inline-size: none;
     }
 
     .services-more-wrap {
@@ -1066,14 +1174,6 @@
       border: 1px solid var(--rule);
       display: grid;
       gap: 0.35rem;
-    }
-
-    .service-tile-price {
-      font-family: var(--font-mono);
-      font-size: 0.74rem;
-      font-weight: 500;
-      color: var(--action-text);
-      margin-top: 0.2rem;
     }
 
     /* Native Top-Layer Lightbox Dialog with Bump Pop & Interactive Zoom */
@@ -2244,6 +2344,14 @@
       padding-block-start: 0.35rem;
     }
 
+    .inquiry-privacy-note {
+      margin: 0;
+      font-size: 0.78rem;
+      line-height: 1.45;
+      color: var(--muted);
+      max-inline-size: none;
+    }
+
     .map-card {
       position: relative;
       background: var(--tray);
@@ -2748,6 +2856,72 @@
       text-decoration: underline;
     }
 
+    .footer-social-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .footer-social-link svg {
+      flex-shrink: 0;
+    }
+
+    .mobile-action-bar {
+      display: none;
+    }
+
+    @media (max-width: 767.98px) {
+      body {
+        padding-block-end: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+      }
+
+      .toasts {
+        inset-block-end: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+      }
+
+      .mobile-action-bar {
+        position: fixed;
+        inset-inline: 0;
+        inset-block-end: 0;
+        z-index: 60;
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: 1fr;
+        gap: 0.5rem;
+        padding: 0.55rem 0.75rem calc(0.55rem + env(safe-area-inset-bottom, 0px));
+        background: var(--surface);
+        border-block-start: 1px solid var(--rule);
+        box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.1);
+      }
+
+      .mobile-action-item {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.4rem;
+        min-block-size: 2.75rem;
+        padding: 0.45rem 0.5rem;
+        border-radius: var(--r-slip);
+        border: 1px solid var(--rule);
+        background: var(--tray);
+        color: var(--ink);
+        font-size: 0.875rem;
+        font-weight: 600;
+        text-decoration: none;
+        white-space: nowrap;
+      }
+
+      .mobile-action-item.is-primary {
+        background: var(--action);
+        border-color: var(--action);
+        color: var(--action-ink);
+      }
+
+      .mobile-action-item svg {
+        flex-shrink: 0;
+      }
+    }
+
     .toasts {
       position: fixed;
       inset-inline-end: 1.25rem;
@@ -2942,9 +3116,24 @@
           <p class="lead">Ask us online before you visit. We inspect your device, you approve the price, and you pay only at pickup.</p>
           <div class="actions">
             <a class="btn btn-primary" href="#inquiry">Ask about your device</a>
+            @if($messengerUrl !== '')
+              <a class="btn btn-secondary" href="{{ $messengerUrl }}" target="_blank" rel="noopener noreferrer">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.145 2 11.243c0 2.912 1.447 5.511 3.713 7.211V22l3.405-1.869c.909.252 1.872.389 2.882.389 5.523 0 10-4.145 10-9.277C22 6.145 17.523 2 12 2zm1.003 12.463-2.546-2.716-4.969 2.716 5.466-5.802 2.608 2.716 4.907-2.716-5.466 5.802z"/></svg>
+                <span>Message us on Messenger</span>
+                <span class="visually-hidden"> (opens in new tab)</span>
+              </a>
+            @endif
             <a class="btn btn-secondary" href="#services">Browse repair services</a>
           </div>
-          <p class="hero-location">2nd Floor, Padama Building, RH7 Sinsuat Avenue, Cotabato City</p>
+          <div class="hero-location">
+            <p class="hero-location-text">{{ $primaryAddress }}@if($shopLandmark !== '') · {{ $shopLandmark }}@endif</p>
+            @if($shopHoursStatus !== null)
+              <span class="hours-status-badge {{ $shopHoursStatus['is_open'] ? 'is-open' : 'is-closed' }}" id="hero-hours-badge">
+                <span class="hours-status-dot" aria-hidden="true"></span>
+                <span>{{ $shopHoursStatus['label'] }}</span>
+              </span>
+            @endif
+          </div>
           @if(($ratingSummary['count'] ?? 0) > 0)
             <a class="hero-rating-link" href="#reviews">
               <span class="review-stars" role="img" aria-label="Rated {{ number_format((float) $ratingSummary['average'], 1) }} out of 5 stars">
@@ -2976,8 +3165,10 @@
 
     @php
       $allServices = ($services ?? collect());
+      $hasServices = $allServices->isNotEmpty();
       $popularCount = $allServices->where('is_popular', true)->count();
-      $extraCount = max(0, $allServices->count() - $popularCount);
+      $hasPopular = $popularCount > 0;
+      $extraCount = $hasPopular ? max(0, $allServices->count() - $popularCount) : 0;
       $categoryMeta = [
           'Remove' => [
               'slug' => 'remove',
@@ -3003,75 +3194,92 @@
             <p class="lead" style="margin: 0;">Tap a service to add it to your inquiry, or search by issue.</p>
           </div>
 
-          <div class="services-controls">
-            <div class="tablist" role="tablist" aria-label="Service categories">
-              <button type="button"
-                      role="tab"
-                      id="tab-all"
-                      aria-selected="true"
-                      tabindex="0"
-                      data-popular-count="{{ $popularCount }}"
-                      data-total-count="{{ $allServices->count() }}">Popular ({{ $popularCount }})</button>
-              @foreach($categoryMeta as $catName => $meta)
-                @php $catServices = $allServices->where('category', $catName); @endphp
-                <button type="button" role="tab" id="tab-{{ $meta['slug'] }}" aria-selected="false" tabindex="-1">{{ $catName }} ({{ $catServices->count() }})</button>
-              @endforeach
-            </div>
+          @if($hasServices)
+            <div class="services-controls">
+              <div class="tablist" role="tablist" aria-label="Service categories">
+                <button type="button"
+                        role="tab"
+                        id="tab-all"
+                        aria-selected="true"
+                        tabindex="0"
+                        data-popular-count="{{ $popularCount }}"
+                        data-total-count="{{ $allServices->count() }}">{{ $hasPopular ? "Popular ({$popularCount})" : "All ({$allServices->count()})" }}</button>
+                @foreach($categoryMeta as $catName => $meta)
+                  @php $catServices = $allServices->where('category', $catName); @endphp
+                  <button type="button" role="tab" id="tab-{{ $meta['slug'] }}" aria-selected="false" tabindex="-1">{{ $catName }} ({{ $catServices->count() }})</button>
+                @endforeach
+              </div>
 
-            <label for="service-filter" class="visually-hidden">Filter services by keyword</label>
-            <input
-              id="service-filter"
-              class="service-search"
-              type="search"
-              placeholder="Search issue (e.g. LCD, FRP, Wi-Fi)"
-              autocomplete="off"
-            >
-          </div>
+              <label for="service-filter" class="visually-hidden">Filter services by keyword</label>
+              <input
+                id="service-filter"
+                class="service-search"
+                type="search"
+                placeholder="Search issue (e.g. LCD, FRP, Wi-Fi)"
+                autocomplete="off"
+              >
+            </div>
+          @endif
         </div>
 
-        <div class="tab-panels">
-          <div class="tab-panel" id="services-panel" role="tabpanel" aria-labelledby="tab-all">
-            <div class="service-sections">
-              @foreach($categoryMeta as $catName => $meta)
-                @php $catServices = $allServices->where('category', $catName)->values(); @endphp
-                @if($catServices->isNotEmpty())
-                  <section class="service-group" data-category="{{ $meta['slug'] }}" aria-labelledby="cat-{{ $meta['slug'] }}">
-                    <div class="service-group-layout">
-                      <div class="service-group-meta">
-                        <h3 id="cat-{{ $meta['slug'] }}">{{ $catName }}</h3>
-                        <p class="service-group-desc">{{ $meta['desc'] }}</p>
+        @if($hasServices)
+          <div class="tab-panels">
+            <div class="tab-panel" id="services-panel" role="tabpanel" aria-labelledby="tab-all">
+              <div class="service-sections">
+                @foreach($categoryMeta as $catName => $meta)
+                  @php
+                    $catServices = $allServices->where('category', $catName)->values();
+                    $hasPopularInCategory = $catServices->contains('is_popular', true);
+                  @endphp
+                  @if($catServices->isNotEmpty())
+                    <section class="service-group" data-category="{{ $meta['slug'] }}" aria-labelledby="cat-{{ $meta['slug'] }}" @if($hasPopular && ! $hasPopularInCategory) hidden @endif>
+                      <div class="service-group-layout">
+                        <div class="service-group-meta">
+                          <h3 id="cat-{{ $meta['slug'] }}">{{ $catName }}</h3>
+                          <p class="service-group-desc">{{ $meta['desc'] }}</p>
+                        </div>
+                        <ul class="service-grid">
+                          @foreach($catServices as $svc)
+                            <li @if($hasPopular && ! $svc->is_popular) data-extra="true" hidden @endif>
+                              <button type="button" class="service-tile" data-service="{{ $svc->name }}" aria-pressed="false">
+                                <span class="service-tile-top">
+                                  <span class="service-tile-name">{{ $svc->name }}</span>
+                                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+                                </span>
+                                @if($svc->description)
+                                  <span class="service-tile-hint">{{ $svc->description }}</span>
+                                @endif
+                                <span class="service-tile-meta">
+                                  <span class="service-tile-price {{ $svc->estimated_price === null && $svc->price_max === null ? 'is-diagnosis' : '' }}">{{ $svc->priceLabel() }}</span>
+                                  @if($svc->turnaround_text)
+                                    <span class="service-tile-turnaround">
+                                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                      <span>{{ $svc->turnaround_text }}</span>
+                                    </span>
+                                  @endif
+                                </span>
+                              </button>
+                            </li>
+                          @endforeach
+                        </ul>
                       </div>
-                      <ul class="service-grid">
-                        @foreach($catServices as $svc)
-                          <li @if(! $svc->is_popular) data-extra="true" hidden @endif>
-                            <button type="button" class="service-tile" data-service="{{ $svc->name }}" aria-pressed="false">
-                              <span class="service-tile-top">
-                                <span class="service-tile-name">{{ $svc->name }}</span>
-                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
-                              </span>
-                              @if($svc->description)
-                                <span class="service-tile-hint">{{ $svc->description }}</span>
-                              @endif
-                              @if($svc->estimated_price !== null)
-                                <span class="service-tile-price">From ₱{{ number_format((float) $svc->estimated_price, 0) }}</span>
-                              @endif
-                            </button>
-                          </li>
-                        @endforeach
-                      </ul>
-                    </div>
-                  </section>
-                @endif
-              @endforeach
-            </div>
+                    </section>
+                  @endif
+                @endforeach
+              </div>
 
-            <div class="services-more-wrap" id="more-services-wrap" @if($extraCount === 0) hidden @endif>
-              <button class="btn btn-secondary" type="button" id="toggle-more-services" aria-expanded="false" data-more-count="{{ $extraCount }}">View more services ({{ $extraCount }} more)</button>
-            </div>
+              <div class="services-more-wrap" id="more-services-wrap" @if($extraCount === 0) hidden @endif>
+                <button class="btn btn-secondary" type="button" id="toggle-more-services" aria-expanded="false" data-more-count="{{ $extraCount }}">View more services ({{ $extraCount }} more)</button>
+              </div>
 
-            <p class="no-results" id="no-service-match" hidden>No matching service. Clear the search or describe the issue in the inquiry form.</p>
+              <p class="services-price-note">Final price is confirmed after in-person diagnosis. No repair starts without your approval.</p>
+
+              <p class="no-results" id="no-service-match" hidden>No matching service. Clear the search or describe the issue in the inquiry form.</p>
+            </div>
           </div>
-        </div>
+        @else
+          <p class="no-results" id="no-services-available" style="margin-block-start: 0;">Our repair services list is currently being updated. Send us an inquiry below and we will let you know how we can help.</p>
+        @endif
       </div>
     </section>
 
@@ -3093,12 +3301,18 @@
             </li>
             <li>
               <strong>Pay at pickup</strong>
-              <span>No deposit or booking fee. Cash, GCash, or bank transfer.</span>
+              <span>No deposit or booking fee. {{ $paymentMethods }}</span>
             </li>
             <li>
               <strong>Ask before you visit</strong>
               <span>Check if a lock can be removed or a part is in stock.</span>
             </li>
+            @if($warrantyText !== '')
+              <li>
+                <strong>Repair warranty</strong>
+                <span>{{ $warrantyText }}</span>
+              </li>
+            @endif
           </ul>
         </div>
 
@@ -3115,20 +3329,51 @@
           </figure>
           <div class="shop-card-body">
             <span class="section-label">Inside the repair bench</span>
-            <h3>iRepair Gadget Service Center</h3>
+            <h3>{{ $shopName }}</h3>
             <dl class="facts">
               <div>
                 <dt>Bench equipment</dt>
                 <dd>Stereo microscope and ESD-safe stations for board-level work.</dd>
               </div>
               <div>
-                <dt>{{ count($shopAddresses ?? []) > 1 ? 'Shop Locations' : 'Landmark' }}</dt>
+                <dt>{{ count($resolvedAddresses) > 1 ? 'Shop Locations' : 'Address' }}</dt>
                 <dd id="shop-address">
-                  @foreach(($shopAddresses ?? ['2nd Floor, Padama Building, RH7 Sinsuat Avenue, Cotabato City']) as $sAddr)
+                  @foreach($resolvedAddresses as $sAddr)
                     <div>{{ $sAddr }}</div>
                   @endforeach
                 </dd>
               </div>
+              @if($shopLandmark !== '')
+                <div>
+                  <dt>Landmark</dt>
+                  <dd>{{ $shopLandmark }}</dd>
+                </div>
+              @endif
+              @if($businessHours !== '')
+                <div>
+                  <dt>Business hours</dt>
+                  <dd>{{ $businessHours }}</dd>
+                </div>
+              @endif
+              @if($shopPhone1 !== '' || $shopPhone2 !== '' || $shopEmail !== '' || $messengerUrl !== '')
+                <div>
+                  <dt>Contact</dt>
+                  <dd>
+                    @if($shopPhone1 !== '')
+                      <div><x-phone-link :number="$shopPhone1" /></div>
+                    @endif
+                    @if($shopPhone2 !== '')
+                      <div><x-phone-link :number="$shopPhone2" /></div>
+                    @endif
+                    @if($shopEmail !== '')
+                      <div><a href="mailto:{{ $shopEmail }}">{{ $shopEmail }}</a></div>
+                    @endif
+                    @if($messengerUrl !== '')
+                      <div><a href="{{ $messengerUrl }}" target="_blank" rel="noopener noreferrer">Message us on Messenger<span class="visually-hidden"> (opens in new tab)</span></a></div>
+                    @endif
+                  </dd>
+                </div>
+              @endif
             </dl>
           </div>
         </aside>
@@ -3169,7 +3414,7 @@
             <li class="workflow-step">
               <span class="step-badge">5</span>
               <h3>Pay at pickup</h3>
-              <p>Check your device, then pay by cash, GCash, or bank transfer.</p>
+              <p>Check your device, then pay by {{ $paymentMethods }}</p>
             </li>
           </ol>
         </div>
@@ -3331,7 +3576,7 @@
           <details>
             <summary>Do I need an appointment?</summary>
             <div class="faq-body">
-              <p>No. Walk in to 2nd Floor, Padama Building, RH7 Sinsuat Avenue, Cotabato City.</p>
+              <p>No. Walk in to {{ $primaryAddress }}.</p>
             </div>
           </details>
           <details>
@@ -3343,7 +3588,7 @@
           <details>
             <summary>When do I pay?</summary>
             <div class="faq-body">
-              <p>At pickup, after the repair is done. Cash, GCash, or bank transfer.</p>
+              <p>At pickup, after the repair is done. {{ $paymentMethods }}</p>
             </div>
           </details>
           <details>
@@ -3352,6 +3597,22 @@
               <p>Enter the reference number from your slip in <a href="#track-repair">Track your repair</a> above.</p>
             </div>
           </details>
+          @if($businessHours !== '')
+            <details>
+              <summary>What are your shop hours?</summary>
+              <div class="faq-body">
+                <p>{{ rtrim($businessHours, '.') }}.</p>
+              </div>
+            </details>
+          @endif
+          @if($warrantyText !== '')
+            <details>
+              <summary>Do repairs have a warranty?</summary>
+              <div class="faq-body">
+                <p>{{ $warrantyText }}</p>
+              </div>
+            </details>
+          @endif
         </div>
       </div>
     </section>
@@ -3391,8 +3652,8 @@
 
               <div class="field">
                 <label for="email">Email address*</label>
-                <input id="email" name="email" type="email" required placeholder="maria@email.com" autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" data-error="err-email">
-                <div id="err-email" class="error-msg">Enter an email address like name@example.com.</div>
+                <input id="email" name="email" type="email" required placeholder="Enter your email address" autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" data-error="err-email">
+                <div id="err-email" class="error-msg">Enter a valid email address.</div>
               </div>
 
               <div class="field">
@@ -3444,6 +3705,7 @@
               <div class="inquiry-form-actions">
                 <button class="btn btn-primary" type="submit">Send inquiry</button>
               </div>
+              <p class="inquiry-privacy-note">Your information is used only to respond to your inquiry and process your repair, in line with the Data Privacy Act of 2012 (RA 10173).</p>
             </form>
           </div>
 
@@ -3455,26 +3717,36 @@
 
             <div class="map-pin-badge" aria-hidden="true">
               <span class="map-pin-dot"></span>
-              <span>iRepair Gadget Service Center</span>
+              <span>{{ $shopName }}</span>
             </div>
 
             <div class="map-frame">
               <iframe
                 id="shop-map-iframe"
-                title="Map of iRepair gadgets service center at 2nd Floor, Padama Building, RH7 Sinsuat Avenue, Cotabato City"
-                src="https://maps.google.com/maps?q=iRepair+gadgets+service+center&amp;ll=7.2034593,124.2407189&amp;z=18&amp;t=m&amp;output=embed"
+                title="Map of {{ $shopName }} at {{ $primaryAddress }}"
+                src="{{ $mapsEmbedUrl }}"
+                data-embed-url="{{ $mapsEmbedUrl }}"
                 loading="lazy"
                 referrerpolicy="no-referrer-when-downgrade"
                 allowfullscreen
               ></iframe>
+              <noscript>
+                <a class="btn btn-secondary" href="{{ $mapsDirectionsUrl }}" target="_blank" rel="noopener noreferrer">Open in Google Maps</a>
+              </noscript>
             </div>
 
             <div class="map-floating-bar">
               <div class="map-floating-address">
-                2nd Floor, Padama Building, RH7 Sinsuat Ave, Cotabato City
+                <div>{{ $primaryAddress }}</div>
+                @if($shopLandmark !== '')
+                  <div style="font-size: 0.8rem; color: var(--muted); font-weight: 400; margin-top: 0.15rem;">{{ $shopLandmark }}</div>
+                @endif
+                @if($businessHours !== '')
+                  <div style="font-size: 0.8rem; color: var(--muted); font-weight: 400; margin-top: 0.15rem;">Hours: {{ $businessHours }}</div>
+                @endif
               </div>
               <div class="map-floating-actions">
-                <a class="btn btn-secondary" href="https://maps.app.goo.gl/PSLCLeA8pGYD4mFk6" target="_blank" rel="noopener noreferrer">Directions <span aria-hidden="true">&#8599;</span></a>
+                <a class="btn btn-secondary" href="{{ $mapsDirectionsUrl }}" target="_blank" rel="noopener noreferrer">Directions <span aria-hidden="true">&#8599;</span></a>
                 <button class="btn btn-secondary" type="button" id="map-copy-address">Copy</button>
               </div>
             </div>
@@ -3502,12 +3774,18 @@
       <div class="footer-grid">
         <div class="footer-brand-col">
           <a href="#home" class="footer-brand-name">iRepairLink</a>
-          <p class="footer-brand-desc">Phone, tablet, and laptop repair, diagnosed first and quoted before work starts.</p>
+          <p class="footer-brand-desc">{{ $shopTagline }}</p>
           <address class="footer-address">
-            <strong>iRepair Gadget Service Center</strong>
-            @foreach(($shopAddresses ?? ['2nd Floor, Padama Building, RH7 Sinsuat Avenue, Cotabato City']) as $sAddr)
+            <strong>{{ $shopName }}</strong>
+            @foreach($resolvedAddresses as $sAddr)
               <div>{{ $sAddr }}</div>
             @endforeach
+            @if($shopLandmark !== '')
+              <div>{{ $shopLandmark }}</div>
+            @endif
+            @if($businessHours !== '')
+              <div>Hours: {{ $businessHours }}</div>
+            @endif
           </address>
         </div>
 
@@ -3534,19 +3812,69 @@
         <nav aria-labelledby="footer-col-contact">
           <h2 id="footer-col-contact" class="footer-col-title">Shop &amp; Contact</h2>
           <ul class="footer-col-list">
-            <li><a href="https://maps.app.goo.gl/PSLCLeA8pGYD4mFk6" target="_blank" rel="noopener noreferrer">Get directions<span class="visually-hidden"> (opens in new tab)</span></a></li>
-            <li><a href="tel:09760666634">0976 066 6634</a></li>
-            <li><a href="tel:09278382900">0927 838 2900</a></li>
+            <li><a href="{{ $mapsDirectionsUrl }}" target="_blank" rel="noopener noreferrer">Get directions<span class="visually-hidden"> (opens in new tab)</span></a></li>
+            @if($shopPhone1 !== '')
+              <li><x-phone-link :number="$shopPhone1" /></li>
+            @endif
+            @if($shopPhone2 !== '')
+              <li><x-phone-link :number="$shopPhone2" /></li>
+            @endif
+            @if($shopEmail !== '')
+              <li><a href="mailto:{{ $shopEmail }}">{{ $shopEmail }}</a></li>
+            @endif
+            @if($messengerUrl !== '')
+              <li>
+                <a class="footer-social-link" href="{{ $messengerUrl }}" target="_blank" rel="noopener noreferrer">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.145 2 11.243c0 2.912 1.447 5.511 3.713 7.211V22l3.405-1.869c.909.252 1.872.389 2.882.389 5.523 0 10-4.145 10-9.277C22 6.145 17.523 2 12 2zm1.003 12.463-2.546-2.716-4.969 2.716 5.466-5.802 2.608 2.716 4.907-2.716-5.466 5.802z"/></svg>
+                  <span>Message us on Messenger</span>
+                  <span class="visually-hidden"> (opens in new tab)</span>
+                </a>
+              </li>
+            @endif
+            @if($facebookPageUrl !== '')
+              <li>
+                <a class="footer-social-link" href="{{ $facebookPageUrl }}" target="_blank" rel="noopener noreferrer">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22 12.06C22 6.505 17.523 2 12 2S2 6.505 2 12.06c0 5.022 3.657 9.184 8.438 9.94v-7.03H7.898v-2.91h2.54V9.845c0-2.522 1.492-3.915 3.777-3.915 1.094 0 2.238.196 2.238.196v2.476h-1.26c-1.243 0-1.63.775-1.63 1.57v1.888h2.773l-.443 2.91h-2.33V22c4.78-.756 8.437-4.918 8.437-9.94z"/></svg>
+                  <span>Facebook</span>
+                  <span class="visually-hidden"> (opens in new tab)</span>
+                </a>
+              </li>
+            @endif
           </ul>
         </nav>
       </div>
 
       <div class="footer-meta">
-        <span>&copy; 2026 iRepairLink — iRepair Gadget Service Center. All rights reserved.</span>
-        <span>Pay on pickup: Cash, GCash, or bank transfer.</span>
+        <span>&copy; {{ date('Y') }} iRepairLink — {{ $shopName }}. All rights reserved.</span>
+        <span>Pay on pickup: {{ $paymentMethods }}</span>
       </div>
     </div>
   </footer>
+
+  <nav class="mobile-action-bar" aria-label="Quick contact actions">
+    @if($shopPhone1 !== '')
+      <x-phone-link :number="$shopPhone1" class="mobile-action-item">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+        <span>Call</span>
+      </x-phone-link>
+    @endif
+    @if($messengerUrl !== '')
+      <a class="mobile-action-item" href="{{ $messengerUrl }}" target="_blank" rel="noopener noreferrer">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.145 2 11.243c0 2.912 1.447 5.511 3.713 7.211V22l3.405-1.869c.909.252 1.872.389 2.882.389 5.523 0 10-4.145 10-9.277C22 6.145 17.523 2 12 2zm1.003 12.463-2.546-2.716-4.969 2.716 5.466-5.802 2.608 2.716 4.907-2.716-5.466 5.802z"/></svg>
+        <span>Message</span>
+        <span class="visually-hidden"> (opens in new tab)</span>
+      </a>
+    @else
+      <a class="mobile-action-item" href="#inquiry">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>Message</span>
+      </a>
+    @endif
+    <a class="mobile-action-item is-primary" href="#inquiry">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4 20-7z"/></svg>
+      <span>Inquire</span>
+    </a>
+  </nav>
 
   @include('partials.review-lightbox')
 
@@ -3804,20 +4132,25 @@
     }, { rootMargin: "-40% 0px -55% 0px" });
     $$("main section[id]").forEach((s) => sectionObserver.observe(s));
 
-    // Services: compact 6-item default with "View more services" toggle + tabs + search
+    // Services: compact popular default with "View more services" toggle + tabs + search
     const tabs = $$('[role="tab"]');
     const serviceGroups = $$(".service-group");
     const searchInput = $("#service-filter");
     const emptyNotice = $("#no-service-match");
     const moreWrap = $("#more-services-wrap");
     const moreBtn = $("#toggle-more-services");
+    const tabAll = $("#tab-all");
     let currentCategory = "all";
     let showAllInDefault = false;
 
     function filterServices() {
+      if (!searchInput || !tabAll) return;
       const query = searchInput.value.trim().toLowerCase();
       const panel = $("#services-panel");
-      const expandExtras = showAllInDefault || currentCategory !== "all" || query.length > 0;
+      const popularCount = Number(tabAll.dataset.popularCount || 0);
+      const totalCount = Number(tabAll.dataset.totalCount || 0);
+      const hasPopular = popularCount > 0;
+      const expandExtras = !hasPopular || showAllInDefault || currentCategory !== "all" || query.length > 0;
 
       const updateDOM = () => {
         tabs.forEach((t) => {
@@ -3825,7 +4158,7 @@
           t.setAttribute("aria-selected", selected);
           t.tabIndex = selected ? 0 : -1;
         });
-        panel.setAttribute("aria-labelledby", `tab-${currentCategory}`);
+        panel?.setAttribute("aria-labelledby", `tab-${currentCategory}`);
 
         let visibleTotal = 0;
         serviceGroups.forEach((group) => {
@@ -3843,13 +4176,17 @@
         });
 
         const moreCount = Number(moreBtn?.dataset.moreCount || 0);
-        const popularCount = Number($("#tab-all")?.dataset.popularCount || 0);
-        const totalCount = Number($("#tab-all")?.dataset.totalCount || 0);
-        moreWrap.hidden = currentCategory !== "all" || query.length > 0 || moreCount === 0;
-        moreBtn.setAttribute("aria-expanded", String(showAllInDefault));
-        moreBtn.textContent = showAllInDefault ? "Show fewer services" : `View more services (${moreCount} more)`;
-        $("#tab-all").textContent = showAllInDefault ? `All (${totalCount})` : `Popular (${popularCount})`;
-        emptyNotice.hidden = visibleTotal > 0;
+        if (moreWrap) {
+          moreWrap.hidden = !hasPopular || currentCategory !== "all" || query.length > 0 || moreCount === 0;
+        }
+        if (moreBtn) {
+          moreBtn.setAttribute("aria-expanded", String(showAllInDefault));
+          moreBtn.textContent = showAllInDefault ? "Show fewer services" : `View more services (${moreCount} more)`;
+        }
+        tabAll.textContent = (!hasPopular || showAllInDefault) ? `All (${totalCount})` : `Popular (${popularCount})`;
+        if (emptyNotice) {
+          emptyNotice.hidden = visibleTotal > 0;
+        }
       };
 
       if (document.startViewTransition && !prefersReducedMotion()) {
@@ -3859,7 +4196,7 @@
       }
     }
 
-    moreBtn.addEventListener("click", () => {
+    moreBtn?.addEventListener("click", () => {
       showAllInDefault = !showAllInDefault;
       filterServices();
     });
@@ -3884,7 +4221,7 @@
       });
     });
 
-    searchInput.addEventListener("input", filterServices);
+    searchInput?.addEventListener("input", filterServices);
 
     const concernInput = $("#concern");
     concernInput?.addEventListener("input", () => {
@@ -3931,7 +4268,15 @@
 
     const updateShopMap = () => {
       if (!shopMapIframe) return;
-      shopMapIframe.src = `https://maps.google.com/maps?q=iRepair+gadgets+service+center&ll=7.2034593,124.2407189&z=${currentMapZoom}&t=${currentMapType}&output=embed`;
+      const baseEmbed = shopMapIframe.dataset.embedUrl || shopMapIframe.src;
+      try {
+        const parsed = new URL(baseEmbed);
+        if (parsed.pathname === "/maps" || parsed.searchParams.has("output")) {
+          parsed.searchParams.set("z", String(currentMapZoom));
+          parsed.searchParams.set("t", currentMapType);
+          shopMapIframe.src = parsed.toString();
+        }
+      } catch {}
     };
 
     $$(".map-view-btn").forEach((btn) => {

@@ -6,6 +6,7 @@ use App\Mail\InquiryConvertedMail;
 use App\Mail\InquiryOtpMail;
 use App\Mail\InquiryReplyMail;
 use App\Mail\InquirySubmittedMail;
+use App\Mail\PasswordResetMail;
 use App\Mail\PaymentReceiptMail;
 use App\Mail\RepairOrderUpdateMail;
 use App\Mail\RepairStatusUpdatedMail;
@@ -261,6 +262,35 @@ class EmailService
             Mail::to($inquiry->customer_email)->send(new InquiryConvertedMail($inquiry, $ticket, $conversationUrl));
         } catch (Throwable $e) {
             Log::error("Failed to send inquiry conversion email for {$inquiry->reference_number}: {$e->getMessage()}");
+        }
+    }
+
+    /**
+     * Send a password reset link email to an active staff member without logging sensitive tokens.
+     */
+    public function sendPasswordResetLink(User $user, string $token): bool
+    {
+        $this->configureMailer();
+
+        $resetUrl = route('password.reset', [
+            'token' => $token,
+            'email' => $user->email,
+        ]);
+
+        $expireMinutes = (int) config('auth.passwords.users.expire', 30);
+
+        try {
+            Mail::to($user->email)->send(new PasswordResetMail(
+                user: $user,
+                resetUrl: $resetUrl,
+                expireMinutes: $expireMinutes,
+            ));
+
+            return true;
+        } catch (Throwable $e) {
+            Log::error("Failed to send password reset email for user #{$user->id}: {$e->getMessage()}");
+
+            return false;
         }
     }
 }

@@ -25,7 +25,7 @@ class AccountController extends Controller
     {
         $validated = $request->validateWithBag('password', [
             'current_password' => ['required', 'string', 'current_password'],
-            'password' => ['required', 'string', Password::min(8), 'confirmed', 'different:current_password'],
+            'password' => ['required', 'string', Password::defaults(), 'confirmed', 'different:current_password'],
         ], [
             'current_password.current_password' => 'Your current password is incorrect.',
             'password.different' => 'Choose a new password that is different from your current one.',

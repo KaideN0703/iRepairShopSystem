@@ -7,7 +7,8 @@
     $user = auth()->user();
     $canManageParts = $user->can('create', \App\Models\Part::class);
     $isTech = $user->isTechnician();
-    $canUseForRepair = ($isTech || $user->isAdministrator()) && $activeRepairTickets->isNotEmpty();
+    $labelCategories = $allParts->pluck('category')->unique()->sort()->values();
+    $searchLooksLikeCode = $search !== '' && ! str_contains($search, ' ');
 
     $initialPartsMap = [];
     foreach ($allParts as $p) {
@@ -37,27 +38,14 @@
     }
 
     $workbenchConfig = [
-        'scanUrl' => route('parts.scan'),
-        'csrfToken' => csrf_token(),
         'canManage' => $canManageParts,
         'showValuation' => ! $isTech,
         'defaultMarkupPercent' => (float) $defaultMarkupPercent,
         'partsMap' => $initialPartsMap,
-        'partMovementsMap' => $partMovementsMap,
-        'summary' => [
-            'total_tracked' => $totalTracked,
-            'total_units' => $totalUnits,
-            'battery_units' => $batteryUnits,
-            'lcd_units' => $lcdUnits,
-            'low_count' => $lowCount,
-            'out_count' => $outCount,
-            'valuation' => $isTech ? 0 : (float) $costValuation,
-        ],
     ];
 @endphp
 
 <main class="flex-1 min-w-0 px-4 sm:px-8 pt-6 pb-12 flex flex-col gap-5"
-      @click.window="closeRowMenu()"
       x-data="{
           ...inventoryWorkbench(@js($workbenchConfig)),
           deletePartModal: false,
@@ -65,7 +53,6 @@
           deletePartName: '',
           stockCountsOpen: {{ $activeStockCount ? 'true' : 'false' }},
           openDeletePart(url, name) {
-              this.closeRowMenu();
               this.deletePartUrl = url;
               this.deletePartName = name;
               this.deletePartModal = true;
@@ -76,29 +63,27 @@
     <header class="flex flex-wrap items-center justify-between gap-4 no-print">
         <div>
             <div class="flex items-center gap-2">
-                <h1 class="hd text-2xl sm:text-[26px] leading-tight m-0 text-[var(--ink-primary)]">
-                    {{ $isTech ? 'Parts Catalog' : 'Inventory Management' }}
-                </h1>
+                <h1 class="hd text-2xl sm:text-[26px] leading-tight m-0 text-[var(--ink-primary)]">Parts inventory</h1>
                 @if(! $canManageParts)
                     <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--surface-subtle)] text-[var(--ink-muted)] border border-[var(--border-panel)]">Read-only</span>
                 @endif
             </div>
             <p class="hint text-xs mt-1 mb-0">
-                {{ $isTech ? 'Scan or search spare parts to check real-time shelf availability.' : 'Track spare parts, scan barcodes, manage stock movements, and monitor purchase-cost valuation.' }}
+                {{ $canManageParts ? 'Scan a label or search, then click a part to receive or correct its stock.' : 'Scan a label or search to check stock and shelf location.' }}
             </p>
         </div>
 
         @if($canManageParts)
-            <div class="flex flex-wrap items-center gap-2">
-                <button type="button" class="btn btn-q h-9 px-3.5 text-xs" @click="stockCountsOpen = !stockCountsOpen">
+            <div class="grid grid-cols-2 gap-2 w-full sm:flex sm:flex-wrap sm:items-center sm:w-auto">
+                <button type="button" class="btn btn-q h-9 px-3.5 text-xs" @click="stockCountsOpen = !stockCountsOpen" :aria-expanded="stockCountsOpen">
                     <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>
                     <span>Stock counts</span>
                 </button>
-                <button type="button" class="btn btn-q h-9 px-3.5 text-xs" @click="openLabels(null, 'all')">
+                <button type="button" class="btn btn-q h-9 px-3.5 text-xs" @click="openLabels()">
                     <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5v14M7 5v14M11 5v14M15 5v14M19 5v14M21 5v14"/></svg>
                     <span>Print barcodes</span>
                 </button>
-                <button type="button" class="btn btn-p h-9 px-4 text-xs" @click="openAdd()">
+                <button type="button" class="btn btn-p h-9 px-4 text-xs col-span-2 order-first sm:order-none" @click="openAdd()">
                     <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
                     <span>Add part</span>
                 </button>
@@ -106,197 +91,15 @@
         @endif
     </header>
 
-    {{-- BARCODE SCANNER WORKBENCH (SCAN -> IDENTIFY -> SELECT OPERATION -> REVIEW -> CONFIRM) --}}
-    <section class="panel p-5 flex flex-col gap-4 no-print" aria-labelledby="scanner-workbench-heading">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-                <h2 id="scanner-workbench-heading" class="hd text-base m-0 text-[var(--ink-primary)]">Barcode Scanner</h2>
-                <p class="hint text-xs m-0 mt-0.5">Use a USB scanner or enter a code to find a part.</p>
-            </div>
-            <button type="button" class="btn btn-q" @click="scanOpen = true">
-                {{ $canManageParts ? 'Scan repair labels or adjust stock' : 'Scan a repair label' }}
-            </button>
-        </div>
-
-        <div class="flex flex-wrap items-end gap-3">
-            <div class="fld flex-1 min-w-[240px]">
-                <label for="inv-scan-code" class="text-xs">Barcode or SKU</label>
-                <div class="flex gap-2 items-center">
-                    <div class="relative flex-1 min-w-0">
-                        <svg class="w-4 h-4 text-[var(--ink-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5v14M7 5v14M11 5v14M15 5v14M19 5v14"/></svg>
-                        <input id="inv-scan-code"
-                               x-ref="scanInput"
-                               x-model="scanCode"
-                               @keydown.enter="if (!$event.isComposing) { $event.preventDefault(); submitScan('lookup'); }"
-                               type="text"
-                               autocorrect="off"
-                               autocapitalize="characters"
-                               spellcheck="false"
-                               enterkeyhint="search"
-                               placeholder="Scan barcode or type SKU (e.g. P-001) and press Enter"
-                               class="input-box w-full pl-9 font-mono text-sm">
-                    </div>
-                    <button type="button"
-                            class="btn btn-p h-[42px] px-4 text-xs shrink-0"
-                            :disabled="scanning || !scanCode.trim()"
-                            @click="submitScan('lookup')">
-                        <span x-text="scanning ? 'Searching…' : 'Lookup'">Lookup</span>
-                    </button>
-                </div>
-            </div>
-
-            <label for="inv-keep-focus" class="flex items-center gap-2 min-h-[42px] text-xs font-medium text-[var(--ink-muted)] cursor-pointer select-none">
-                <input id="inv-keep-focus" type="checkbox" x-model="continuousFocus" class="w-4 h-4 accent-[#F5A623]">
-                Keep scanner focused
-            </label>
-        </div>
-
-        {{-- SKELETON LOADING STATE DURING SCAN --}}
-        <div x-show="scanning" x-cloak class="p-4 rounded-md bg-[var(--surface-subtle)] border border-[var(--border-panel)] animate-pulse flex items-center justify-between gap-4" aria-hidden="true">
-            <div class="flex flex-col gap-2 flex-1">
-                <div class="h-4 w-48 rounded bg-[var(--border-panel)]"></div>
-                <div class="h-3 w-72 rounded bg-[var(--border-row)]"></div>
-            </div>
-            <div class="h-10 w-24 rounded bg-[var(--border-panel)]"></div>
-        </div>
-
-        {{-- FEEDBACK BANNER & SCANNED PRODUCT CARD --}}
-        <div role="status" aria-live="polite" class="flex flex-col gap-3 empty:hidden">
-            <template x-if="statusMessage && !scanning">
-                <div class="px-3.5 py-2.5 rounded-md text-xs font-semibold flex flex-wrap items-center justify-between gap-3 border"
-                     :class="{
-                         'bg-[var(--status-success-bg)] text-[var(--status-success-fg)] border-[var(--border-panel)]': statusTone === 'success',
-                         'bg-[var(--surface-subtle)] text-[var(--ink-primary)] border-[var(--border-panel)]': statusTone === 'info',
-                         'bg-[var(--status-warn-bg)] text-[var(--status-warn-fg)] border-[var(--border-panel)]': statusTone === 'warning',
-                         'bg-[var(--status-danger-bg)] text-[var(--status-danger-fg)] border-[var(--border-panel)]': statusTone === 'error'
-                     }">
-                    <span x-text="statusMessage"></span>
-                    <div class="flex items-center gap-2">
-                        @if($canManageParts)
-                            <template x-if="notFoundCode">
-                                <button type="button" class="btn btn-p h-8 px-3 text-xs" @click="openAdd(notFoundCode)">
-                                    Register new part (<span class="font-mono" x-text="notFoundCode"></span>)
-                                </button>
-                            </template>
-                        @endif
-                        <button type="button" class="text-xs underline bg-transparent border-0 cursor-pointer text-current" @click="statusMessage = ''; notFoundCode = ''">Dismiss</button>
-                    </div>
-                </div>
-            </template>
-
-            {{-- SCANNED PRODUCT RESULT CARD --}}
-            <template x-if="lastResult && !scanning">
-                <div class="rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-panel)] p-4 flex flex-col gap-4">
-                    <div class="flex flex-wrap items-start justify-between gap-4">
-                        <div class="flex flex-col gap-1.5 min-w-0 flex-1">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <span class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-[var(--surface-panel)] border border-[var(--border-panel)] text-[var(--ink-primary)]" x-text="lastResult.code"></span>
-                                <span class="text-xs font-medium px-2 py-0.5 rounded bg-[var(--surface-panel)] border border-[var(--border-row)] text-[var(--ink-muted)]" x-text="lastResult.category"></span>
-                                <span :class="lastResult.chip_class" x-text="lastResult.status_label"></span>
-                            </div>
-                            <h3 class="hd text-lg m-0 text-[var(--ink-primary)]" x-text="lastResult.name"></h3>
-                            <dl class="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-2 text-xs m-0 pt-1">
-                                <div>
-                                    <dt class="hint">Barcode</dt>
-                                    <dd class="m-0 font-mono font-medium text-[var(--ink-primary)]" x-text="lastResult.barcode || 'Internal SKU'"></dd>
-                                </div>
-                                <div>
-                                    <dt class="hint">Storage Location</dt>
-                                    <dd class="m-0 font-medium text-[var(--ink-primary)]" x-text="lastResult.bin_location || 'Unassigned'"></dd>
-                                </div>
-                                <div>
-                                    <dt class="hint">Supplier</dt>
-                                    <dd class="m-0 font-medium text-[var(--ink-primary)]" x-text="lastResult.supplier_name || '—'"></dd>
-                                </div>
-                                <div>
-                                    <dt class="hint">Compatible Model</dt>
-                                    <dd class="m-0 font-medium text-[var(--ink-primary)]" x-text="lastResult.compatible_model || 'General'"></dd>
-                                </div>
-                            </dl>
-                        </div>
-
-                        <div class="flex items-stretch gap-3 shrink-0">
-                            <div class="px-4 py-2.5 rounded-md bg-[var(--surface-panel)] border border-[var(--border-panel)] text-center min-w-[96px]">
-                                <span class="hint text-[11px] block">Available</span>
-                                <span class="hd text-2xl leading-tight tabular-nums block text-[var(--ink-primary)]" x-text="lastResult.stock_quantity"></span>
-                                <span class="hint text-[11px] tabular-nums" x-text="'Min ' + lastResult.reorder_level"></span>
-                            </div>
-                            <div class="px-4 py-2.5 rounded-md bg-[var(--surface-panel)] border border-[var(--border-panel)] text-right min-w-[120px] flex flex-col justify-center">
-                                @unless($isTech)
-                                    <span class="hint text-[11px]">Cost <strong class="tabular-nums text-[var(--ink-primary)]" x-text="formatCurrency(lastResult.cost_price)"></strong></span>
-                                @endunless
-                                <span class="hint text-[11px] mt-0.5">Selling Price</span>
-                                <span class="hd text-base tabular-nums text-[var(--ink-primary)]" x-text="formatCurrency(lastResult.unit_price)"></span>
-                            </div>
-                        </div>
-                    </div>
-
-                    {{-- EXPLICIT OPERATION SELECTOR BAR --}}
-                    <div class="pt-3 border-t border-[var(--border-row)] flex flex-wrap items-center justify-between gap-2">
-                        <span class="hint text-xs font-medium">Select an operation:</span>
-                        <div class="flex flex-wrap items-center gap-2">
-                            @if($canManageParts)
-                                <button type="button" class="btn btn-p h-9 px-3 text-xs" @click="openOperation('receive', lastResult)">Receive Stock</button>
-                            @endif
-                            @if($canUseForRepair)
-                                <button type="button" class="btn btn-q h-9 px-3 text-xs" @click="openOperation('repair', lastResult)">Use for Repair</button>
-                            @endif
-                            @if($canManageParts)
-                                <button type="button" class="btn btn-q h-9 px-3 text-xs" @click="openOperation('return', lastResult)">Return Unused</button>
-                                <button type="button" class="btn btn-q h-9 px-3 text-xs text-[var(--status-danger-fg)]" @click="openOperation('damaged', lastResult)">Mark Damaged</button>
-                                <button type="button" class="btn btn-q h-9 px-3 text-xs" @click="openOperation('adjust', lastResult)">Stock Adjustment</button>
-                                <button type="button" class="btn btn-q h-9 px-3 text-xs" @click="openLabels(lastResult.id)">Print Barcode</button>
-                            @endif
-                            <button type="button" class="btn btn-q h-9 px-3 text-xs" @click="openHistory(lastResult)">History</button>
-                        </div>
-                    </div>
-                </div>
-            </template>
-        </div>
-        <form action="{{ route('parts.index') }}" method="GET" class="flex flex-wrap items-center gap-2 pt-4 border-t border-[var(--border-row)]">
-            <input type="hidden" name="remember" value="1">
-            <label for="parts-search" class="visually-hidden">Search inventory</label>
-            <input id="parts-search"
-                   type="search"
-                   name="q"
-                   value="{{ $search }}"
-                   placeholder="Search parts by name, code, or supplier…"
-                   class="input-box h-9 text-xs w-full sm:w-56">
-
-            <label for="parts-cat-filter" class="visually-hidden">Filter by category</label>
-            <select id="parts-cat-filter" name="category" onchange="this.form.submit()" class="input-box h-9 text-xs w-auto min-w-[130px]">
-                <option value="all" {{ $categoryFilter === 'all' ? 'selected' : '' }}>All categories</option>
-                @foreach($categories as $catOption)
-                    <option value="{{ $catOption }}" {{ $categoryFilter === $catOption ? 'selected' : '' }}>{{ $catOption }}</option>
-                @endforeach
-            </select>
-
-            <label for="parts-status-filter" class="visually-hidden">Filter by stock status</label>
-            <select id="parts-status-filter" name="status" onchange="this.form.submit()" class="input-box h-9 text-xs w-auto min-w-[120px]">
-                <option value="all" {{ $statusFilter === 'all' ? 'selected' : '' }}>All statuses</option>
-                <option value="reorder" @selected($statusFilter === 'reorder')>Low or out of stock</option>
-                <option value="in_stock" {{ $statusFilter === 'in_stock' ? 'selected' : '' }}>In stock</option>
-                <option value="low" {{ $statusFilter === 'low' ? 'selected' : '' }}>Low stock</option>
-                <option value="out" {{ $statusFilter === 'out' ? 'selected' : '' }}>Out of stock</option>
-            </select>
-
-            <label for="parts-sort" class="visually-hidden">Sort inventory</label>
-            <select id="parts-sort" name="sort" onchange="this.form.submit()" class="input-box h-9 text-xs w-auto min-w-[135px]">
-                <option value="code" {{ $sort === 'code' ? 'selected' : '' }}>Sort: SKU</option>
-                <option value="name" {{ $sort === 'name' ? 'selected' : '' }}>Sort: Product A–Z</option>
-                <option value="stock_asc" {{ $sort === 'stock_asc' ? 'selected' : '' }}>Sort: Stock low–high</option>
-                <option value="stock_desc" {{ $sort === 'stock_desc' ? 'selected' : '' }}>Sort: Stock high–low</option>
-                @unless($isTech)
-                    <option value="cost_desc" {{ $sort === 'cost_desc' ? 'selected' : '' }}>Sort: Highest cost</option>
-                @endunless
-                <option value="price_desc" {{ $sort === 'price_desc' ? 'selected' : '' }}>Sort: Highest price</option>
-            </select>
-
-            <button type="submit" class="btn btn-q h-9 px-3 text-xs">Search inventory</button>
-            @if($search !== '' || $categoryFilter !== 'all' || $statusFilter !== 'all' || $sort !== 'code')
-                <a href="{{ route('parts.index', ['reset' => 1]) }}" class="text-xs lk px-1">Reset</a>
-            @endif
-        </form>
+    <section class="stat-grid no-print" aria-label="Inventory summary">
+        <x-stat-card label="Tracked parts" :value="number_format($totalTracked)"
+                     :description="number_format($totalUnits).' '.Str::plural('unit', $totalUnits).' on hand'" />
+        <x-stat-card label="Low or out of stock" :value="number_format($lowCount)"
+                     :description="$outCount > 0 ? number_format($outCount).' out of stock' : 'No parts out of stock'"
+                     :tone="$outCount > 0 ? 'warn' : null" />
+        @unless($isTech)
+            <x-stat-card label="Cost valuation" :value="'₱'.number_format($costValuation, 2)" description="Purchase cost of stock on hand" />
+        @endunless
     </section>
 
     {{-- COLLAPSIBLE PHYSICAL STOCK COUNTS PANEL --}}
@@ -304,160 +107,225 @@
         <section x-show="stockCountsOpen" x-cloak class="panel p-5 flex flex-col gap-3.5 no-print" aria-labelledby="stock-count-heading">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h2 id="stock-count-heading" class="hd text-base m-0 text-[var(--ink-primary)]">Physical Stock Counts</h2>
-                    <p class="hint text-xs m-0 mt-0.5">Compare physical shelf counts against system stock and post audited variance adjustments.</p>
+                    <h2 id="stock-count-heading" class="hd text-base m-0 text-[var(--ink-primary)]">Stock count</h2>
+                    <p class="hint text-xs m-0 mt-0.5">Count what is on the shelves. When you finish, stock is corrected to match your counts.</p>
                 </div>
                 @if(! $activeStockCount)
                     <form action="{{ route('parts.stock-counts.store') }}" method="POST" class="flex flex-wrap items-center gap-2">
                         @csrf
-                        <select name="category_scope" aria-label="Stock count category scope" class="input-box h-9 text-xs w-44">
+                        <select name="category_scope" aria-label="Parts to count" class="input-box h-9 text-xs w-44">
                             <option value="all">All categories</option>
                             @foreach($categories as $catOption)
                                 <option value="{{ $catOption }}">{{ $catOption }}</option>
                             @endforeach
                         </select>
-                        <button type="submit" class="btn btn-p h-9 px-3.5 text-xs">Start count session</button>
+                        <button type="submit" class="btn btn-p h-9 px-3.5 text-xs">Start count</button>
                     </form>
                 @else
-                    <span class="chip dg">Active session: {{ $activeStockCount->reference_number }}</span>
+                    <span class="chip dg">Counting · {{ $activeStockCount->reference_number }}</span>
                 @endif
             </div>
 
             @if($activeStockCount)
-                <form action="{{ route('parts.stock-counts.finalize', $activeStockCount) }}" method="POST" class="flex flex-col gap-3">
-                    @csrf
-                    <div class="table-scroll-wrap">
-                        <table class="shop-table min-w-[640px]">
-                            <thead>
-                                <tr>
-                                    <th scope="col">Part</th>
-                                    <th scope="col">Location</th>
-                                    <th scope="col">System Qty</th>
-                                    <th scope="col">Counted Qty</th>
-                                    <th scope="col">Notes</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach($activeStockCount->items as $scItem)
+                @php
+                    $countedPartIds = $activeStockCount->items->pluck('part_id');
+                    $stockCountScanConfig = [
+                        'items' => $activeStockCount->items->map(fn ($scItem) => [
+                            'id' => $scItem->id,
+                            'code' => $scItem->part?->code,
+                            'barcode' => $scItem->part?->barcode,
+                            'name' => $scItem->part?->name ?? 'Part',
+                        ])->values(),
+                        'outsideParts' => $allParts->whereNotIn('id', $countedPartIds)->map(fn ($outsidePart) => [
+                            'code' => $outsidePart->code,
+                            'barcode' => $outsidePart->barcode,
+                            'name' => $outsidePart->name,
+                        ])->values(),
+                        'counts' => $activeStockCount->items->mapWithKeys(fn ($scItem) => [$scItem->id => $scItem->counted_quantity ?? '']),
+                    ];
+                @endphp
+                <div class="flex flex-col gap-3" x-data="stockCountScanner(@js($stockCountScanConfig))">
+                    <div class="fld max-w-md">
+                        <label for="stock-count-scan">Scan labels to count</label>
+                        <input id="stock-count-scan"
+                               data-scan-target="2"
+                               type="text"
+                               x-model="countScanCode"
+                               @keydown.enter="if (!$event.isComposing) { $event.preventDefault(); countScan(); }"
+                               autocomplete="off"
+                               autocorrect="off"
+                               autocapitalize="characters"
+                               spellcheck="false"
+                               enterkeyhint="done"
+                               placeholder="Each scan adds 1 to that part's count"
+                               class="input-box font-mono text-sm">
+                    </div>
+                    <p x-show="countScanMessage" x-cloak role="status" aria-live="polite"
+                       class="m-0 px-3 py-2 rounded-md text-xs font-semibold" :class="countScanMessageClass" x-text="countScanMessage"></p>
+                    {{-- Enter in a field (a scanner ends each code with Enter) must never finalize the count. --}}
+                    <form action="{{ route('parts.stock-counts.finalize', $activeStockCount) }}" method="POST" class="flex flex-col gap-3"
+                          @keydown.enter="if ($event.target.tagName === 'INPUT') { $event.preventDefault(); }">
+                        @csrf
+                        <div class="table-scroll-wrap">
+                            <table class="shop-table min-w-[640px]">
+                                <thead>
                                     <tr>
-                                        <td class="font-semibold">{{ $scItem->part?->name ?? 'Part' }} <span class="hint font-mono text-xs">{{ $scItem->part?->code }}</span></td>
-                                        <td class="hint text-xs">{{ $scItem->part?->bin_location ?? '—' }}</td>
-                                        <td class="tabular-nums font-semibold">{{ $scItem->system_quantity }}</td>
-                                        <td>
-                                            <input type="number"
-                                                   name="items[{{ $scItem->id }}][counted_quantity]"
-                                                   value="{{ $scItem->counted_quantity ?? $scItem->system_quantity }}"
-                                                   min="0"
-                                                   max="99999"
-                                                   class="input-box h-9 w-24 text-xs tabular-nums">
-                                        </td>
-                                        <td>
-                                            <input type="text"
-                                                   name="items[{{ $scItem->id }}][notes]"
-                                                   value="{{ $scItem->notes }}"
-                                                   class="input-box h-9 text-xs"
-                                                   placeholder="Variance note (optional)">
-                                        </td>
+                                        <th scope="col">Part</th>
+                                        <th scope="col">Location</th>
+                                        <th scope="col" class="text-right">In system</th>
+                                        <th scope="col">Counted</th>
+                                        <th scope="col">Notes</th>
                                     </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                    <div class="flex flex-wrap items-center justify-end gap-2">
-                        <button type="submit"
-                                formaction="{{ route('parts.stock-counts.update', $activeStockCount) }}"
-                                name="_method"
-                                value="PATCH"
-                                class="btn btn-q h-9 px-4 text-xs">
-                            Save draft
-                        </button>
-                        <button type="submit" class="btn btn-p h-9 px-4 text-xs">
-                            Finalize &amp; post variances
-                        </button>
-                    </div>
-                </form>
+                                </thead>
+                                <tbody>
+                                    @foreach($activeStockCount->items as $scItem)
+                                        <tr id="stock-count-row-{{ $scItem->id }}" :class="lastCountedItemId === {{ $scItem->id }} && 'bg-[var(--status-success-bg)]'">
+                                            <td class="font-semibold">{{ $scItem->part?->name ?? 'Part' }} <span class="hint font-mono text-xs">{{ $scItem->part?->code }}</span></td>
+                                            <td class="hint text-xs">{{ $scItem->part?->bin_location ?? '—' }}</td>
+                                            <td class="text-right tabular-nums font-semibold">{{ $scItem->system_quantity }}</td>
+                                            <td>
+                                                <input type="number"
+                                                       name="items[{{ $scItem->id }}][counted_quantity]"
+                                                       x-model="counts[{{ $scItem->id }}]"
+                                                       value="{{ $scItem->counted_quantity }}"
+                                                       min="0"
+                                                       max="99999"
+                                                       placeholder="Not counted"
+                                                       aria-label="Counted quantity for {{ $scItem->part?->name ?? 'part' }}"
+                                                       class="input-box h-9 w-28 text-xs tabular-nums">
+                                            </td>
+                                            <td>
+                                                <input type="text"
+                                                       name="items[{{ $scItem->id }}][notes]"
+                                                       value="{{ $scItem->notes }}"
+                                                       class="input-box h-9 text-xs"
+                                                       placeholder="Note (optional)">
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-end gap-2">
+                            <p class="hint text-xs m-0 mr-auto" x-show="uncountedCount > 0" x-cloak
+                               x-text="uncountedCount + ' of ' + countItems.length + (countItems.length === 1 ? ' part' : ' parts') + ' not counted yet. Those keep their current stock.'"></p>
+                            <button type="submit"
+                                    formaction="{{ route('parts.stock-counts.update', $activeStockCount) }}"
+                                    name="_method"
+                                    value="PATCH"
+                                    class="btn btn-q h-9 px-4 text-xs">
+                                Save draft
+                            </button>
+                            <button type="submit" class="btn btn-p h-9 px-4 text-xs">
+                                Finish count and update stock
+                            </button>
+                        </div>
+                    </form>
+                </div>
             @endif
         </section>
     @endif
 
-    {{-- INVENTORY CATALOG TABLE --}}
+    {{-- PARTS TABLE. The search box takes typing and USB scans; an exact SKU or barcode opens that part. --}}
     <section class="panel flex flex-col no-print" aria-labelledby="parts-table-heading">
-        <div class="p-4 border-b border-[var(--border-row)] flex flex-wrap items-center justify-between gap-3">
-            <h2 id="parts-table-heading" class="hd text-base m-0 text-[var(--ink-primary)]">
-                Parts Catalog
-                <span class="hint text-xs font-normal ml-1 tabular-nums">({{ $parts->total() }} {{ \Illuminate\Support\Str::plural('item', $parts->total()) }})</span>
-            </h2>
-        </div>
+        <h2 id="parts-table-heading" class="visually-hidden">Parts</h2>
+        <form action="{{ route('parts.index') }}" method="GET" role="search"
+              class="p-3 sm:p-4 border-b border-[var(--border-row)] flex flex-wrap items-center gap-2"
+              @submit="openScannedPart($event)">
+            <input type="hidden" name="remember" value="1">
+            <label for="parts-search" class="visually-hidden">Scan a label or search parts</label>
+            <div class="relative w-full sm:w-72 lg:w-80">
+                <x-icon name="search" class="w-4 h-4 text-[var(--ink-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input id="parts-search"
+                       data-scan-target="1"
+                       data-scan-submit="form"
+                       type="search"
+                       name="q"
+                       value="{{ $search }}"
+                       autocomplete="off"
+                       autocorrect="off"
+                       spellcheck="false"
+                       enterkeyhint="search"
+                       placeholder="Scan or search parts"
+                       class="input-box h-9 text-xs w-full pl-9">
+            </div>
+
+            <label for="parts-cat-filter" class="visually-hidden">Category</label>
+            <select id="parts-cat-filter" name="category" onchange="this.form.submit()" class="input-box h-9 text-xs w-auto">
+                <option value="all" @selected($categoryFilter === 'all')>All categories</option>
+                @foreach($categories as $catOption)
+                    <option value="{{ $catOption }}" @selected($categoryFilter === $catOption)>{{ $catOption }}</option>
+                @endforeach
+            </select>
+
+            <label for="parts-status-filter" class="visually-hidden">Stock status</label>
+            <select id="parts-status-filter" name="status" onchange="this.form.submit()" class="input-box h-9 text-xs w-auto">
+                <option value="all" @selected($statusFilter === 'all')>Any stock</option>
+                <option value="in_stock" @selected($statusFilter === 'in_stock')>In stock</option>
+                <option value="reorder" @selected($statusFilter === 'reorder')>Low or out of stock</option>
+                <option value="low" @selected($statusFilter === 'low')>Low stock only</option>
+                <option value="out" @selected($statusFilter === 'out')>Out of stock only</option>
+            </select>
+
+            <label for="parts-sort" class="visually-hidden">Sort</label>
+            <select id="parts-sort" name="sort" onchange="this.form.submit()" class="input-box h-9 text-xs w-auto">
+                <option value="code" @selected($sort === 'code')>Sort by SKU</option>
+                <option value="name" @selected($sort === 'name')>Sort by name</option>
+                <option value="stock_asc" @selected($sort === 'stock_asc')>Lowest stock first</option>
+                <option value="stock_desc" @selected($sort === 'stock_desc')>Highest stock first</option>
+                @unless($isTech)
+                    <option value="cost_desc" @selected($sort === 'cost_desc')>Highest cost first</option>
+                @endunless
+                <option value="price_desc" @selected($sort === 'price_desc')>Highest price first</option>
+            </select>
+
+            @if($search !== '' || $categoryFilter !== 'all' || $statusFilter !== 'all' || $sort !== 'code')
+                <a href="{{ route('parts.index', ['reset' => 1]) }}" class="btn btn-q h-9 px-3 text-xs">Clear</a>
+            @endif
+
+            <span class="hint text-xs tabular-nums ml-auto">{{ number_format($parts->total()) }} {{ \Illuminate\Support\Str::plural('part', $parts->total()) }}</span>
+        </form>
 
         <div class="table-scroll-wrap" tabindex="0" role="region" aria-labelledby="parts-table-heading">
-            <table class="shop-table shop-table--wrap-head {{ $isTech ? 'min-w-[820px]' : 'min-w-[1040px]' }}">
+            <table class="shop-table">
                 <thead>
                     <tr>
-                        <th scope="col">SKU / Barcode</th>
-                        <th scope="col">Product</th>
-                        <th scope="col">Category</th>
-                        <th scope="col">Supplier / Location</th>
-                        <th scope="col" class="text-right">Available</th>
-                        <th scope="col" class="text-right">Min Stock</th>
+                        <th scope="col">Part</th>
+                        <th scope="col" class="hidden md:table-cell">Category</th>
+                        <th scope="col" class="hidden lg:table-cell">Location</th>
+                        <th scope="col" class="text-right">Stock</th>
                         @unless($isTech)
-                            <th scope="col" class="text-right">Purchase Cost</th>
+                            <th scope="col" class="text-right hidden lg:table-cell">Cost</th>
                         @endunless
-                        <th scope="col" class="text-right">Selling Price</th>
+                        <th scope="col" class="text-right hidden sm:table-cell">Price</th>
                         <th scope="col">Status</th>
                         @if($canManageParts)
-                            <th scope="col" class="text-right">Actions</th>
+                            <th scope="col" class="text-right hidden sm:table-cell"><span class="visually-hidden">Actions</span></th>
                         @endif
                     </tr>
                 </thead>
                 <tbody>
                     @forelse($parts as $pt)
-                        @php
-                            $ptPayload = $initialPartsMap[$pt->id];
-                        @endphp
-                        <tr :class="lastResult && lastResult.id === {{ $pt->id }} ? 'is-selected' : ''">
-                            <td class="whitespace-nowrap">
-                                <div class="font-mono text-xs font-bold text-[var(--ink-primary)]">{{ $pt->code }}</div>
-                                <div class="font-mono text-[11px] hint mt-0.5">{{ $pt->barcode ?: '—' }}</div>
+                        <tr>
+                            <td class="min-w-[11rem]">
+                                <button type="button"
+                                        class="bg-transparent border-0 p-0 text-left text-sm font-semibold text-[var(--ink-primary)] cursor-pointer hover:underline underline-offset-2 focus-visible:underline"
+                                        @click="openDetail(partsMap[{{ $pt->id }}])">{{ $pt->name }}</button>
+                                <div class="hint text-xs mt-0.5">
+                                    <span class="font-mono">{{ $pt->code }}</span>@if($pt->compatible_model) · {{ $pt->compatible_model }}@endif
+                                </div>
                             </td>
-                            <td class="min-w-[10rem]">
-                                <div class="font-semibold text-sm text-[var(--ink-primary)]">{{ $pt->name }}</div>
-                                @if($pt->compatible_model)
-                                    <div class="hint text-xs mt-0.5">{{ $pt->compatible_model }}</div>
-                                @endif
-                            </td>
-                            <td class="whitespace-nowrap">
-                                <span class="text-xs font-medium px-2 py-0.5 rounded bg-[var(--surface-subtle)] border border-[var(--border-row)] text-[var(--ink-primary)]">
-                                    {{ $pt->category }}
-                                </span>
-                            </td>
-                            <td>
-                                <div class="text-xs font-medium text-[var(--ink-primary)]">{{ $pt->supplier_name ?: '—' }}</div>
-                                <div class="hint text-[11px] mt-0.5">{{ $pt->bin_location ?: 'Unassigned bin' }}</div>
-                            </td>
-                            <td class="text-right tabular-nums font-bold text-sm text-[var(--ink-primary)]"
-                                x-text="partsMap[{{ $pt->id }}] ? partsMap[{{ $pt->id }}].stock_quantity : {{ $pt->stock_quantity }}">
-                                {{ $pt->stock_quantity }}
-                            </td>
-                            <td class="text-right tabular-nums text-xs hint">
-                                {{ $pt->reorder_level }}
+                            <td class="hidden md:table-cell text-xs text-[var(--ink-primary)] whitespace-nowrap">{{ $pt->category }}</td>
+                            <td class="hidden lg:table-cell text-xs hint whitespace-nowrap">{{ $pt->bin_location ?: '—' }}</td>
+                            <td class="text-right whitespace-nowrap">
+                                <span class="tabular-nums font-bold text-sm text-[var(--ink-primary)]"
+                                      x-text="partsMap[{{ $pt->id }}] ? partsMap[{{ $pt->id }}].stock_quantity : {{ $pt->stock_quantity }}">{{ $pt->stock_quantity }}</span>
+                                <div class="hint text-[11px] tabular-nums">min {{ $pt->reorder_level }}</div>
                             </td>
                             @unless($isTech)
-                                <td class="text-right tabular-nums text-xs text-[var(--ink-muted)] whitespace-nowrap">
-                                    ₱{{ number_format((float) $pt->cost_price, 2) }}
-                                </td>
+                                <td class="text-right hidden lg:table-cell tabular-nums text-xs text-[var(--ink-muted)] whitespace-nowrap">₱{{ number_format((float) $pt->cost_price, 2) }}</td>
                             @endunless
-                            <td class="text-right tabular-nums text-sm font-semibold text-[var(--ink-primary)] whitespace-nowrap">
-                                ₱{{ number_format((float) $pt->unit_price, 2) }}
-                                @unless($isTech)
-                                    @php
-                                        $markupVal = $pt->effectiveMarkupPercent();
-                                        $markupLabel = rtrim(rtrim(number_format($markupVal, 2), '0'), '.');
-                                    @endphp
-                                    <div class="hint text-[11px] font-normal">
-                                        {{ $pt->is_price_overridden ? 'Override' : "+{$markupLabel}%" }}
-                                    </div>
-                                @endunless
-                            </td>
+                            <td class="text-right hidden sm:table-cell tabular-nums text-sm font-semibold text-[var(--ink-primary)] whitespace-nowrap">₱{{ number_format((float) $pt->unit_price, 2) }}</td>
                             <td class="whitespace-nowrap">
                                 <span :class="partsMap[{{ $pt->id }}] ? partsMap[{{ $pt->id }}].chip_class : '{{ $pt->chipClass() }}'"
                                       x-text="partsMap[{{ $pt->id }}] ? partsMap[{{ $pt->id }}].status_label : '{{ $pt->statusLabel() }}'">
@@ -465,13 +333,13 @@
                                 </span>
                             </td>
                             @if($canManageParts)
-                                <td class="text-right whitespace-nowrap">
-                                    <div class="flex items-center justify-end gap-1.5 whitespace-nowrap">
+                                <td class="text-right whitespace-nowrap hidden sm:table-cell">
+                                    <div class="flex items-center justify-end gap-1.5">
                                         @if($pt->isLowStock() || $pt->reorder_requested)
                                             @include('partials.part-reorder-action', ['part' => $pt])
                                         @endif
                                         <x-icon-button icon="pencil" label="Edit {{ $pt->name }}" tip="Edit"
-                                                       x-on:click="openEdit({{ Js::from($ptPayload) }})" />
+                                                       x-on:click="openEdit({{ Js::from($initialPartsMap[$pt->id]) }})" />
                                         <x-icon-button icon="trash-2" label="Delete {{ $pt->name }}" tip="Delete" danger
                                                        x-on:click="openDeletePart({{ Js::from(route('parts.destroy', $pt)) }}, {{ Js::from($pt->name) }})" />
                                     </div>
@@ -480,9 +348,12 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ ($isTech ? 8 : 9) + ($canManageParts ? 1 : 0) }}" class="p-0">
-                                <x-empty-state icon="package" title="No parts match your current filters" description="Try clearing your search or switching the category or stock status filter.">
-                                    <a href="{{ route('parts.index', ['reset' => 1]) }}" class="btn btn-q h-9 px-3.5 text-xs">Reset filters</a>
+                            <td colspan="{{ ($isTech ? 5 : 6) + ($canManageParts ? 1 : 0) }}" class="p-0">
+                                <x-empty-state icon="package" title="No parts found" description="Try another search, or clear the filters.">
+                                    @if($canManageParts && $searchLooksLikeCode)
+                                        <button type="button" class="btn btn-p h-9 px-3.5 text-xs" @click="openAdd(@js($search))">Add part with barcode {{ $search }}</button>
+                                    @endif
+                                    <a href="{{ route('parts.index', ['reset' => 1]) }}" class="btn btn-q h-9 px-3.5 text-xs">Clear filters</a>
                                 </x-empty-state>
                             </td>
                         </tr>
@@ -491,12 +362,9 @@
             </table>
         </div>
 
-        {{-- PAGINATION BAR --}}
         @if($parts->hasPages())
             <div class="px-4 py-3 border-t border-[var(--border-row)] flex flex-wrap items-center justify-between gap-3 text-xs">
-                <span class="hint tabular-nums">
-                    Showing {{ $parts->firstItem() }}–{{ $parts->lastItem() }} of {{ $parts->total() }} parts
-                </span>
+                <span class="hint tabular-nums">{{ $parts->firstItem() }}–{{ $parts->lastItem() }} of {{ $parts->total() }}</span>
                 <div class="flex items-center gap-1.5">
                     @if($parts->onFirstPage())
                         <span class="sb h-8 px-3 opacity-50 pointer-events-none">Previous</span>
@@ -514,60 +382,56 @@
         @endif
     </section>
 
-    <dl class="m-0 flex flex-wrap gap-x-5 gap-y-2 border-y border-[var(--border-row)] py-3 text-sm" aria-label="Inventory summary">
-        <div class="flex gap-1.5"><dt class="hint">Tracked parts</dt><dd class="m-0 font-semibold tabular-nums" x-text="summary.total_tracked">{{ $totalTracked }}</dd></div>
-        <div class="flex gap-1.5"><dt class="hint">Units on hand</dt><dd class="m-0 font-semibold tabular-nums" x-text="summary.total_units">{{ $totalUnits }}</dd></div>
-        <div class="flex gap-1.5"><dt><a class="lk" href="{{ route('parts.index', ['status' => 'low']) }}">Low stock</a></dt><dd class="m-0 font-semibold tabular-nums" x-text="Math.max(0, summary.low_count - summary.out_count)">{{ max(0, $lowCount - $outCount) }}</dd></div>
-        <div class="flex gap-1.5"><dt><a class="lk" href="{{ route('parts.index', ['status' => 'out']) }}">Out of stock</a></dt><dd class="m-0 font-semibold tabular-nums" x-text="summary.out_count">{{ $outCount }}</dd></div>
-        @unless($isTech)
-            <div class="flex gap-1.5"><dt class="hint">Cost valuation</dt><dd class="m-0 font-semibold tabular-nums" x-text="formatCurrency(summary.valuation)">₱{{ number_format($costValuation, 2) }}</dd></div>
-        @endunless
-    </dl>
-
-    {{-- RECENT STOCK MOVEMENTS LEDGER --}}
+    {{-- RECENT STOCK MOVEMENTS --}}
     <section class="panel no-print" aria-labelledby="parts-usage-heading">
         <div class="ph">
-            <h2 id="parts-usage-heading" class="hd text-base m-0 text-[var(--ink-primary)]">Recent Stock Movements</h2>
-            <span class="hint text-xs">Immutable audit ledger</span>
+            <h2 id="parts-usage-heading" class="hd text-base m-0 text-[var(--ink-primary)]">Recent stock changes</h2>
         </div>
         <div class="table-scroll-wrap" tabindex="0" role="region" aria-labelledby="parts-usage-heading">
-            <table class="shop-table min-w-[760px]">
+            <table class="shop-table">
                 <thead>
                     <tr>
-                        <th scope="col">Date</th>
-                        <th scope="col">Operation</th>
+                        <th scope="col">When</th>
                         <th scope="col">Part</th>
+                        <th scope="col" class="hidden sm:table-cell">Change</th>
                         <th scope="col" class="text-right">Qty</th>
-                        <th scope="col">Balance</th>
-                        <th scope="col">Reason / Ticket</th>
-                        <th scope="col">User</th>
+                        <th scope="col" class="hidden md:table-cell">Stock</th>
+                        <th scope="col" class="hidden lg:table-cell">Reason</th>
+                        <th scope="col" class="hidden md:table-cell">By</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse($usageHistory as $usage)
                         <tr>
                             <td class="hint text-xs whitespace-nowrap tabular-nums">{{ $usage->created_at?->format('M j, g:i A') }}</td>
-                            <td class="text-xs font-semibold whitespace-nowrap text-[var(--ink-primary)]">{{ $usage->typeLabel() }}</td>
-                            <td class="text-xs font-medium text-[var(--ink-primary)]">{{ $usage->part_name }}</td>
+                            <td class="text-xs font-medium text-[var(--ink-primary)]">
+                                {{ $usage->part_name }}
+                                <span class="block sm:hidden hint text-[11px] font-normal">{{ $usage->typeLabel() }}</span>
+                            </td>
+                            <td class="hidden sm:table-cell text-xs whitespace-nowrap text-[var(--ink-primary)]">{{ $usage->typeLabel() }}</td>
                             <td class="text-right tabular-nums font-semibold text-xs">{{ $usage->quantity }}</td>
-                            <td class="tabular-nums text-xs hint whitespace-nowrap">
+                            <td class="hidden md:table-cell tabular-nums text-xs hint whitespace-nowrap">
                                 @if($usage->balance_before !== null && $usage->balance_after !== null)
                                     {{ $usage->balance_before }} &rarr; <strong class="text-[var(--ink-primary)]">{{ $usage->balance_after }}</strong>
                                 @else
                                     —
                                 @endif
                             </td>
-                            <td class="text-xs">
-                                {{ $usage->reason ?? '—' }}
-                                @if($usage->ticket_number)
-                                    <span class="font-mono font-semibold text-[var(--link-amber)] ml-1">{{ $usage->ticket_number }}</span>
+                            <td class="hidden lg:table-cell text-xs">
+                                @if($usage->reason || $usage->ticket_number)
+                                    {{ $usage->reason }}
+                                    @if($usage->ticket_number)
+                                        <span class="font-mono font-semibold text-[var(--link-amber)] {{ $usage->reason ? 'ml-1' : '' }}">{{ $usage->ticket_number }}</span>
+                                    @endif
+                                @else
+                                    <span class="hint">—</span>
                                 @endif
                             </td>
-                            <td class="hint text-xs whitespace-nowrap">{{ $usage->user?->name ?? 'System' }}</td>
+                            <td class="hidden md:table-cell hint text-xs whitespace-nowrap">{{ $usage->user?->name ?? 'System' }}</td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="p-6 text-center hint text-xs">No stock movements recorded yet.</td>
+                            <td colspan="7" class="p-6 text-center hint text-xs">No stock changes yet.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -575,7 +439,7 @@
         </div>
     </section>
 
-    {{-- DEDICATED OPERATION MODAL (RECEIVE / REPAIR / DAMAGED / RETURN / ADJUST WITH REVIEW -> CONFIRM) --}}
+    {{-- STOCK OPERATION MODAL (RECEIVE / ADJUST / DAMAGED, WITH REVIEW -> CONFIRM) --}}
     <dialog x-modal="opModal"
             @close="opModal = false"
             closedby="any"
@@ -583,11 +447,8 @@
             class="shop-dialog border-t-4 border-t-[#F5A623]">
         <div class="p-6 flex flex-col gap-4" x-show="opPart">
             <div class="flex items-start justify-between gap-3">
-                <div>
-                    <span class="hint text-[11px] font-semibold uppercase tracking-wider" x-text="opStep === 'form' ? 'Step 1 of 2 · Enter Details' : 'Step 2 of 2 · Review & Confirm'"></span>
-                    <h2 id="op-modal-title" class="hd text-xl leading-tight m-0 mt-0.5 text-[var(--ink-primary)]" x-text="opTitle()"></h2>
-                </div>
-                <button type="button" class="sb h-8 w-8 p-0" @click="opModal = false" aria-label="Close modal">&times;</button>
+                <h2 id="op-modal-title" class="hd text-xl leading-tight m-0 text-[var(--ink-primary)]" x-text="opStep === 'form' ? opTitle() : 'Check and save'"></h2>
+                <button type="button" class="sb h-8 w-8 p-0" @click="opModal = false" aria-label="Close"><x-icon name="x" class="w-4 h-4" /></button>
             </div>
 
             <div class="p-3 rounded-md bg-[var(--surface-subtle)] border border-[var(--border-row)] flex items-center justify-between gap-3 text-xs">
@@ -596,7 +457,7 @@
                     <div class="hint font-mono" x-text="opPart?.code + (opPart?.barcode ? ' · ' + opPart.barcode : '')"></div>
                 </div>
                 <div class="text-right shrink-0">
-                    <span class="hint block">Current stock</span>
+                    <span class="hint block">In stock now</span>
                     <strong class="text-sm tabular-nums text-[var(--ink-primary)]" x-text="opPart?.stock_quantity"></strong>
                 </div>
             </div>
@@ -605,12 +466,7 @@
 
             <form :action="opFormAction()" method="POST" class="flex flex-col gap-3.5">
                 @csrf
-                <template x-if="opType !== 'repair'">
-                    <input type="hidden" name="type" :value="opBackendType()">
-                </template>
-                <template x-if="opType === 'repair'">
-                    <input type="hidden" name="part_id" :value="opPart?.id">
-                </template>
+                <input type="hidden" name="type" :value="opBackendType()">
 
                 {{-- STEP 1: OPERATION-SPECIFIC FIELDS --}}
                 <div x-show="opStep === 'form'" class="flex flex-col gap-3">
@@ -620,13 +476,17 @@
                                 <label for="op-supplier">Supplier</label>
                                 <input id="op-supplier" name="supplier_name" type="text" list="parts-supplier-options" x-model="opSupplier" class="input-box" placeholder="Supplier name" required>
                             </div>
+                            <div class="fld">
+                                <label for="op-receipt-reference">Delivery receipt no.</label>
+                                <input id="op-receipt-reference" name="receipt_reference" x-model="opReceiptReference" type="text" class="input-box" maxlength="100" required>
+                            </div>
                             <div class="grid grid-cols-3 gap-2.5">
                                 <div class="fld">
                                     <label for="op-qty-r">Quantity</label>
                                     <input id="op-qty-r" name="quantity" type="number" min="1" max="999" x-model.number="opQty" class="input-box tabular-nums" required>
                                 </div>
                                 <div class="fld">
-                                    <label for="op-cost">Purchase Cost (₱)</label>
+                                    <label for="op-cost">Unit cost (₱)</label>
                                     <input id="op-cost" name="unit_cost" type="number" step="0.01" min="0" x-model.number="opUnitCost" class="input-box tabular-nums" required>
                                 </div>
                                 <div class="fld">
@@ -635,12 +495,8 @@
                                 </div>
                             </div>
                             <div class="p-3 rounded-md bg-[var(--surface-subtle)] border border-[var(--border-row)] text-xs flex flex-wrap justify-between gap-2">
-                                <span>New Selling Price: <strong class="tabular-nums text-[var(--ink-primary)]" x-text="formatCurrency(opReceiveSellingPrice())"></strong></span>
-                                <span>Total Purchase Cost: <strong class="tabular-nums text-[var(--ink-primary)]" x-text="formatCurrency(opReceiveTotalCost())"></strong></span>
-                            </div>
-                            <div class="fld">
-                                <label for="op-receipt-reference">Supplier delivery reference</label>
-                                <input id="op-receipt-reference" name="receipt_reference" x-model="opReceiptReference" type="text" class="input-box" maxlength="100" required>
+                                <span>New selling price: <strong class="tabular-nums text-[var(--ink-primary)]" x-text="formatCurrency(opReceiveSellingPrice())"></strong></span>
+                                <span>Total cost: <strong class="tabular-nums text-[var(--ink-primary)]" x-text="formatCurrency(opReceiveTotalCost())"></strong></span>
                             </div>
                             <div class="fld">
                                 <label for="op-notes-r">Notes (optional)</label>
@@ -649,52 +505,19 @@
                         </div>
                     </template>
 
-                    <template x-if="opType === 'repair'">
-                        <div class="flex flex-col gap-3">
-                            <input type="hidden" name="operation_key" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
-                            <div class="fld">
-                                <label for="op-ticket">Active Approved Repair Ticket</label>
-                                <select id="op-ticket" x-model="opTicketId" class="input-box" required>
-                                    <option value="">Select repair ticket…</option>
-                                    @foreach($activeRepairTickets as $rt)
-                                        <option value="{{ $rt->ticket_number }}">{{ $rt->ticket_number }} — {{ $rt->device?->brand_model ?? 'Device' }} ({{ $rt->customer?->name }})</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <x-part-usage-purpose prefix="op" />
-                            <div class="fld w-32">
-                                <label for="op-qty-rep">Quantity</label>
-                                <input id="op-qty-rep" name="quantity" type="number" min="1" max="50" x-model.number="opQty" class="input-box tabular-nums" required>
-                            </div>
-                        </div>
-                    </template>
-
                     <template x-if="opType === 'damaged'">
                         <div class="flex flex-col gap-3">
                             <div class="fld w-32">
-                                <label for="op-qty-d">Damaged Qty</label>
+                                <label for="op-qty-d">Quantity</label>
                                 <input id="op-qty-d" name="quantity" type="number" min="1" max="999" x-model.number="opQty" class="input-box tabular-nums" required>
                             </div>
                             <div class="fld">
-                                <label for="op-reason-d">Damage / Defect Reason</label>
+                                <label for="op-reason-d">What is wrong with it</label>
                                 <input id="op-reason-d" name="reason" type="text" x-model="opReason" class="input-box" placeholder="e.g. DOA screen, cracked flex cable, swollen battery" required>
                             </div>
                             <div class="fld">
                                 <label for="op-notes-d">Notes (optional)</label>
-                                <input id="op-notes-d" name="notes" type="text" x-model="opNotes" class="input-box" placeholder="Supplier RMA or technician notes">
-                            </div>
-                        </div>
-                    </template>
-
-                    <template x-if="opType === 'return'">
-                        <div class="flex flex-col gap-3">
-                            <div class="fld w-32">
-                                <label for="op-qty-ret">Returned Qty</label>
-                                <input id="op-qty-ret" name="quantity" type="number" min="1" max="999" x-model.number="opQty" class="input-box tabular-nums" required>
-                            </div>
-                            <div class="fld">
-                                <label for="op-reason-ret">Return Reason</label>
-                                <input id="op-reason-ret" name="reason" type="text" x-model="opReason" class="input-box" placeholder="e.g. Unused part returned from bench / wrong model pulled" required>
+                                <input id="op-notes-d" name="notes" type="text" x-model="opNotes" class="input-box" placeholder="e.g. Returned to supplier">
                             </div>
                         </div>
                     </template>
@@ -703,10 +526,10 @@
                         <div class="flex flex-col gap-3">
                             <div class="grid grid-cols-2 gap-3">
                                 <div class="fld">
-                                    <label for="op-dir">Adjustment Type</label>
+                                    <label for="op-dir">Add or remove</label>
                                     <select id="op-dir" name="direction" x-model="opDirection" class="input-box">
-                                        <option value="in">Add stock (+)</option>
-                                        <option value="out">Deduct stock (−)</option>
+                                        <option value="in">Add to stock</option>
+                                        <option value="out">Remove from stock</option>
                                     </select>
                                 </div>
                                 <div class="fld">
@@ -715,46 +538,46 @@
                                 </div>
                             </div>
                             <div class="fld">
-                                <label for="op-reason-a">Adjustment Reason</label>
+                                <label for="op-reason-a">Reason</label>
                                 <input id="op-reason-a" name="reason" type="text" x-model="opReason" class="input-box" placeholder="e.g. Shelf recount correction" required>
                             </div>
                             <div class="fld">
-                                <label for="op-notes-a">Audit Notes (optional)</label>
-                                <input id="op-notes-a" name="notes" type="text" x-model="opNotes" class="input-box" placeholder="Additional context for audit log">
+                                <label for="op-notes-a">Notes (optional)</label>
+                                <input id="op-notes-a" name="notes" type="text" x-model="opNotes" class="input-box" placeholder="Anything the next person should know">
                             </div>
                         </div>
                     </template>
 
                     <div class="flex justify-end gap-2 pt-2">
                         <button type="button" class="btn btn-q h-9 px-4 text-xs" @click="opModal = false">Cancel</button>
-                        <button type="button" class="btn btn-p h-9 px-4 text-xs" @click="if ($el.form.reportValidity()) advanceToConfirm()">Review &amp; Continue</button>
+                        <button type="button" class="btn btn-p h-9 px-4 text-xs" @click="if ($el.form.reportValidity()) advanceToConfirm()">Continue</button>
                     </div>
                 </div>
 
                 {{-- STEP 2: FINAL CONFIRMATION --}}
                 <div x-show="opStep === 'confirm'" x-cloak class="flex flex-col gap-3.5">
                     <div class="p-4 rounded-md bg-[var(--surface-subtle)] border border-[var(--border-panel)] flex flex-col gap-2 text-xs">
-                        <div class="flex justify-between"><span class="hint">Operation</span><strong class="text-[var(--ink-primary)]" x-text="opTitle()"></strong></div>
+                        <div class="flex justify-between"><span class="hint">Action</span><strong class="text-[var(--ink-primary)]" x-text="opTitle()"></strong></div>
                         <div class="flex justify-between"><span class="hint">Quantity</span><strong class="tabular-nums text-[var(--ink-primary)]" x-text="opQty"></strong></div>
-                        <div class="flex justify-between"><span class="hint">Stock Balance</span><strong class="tabular-nums text-[var(--ink-primary)]" x-text="(opPart?.stock_quantity ?? 0) + ' → ' + opPredictedStock()"></strong></div>
+                        <div class="flex justify-between"><span class="hint">Stock</span><strong class="tabular-nums text-[var(--ink-primary)]" x-text="(opPart?.stock_quantity ?? 0) + ' → ' + opPredictedStock()"></strong></div>
                         <template x-if="opReason">
                             <div class="flex justify-between gap-4"><span class="hint">Reason</span><strong class="text-[var(--ink-primary)] text-right" x-text="opReason"></strong></div>
                         </template>
                         <template x-if="opType === 'receive'">
-                            <div class="flex justify-between"><span class="hint">New Selling Price</span><strong class="tabular-nums text-[var(--ink-primary)]" x-text="formatCurrency(opReceiveSellingPrice())"></strong></div>
+                            <div class="flex justify-between"><span class="hint">New selling price</span><strong class="tabular-nums text-[var(--ink-primary)]" x-text="formatCurrency(opReceiveSellingPrice())"></strong></div>
                         </template>
                     </div>
 
                     <div class="flex justify-end gap-2 pt-1">
                         <button type="button" class="btn btn-q h-9 px-4 text-xs" @click="opStep = 'form'">Back</button>
-                        <button type="submit" class="btn btn-p h-9 px-4 text-xs">Confirm &amp; Save</button>
+                        <button type="submit" class="btn btn-p h-9 px-4 text-xs">Save</button>
                     </div>
                 </div>
             </form>
         </div>
     </dialog>
 
-    {{-- VIEW PRODUCT DETAILS MODAL --}}
+    {{-- PART DIALOG: opened from a row or an exact scan. The one place for a part's stock actions. --}}
     <dialog x-modal="detailModal"
             @close="detailModal = false"
             closedby="any"
@@ -762,26 +585,37 @@
             class="shop-dialog border-t-4 border-t-[#F5A623]">
         <div class="p-6 flex flex-col gap-4" x-show="detailPart">
             <div class="flex items-start justify-between gap-3">
-                <div>
+                <div class="min-w-0">
                     <span class="font-mono text-xs hint" x-text="detailPart?.code + (detailPart?.barcode ? ' · ' + detailPart.barcode : '')"></span>
                     <h2 id="detail-modal-title" class="hd text-xl m-0 mt-0.5 text-[var(--ink-primary)]" x-text="detailPart?.name"></h2>
                 </div>
-                <button type="button" class="sb h-8 w-8 p-0" @click="detailModal = false" aria-label="Close details">&times;</button>
+                <button type="button" class="sb h-8 w-8 p-0" @click="detailModal = false" aria-label="Close"><x-icon name="x" class="w-4 h-4" /></button>
             </div>
-            <dl class="grid grid-cols-2 gap-3 text-xs m-0 p-4 rounded-md bg-[var(--surface-subtle)] border border-[var(--border-row)]">
-                <div><dt class="hint">Category</dt><dd class="m-0 font-semibold text-[var(--ink-primary)]" x-text="detailPart?.category"></dd></div>
-                <div><dt class="hint">Status</dt><dd class="m-0 font-semibold text-[var(--ink-primary)]" x-text="detailPart?.status_label"></dd></div>
-                <div><dt class="hint">Available Stock</dt><dd class="m-0 font-bold tabular-nums text-[var(--ink-primary)]" x-text="detailPart?.stock_quantity + ' (Min ' + detailPart?.reorder_level + ')'"></dd></div>
-                <div><dt class="hint">Storage Location</dt><dd class="m-0 font-medium text-[var(--ink-primary)]" x-text="detailPart?.bin_location || 'Unassigned'"></dd></div>
+            <dl class="grid grid-cols-2 gap-3 text-xs m-0">
+                <div><dt class="hint">In stock</dt><dd class="m-0 font-bold tabular-nums text-sm text-[var(--ink-primary)]"><span x-text="detailPart?.stock_quantity"></span> <span :class="detailPart?.chip_class" x-text="detailPart?.status_label"></span></dd></div>
+                <div><dt class="hint">Minimum stock</dt><dd class="m-0 font-medium tabular-nums text-[var(--ink-primary)]" x-text="detailPart?.reorder_level"></dd></div>
+                <div><dt class="hint">Shelf location</dt><dd class="m-0 font-medium text-[var(--ink-primary)]" x-text="detailPart?.bin_location || 'Unassigned'"></dd></div>
+                <div><dt class="hint">Category</dt><dd class="m-0 font-medium text-[var(--ink-primary)]" x-text="detailPart?.category"></dd></div>
+                <div><dt class="hint">Fits</dt><dd class="m-0 font-medium text-[var(--ink-primary)]" x-text="detailPart?.compatible_model || 'General'"></dd></div>
                 <div><dt class="hint">Supplier</dt><dd class="m-0 font-medium text-[var(--ink-primary)]" x-text="detailPart?.supplier_name || '—'"></dd></div>
-                <div><dt class="hint">Compatible Model</dt><dd class="m-0 font-medium text-[var(--ink-primary)]" x-text="detailPart?.compatible_model || 'General'"></dd></div>
                 @unless($isTech)
-                    <div><dt class="hint">Purchase Cost</dt><dd class="m-0 font-semibold tabular-nums text-[var(--ink-primary)]" x-text="formatCurrency(detailPart?.cost_price)"></dd></div>
+                    <div><dt class="hint">Purchase cost</dt><dd class="m-0 font-medium tabular-nums text-[var(--ink-primary)]" x-text="formatCurrency(detailPart?.cost_price)"></dd></div>
                 @endunless
-                <div><dt class="hint">Selling Price</dt><dd class="m-0 font-bold tabular-nums text-[var(--ink-primary)]" x-text="formatCurrency(detailPart?.unit_price)"></dd></div>
+                <div><dt class="hint">Selling price</dt><dd class="m-0 font-bold tabular-nums text-[var(--ink-primary)]" x-text="formatCurrency(detailPart?.unit_price)"></dd></div>
             </dl>
-            <div class="flex justify-end gap-2">
-                <button type="button" class="btn btn-q h-9 px-4 text-xs" @click="detailModal = false">Close</button>
+            <div class="flex flex-wrap items-center gap-2 pt-4 border-t border-[var(--border-row)]">
+                @if($canManageParts)
+                    <button type="button" class="btn btn-p h-9 px-3.5 text-xs" @click="openOperation('receive', detailPart)">Receive stock</button>
+                    <button type="button" class="btn btn-q h-9 px-3 text-xs" @click="openOperation('adjust', detailPart)">Adjust</button>
+                    <button type="button" class="btn btn-q h-9 px-3 text-xs text-[var(--status-danger-fg)]" @click="openOperation('damaged', detailPart)">Mark damaged</button>
+                @endif
+                <div class="flex items-center gap-2 sm:ml-auto">
+                    <button type="button" class="btn btn-q h-9 px-3 text-xs" @click="openHistory(detailPart)">History</button>
+                    @if($canManageParts)
+                        <button type="button" class="btn btn-q h-9 px-3 text-xs" @click="openLabels(detailPart.id)">Label</button>
+                        <button type="button" class="btn btn-q h-9 px-3 text-xs" @click="openEdit(detailPart)">Edit</button>
+                    @endif
+                </div>
             </div>
         </div>
     </dialog>
@@ -794,43 +628,50 @@
             class="shop-dialog shop-dialog--wide border-t-4 border-t-[#F5A623]">
         <div class="p-6 flex flex-col gap-4" x-show="historyPart">
             <div class="flex items-start justify-between gap-3">
-                <div>
-                    <span class="hint text-xs font-mono" x-text="historyPart?.code"></span>
-                    <h2 id="history-modal-title" class="hd text-xl m-0 mt-0.5 text-[var(--ink-primary)]" x-text="'Movement History — ' + (historyPart?.name || '')"></h2>
+                <div class="min-w-0">
+                    <h2 id="history-modal-title" class="hd text-xl m-0 text-[var(--ink-primary)]" x-text="historyPart?.name"></h2>
+                    <p class="hint text-xs m-0 mt-0.5">Stock history · <span class="font-mono" x-text="historyPart?.code"></span></p>
                 </div>
-                <button type="button" class="sb h-8 w-8 p-0" @click="historyModal = false" aria-label="Close history">&times;</button>
+                <button type="button" class="sb h-8 w-8 p-0" @click="historyModal = false" aria-label="Close"><x-icon name="x" class="w-4 h-4" /></button>
             </div>
             <div class="table-scroll-wrap">
                 <table class="shop-table min-w-[540px]">
                     <thead>
                         <tr>
-                            <th scope="col">Date</th>
-                            <th scope="col">Operation</th>
+                            <th scope="col">When</th>
+                            <th scope="col">Change</th>
                             <th scope="col" class="text-right">Qty</th>
-                            <th scope="col">Balance</th>
+                            <th scope="col">Stock</th>
                             <th scope="col">Reason</th>
-                            <th scope="col">User</th>
+                            <th scope="col">By</th>
                         </tr>
                     </thead>
                     <tbody>
-                        <template x-if="!(partMovementsMap[historyPart?.id] || []).length">
-                            <tr><td colspan="6" class="p-5 text-center hint text-xs">No recorded stock movements for this part yet.</td></tr>
+                        <template x-if="historyLoading">
+                            <tr><td colspan="6" class="p-5 text-center hint text-xs" role="status">Loading…</td></tr>
                         </template>
-                        <template x-for="(mv, i) in (partMovementsMap[historyPart?.id] || [])" :key="i">
+                        <template x-if="!historyLoading && historyError">
+                            <tr><td colspan="6" class="p-5 text-center text-xs text-[var(--status-danger-fg)]" role="alert" x-text="historyError"></td></tr>
+                        </template>
+                        <template x-if="!historyLoading && !historyError && !historyMovements.length">
+                            <tr><td colspan="6" class="p-5 text-center hint text-xs">No stock changes for this part yet.</td></tr>
+                        </template>
+                        <template x-for="(mv, i) in historyMovements" :key="i">
                             <tr>
                                 <td class="hint text-xs whitespace-nowrap tabular-nums" x-text="mv.when"></td>
-                                <td class="text-xs font-semibold" x-text="mv.type"></td>
+                                <td class="text-xs" x-text="mv.type"></td>
                                 <td class="text-right tabular-nums text-xs font-semibold" x-text="mv.qty"></td>
                                 <td class="text-xs tabular-nums hint" x-text="(mv.before !== null && mv.after !== null) ? (mv.before + ' → ' + mv.after) : '—'"></td>
-                                <td class="text-xs" x-text="mv.reason + (mv.ticket ? ' (' + mv.ticket + ')' : '')"></td>
+                                <td class="text-xs" x-text="[mv.reason, mv.ticket].filter(Boolean).join(' · ') || '—'"></td>
                                 <td class="hint text-xs" x-text="mv.user"></td>
                             </tr>
                         </template>
                     </tbody>
                 </table>
             </div>
-            <div class="flex justify-end">
-                <button type="button" class="btn btn-q h-9 px-4 text-xs" @click="historyModal = false">Close</button>
+            <div class="flex items-center justify-between gap-3">
+                <p class="hint text-xs m-0" x-show="historyHasMore">Showing the latest 25 changes.</p>
+                <button type="button" class="btn btn-q h-9 px-4 text-xs ml-auto" @click="historyModal = false">Close</button>
             </div>
         </div>
     </dialog>
@@ -843,50 +684,50 @@
                 aria-labelledby="part-modal-title"
                 class="shop-dialog border-t-4 border-t-[#F5A623]">
             <div class="p-6 flex flex-col gap-3.5">
-                <h2 id="part-modal-title" class="hd text-2xl leading-tight m-0 text-[var(--ink-primary)]" x-text="editPart ? 'Edit Product' : 'Add Product'"></h2>
+                <h2 id="part-modal-title" class="hd text-xl leading-tight m-0 text-[var(--ink-primary)]" x-text="editPart ? 'Edit part' : 'Add part'"></h2>
                 <form :action="editPart ? `/parts/${editPart.id}` : '{{ route('parts.store') }}'" method="POST" class="flex flex-col gap-3.5">
                     @csrf
                     <template x-if="editPart"><input type="hidden" name="_method" value="PATCH"></template>
 
                     <div class="fld">
-                        <label for="f-pcat">Category</label>
-                        <select id="f-pcat" name="category" x-model="draftCategory" class="input-box" required>
-                            @foreach($categories as $catOption)
-                                <option value="{{ $catOption }}">{{ $catOption }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    <div class="fld">
-                        <label for="f-pn">Product name</label>
+                        <label for="f-pn">Part name</label>
                         <input class="input-box" id="f-pn" name="name" type="text" :value="editPart ? editPart.name : ''" placeholder="e.g. Battery iPhone 13 or LCD Samsung A54 OLED" required>
                     </div>
 
-                    <div class="flex gap-3 flex-wrap">
-                        <div class="fld flex-[1_1_200px]">
-                            <label for="f-pm">Compatible device / model</label>
-                            <input class="input-box" id="f-pm" name="compatible_model" type="text" :value="editPart ? (editPart.compatible_model || '') : ''" placeholder="e.g. iPhone 13 / A2633">
+                    <div class="fld">
+                        <label for="f-pm">Fits which device</label>
+                        <input class="input-box" id="f-pm" name="compatible_model" type="text" :value="editPart ? (editPart.compatible_model || '') : ''" placeholder="e.g. iPhone 13 / A2633">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="fld">
+                            <label for="f-pcat">Category</label>
+                            <select id="f-pcat" name="category" x-model="draftCategory" class="input-box" required>
+                                @foreach($categories as $catOption)
+                                    <option value="{{ $catOption }}">{{ $catOption }}</option>
+                                @endforeach
+                            </select>
                         </div>
-                        <div class="fld flex-[0_1_140px]">
-                            <label for="f-pb">Storage location</label>
+                        <div class="fld">
+                            <label for="f-pb">Shelf location</label>
                             <input class="input-box" id="f-pb" name="bin_location" type="text" :value="editPart ? (editPart.bin_location || '') : ''" placeholder="e.g. Rack B-02">
                         </div>
                     </div>
 
                     <div class="flex gap-3 flex-wrap">
                         <div class="fld flex-[1_1_160px]">
-                            <label for="f-pc">SKU (blank to auto-generate)</label>
-                            <input class="input-box font-mono" id="f-pc" name="code" type="text" x-model="draftCode" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. P-011">
+                            <label for="f-pc">SKU</label>
+                            <input class="input-box font-mono" id="f-pc" name="code" type="text" x-model="draftCode" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="Leave blank to auto-fill">
                         </div>
                         <div class="fld flex-[1_1_180px]">
-                            <label for="f-pbc">Barcode (EAN / UPC / Code 128)</label>
+                            <label for="f-pbc">Barcode</label>
                             <input class="input-box font-mono" id="f-pbc" name="barcode" type="text" x-model="draftBarcode" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="Scan or type barcode">
                         </div>
                     </div>
 
                     <div class="fld">
                         <label for="f-ps">Supplier</label>
-                        <input class="input-box" id="f-ps" name="supplier_name" type="text" list="parts-supplier-options" :value="editPart ? (editPart.supplier_name || '') : ''" placeholder="Select or type supplier name">
+                        <input class="input-box" id="f-ps" name="supplier_name" type="text" list="parts-supplier-options" :value="editPart ? (editPart.supplier_name || '') : ''" placeholder="Pick or type a supplier">
                         <datalist id="parts-supplier-options">
                             @foreach($supplierNames as $supplierOption)
                                 <option value="{{ $supplierOption }}"></option>
@@ -897,16 +738,16 @@
                     {{-- PRICING & MARKUP SECTION --}}
                     <div class="p-3.5 rounded-md bg-[var(--surface-subtle)] border border-[var(--border-row)] flex flex-col gap-3">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-xs font-semibold text-[var(--ink-primary)]">Markup &amp; Pricing</span>
+                            <span class="text-xs font-semibold text-[var(--ink-primary)]">Pricing</span>
                             <label class="flex items-center gap-1.5 text-xs font-medium cursor-pointer select-none text-[var(--ink-muted)]">
                                 <input type="checkbox" name="is_price_overridden" value="1" x-model="draftPriceOverridden" @change="if (draftPriceOverridden && !draftOverridePrice) draftOverridePrice = calculatedSellingPrice()" class="w-4 h-4 accent-[#F5A623]">
-                                Manual price override
+                                Set price manually
                             </label>
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                             <div class="fld">
-                                <label for="f-pcost">Purchase Cost (₱)</label>
+                                <label for="f-pcost">Cost (₱)</label>
                                 <input class="input-box tabular-nums" id="f-pcost" name="cost_price" type="number" step="0.01" min="0" x-model.number="draftCostPrice" required>
                             </div>
                             <div class="fld">
@@ -914,7 +755,7 @@
                                 <input class="input-box tabular-nums" id="f-pmarkup" name="markup_percent" type="number" step="0.01" min="0" max="500" x-model.number="draftMarkupPercent" required>
                             </div>
                             <div class="fld">
-                                <label for="f-pp" x-text="draftPriceOverridden ? 'Selling Price (Override ₱)' : 'Selling Price (Auto)'">Selling Price (Auto)</label>
+                                <label for="f-pp" x-text="draftPriceOverridden ? 'Selling price (₱)' : 'Selling price'">Selling price</label>
                                 <template x-if="!draftPriceOverridden">
                                     <input class="input-box tabular-nums font-bold bg-[var(--surface-panel)]" id="f-pp" type="text" :value="formatCurrency(calculatedSellingPrice())" readonly tabindex="-1">
                                 </template>
@@ -926,19 +767,19 @@
                         </div>
 
                         <div class="flex flex-wrap items-center justify-between gap-2 text-xs hint">
-                            <span>Expected markup: <strong class="tabular-nums text-[var(--ink-primary)]" x-text="(calculatedMarkupAmount() >= 0 ? '+' : '') + formatCurrency(calculatedMarkupAmount())"></strong></span>
+                            <span>Profit per unit: <strong class="tabular-nums text-[var(--ink-primary)]" x-text="(calculatedMarkupAmount() >= 0 ? '+' : '') + formatCurrency(calculatedMarkupAmount())"></strong></span>
                             <span>Profit margin: <strong class="tabular-nums text-[var(--ink-primary)]" x-text="calculatedProfitMargin() + '%'"></strong></span>
                         </div>
 
                         <div class="fld" x-show="draftPriceOverridden" x-cloak>
-                            <label for="f-por">Override reason</label>
+                            <label for="f-por">Why this price</label>
                             <input class="input-box text-xs" id="f-por" name="price_override_reason" type="text" x-model="draftOverrideReason" placeholder="e.g. Promotional pricing or market adjustment">
                         </div>
                     </div>
 
                     <div class="grid grid-cols-2 gap-3">
                         <div class="fld">
-                            <label for="f-pl" x-text="editPart ? 'Available Stock (locked)' : 'Opening Stock'">Opening Stock</label>
+                            <label for="f-pl" x-text="editPart ? 'In stock' : 'Starting stock'">Starting stock</label>
                             <input class="input-box tabular-nums"
                                    :class="editPart ? 'bg-[var(--surface-subtle)] opacity-75' : ''"
                                    id="f-pl"
@@ -949,17 +790,17 @@
                                    :value="editPart ? editPart.stock_quantity : '0'">
                         </div>
                         <div class="fld">
-                            <label for="f-pa">Minimum Stock Level</label>
+                            <label for="f-pa">Minimum stock</label>
                             <input class="input-box tabular-nums" id="f-pa" name="reorder_level" type="number" min="0" :value="editPart ? editPart.reorder_level : '2'">
                         </div>
                     </div>
                     <p x-show="editPart" x-cloak class="hint text-xs -mt-2 m-0">
-                        Use Receive Stock, Stock Adjustment, or Physical Stock Counts to change stock quantities with an audit trail.
+                        To change stock, open the part and use Receive stock or Adjust.
                     </p>
 
                     <div class="flex gap-2 justify-end pt-2 no-print">
                         <button type="button" class="btn btn-q h-9 px-4 text-xs" @click="partModal = false">Cancel</button>
-                        <button type="submit" class="btn btn-p h-9 px-4 text-xs">Save Product</button>
+                        <button type="submit" class="btn btn-p h-9 px-4 text-xs">Save part</button>
                     </div>
                 </form>
             </div>
@@ -973,14 +814,21 @@
                 class="shop-dialog shop-dialog--wide border-t-[6px] border-t-[#F5A623]">
             <div class="p-6 flex flex-col gap-3.5">
                 <div class="flex flex-wrap items-center justify-between gap-3">
-                    <h2 id="part-labels-title" class="hd text-2xl leading-tight m-0 text-[var(--ink-primary)]">Barcode Bin Labels</h2>
-                    <div class="flex flex-wrap gap-1.5 no-print" role="group" aria-label="Filter labels to print">
-                        <button type="button" class="tab-pill" :class="labelFilter === 'all' ? 'active' : ''" @click="selectedLabelId = null; labelFilter = 'all'">All</button>
-                        <button type="button" class="tab-pill" :class="labelFilter === 'Battery' ? 'active' : ''" @click="selectedLabelId = null; labelFilter = 'Battery'">Batteries</button>
-                        <button type="button" class="tab-pill" :class="labelFilter === 'LCD' ? 'active' : ''" @click="selectedLabelId = null; labelFilter = 'LCD'">LCDs</button>
+                    <h2 id="part-labels-title" class="hd text-xl leading-tight m-0 text-[var(--ink-primary)]">Print barcode labels</h2>
+                    <div class="no-print">
+                        <label for="label-filter" class="visually-hidden">Labels to print</label>
+                        <select id="label-filter" class="input-box h-9 text-xs w-auto min-w-[160px]"
+                                :value="labelFilter"
+                                @change="selectedLabelId = null; labelFilter = $event.target.value">
+                            <option value="single" x-show="selectedLabelId !== null" :disabled="selectedLabelId === null">Selected part</option>
+                            <option value="all">All categories</option>
+                            @foreach($labelCategories as $labelCategory)
+                                <option value="{{ $labelCategory }}">{{ $labelCategory }}</option>
+                            @endforeach
+                        </select>
                     </div>
                 </div>
-                <p class="hint m-0 text-xs no-print">Each label includes a scannable <strong>Code 128 barcode</strong> ready for USB barcode scanners.</p>
+                <p class="hint m-0 text-xs no-print">Stick these on shelf bins. The scanner reads the barcode.</p>
                 <div class="grid grid-cols-[repeat(auto-fill,minmax(215px,1fr))] gap-3">
                     @foreach($allParts as $labelPart)
                         @php $lbc = $barcodeMap[$labelPart->id]; @endphp
@@ -1004,7 +852,7 @@
                 </div>
                 <div class="flex gap-2 justify-end no-print">
                     <button type="button" class="btn btn-q h-9 px-4 text-xs" @click="labelsModal = false">Close</button>
-                    <button type="button" class="btn btn-p h-9 px-4 text-xs" onclick="window.print()">Print Labels</button>
+                    <button type="button" class="btn btn-p h-9 px-4 text-xs" onclick="window.print()">Print</button>
                 </div>
             </div>
         </dialog>
@@ -1017,18 +865,18 @@
                 class="shop-dialog border-t-4 border-t-[#9A2A14]">
             <div class="p-6 flex flex-col gap-4">
                 <div class="flex items-center justify-between gap-3">
-                    <h2 id="delete-part-title" class="hd text-xl leading-tight m-0 text-[var(--status-danger-fg)]">Delete product</h2>
-                    <button type="button" class="sb h-8 w-8 p-0" @click="deletePartModal = false" aria-label="Close confirmation">&times;</button>
+                    <h2 id="delete-part-title" class="hd text-xl leading-tight m-0 text-[var(--status-danger-fg)]">Delete part?</h2>
+                    <button type="button" class="sb h-8 w-8 p-0" @click="deletePartModal = false" aria-label="Close"><x-icon name="x" class="w-4 h-4" /></button>
                 </div>
                 <p class="m-0 text-sm text-[var(--ink-primary)] leading-relaxed">
-                    Delete <strong x-text="deletePartName"></strong> from active inventory? Historical stock movements and repair records will be safely preserved.
+                    <strong x-text="deletePartName"></strong> will be removed from the parts list. Its stock history and repair records are kept.
                 </p>
                 <div class="flex gap-2 justify-end pt-1">
                     <button type="button" class="btn btn-q" @click="deletePartModal = false">Cancel</button>
                     <form :action="deletePartUrl" method="POST" class="m-0">
                         @csrf
                         @method('DELETE')
-                        <button type="submit" class="btn btn-danger">Delete product</button>
+                        <button type="submit" class="btn btn-danger">Delete part</button>
                     </form>
                 </div>
             </div>

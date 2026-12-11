@@ -36,36 +36,16 @@ class Part extends Model
 
     public const CATEGORY_LCD = 'LCD';
 
-    public const CATEGORY_CHARGING_PORT = 'Charging Port';
-
-    public const CATEGORY_BACK_GLASS = 'Back Glass / Housing';
-
-    public const CATEGORY_CAMERA = 'Camera';
-
-    public const CATEGORY_FLEX_CABLE = 'Flex Cable';
-
-    public const CATEGORY_SPEAKER_MIC = 'Speaker / Mic';
-
-    public const CATEGORY_BOARD_IC = 'Board / IC';
-
-    public const CATEGORY_CONSUMABLE = 'Consumable';
-
-    public const CATEGORY_OTHER = 'Other';
-
     public const DEFAULT_MARKUP_PERCENT = 10.0;
 
-    /** @var array<int, string> */
+    /**
+     * The shop stocks only batteries and LCD screens.
+     *
+     * @var array<int, string>
+     */
     public const CATEGORIES = [
         self::CATEGORY_BATTERY,
         self::CATEGORY_LCD,
-        self::CATEGORY_CHARGING_PORT,
-        self::CATEGORY_BACK_GLASS,
-        self::CATEGORY_CAMERA,
-        self::CATEGORY_FLEX_CABLE,
-        self::CATEGORY_SPEAKER_MIC,
-        self::CATEGORY_BOARD_IC,
-        self::CATEGORY_CONSUMABLE,
-        self::CATEGORY_OTHER,
     ];
 
     /**

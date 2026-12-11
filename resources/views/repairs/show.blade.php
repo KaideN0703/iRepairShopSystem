@@ -608,6 +608,21 @@
                                       this.selectedPartQty = 1;
                                       this.syncAttachedParts();
                                   },
+                                  guardPartsBeforeSubmit(event) {
+                                      if (this.repairType !== 'parts') return;
+                                      const pending = this.selectedPart();
+                                      if (pending) {
+                                          event.preventDefault();
+                                          this.partError = pending.name + ' is selected but not added yet. Click “Add part” to include it, or clear the selection.';
+                                          this.$nextTick(() => document.getElementById('q-part-picker')?.focus());
+                                          return;
+                                      }
+                                      if (this.attachedParts.length === 0 && !(Number(this.parts) > 0)) {
+                                          event.preventDefault();
+                                          this.partError = 'Add at least one replacement part, or choose “Labor only”.';
+                                          this.$nextTick(() => document.getElementById('q-part-picker')?.focus());
+                                      }
+                                  },
                                   removeEstimatedPart(idx) {
                                       this.attachedParts.splice(idx, 1);
                                       this.partError = '';
@@ -618,6 +633,7 @@
                                       return Math.max(0, partsVal + (Number(this.labor) || 0) + (Number(this.fee) || 0) - (Number(this.disc) || 0));
                                   }
                               }"
+                              @submit="guardPartsBeforeSubmit($event)"
                               action="{{ route('repairs.quotations.store', $ticket) }}" method="POST"
                               class="flex min-w-0 flex-col gap-3 no-print">
                             @csrf

@@ -7,24 +7,21 @@
         'device' => $ticket->repair_order_id ? $ticket->id : null,
         'tab' => 'messages',
     ]);
+    $sentAt = $replyMessage->created_at
+        ? $replyMessage->created_at->timezone('Asia/Manila')->format('M j, Y · g:i A').' (PHT)'
+        : 'Just now';
 @endphp
-{{ $shopName }}
-@if(!empty($branchName)){{ $branchName }}
-@endif
-------------------------------------------------------------
+Message Regarding Repair {!! $reference !!}
 
-Dear {{ $customerName }},
+Dear {!! $customerName !!},
 
-Our service team has sent a message regarding your {{ $deviceInfo }} (Reference {{ $reference }}):
+Our service team has sent a message regarding your {!! $deviceInfo !!} (Reference {!! $reference !!}):
 
-From: {{ $replyMessage->sender_name }} ({{ $replyMessage->created_at?->format('j M Y, g:i A') ?? 'Just now' }})
+From: {!! $replyMessage->sender_name !!} ({!! $sentAt !!})
 
-"{{ $replyMessage->body }}"
+"{!! $replyMessage->body !!}"
 
 Reply in Customer Portal:
-{{ $messagesUrl }}
+{!! $messagesUrl !!}
 
-Regards,
-{{ $shopName }}
-@if(!empty($contactNumber))Contact: {{ $contactNumber }}
-@endif
+@include('emails.partials.text-footer')

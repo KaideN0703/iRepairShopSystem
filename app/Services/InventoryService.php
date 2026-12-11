@@ -13,6 +13,7 @@ use App\Models\Supplier;
 use App\Models\SupplierPurchase;
 use App\Models\User;
 use App\Models\WarrantyClaim;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -61,11 +62,7 @@ class InventoryService
             $compatibleModel = trim((string) ($data['compatible_model'] ?? ''));
             $binLocation = trim((string) ($data['bin_location'] ?? ''));
 
-            $supplierName = trim((string) ($data['supplier_name'] ?? '')) ?: 'MetroTech Parts PH';
-            $supplier = Supplier::query()->firstOrCreate(
-                ['name' => $supplierName],
-                ['parts_supplied' => trim($data['name'])]
-            );
+            $supplier = $this->resolveSupplier($data['supplier_name'] ?? null, partsSupplied: trim($data['name']));
 
             $defaultReorder = (int) ShopSetting::getValue('default_reorder_level', 2);
 
@@ -104,8 +101,8 @@ class InventoryService
                 'bin_location' => $binLocation !== '' ? $binLocation : null,
                 'code' => strtoupper($code),
                 'barcode' => $barcodeValue,
-                'supplier_id' => $supplier->id,
-                'supplier_name' => $supplier->name,
+                'supplier_id' => $supplier?->id,
+                'supplier_name' => $supplier?->name,
                 'cost_price' => $costPrice,
                 'markup_percent' => $markupPercent,
                 'unit_price' => $unitPrice,
@@ -175,11 +172,8 @@ class InventoryService
     {
         return DB::transaction(function () use ($data, $actor): SupplierPurchase {
             $part = isset($data['part_id']) ? Part::query()->lockForUpdate()->findOrFail($data['part_id']) : null;
-            $supplierName = trim($data['supplier_name']);
-            $normalizedName = mb_convert_case($supplierName, MB_CASE_FOLD);
-            $supplier = Supplier::query()->orderBy('id')->cursor()
-                ->first(static fn (Supplier $candidate): bool => mb_convert_case(trim($candidate->name), MB_CASE_FOLD) === $normalizedName)
-                ?? Supplier::query()->firstOrCreate(['name' => $supplierName]);
+            $supplier = $this->resolveSupplier($data['supplier_name'])
+                ?? throw ValidationException::withMessages(['supplier_name' => 'Enter the supplier for this delivery.']);
             $quantity = (int) $data['quantity'];
             $unitCost = round((float) $data['total_cost'] / $quantity, 2);
             $reference = isset($data['receipt_reference']) ? mb_strtoupper(trim($data['receipt_reference'])) : null;
@@ -192,7 +186,7 @@ class InventoryService
                 'supplier_id' => $supplier->id, 'supplier_name' => $supplier->name,
                 'part_id' => $part?->id, 'part_name' => $part?->name ?? $data['part_name'],
                 'quantity' => $quantity, 'unit_cost' => $unitCost, 'total_cost' => $data['total_cost'],
-                'purchase_date' => $data['purchase_date'], 'receipt_reference' => $reference,
+                'purchase_date' => Carbon::parse($data['purchase_date'])->format('M j, Y'), 'receipt_reference' => $reference,
             ]);
 
             if ($part) {
@@ -337,7 +331,9 @@ class InventoryService
                 user: $actor,
             );
 
-            if (! $isAddition && $newStock <= $lockedPart->reorder_level) {
+            $crossedReorderLevel = $previousStock > $lockedPart->reorder_level
+                && $newStock <= $lockedPart->reorder_level;
+            if (! $isAddition && $crossedReorderLevel) {
                 event(new LowStockDetected($lockedPart->fresh() ?? $lockedPart));
             }
 
@@ -393,6 +389,21 @@ class InventoryService
         $msg = "{$name} was archived from active inventory.";
         $this->auditService->log(category: 'inventory', actionText: $msg, user: $actor);
         $this->auditService->log(category: 'user', actionText: $msg, user: $actor);
+    }
+
+    /**
+     * Use the existing supplier whose name matches (ignoring case and spaces), or add one.
+     * A blank name means the part has no supplier on record.
+     */
+    public function resolveSupplier(?string $name, ?string $partsSupplied = null): ?Supplier
+    {
+        $cleanName = trim((string) $name);
+        if ($cleanName === '') {
+            return null;
+        }
+
+        return Supplier::findByName($cleanName)
+            ?? Supplier::query()->create(['name' => $cleanName, 'parts_supplied' => $partsSupplied]);
     }
 
     public function generateNextCode(): string

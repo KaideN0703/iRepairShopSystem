@@ -142,6 +142,27 @@
             border: 1px solid var(--auth-error-border);
             border-radius: 8px;
         }
+        .auth-success {
+            padding: 11px 13px;
+            font-size: 14px;
+            line-height: 20px;
+            color: #14532D;
+            background: #ECFDF3;
+            border: 1px solid #A7F3D0;
+            border-radius: 8px;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .auth-success {
+                color: #86EFAC;
+                background: #0F291E;
+                border-color: #166534;
+            }
+        }
+        :root:has(> head > meta[name="color-scheme"][content="dark"]) .auth-success {
+            color: #86EFAC;
+            background: #0F291E;
+            border-color: #166534;
+        }
         .spinner {
             width: 14px;
             height: 14px;
@@ -180,6 +201,12 @@
                     to <span style="color: var(--auth-link);">iRepair</span>
                 </h1>
                 <p class="mt-2.5 mb-8 text-sm leading-5" style="color: var(--auth-muted);">Sign in to your staff account below</p>
+
+                @if(session('status'))
+                    <div class="auth-success mb-5" role="status">
+                        {{ session('status') }}
+                    </div>
+                @endif
 
                 <form id="login-form" data-skeleton-bar-only action="{{ route('login.submit') }}" method="POST" novalidate>
                 @csrf
@@ -221,7 +248,7 @@
                             <input type="checkbox" name="remember" value="1" class="w-4 h-4 m-0 accent-[#D98B06]" @checked(old('remember'))>
                             Remember me
                         </label>
-                        <a class="text-[13px] font-medium min-h-[40px] inline-flex items-center hover:underline" style="color: var(--auth-link);" href="{{ route('password.request') }}">Forgot Password?</a>
+                        <a class="text-[13px] font-medium min-h-[40px] inline-flex items-center hover:underline" style="color: var(--auth-link);" href="{{ route('password.request') }}">Forgot password?</a>
                     </div>
 
                     <div id="form-error" class="auth-alert" role="alert" @unless(session('auth_error')) hidden @endunless>

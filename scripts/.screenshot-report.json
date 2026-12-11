@@ -1,0 +1,338 @@
+[
+  {
+    "figure": "22",
+    "urlPath": "/staff-portal",
+    "role": "Signed out",
+    "fileName": "Figure 22 - Staff Sign-In Interface.png",
+    "status": "OK",
+    "note": ""
+  },
+  {
+    "figure": "23",
+    "urlPath": "/dashboard",
+    "role": "Administrator",
+    "fileName": "Figure 23 - Administrator Dashboard.png",
+    "status": "OK",
+    "note": ""
+  },
+  {
+    "figure": "24",
+    "urlPath": "/notifications",
+    "role": "Administrator",
+    "fileName": "Figure 24 - Notifications View.png",
+    "status": "OK",
+    "note": ""
+  },
+  {
+    "figure": "25",
+    "urlPath": "/inquiries?inquiry=1",
+    "role": "Administrator",
+    "fileName": "Figure 25 - Staff Inquiry Management View.png",
+    "status": "OK",
+    "note": ""
+  },
+  {
+    "figure": "26",
+    "urlPath": "/customers",
+    "role": "Administrator",
+    "fileName": "Figure 26 - Customer Management View.png",
+    "status": "OK",
+    "note": ""
+  },
+  {
+    "figure": "27",
+    "urlPath": "/devices",
+    "role": "Administrator",
+    "fileName": "Figure 27 - Device Management View.png",
+    "status": "OK",
+    "note": ""
+  },
+  {
+    "figure": "28",
+    "urlPath": "/repairs",
+    "role": "Administrator",
+    "fileName": "Figure 28 - Repair Management View.png",
+    "status": "OK",
+    "note": ""
+  },
+  {
+    "figure": "29",
+    "urlPath": "/assignments",
+    "role": "Administrator",
+    "fileName": "Figure 29 - Administrator Assignment View.png",
+    "status": "OK",
+    "note": ""
+  },
+  {
+    "figure": "30",
+    "urlPath": "/users",
+    "role": "Administrator",
+    "fileName": "Figure 30 - User Management View.png",
+    "status": "OK",
+    "note": ""
+  },
+  {
+    "figure": "31",
+    "urlPath": "/audit",
+    "role": "Administrator",
+    "fileName": "Figure 31 - Audit Trail View.png",
+    "status": "OK",
+    "note": ""
+  },
+  {
+    "figure": "32",
+    "urlPath": "/backups",
+    "role": "Administrator",
+    "fileName": "Figure 32 - Database Backup View.png",
+    "status": "OK",
+    "note": ""
+  },
+  {
+    "figure": "33",
+    "urlPath": "/settings",
+    "role": "Administrator",
+    "fileName": "Figure 33 - System Settings View.png",
+    "status": "OK",
+    "note": ""
+  },
+  {
+    "figure": "34",
+    "urlPath": "/dashboard",
+    "role": "Shop Manager",
+    "fileName": "Figure 34 - Shop Manager Dashboard.png",
+    "status": "OK",
+    "note": ""
+  },
+  {
+    "figure": "35",
+    "urlPath": "/technicians",
+    "role": "Shop Manager",
+    "fileName": "Figure 35 - Technician Workload View.png",
+    "status": "OK",
+    "note": ""
+  },
+  {
+    "figure": "36",
+    "urlPath": "/reports",
+    "role": "Shop Manager",
+    "fileName": "Figure 36 - Reports View.png",
+    "status": "OK",
+    "note": ""
+  },
+  {
+    "figure": "37",
+    "urlPath": "/account",
+    "role": "Shop Manager",
+    "fileName": "Figure 37 - Shop Manager Account Settings.png",
+    "status": "OK",
+    "note": ""
+  },
+  {
+    "figure": "38",
+    "urlPath": "/dashboard",
+    "role": "Technician",
+    "fileName": "Figure 38 - Technician Dashboard.png",
+    "status": "OK",
+    "note": ""
+  },
+  {
+    "figure": "39",
+    "urlPath": "/repairs?scope=claimable",
+    "role": "Technician",
+    "fileName": "Figure 39 - Technician Unclaimed Devices View.png",
+    "status": "OK",
+    "note": ""
+  },
+  {
+    "figure": "40",
+    "urlPath": "/repairs/RS-2032?tab=diagnosis",
+    "role": "Technician",
+    "fileName": "Figure 40 - Repair Workbench View.png",
+    "status": "OK",
+    "note": ""
+  },
+  {
+    "figure": "41",
+    "urlPath": "/repairs/RS-2036?tab=quotation",
+    "role": "Technician",
+    "fileName": "Figure 41 - Repair Quotation Interface.png",
+    "status": "OK",
+    "note": ""
+  },
+  {
+    "figure": "41.1",
+    "urlPath": "/repairs/RS-2032?tab=quotation",
+    "role": "Technician",
+    "fileName": "Figure 41.1 - Repair Quotation Interface (Estimate Form).png",
+    "status": "OK",
+    "note": ""
+  },
+  {
+    "figure": "42",
+    "urlPath": "/repairs/RS-2041?tab=repair",
+    "role": "Technician",
+    "fileName": "Figure 42 - Repair Parts and Progress Interface.png",
+    "status": "OK",
+    "note": ""
+  },
+  {
+    "figure": "42.1",
+    "urlPath": "/repairs/RS-2037?tab=repair",
+    "role": "Technician",
+    "fileName": "Figure 42.1 - Repair Parts and Progress Interface (Status Form).png",
+    "status": "OK",
+    "note": ""
+  },
+  {
+    "figure": "43",
+    "urlPath": "/account",
+    "role": "Technician",
+    "fileName": "Figure 43 - Technician Account Settings.png",
+    "status": "OK",
+    "note": ""
+  },
+  {
+    "figure": "44",
+    "urlPath": "/dashboard",
+    "role": "Inventory Staff",
+    "fileName": "Figure 44 - Inventory Staff Dashboard.png",
+    "status": "OK",
+    "note": ""
+  },
+  {
+    "figure": "45",
+    "urlPath": "/parts",
+    "role": "Inventory Staff",
+    "fileName": "Figure 45 - Parts Inventory View.png",
+    "status": "OK",
+    "note": ""
+  },
+  {
+    "figure": "46",
+    "urlPath": "/parts",
+    "role": "Inventory Staff",
+    "fileName": "Figure 46 - Stock Movement and Physical Count View.png",
+    "status": "OK",
+    "note": ""
+  },
+  {
+    "figure": "46.1",
+    "urlPath": "/parts",
+    "role": "Inventory Staff",
+    "fileName": "Figure 46.1 - Stock Movement and Physical Count View (Movement Ledger).png",
+    "status": "OK",
+    "note": ""
+  },
+  {
+    "figure": "47",
+    "urlPath": "/suppliers",
+    "role": "Inventory Staff",
+    "fileName": "Figure 47 - Supplier Management and Purchase View.png",
+    "status": "OK",
+    "note": ""
+  },
+  {
+    "figure": "47.1",
+    "urlPath": "/suppliers?tab=Purchase+history",
+    "role": "Inventory Staff",
+    "fileName": "Figure 47.1 - Supplier Management and Purchase View (Purchase History).png",
+    "status": "OK",
+    "note": ""
+  },
+  {
+    "figure": "47.2",
+    "urlPath": "/suppliers",
+    "role": "Inventory Staff",
+    "fileName": "Figure 47.2 - Supplier Management and Purchase View (Receive Stock).png",
+    "status": "OK",
+    "note": ""
+  },
+  {
+    "figure": "48",
+    "urlPath": "/account",
+    "role": "Inventory Staff",
+    "fileName": "Figure 48 - Inventory Staff Account Settings.png",
+    "status": "OK",
+    "note": ""
+  },
+  {
+    "figure": "49",
+    "urlPath": "/dashboard",
+    "role": "Cashier",
+    "fileName": "Figure 49 - Cashier Dashboard.png",
+    "status": "OK",
+    "note": ""
+  },
+  {
+    "figure": "50",
+    "urlPath": "/invoices",
+    "role": "Cashier",
+    "fileName": "Figure 50 - Invoice Management View.png",
+    "status": "OK",
+    "note": ""
+  },
+  {
+    "figure": "51",
+    "urlPath": "/invoices/INV-2035",
+    "role": "Cashier",
+    "fileName": "Figure 51 - Invoice and Receipt View.png",
+    "status": "OK",
+    "note": ""
+  },
+  {
+    "figure": "51.1",
+    "urlPath": "/invoices/INV-2039",
+    "role": "Cashier",
+    "fileName": "Figure 51.1 - Invoice and Receipt View (Counter Payment).png",
+    "status": "OK",
+    "note": ""
+  },
+  {
+    "figure": "51.2",
+    "urlPath": "/invoices/INV-2034",
+    "role": "Cashier",
+    "fileName": "Figure 51.2 - Invoice and Receipt View (Device Release).png",
+    "status": "OK",
+    "note": ""
+  },
+  {
+    "figure": "52",
+    "urlPath": "/warranty",
+    "role": "Cashier",
+    "fileName": "Figure 52 - Warranty Management View.png",
+    "status": "OK",
+    "note": ""
+  },
+  {
+    "figure": "53",
+    "urlPath": "/account",
+    "role": "Cashier",
+    "fileName": "Figure 53 - Cashier Account Settings.png",
+    "status": "OK",
+    "note": ""
+  },
+  {
+    "figure": "54",
+    "urlPath": "/",
+    "role": "Signed out (Public)",
+    "fileName": "Figure 54 - Public Landing Page.png",
+    "status": "OK",
+    "note": ""
+  },
+  {
+    "figure": "55",
+    "urlPath": "/track?ref=REP-2026-WZ8XZVFVSZNF",
+    "role": "Signed out (Public)",
+    "fileName": "Figure 55 - Customer Repair Tracking View.png",
+    "status": "OK",
+    "note": ""
+  },
+  {
+    "figure": "56",
+    "urlPath": "/inquiry/c/578c3b74aa8aa8d48e3c75210c79e6d8a289ff1804bfddb2",
+    "role": "Signed out (Public)",
+    "fileName": "Figure 56 - Customer Inquiry Conversation View.png",
+    "status": "OK",
+    "note": ""
+  }
+]

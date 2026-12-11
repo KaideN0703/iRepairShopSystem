@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\Model;
     'category',
     'description',
     'estimated_price',
+    'price_max',
+    'turnaround_text',
     'is_popular',
     'is_active',
     'sort_order',
@@ -36,10 +38,40 @@ class Service extends Model
     {
         return [
             'estimated_price' => 'decimal:2',
+            'price_max' => 'decimal:2',
             'is_popular' => 'boolean',
             'is_active' => 'boolean',
             'sort_order' => 'integer',
         ];
+    }
+
+    public function priceLabel(): string
+    {
+        $min = $this->estimated_price !== null ? (float) $this->estimated_price : null;
+        $max = $this->price_max !== null ? (float) $this->price_max : null;
+
+        if ($min !== null && $max !== null && abs($max - $min) >= 0.005) {
+            return '₱'.self::formatPeso($min).' – ₱'.self::formatPeso($max);
+        }
+
+        if ($min !== null) {
+            return 'Starts at ₱'.self::formatPeso($min);
+        }
+
+        if ($max !== null) {
+            return 'Up to ₱'.self::formatPeso($max);
+        }
+
+        return 'Price after diagnosis';
+    }
+
+    private static function formatPeso(float $amount): string
+    {
+        if (abs($amount - round($amount)) < 0.005) {
+            return number_format($amount, 0);
+        }
+
+        return number_format($amount, 2);
     }
 
     /**

@@ -377,7 +377,7 @@ class StaffWorkflowNavigationTest extends TestCase
             ->get(route('dashboard'))
             ->assertOk()
             ->assertSee('New repair intake')
-            ->assertSee('Show low-stock parts');
+            ->assertSee('Show low and out-of-stock parts');
 
         $this->actingAs($manager)
             ->get(route('dashboard'))
@@ -389,6 +389,6 @@ class StaffWorkflowNavigationTest extends TestCase
             ->assertOk()
             ->assertSee('Scan a barcode or job number')
             ->assertDontSee('New repair intake')
-            ->assertDontSee('Show low-stock parts');
+            ->assertDontSee('Show low and out-of-stock parts');
     }
 }

@@ -95,7 +95,7 @@ class StaffNavigation
                 ? ['label' => 'Scan a barcode or job number', 'icon' => 'scan-barcode', 'action' => 'scan', 'keywords' => 'lookup code part rs job rep']
                 : null,
             $this->canParts()
-                ? ['label' => 'Show low-stock parts', 'icon' => 'package', 'url' => route('parts.index', ['status' => 'low']), 'keywords' => 'reorder inventory stock']
+                ? ['label' => 'Show low and out-of-stock parts', 'icon' => 'package', 'url' => route('parts.index', ['status' => 'reorder']), 'keywords' => 'reorder inventory stock']
                 : null,
         ]));
     }
@@ -143,7 +143,7 @@ class StaffNavigation
             ] : []),
             $this->group('Reference', [
                 $this->customers(),
-                $this->canParts() ? $this->item('Available Parts', route('parts.index'), 'package', $this->request->routeIs('parts.*')) : null,
+                $this->canParts() ? $this->item('Parts inventory', route('parts.index'), 'package', $this->request->routeIs('parts.*')) : null,
                 $this->item('Notifications', route('notifications.index'), 'bell', $this->request->routeIs('notifications.*'), 'unreadNotificationsCount'),
             ]),
         ];

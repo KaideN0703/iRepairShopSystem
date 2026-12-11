@@ -7,7 +7,9 @@
     $ticket = $invoice->repairTicket;
     $customer = $invoice->customer;
     $items = $invoice->items;
-    $issuedDate = ($invoice->paid_at ?? $invoice->updated_at)?->format('j M Y, g:i A') ?? now()->format('j M Y');
+    $issuedDate = ($invoice->paid_at ?? $invoice->updated_at ?? now())
+        ->timezone('Asia/Manila')
+        ->format('M j, Y · g:i A').' (PHT)';
     $paymentStatusLabel = $invoice->isPaid() ? 'Paid in full' : ($invoice->payment_status ?: 'Recorded');
     $trackUrl = $ticket ? route('portal.track', [
         'ref' => $ticket->trackingReference(),
@@ -115,15 +117,10 @@
 </p>
 
 @if($trackUrl)
-    <p style="margin: 0 0 22px;">
+    <p style="margin: 0;">
         <a href="{{ $trackUrl }}" style="display: inline-block; background-color: #111827; color: #FFFFFF; text-decoration: none; font-size: 14px; font-weight: 500; padding: 9px 18px; border-radius: 4px;">
             View Repair Record
         </a>
     </p>
 @endif
-
-<p style="margin: 0; font-size: 14px; color: #374151;">
-    Thank you,<br>
-    <span style="color: #111827; font-weight: 500;">{{ $shopName }}</span>
-</p>
 @endsection

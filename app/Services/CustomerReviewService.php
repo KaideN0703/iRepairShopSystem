@@ -25,10 +25,15 @@ class CustomerReviewService
     /**
      * @return array{average: float, count: int}
      */
-    public function summaryMetrics(): array
+    public function summaryMetrics(bool $requireFeedback = false): array
     {
-        $row = CustomerReview::query()
-            ->published()
+        $query = CustomerReview::query()->published();
+
+        if ($requireFeedback) {
+            $query->withFeedback();
+        }
+
+        $row = $query
             ->selectRaw('COUNT(*) as review_count, AVG(rating) as avg_rating')
             ->first();
 

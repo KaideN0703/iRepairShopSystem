@@ -645,6 +645,30 @@ class RepairWorkspaceRedesignTest extends TestCase
             ->assertSee('4,750.00');
     }
 
+    public function test_parts_replacement_estimate_without_any_part_is_rejected(): void
+    {
+        $tech = User::query()->where('email', 'jun@irepair.com')->firstOrFail();
+        $ticket = RepairTicket::factory()->create([
+            'status' => RepairTicket::STATUS_DIAGNOSING,
+            'technician_id' => null,
+            'findings' => 'Damaged LCD screen',
+            'recommended_repair' => 'Replace LCD assembly',
+        ]);
+
+        $this->actingAs($tech)->post(route('repairs.quotations.store', $ticket), [
+            'identified_problem' => 'Damaged LCD screen',
+            'recommended_repair' => 'Replace LCD assembly',
+            'repair_type' => 'parts',
+            'parts_cost' => '0.00',
+            'labor_cost' => 500.00,
+            'decision' => 'Pending',
+            'estimate_version' => 1,
+        ])->assertSessionHasErrors('estimated_parts');
+
+        $this->assertSame(0, $ticket->quotations()->count());
+        $this->assertSame(RepairTicket::STATUS_DIAGNOSING, $ticket->fresh()->status);
+    }
+
     public function test_estimate_validates_stock_supports_labor_only_and_carries_parts_forward_to_repair_progress(): void
     {
         $tech = User::query()->where('email', 'jun@irepair.com')->firstOrFail();
