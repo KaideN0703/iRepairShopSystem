@@ -1825,7 +1825,6 @@ html:not([data-skeleton-variant]) .sk-variant-table {
     background: var(--sidebar-active-bg);
     color: var(--sidebar-active-ink);
     font-weight: 600;
-    box-shadow: inset 3px 0 0 var(--accent-amber);
 }
 
 .bd {
