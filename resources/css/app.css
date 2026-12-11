@@ -3232,3 +3232,205 @@ a.pager-link:hover {
         grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
     }
 }
+
+/* ------------------------------------------------------------------
+   Design-system components added with the Blade rollout
+   ------------------------------------------------------------------ */
+
+/* One accent for native checkboxes and radios unless a page sets its own. */
+@layer base {
+    input:is([type="checkbox"], [type="radio"]) {
+        accent-color: var(--accent-amber-deep);
+    }
+}
+
+/* Destructive secondary button (x-button variant="danger-outline"). */
+.btn-q.btn-q-danger {
+    color: var(--status-danger-fg);
+}
+
+.btn-q.btn-q-danger:hover {
+    background: var(--status-danger-bg);
+    border-color: color-mix(in srgb, var(--status-danger-fg) 35%, transparent);
+}
+
+/* Row title that opens the record's dialog (Parts, Users). */
+.row-title-button {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-weight: 600;
+    color: var(--ink-primary);
+    text-align: left;
+    cursor: pointer;
+    text-underline-offset: 2px;
+}
+
+.row-title-button:hover,
+.row-title-button:focus-visible {
+    text-decoration: underline;
+}
+
+/* Inline message (x-alert, shadcn Alert). */
+.alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--border-panel);
+    border-radius: 8px;
+    background: var(--surface-subtle);
+    color: var(--ink-primary);
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.alert-icon {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+    color: var(--ink-muted);
+}
+
+.alert-title {
+    margin: 0 0 2px;
+    font-weight: 600;
+}
+
+.alert-text {
+    color: var(--ink-muted);
+}
+
+.alert--danger {
+    border-color: color-mix(in srgb, var(--status-danger-fg) 35%, transparent);
+    background: var(--status-danger-bg);
+}
+
+.alert--danger :is(.alert-icon, .alert-title, .alert-text) {
+    color: var(--status-danger-fg);
+}
+
+.alert--success {
+    border-color: color-mix(in srgb, var(--status-success-fg) 30%, transparent);
+    background: var(--status-success-bg);
+}
+
+.alert--success :is(.alert-icon, .alert-title, .alert-text) {
+    color: var(--status-success-fg);
+}
+
+.alert--warn {
+    border-color: color-mix(in srgb, var(--accent-amber-deep) 35%, transparent);
+    background: var(--status-warn-bg);
+}
+
+.alert--warn :is(.alert-icon, .alert-title, .alert-text) {
+    color: var(--status-warn-fg);
+}
+
+/* Pick-one radios (x-choice-group) on the segmented control. */
+.choice-field {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.choice-legend {
+    float: left;
+    width: 100%;
+    margin-bottom: 6px;
+    padding: 0;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--ink-primary);
+}
+
+.choice-legend + * {
+    clear: both;
+}
+
+.seg-group--field {
+    align-self: flex-start;
+    max-width: 100%;
+}
+
+.seg-group--field .seg-item {
+    display: inline-flex;
+    align-items: center;
+    height: 2.25rem;
+    padding: 0 14px;
+    font-size: 13px;
+}
+
+.seg-item:has(input:checked) {
+    background: var(--surface-selected);
+    color: var(--link-amber);
+    font-weight: 600;
+}
+
+.seg-item:has(input:focus-visible) {
+    outline: 2px solid var(--accent-amber-deep);
+    outline-offset: -2px;
+}
+
+/* On/off switch for a submit button with aria-pressed (shadcn Switch). */
+.switch-button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.25rem;
+    padding: 0 4px;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+}
+
+.switch-track {
+    position: relative;
+    display: inline-block;
+    width: 2.25rem;
+    height: 1.25rem;
+    border: 1px solid var(--border-control);
+    border-radius: 9999px;
+    background: var(--surface-muted-pill);
+    transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.switch-track::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 0.875rem;
+    height: 0.875rem;
+    border-radius: 9999px;
+    background: var(--ink-muted);
+    transition: transform 120ms ease, background-color 120ms ease;
+}
+
+.switch-button[aria-pressed="true"] .switch-track {
+    border-color: var(--status-success-fg);
+    background: var(--status-success-fg);
+}
+
+.switch-button[aria-pressed="true"] .switch-track::after {
+    transform: translateX(1rem);
+    background: #FFFFFF;
+}
+
+.switch-button:focus-visible .switch-track {
+    outline: 2px solid var(--accent-amber-deep);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .switch-track,
+    .switch-track::after {
+        transition: none;
+    }
+}

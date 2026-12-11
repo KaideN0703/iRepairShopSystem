@@ -6,6 +6,7 @@
     or trailing markup (such as a <datalist>) for an input.
     class, x-show and x-cloak go on the wrapper; every other attribute goes on the control.
     Escape Alpine bindings with a double colon, e.g. ::required="isStocked".
+    bag: the named error bag to read, for forms validated with validateWithBag().
 --}}
 @props([
     'label',
@@ -16,12 +17,14 @@
     'hint' => null,
     'labelHidden' => false,
     'controlClass' => null,
+    'bag' => 'default',
 ])
 
 @php
     $controlId = $id ?? str_replace(['[]', '[', ']', '.'], ['', '-', '', '-'], (string) $name);
     $errorKey = $name ? str_replace(['[]', '[', ']'], ['', '.', ''], $name) : null;
-    $errorMessage = $errorKey && $errors->has($errorKey) ? $errors->first($errorKey) : null;
+    $errorBag = $errors->getBag($bag);
+    $errorMessage = $errorKey && $errorBag->has($errorKey) ? $errorBag->first($errorKey) : null;
     $hintId = $hint ? $controlId.'-hint' : null;
     $errorId = $errorMessage ? $controlId.'-error' : null;
     $describedBy = trim($hintId.' '.$errorId) ?: null;

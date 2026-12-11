@@ -283,7 +283,7 @@
                         <tr>
                             <td class="min-w-[11rem]">
                                 <button type="button"
-                                        class="bg-transparent border-0 p-0 text-left text-sm font-semibold text-[var(--ink-primary)] cursor-pointer hover:underline underline-offset-2 focus-visible:underline"
+                                        class="row-title-button text-sm"
                                         @click="openDetail(partsMap[{{ $pt->id }}])">{{ $pt->name }}</button>
                                 <div class="hint text-xs mt-0.5">
                                     <span class="font-mono">{{ $pt->code }}</span>@if($pt->compatible_model) · {{ $pt->compatible_model }}@endif
@@ -511,7 +511,7 @@
                 @if($canManageParts)
                     <x-button variant="primary" x-on:click="openOperation('receive', detailPart)">Receive stock</x-button>
                     <x-button x-on:click="openOperation('adjust', detailPart)">Adjust</x-button>
-                    <x-button class="text-[var(--status-danger-fg)]" x-on:click="openOperation('damaged', detailPart)">Mark damaged</x-button>
+                    <x-button variant="danger-outline" x-on:click="openOperation('damaged', detailPart)">Mark damaged</x-button>
                 @endif
                 <div class="flex items-center gap-2 sm:ml-auto">
                     <x-button x-on:click="openHistory(detailPart)">History</x-button>

@@ -1,6 +1,7 @@
 {{--
     Text button (shadcn Button) built on the existing .btn classes.
-    variant: primary | secondary | danger. size: default | sm. Renders a link when href is given.
+    variant: primary | secondary | danger | danger-outline (secondary look, red text, for destructive
+    actions that still need a confirmation or are minor). size: default | sm. Renders a link when href is given.
 --}}
 @props([
     'variant' => 'secondary',
@@ -16,6 +17,7 @@
         match ($variant) {
             'primary' => 'btn-p',
             'danger' => 'btn-danger',
+            'danger-outline' => 'btn-q btn-q-danger',
             default => 'btn-q',
         },
         'btn-sm' => $size === 'sm',

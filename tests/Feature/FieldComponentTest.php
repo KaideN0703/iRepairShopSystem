@@ -18,6 +18,18 @@ class FieldComponentTest extends TestCase
         $view->assertSee('<p id="devices-0-serial-error" class="fld-error" role="alert">Enter the serial number.</p>', false);
     }
 
+    public function test_reads_the_error_from_the_named_bag_only(): void
+    {
+        $this->withViewErrors(['current_password' => 'Your current password is incorrect.'], 'password');
+
+        $namedBag = $this->blade('<x-field label="Current password" name="current_password" type="password" bag="password" />');
+        $defaultBag = $this->blade('<x-field label="Current password" name="current_password" type="password" />');
+
+        $namedBag->assertSee('aria-invalid="true"', false);
+        $namedBag->assertSee('Your current password is incorrect.');
+        $defaultBag->assertDontSee('aria-invalid', false);
+    }
+
     public function test_does_not_mark_control_invalid_without_an_error_for_its_name(): void
     {
         $this->withViewErrors(['other_field' => 'Unrelated error.']);
