@@ -34,7 +34,6 @@
              history.replaceState(history.state, '', url);
          },
          draft: '',
-         attachPreview: '',
          lightbox: null,
          confirmDecision: null,
          decisionSubmitting: false,
@@ -54,16 +53,6 @@
              3: '3 stars — Neutral',
              4: '4 stars — Satisfied',
              5: '5 stars — Very Satisfied'
-         },
-         handleAttachment(e) {
-             const file = e.target.files && e.target.files[0];
-             if (!file) {
-                 this.attachPreview = '';
-                 return;
-             }
-             const reader = new FileReader();
-             reader.onload = (ev) => { this.attachPreview = ev.target.result; };
-             reader.readAsDataURL(file);
          },
          setReviewRating(val, focusBtn = false) {
              const next = Math.max(1, Math.min(5, val));
@@ -737,22 +726,7 @@
                         @endif
 
                         <div class="flex flex-wrap items-center justify-between gap-3">
-                            <div class="flex items-center gap-3 flex-wrap">
-                                <input id="att" name="attachment" type="file" accept="image/*" @change="handleAttachment($event)" class="sr-only peer" x-ref="attInput">
-                                <label for="att"
-                                       class="btn btn-q text-xs cursor-pointer peer-focus-visible:outline-[3px] peer-focus-visible:outline-[var(--accent-amber-deep)] peer-focus-visible:outline-offset-2">
-                                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="1.5"/><path d="m21 15-5-5L5 19"/></svg>
-                                    <span x-text="attachPreview ? 'Change photo' : 'Attach photo'"></span>
-                                </label>
-                                <div x-show="attachPreview" x-cloak class="flex items-center gap-2">
-                                    <img :src="attachPreview" alt="Photo you are attaching" class="w-10 h-10 object-cover rounded border border-[var(--border-panel)]">
-                                    <button type="button"
-                                            @click="attachPreview = ''; $refs.attInput.value = ''"
-                                            class="text-xs text-[var(--status-danger-fg)] hover:bg-[var(--status-danger-bg)] font-semibold px-2.5 min-h-[36px] rounded cursor-pointer bg-transparent border-0">
-                                        Remove
-                                    </button>
-                                </div>
-                            </div>
+                            <x-attachment-input id="att" accept="image/*" />
 
                             <button type="submit" class="btn btn-p px-6 h-11 text-sm">Send message</button>
                         </div>
@@ -1036,49 +1010,31 @@
 
     {{-- QUOTATION DECISION CONFIRMATION DIALOG --}}
     @if($ticket && ($pendingQuote ?? null))
-        <dialog x-modal="confirmDecision !== null"
-                @close="confirmDecision = null"
-                closedby="any"
-                aria-labelledby="decision-dialog-title"
-                class="shop-dialog shop-dialog--narrow">
-            <div class="p-6 flex flex-col gap-4">
-                <h2 id="decision-dialog-title"
-                    class="hd text-lg m-0"
-                    x-text="confirmDecision === 'Approved' ? 'Approve repair estimate?' : 'Decline repair estimate?'">
-                </h2>
-                <p class="hint text-sm m-0"
-                   x-text="confirmDecision === 'Approved'
+        <x-dialog model="confirmDecision" open="confirmDecision !== null" close="confirmDecision = null" size="narrow">
+            <x-slot:title x-text="confirmDecision === 'Approved' ? 'Approve repair estimate?' : 'Decline repair estimate?'"></x-slot:title>
+            <x-slot:description x-text="confirmDecision === 'Approved'
                        ? 'You are approving this estimate for ₱{{ number_format((float) $pendingQuote->estimated_total, 2) }}. {{ $approvalNextStep }}'
-                       : 'You are declining this estimate. {{ $ticket->approved_quotation_version ? 'Your previously approved estimate remains in effect.' : 'No repair work will be charged. You can collect your device at the counter.' }}'">
-                </p>
-                <div class="flex justify-end gap-2.5 pt-2">
-                    <button type="button" class="btn btn-q" @click="confirmDecision = null">Cancel</button>
-                    <button type="button"
-                            class="btn"
-                            :class="confirmDecision === 'Approved' ? 'btn-p' : 'btn-q text-[var(--status-danger-fg)]'"
-                            @click="submitConfirmedDecision()"
-                            x-text="confirmDecision === 'Approved' ? 'Confirm approval' : 'Confirm decline'">
-                    </button>
-                </div>
+                       : 'You are declining this estimate. {{ $ticket->approved_quotation_version ? 'Your previously approved estimate remains in effect.' : 'No repair work will be charged. You can collect your device at the counter.' }}'"></x-slot:description>
+            <div class="dialog-footer">
+                <x-button x-on:click="confirmDecision = null">Cancel</x-button>
+                <button type="button"
+                        class="btn"
+                        :class="confirmDecision === 'Approved' ? 'btn-p' : 'btn-q btn-q-danger'"
+                        @click="submitConfirmedDecision()"
+                        x-text="confirmDecision === 'Approved' ? 'Confirm approval' : 'Confirm decline'">
+                </button>
             </div>
-        </dialog>
+        </x-dialog>
     @endif
 
     {{-- PHOTO LIGHTBOX DIALOG --}}
-    <dialog x-modal="lightbox !== null"
-            @close="lightbox = null"
-            closedby="any"
-            aria-labelledby="portal-lightbox-title"
-            class="shop-dialog shop-dialog--narrow">
-        <div class="p-5 flex flex-col gap-3 items-center">
-            <template x-if="lightbox && lightbox.url">
-                <img :src="lightbox.url" :alt="lightbox.label" class="max-h-[70dvh] w-auto max-w-full rounded-lg border border-[var(--border-panel)]">
-            </template>
-            <h2 id="portal-lightbox-title" class="font-bold text-base m-0 text-center" x-text="lightbox ? lightbox.label : 'Photo preview'"></h2>
-            <div class="hint text-center text-sm" x-text="lightbox ? lightbox.note : ''"></div>
-            <button type="button" class="btn btn-q w-full" @click="lightbox = null">Close</button>
-        </div>
-    </dialog>
+    <x-dialog model="lightbox" open="lightbox !== null" close="lightbox = null" size="narrow">
+        <x-slot:title x-text="lightbox ? lightbox.label : 'Photo preview'"></x-slot:title>
+        <x-slot:description x-text="lightbox ? lightbox.note : ''"></x-slot:description>
+        <template x-if="lightbox && lightbox.url">
+            <img :src="lightbox.url" :alt="lightbox.label" class="max-h-[70dvh] w-auto max-w-full mx-auto rounded-lg border border-[var(--border-panel)]">
+        </template>
+    </x-dialog>
 </div>
 </body>
 </html>
