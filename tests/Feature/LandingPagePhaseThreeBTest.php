@@ -46,7 +46,7 @@ class LandingPagePhaseThreeBTest extends TestCase
         $response->assertDontSee('Repair warranty');
         $response->assertDontSee('Message us on Messenger');
         $response->assertDontSee('₱0');
-        // Sticky mobile action bar falls back to #inquiry for Message when messenger_url is empty
+        // Sticky mobile action bar omits Message when messenger_url is empty; Send inquiry still links to #inquiry
         $response->assertSee('class="mobile-action-bar"', false);
         $response->assertSee('href="#inquiry"', false);
     }

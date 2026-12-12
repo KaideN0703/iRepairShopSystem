@@ -21,6 +21,30 @@
   $rawMessengerUrl = trim((string) setting('messenger_url', ''));
   $messengerUrl = \App\Models\ShopSetting::isValidMessengerUrl($rawMessengerUrl) ? $rawMessengerUrl : '';
   $googleReviewsUrl = str_starts_with((string) config('shop.google_reviews_url'), 'https://') ? (string) config('shop.google_reviews_url') : '';
+  $pageDescription = "Phone, tablet, and laptop repair at {$shopName} in Cotabato City. Lock removal, hardware replacement, and board repair.";
+  $socialImageUrl = asset('images/workshop-bench.jpg');
+  $localBusiness = array_filter([
+      '@context' => 'https://schema.org',
+      '@type' => 'LocalBusiness',
+      'name' => $shopName,
+      'description' => $shopTagline,
+      'url' => route('home'),
+      'image' => $socialImageUrl,
+      'address' => ['@type' => 'PostalAddress', 'streetAddress' => $primaryAddress, 'addressLocality' => 'Cotabato City', 'addressCountry' => 'PH'],
+      'telephone' => array_values(array_filter([$shopPhone1, $shopPhone2])) ?: null,
+      'email' => $shopEmail ?: null,
+      'openingHoursSpecification' => \App\Support\BusinessHours::hasHours($businessHoursSchedule)
+          ? collect($businessHoursSchedule)
+              ->reject(fn (array $hours): bool => $hours['closed'] || $hours['open'] === '' || $hours['close'] === '')
+              ->map(fn (array $hours, string $day): array => [
+                  '@type' => 'OpeningHoursSpecification',
+                  'dayOfWeek' => 'https://schema.org/'.\App\Support\BusinessHours::DAYS[$day]['full'],
+                  'opens' => $hours['open'],
+                  'closes' => $hours['close'],
+              ])->values()->all()
+          : null,
+      'sameAs' => array_values(array_filter([$facebookPageUrl])) ?: null,
+  ]);
 @endphp
 <!DOCTYPE html>
 <html lang="en">
@@ -38,8 +62,23 @@
   </script>
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>iRepairLink | {{ $shopName }}</title>
-  <meta name="description" content="Phone, tablet, and laptop repair at {{ $shopName }} in Cotabato City. Lock removal, hardware replacement, and board repair.">
+  <meta name="description" content="{{ $pageDescription }}">
+  <link rel="canonical" href="{{ route('home') }}">
   <link rel="icon" href="/images/irepair-logo.jpg" type="image/jpeg">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="iRepairLink">
+  <meta property="og:title" content="iRepairLink | {{ $shopName }}">
+  <meta property="og:description" content="{{ $pageDescription }}">
+  <meta property="og:url" content="{{ route('home') }}">
+  <meta property="og:image" content="{{ $socialImageUrl }}">
+  <meta property="og:image:width" content="768">
+  <meta property="og:image:height" content="1024">
+  <meta property="og:image:alt" content="Technicians repairing smartphones at the {{ $shopName }} workbench">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="iRepairLink | {{ $shopName }}">
+  <meta name="twitter:description" content="{{ $pageDescription }}">
+  <meta name="twitter:image" content="{{ $socialImageUrl }}">
+  <script type="application/ld+json">{!! json_encode($localBusiness, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) !!}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
