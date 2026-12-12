@@ -91,7 +91,7 @@
                 </tbody>
             </table>
         </div>
-        <div class="flex justify-between items-center gap-3 px-4 py-3 border-t border-[#E3DFD5] bg-[#FBFAF7]">
+        <div class="flex justify-between items-center gap-3 px-4 py-3 border-t border-[var(--border-panel)] bg-[var(--surface-subtle)]">
             <span class="hint">Showing {{ $notifications->count() }} of {{ $poolTotal }}</span>
         </div>
     </section>

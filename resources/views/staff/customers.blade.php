@@ -98,9 +98,9 @@
                             · Email {{ $selectedCustomer->email ?: 'Not recorded' }}
                         </div>
                         <div class="hint mt-1 text-xs flex flex-wrap items-center gap-2">
-                            <span><strong class="text-[#15211D]">Address:</strong> {{ $displayAddress ?: 'No address recorded' }}</span>
+                            <span><strong class="text-[var(--ink-primary)]">Address:</strong> {{ $displayAddress ?: 'No address recorded' }}</span>
                             @if($selectedCustomer->address_needs_review)
-                                <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#FFF3DA] text-[#7A5200] border border-[#E5C88B]">
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[var(--status-warn-bg)] text-[#7A5200] border border-[#E5C88B]">
                                     Needs address verification
                                 </span>
                             @endif
@@ -108,15 +108,15 @@
                     </div>
 
                     <div>
-                        <h3 class="font-bold text-xs text-[#4F5D56] mb-1.5">Devices owned &amp; previous repair history</h3>
+                        <h3 class="font-bold text-xs text-[var(--ink-muted)] mb-1.5">Devices owned &amp; previous repair history</h3>
                         @forelse($selectedCustomer->devices as $dv)
-                            <div class="py-2 border-t border-[#E6EAE4] flex flex-col gap-1">
+                            <div class="py-2 border-t border-[var(--border-panel)] flex flex-col gap-1">
                                 <div class="flex justify-between gap-2">
                                     <span class="font-semibold">{{ $dv->brand_model }}</span>
                                     <span class="hint text-xs">{{ $dv->type }}</span>
                                 </div>
                                 @foreach($dv->repairHistories as $hist)
-                                    <div class="text-xs px-2.5 py-1.5 rounded bg-[#FBFAF7] border border-[#E3DFD5]">
+                                    <div class="text-xs px-2.5 py-1.5 rounded bg-[var(--surface-subtle)] border border-[var(--border-panel)]">
                                         <span class="font-semibold">Previous repair ({{ $hist->answerLabel() }})</span>
                                         @if($hist->has_previous_repair === 'yes')
                                             — {{ $hist->previous_problem ?: 'No problem specified' }}
@@ -127,14 +127,14 @@
                                 @endforeach
                             </div>
                         @empty
-                            <div class="py-1.5 border-t border-[#E6EAE4] hint">No devices recorded yet.</div>
+                            <div class="py-1.5 border-t border-[var(--border-panel)] hint">No devices recorded yet.</div>
                         @endforelse
                     </div>
 
                     <div>
-                        <h3 class="font-bold text-xs text-[#4F5D56] mb-1.5">Shop repair tickets</h3>
+                        <h3 class="font-bold text-xs text-[var(--ink-muted)] mb-1.5">Shop repair tickets</h3>
                         @forelse($selectedCustomer->repairTickets as $rt)
-                            <div class="py-1.5 border-t border-[#E6EAE4] flex justify-between items-center gap-2">
+                            <div class="py-1.5 border-t border-[var(--border-panel)] flex justify-between items-center gap-2">
                                 <span>
                                     @if($user->can('view', $rt))
                                         <a href="{{ route('repairs.show', $rt) }}" class="lk">{{ $rt->ticket_number }}</a>
@@ -146,19 +146,19 @@
                                 <span class="{{ $rt->chipClass() }}">{{ $rt->staffStatusLabel() }}</span>
                             </div>
                         @empty
-                            <div class="py-1.5 border-t border-[#E6EAE4] hint">No repair tickets on record.</div>
+                            <div class="py-1.5 border-t border-[var(--border-panel)] hint">No repair tickets on record.</div>
                         @endforelse
                     </div>
 
                     <div>
-                        <h3 class="font-bold text-xs text-[#4F5D56] mb-1.5">Warranty records</h3>
+                        <h3 class="font-bold text-xs text-[var(--ink-muted)] mb-1.5">Warranty records</h3>
                         @forelse($selectedCustomer->warranties as $wr)
-                            <div class="py-1.5 border-t border-[#E6EAE4] flex justify-between items-center gap-2">
+                            <div class="py-1.5 border-t border-[var(--border-panel)] flex justify-between items-center gap-2">
                                 <span>{{ $wr->repairTicket?->ticket_number }} · {{ $wr->parts_covered }}</span>
                                 <span class="hint">Expires {{ $wr->expires_at->format('M j, Y') }}</span>
                             </div>
                         @empty
-                            <div class="py-1.5 border-t border-[#E6EAE4] hint">No warranties yet.</div>
+                            <div class="py-1.5 border-t border-[var(--border-panel)] hint">No warranties yet.</div>
                         @endforelse
                     </div>
 

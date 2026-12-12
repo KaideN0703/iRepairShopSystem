@@ -115,7 +115,7 @@
                     <input type="hidden" name="tab" value="{{ $tab }}">
                     <input type="hidden" name="period" value="{{ $period }}">
                     <label for="reports-search" class="visually-hidden">Search report</label>
-                    <input id="reports-search" class="input-box h-9 text-xs w-full sm:w-56 bg-white" type="search" name="q" placeholder="Filter rows..." value="{{ $search }}">
+                    <input id="reports-search" class="input-box h-9 text-xs w-full sm:w-56 bg-[var(--surface-panel)]" type="search" name="q" placeholder="Filter rows..." value="{{ $search }}">
                     <button type="submit" class="btn btn-q h-9 px-3 text-xs">Filter</button>
                     @if($search !== '')
                         <a href="{{ route('reports.index', ['tab' => $tab, 'period' => $period]) }}" class="sb text-xs">Clear</a>

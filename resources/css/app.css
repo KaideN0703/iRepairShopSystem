@@ -263,108 +263,10 @@ textarea {
     display: none !important;
 }
 
-/* Theme-aware surface and ink bridging for Tailwind utility classes across workspace & portal */
+/* Page ground and default ink for staff and portal pages */
 .theme-aware {
     background-color: var(--surface-app);
     color: var(--ink-primary);
-}
-
-.theme-aware .bg-white {
-    background-color: var(--surface-panel);
-}
-
-.theme-aware .bg-\[\#FBFAF7\],
-.theme-aware .bg-\[\#F7F5F0\],
-.theme-aware .bg-\[\#FDFBF7\] {
-    background-color: var(--surface-subtle);
-}
-
-.theme-aware .bg-\[\#F4F2ED\],
-.theme-aware .bg-\[\#F1EFEA\],
-.theme-aware .bg-\[\#EFECE4\],
-.theme-aware .bg-\[\#E9E5DB\] {
-    background-color: var(--surface-muted-pill);
-}
-
-.theme-aware .text-\[\#15211D\],
-.theme-aware .text-\[\#111111\],
-.theme-aware .text-\[\#111\] {
-    color: var(--ink-primary);
-}
-
-.theme-aware .text-\[\#4F5D56\],
-.theme-aware .text-\[\#525866\] {
-    color: var(--ink-muted);
-}
-
-.theme-aware .text-\[\#8A5200\] {
-    color: var(--link-amber);
-}
-
-.theme-aware .text-\[\#17502F\] {
-    color: var(--status-success-fg);
-}
-
-.theme-aware .text-\[\#9A2A14\],
-.theme-aware .text-\[\#6E1D12\] {
-    color: var(--status-danger-fg);
-}
-
-.theme-aware .text-\[\#6B4A00\] {
-    color: var(--status-warn-fg);
-}
-
-.theme-aware .bg-\[\#DDF0E3\],
-.theme-aware .bg-\[\#F7FBF8\] {
-    background-color: var(--status-success-bg);
-}
-
-.theme-aware .bg-\[\#FFF3DA\],
-.theme-aware .bg-\[\#FFF8E8\],
-.theme-aware .bg-\[\#FBEFD0\],
-.theme-aware .bg-\[\#FFFDF6\] {
-    background-color: var(--status-warn-bg);
-}
-
-.theme-aware .bg-\[\#FCE8E6\],
-.theme-aware .bg-\[\#FDF7F6\],
-.theme-aware .bg-\[\#FDECEC\],
-.theme-aware .bg-\[\#F7D9D3\] {
-    background-color: var(--status-danger-bg);
-}
-
-.theme-aware .border-\[\#E3DFD5\],
-.theme-aware .border-\[\#EEEBE3\],
-.theme-aware .border-\[\#E6EAE4\],
-.theme-aware .border-\[\#D8DDD6\],
-.theme-aware .border-\[\#EAE6DC\] {
-    border-color: var(--border-panel);
-}
-
-.theme-aware .border-\[\#B7C0B9\],
-.theme-aware .border-\[\#98A59D\] {
-    border-color: var(--border-control);
-}
-
-.theme-aware .divide-\[\#E6EAE4\] > :not(:last-child) {
-    border-color: var(--border-row);
-}
-
-/* Preserve high-contrast dark cards with explicit white text while allowing explicit amber accents */
-.theme-aware .bg-\[\#111\],
-.theme-aware .bg-\[\#111111\] {
-    background-color: #111111;
-    color: #FFFFFF;
-}
-
-.theme-aware .bg-\[\#111\].text-\[\#F5A623\],
-.theme-aware .bg-\[\#111111\].text-\[\#F5A623\] {
-    color: var(--accent-amber);
-}
-
-.theme-aware .bg-\[\#111\] .text-white,
-.theme-aware .bg-\[\#111111\] .text-white {
-    color: #FFFFFF;
 }
 
 /* Minimalist accessible portal tab bar: shape + border underline (WCAG 1.4.1 & forced-colors safe) */

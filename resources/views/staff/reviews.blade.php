@@ -28,7 +28,7 @@
             <span class="hint text-xs">Verified released repairs</span>
         </div>
         <div class="panel px-4 py-3.5">
-            <span class="hd text-2xl leading-none block tabular-nums text-[#17502F]">{{ $counts['public'] }}</span>
+            <span class="hd text-2xl leading-none block tabular-nums text-[var(--status-success-fg)]">{{ $counts['public'] }}</span>
             <span class="font-semibold block mt-1 text-xs sm:text-sm">Shown publicly</span>
             <span class="hint text-xs">With customer consent</span>
         </div>
@@ -129,11 +129,11 @@
                                     @for($st = 1; $st <= 5; $st++)
                                         <span aria-hidden="true">{{ $st <= $rev->rating ? '★' : '☆' }}</span>
                                     @endfor
-                                    <span class="ml-1 text-[#15211D] tabular-nums">{{ $rev->rating }}/5</span>
+                                    <span class="ml-1 text-[var(--ink-primary)] tabular-nums">{{ $rev->rating }}/5</span>
                                     <span class="hint font-normal">({{ $rev->ratingLabel() }})</span>
                                 </div>
                                 @if($rev->feedback)
-                                    <p class="m-0 text-xs text-[#15211D] leading-relaxed whitespace-pre-line">{{ $rev->feedback }}</p>
+                                    <p class="m-0 text-xs text-[var(--ink-primary)] leading-relaxed whitespace-pre-line">{{ $rev->feedback }}</p>
                                 @else
                                     <span class="hint text-xs italic">No written feedback provided</span>
                                 @endif
@@ -143,7 +143,7 @@
                                     <div class="flex items-center gap-1.5 flex-wrap">
                                         @foreach($rev->images as $img)
                                             <button type="button"
-                                                    class="p-0 border border-[#E3DFD5] rounded overflow-hidden cursor-pointer bg-[#F7F6F2] hover:border-[#C27800]"
+                                                    class="p-0 border border-[var(--border-panel)] rounded overflow-hidden cursor-pointer bg-[#F7F6F2] hover:border-[#C27800]"
                                                     aria-label="Inspect uploaded review photo"
                                                     @click="previewImage = @js(['url' => $img->url(), 'title' => $rev->customer?->name.' — '.$rev->repairServiceLabel()])">
                                                 <img src="{{ $img->url() }}" alt="Review attachment" class="w-12 h-12 object-cover block" loading="lazy">
@@ -161,14 +161,14 @@
                             <td>
                                 <div class="flex flex-col items-start gap-1.5">
                                     @if($rev->status === \App\Models\CustomerReview::STATUS_HIDDEN)
-                                        <span class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-[#FCEBE6] text-[#9A2A14]">Hidden</span>
+                                        <span class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-[#FCEBE6] text-[var(--status-danger-fg)]">Hidden</span>
                                         @if($rev->moderation_reason)
                                             <span class="hint text-[11px] leading-tight">{{ $rev->moderation_reason }}</span>
                                         @endif
                                     @elseif($rev->publication_consent)
-                                        <span class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-[#EBF7EF] text-[#17502F]">Public</span>
+                                        <span class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-[#EBF7EF] text-[var(--status-success-fg)]">Public</span>
                                     @else
-                                        <span class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-[#F1EFEA] text-[#4F5D56]">Internal only</span>
+                                        <span class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-[var(--surface-muted-pill)] text-[var(--ink-muted)]">Internal only</span>
                                     @endif
 
                                     @if($canModerate)
@@ -181,7 +181,7 @@
                                             </form>
                                         @else
                                             <button type="button"
-                                                    class="text-xs font-semibold text-[#9A2A14] underline bg-transparent border-0 p-0 cursor-pointer"
+                                                    class="text-xs font-semibold text-[var(--status-danger-fg)] underline bg-transparent border-0 p-0 cursor-pointer"
                                                     @click="hideTarget = @js(['url' => route('reviews.moderate', $rev), 'customer' => $rev->customer?->name ?? 'Customer'])">
                                                 Hide review
                                             </button>
@@ -248,7 +248,7 @@
             class="shop-dialog shop-dialog--narrow">
         <div class="p-5 flex flex-col gap-3 items-center">
             <template x-if="previewImage && previewImage.url">
-                <img :src="previewImage.url" :alt="previewImage.title" class="max-h-[70dvh] w-auto max-w-full rounded-lg border border-[#E3DFD5]">
+                <img :src="previewImage.url" :alt="previewImage.title" class="max-h-[70dvh] w-auto max-w-full rounded-lg border border-[var(--border-panel)]">
             </template>
             <h2 id="staff-review-img-title" class="font-bold text-sm m-0 text-center" x-text="previewImage ? previewImage.title : 'Review photo'"></h2>
             <button type="button" class="btn btn-q w-full" @click="previewImage = null">Close</button>

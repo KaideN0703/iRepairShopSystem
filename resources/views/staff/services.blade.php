@@ -65,7 +65,7 @@
     </header>
 
     @if($errors->any())
-        <div role="alert" class="px-4 py-3 rounded-lg bg-[#FCE8E6] border border-[#9A2A14] text-[#9A2A14] text-sm font-semibold">
+        <div role="alert" class="px-4 py-3 rounded-lg bg-[var(--status-danger-bg)] border border-[#9A2A14] text-[var(--status-danger-fg)] text-sm font-semibold">
             {{ $errors->first() }}
         </div>
     @endif
@@ -77,12 +77,12 @@
             <span class="hint text-xs">Across {{ count($categories) }} categories</span>
         </div>
         <div class="panel px-5 py-4">
-            <span class="hd text-3xl leading-none block text-[#17502F] tabular-nums">{{ $activeCount }}</span>
+            <span class="hd text-3xl leading-none block text-[var(--status-success-fg)] tabular-nums">{{ $activeCount }}</span>
             <span class="font-semibold block mt-1 text-sm">Active on landing page</span>
             <span class="hint text-xs">Visible to customers</span>
         </div>
         <div class="panel px-5 py-4">
-            <span class="hd text-3xl leading-none block text-[#8A5200] tabular-nums">{{ $popularCount }}</span>
+            <span class="hd text-3xl leading-none block text-[var(--link-amber)] tabular-nums">{{ $popularCount }}</span>
             <span class="font-semibold block mt-1 text-sm">Popular / Featured</span>
             <span class="hint text-xs">Shown in initial view</span>
         </div>

@@ -211,9 +211,9 @@
                     </div>
 
                     <div>
-                        <h3 class="font-bold text-xs text-[#4F5D56] mb-1.5">Assigned repair jobs</h3>
+                        <h3 class="font-bold text-xs text-[var(--ink-muted)] mb-1.5">Assigned repair jobs</h3>
                         @forelse($tvOpen as $tj)
-                            <div class="flex justify-between items-center gap-2.5 py-1.5 border-t border-[#E6EAE4]">
+                            <div class="flex justify-between items-center gap-2.5 py-1.5 border-t border-[var(--border-panel)]">
                                 <span>
                                     <a href="{{ route('technicians.index', ['ticket' => $tj->ticket_number]) }}" class="lk">{{ $tj->ticket_number }}</a>
                                     <span class="ml-1">{{ $tj->device?->brand_model }}</span>
@@ -221,16 +221,16 @@
                                 <span class="hint">{{ $tj->staffStatusLabel() }} · Due {{ $tj->formattedDue() }}</span>
                             </div>
                         @empty
-                            <div class="hint py-1.5 border-t border-[#E6EAE4]">No open repairs assigned.</div>
+                            <div class="hint py-1.5 border-t border-[var(--border-panel)]">No open repairs assigned.</div>
                         @endforelse
                     </div>
 
                     <div>
-                        <h3 class="font-bold text-xs text-[#4F5D56] mb-1.5">Recent activity</h3>
+                        <h3 class="font-bold text-xs text-[var(--ink-muted)] mb-1.5">Recent activity</h3>
                         @forelse($selectedTechActivity as $act)
-                            <div class="py-1.5 border-t border-[#E6EAE4] text-sm">{{ $act->action_text }}</div>
+                            <div class="py-1.5 border-t border-[var(--border-panel)] text-sm">{{ $act->action_text }}</div>
                         @empty
-                            <div class="hint py-1.5 border-t border-[#E6EAE4]">No recent activity recorded.</div>
+                            <div class="hint py-1.5 border-t border-[var(--border-panel)]">No recent activity recorded.</div>
                         @endforelse
                     </div>
 
