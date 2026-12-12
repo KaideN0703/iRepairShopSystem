@@ -981,6 +981,14 @@
       color: var(--muted);
     }
 
+    .service-group-note {
+      margin: 0.6rem 0 0;
+      padding-inline-start: 0.6rem;
+      border-inline-start: 2px solid var(--action);
+      font-size: 0.875rem;
+      color: var(--ink);
+    }
+
     .service-grid {
       list-style: none;
       margin: 0;
@@ -2898,6 +2906,12 @@
       box-shadow: 0 0 0 3px var(--action-tint);
     }
 
+    .field-hint {
+      margin: 0.35rem 0 0;
+      font-size: 0.8125rem;
+      color: var(--muted);
+    }
+
     .error-msg {
       display: none;
       color: var(--danger);
@@ -3388,6 +3402,7 @@
               'slug' => 'remove',
               'icon' => 'key-round',
               'desc' => 'Passcodes, pattern locks, and account locks.',
+              'note' => 'Bring proof that you own the device for any lock or account removal.',
           ],
           'Replace' => [
               'slug' => 'replace',
@@ -3453,6 +3468,9 @@
                         <div class="service-group-meta">
                           <h3 id="cat-{{ $meta['slug'] }}">{{ $catName }}</h3>
                           <p class="service-group-desc">{{ $meta['desc'] }}</p>
+                          @isset($meta['note'])
+                            <p class="service-group-note">{{ $meta['note'] }}</p>
+                          @endisset
                         </div>
                         <ul class="service-grid">
                           @foreach($catServices as $svc)
@@ -3926,7 +3944,8 @@
 
               <div class="field">
                 <label for="inquiry_attachment">Device photo (optional)</label>
-                <input id="inquiry_attachment" name="attachment" type="file" accept="image/jpeg,image/png,image/webp">
+                <input id="inquiry_attachment" name="attachment" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="inquiry_attachment_hint">
+                <p class="field-hint" id="inquiry_attachment_hint">JPG, PNG, or WebP, up to 5 MB.</p>
               </div>
 
               <div class="inquiry-form-actions">
