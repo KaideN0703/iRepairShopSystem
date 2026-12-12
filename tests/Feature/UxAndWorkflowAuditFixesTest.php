@@ -807,6 +807,20 @@ class UxAndWorkflowAuditFixesTest extends TestCase
             ->assertDontSee('value="existing"', false);
     }
 
+    public function test_administrator_can_open_add_line_item_dialog_on_unlocked_invoice(): void
+    {
+        $admin = User::query()->where('email', 'admin@irepair.com')->firstOrFail();
+        $invoice = Invoice::query()->whereNull('paid_at')->firstOrFail();
+        $invoice->forceFill(['approved_quotation_id' => null])->save();
+
+        $this->actingAs($admin)
+            ->get(route('invoices.show', $invoice))
+            ->assertOk()
+            ->assertSee('aria-labelledby="addItemOpen-title"', false)
+            ->assertSee('id="li-d"', false)
+            ->assertSee('action="'.route('invoices.items.store', $invoice).'"', false);
+    }
+
     public function test_intake_requires_customer_email_and_address(): void
     {
         $admin = User::query()->where('email', 'admin@irepair.com')->firstOrFail();
