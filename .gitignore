@@ -30,3 +30,7 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Local archives and database exports (kept on disk, never committed)
+/RepairShopSystem_Audit.zip
+/database/irepairs_export.sql.gz
