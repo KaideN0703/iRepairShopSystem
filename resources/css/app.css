@@ -3440,3 +3440,72 @@ a.pager-link:hover {
         transition: none;
     }
 }
+
+/* Staff sign-in, forgot and reset password pages: shared controls (page layout stays in each view). */
+.brand-mark img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    transform: scale(1.06);
+}
+.auth-input {
+    width: 100%;
+    height: 46px;
+    padding: 0 14px;
+    font: inherit;
+    font-size: max(1rem, 15px);
+    background: var(--auth-input-bg);
+    color: var(--auth-text);
+    border: 1px solid var(--auth-input-border);
+    border-radius: 10px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.auth-input--icon { padding-left: 42px; }
+.auth-input::placeholder { color: var(--auth-placeholder); }
+.auth-input:focus {
+    border-color: var(--auth-accent-hover);
+    box-shadow: 0 0 0 3px var(--auth-ring);
+    outline: none;
+}
+.auth-input[aria-invalid="true"] { border-color: var(--auth-field-error); }
+.auth-btn {
+    width: 100%;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: var(--auth-accent);
+    color: #111;
+    border: 0;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.auth-btn:hover { background: var(--auth-accent-hover); }
+.auth-btn:disabled { opacity: 0.75; cursor: default; }
+.auth-alert {
+    padding: 10px 12px;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--auth-error);
+    background: var(--auth-error-bg);
+    border: 1px solid var(--auth-error-border);
+    border-radius: 8px;
+}
+.spinner {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid rgba(17, 17, 17, 0.3);
+    border-top-color: #111;
+    animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+    .spinner { animation: none; }
+    .auth-body { transition: none; }
+}
