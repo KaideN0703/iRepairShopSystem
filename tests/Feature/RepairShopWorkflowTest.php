@@ -21,6 +21,7 @@ use App\Models\SystemNotification;
 use App\Models\User;
 use App\Models\Warranty;
 use App\Services\BackupService;
+use App\Services\EmailService;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -450,6 +451,9 @@ class RepairShopWorkflowTest extends TestCase
         $this->assertSame('iRepair Premier Lab', ShopSetting::getValue('shop_name'));
         $this->assertSame('smtp', ShopSetting::getValue('mail_mailer'));
         $this->assertSame('service@irepair.com', ShopSetting::getValue('mail_from_address'));
+        $this->assertNotSame('secret123', ShopSetting::getValue('mail_password'));
+        app(EmailService::class)->configureMailer();
+        $this->assertSame('secret123', config('mail.mailers.smtp.password'));
 
         // 2. Dispatch a test email with inline SMTP host normalization (e.g. smt@gmail.com -> smtp.gmail.com)
         $testResponse = $this->actingAs($admin)->post(route('settings.test-email'), [
@@ -810,6 +814,19 @@ class RepairShopWorkflowTest extends TestCase
         Mail::assertSent(DatabaseBackupMail::class, function (DatabaseBackupMail $mail): bool {
             return $mail->hasTo('scheduled-backup@irepair.com');
         });
+    }
+
+    public function test_offsite_backup_fails_without_emailing_when_no_backup_email_is_set(): void
+    {
+        Mail::fake();
+        ShopSetting::setValue('backup_auto_channel', 'email');
+        ShopSetting::setValue('backup_auto_email', '');
+
+        $result = app(BackupService::class)->runOffsiteBackup();
+
+        $this->assertFalse($result['success']);
+        $this->assertSame('Failed', ShopSetting::getValue('backup_last_status'));
+        Mail::assertNothingSent();
     }
 
     public function test_admin_can_download_database_backup_file(): void

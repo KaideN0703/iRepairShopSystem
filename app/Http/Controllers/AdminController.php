@@ -19,20 +19,25 @@ use App\Services\EmailService;
 use App\Services\ReportAnalyticsService;
 use App\Support\BusinessHours;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 class AdminController extends Controller
 {
+    private const AUDIT_TABS = ['User activity', 'Inventory changes', 'Repair history', 'Login history'];
+
     public function __construct(
         public AuditService $auditService,
         public BackupService $backupService,
@@ -184,7 +189,7 @@ class AdminController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['nullable', 'email', 'unique:users,email'],
             'role' => ['required', 'string', 'in:'.implode(',', User::ROLES)],
-            'password' => ['required', 'string', 'min:8'],
+            'password' => ['required', 'string', Password::defaults()],
             'contact_number' => ['nullable', 'string', 'max:100'],
             'specialty' => ['nullable', 'string', 'max:255'],
         ]);
@@ -219,7 +224,7 @@ class AdminController extends Controller
             'contact_number' => ['nullable', 'string', 'max:100'],
             'specialty' => ['nullable', 'string', 'max:255'],
             'is_active' => ['nullable', 'boolean'],
-            'password' => ['nullable', 'string', 'min:8'],
+            'password' => ['nullable', 'string', Password::defaults()],
         ]);
 
         if ($user->role === 'Administrator' && $validated['role'] !== 'Administrator') {
@@ -253,6 +258,10 @@ class AdminController extends Controller
         }
 
         $user->save();
+
+        if ($request->filled('password') || ! $user->is_active) {
+            $user->signOutEverywhere();
+        }
 
         $this->auditService->log(
             'user',
@@ -365,101 +374,142 @@ class AdminController extends Controller
     {
         abort_unless($request->user()->hasModuleAccess('Audit trail'), 403);
 
-        $tabs = ['User activity', 'Inventory changes', 'Repair history', 'Login history'];
-        $tab = (string) $request->query('tab', 'User activity');
-        if (! in_array($tab, $tabs, true)) {
-            $tab = 'User activity';
-        }
+        [$tab, $search] = $this->auditFilters($request);
+        $log = $this->auditLog($tab, $search);
 
-        $search = trim((string) $request->query('q', ''));
-        $searchLower = mb_strtolower($search);
-
-        $heads = ['When', 'Action'];
-        $rows = [];
-        $tiles = [];
-
-        if ($tab === 'Inventory changes') {
-            $logs = AuditLog::query()->where('category', 'inventory')->latest('id')->get();
-            $rows = $logs->map(static fn (AuditLog $l): array => [$l->created_at?->diffForHumans() ?? 'Recently', $l->action_text])->all();
-            $tiles = [
-                ['n' => StockMovement::query()->where('type', 'used')->count(), 'label' => 'Parts used'],
-                ['n' => StockMovement::query()->where('type', 'in')->count(), 'label' => 'Stock in'],
-                ['n' => Part::query()->whereColumn('stock_quantity', '<=', 'reorder_level')->count(), 'label' => 'Low-stock parts'],
-            ];
-        } elseif ($tab === 'Repair history') {
-            $heads = ['When', 'Ticket', 'Event'];
-            $tlogs = RepairTicketLog::query()->with('repairTicket')->latest('id')->get();
-            $rows = $tlogs->map(static fn (RepairTicketLog $tl): array => [
-                $tl->created_at?->format('M j, g:i a') ?? 'Recently',
-                $tl->repairTicket?->ticket_number ?? '-',
-                $tl->event_text.' · '.$tl->actor_name,
-            ])->all();
-            $tiles = [
-                ['n' => $tlogs->count(), 'label' => 'Events'],
-                ['n' => RepairTicket::query()->count(), 'label' => 'Tickets'],
-                ['n' => RepairTicket::query()->where('status', 'Released')->count(), 'label' => 'Released'],
-            ];
-        } elseif ($tab === 'Login history') {
-            $heads = ['Date and time', 'User', 'Event', 'IP address'];
-            $llogs = AuditLog::query()->where('category', 'login')->latest('id')->get();
-            $failedAttempts = $llogs->filter(static fn (AuditLog $l): bool => str_starts_with($l->action_text, 'Failed sign-in'))->count();
-            $rows = $llogs->map(static fn (AuditLog $l): array => [
-                $l->created_at?->format('M j, Y g:i a') ?? 'Recently',
-                $l->actor_name,
-                $l->action_text,
-                $l->ip_address ?: '—',
-            ])->all();
-            $tiles = [
-                ['n' => $llogs->count() - $failedAttempts, 'label' => 'Auth events recorded'],
-                ['n' => $failedAttempts, 'label' => 'Failed attempts'],
-                ['n' => User::query()->count(), 'label' => 'Active users'],
-            ];
-        } else {
-            $ulogs = AuditLog::query()->where('category', 'user')->latest('id')->get();
-            $rows = $ulogs->map(static fn (AuditLog $l): array => [
-                $l->created_at?->format('M j, g:i a') ?? 'Recently',
-                $l->action_text,
-            ])->all();
-            $tiles = [
-                ['n' => $ulogs->count(), 'label' => 'Entries'],
-                ['n' => AuditLog::query()->where('category', 'inventory')->count(), 'label' => 'Inventory changes'],
-                ['n' => RepairTicketLog::query()->count(), 'label' => 'Repair events'],
-            ];
-        }
-
-        $totalRows = count($rows);
-        if ($searchLower !== '') {
-            $rows = array_values(array_filter(
-                $rows,
-                static fn (array $r): bool => str_contains(mb_strtolower(implode(' ', $r)), $searchLower)
-            ));
-        }
-
-        $csvPreview = $this->reportAnalyticsService->toCsv($heads, $rows);
-
-        $perPage = 30;
-        $currentPage = max(1, (int) $request->query('page', 1));
-        $filteredTotal = count($rows);
-        $pagedRows = array_slice($rows, ($currentPage - 1) * $perPage, $perPage);
-        $paginator = new LengthAwarePaginator(
-            $pagedRows,
-            $filteredTotal,
-            $perPage,
-            $currentPage,
-            ['path' => $request->url(), 'query' => $request->query()]
-        );
+        $paginator = $log['query']->paginate(30)->withQueryString();
+        $rows = $paginator->getCollection()->map($log['format'])->all();
 
         return view('staff.audit', [
             'tab' => $tab,
-            'tabs' => $tabs,
-            'heads' => $heads,
-            'rows' => $pagedRows,
+            'tabs' => self::AUDIT_TABS,
+            'heads' => $log['heads'],
+            'rows' => $rows,
             'paginator' => $paginator,
-            'totalRows' => $filteredTotal,
-            'tiles' => $tiles,
-            'csvPreview' => $csvPreview,
+            'totalRows' => $paginator->total(),
+            'tiles' => $log['tiles'](),
             'search' => $search,
         ]);
+    }
+
+    public function exportAudit(Request $request): StreamedResponse
+    {
+        abort_unless($request->user()->hasModuleAccess('Audit trail'), 403);
+
+        [$tab, $search] = $this->auditFilters($request);
+        $log = $this->auditLog($tab, $search);
+        $rows = $log['query']->reorder()->lazyByIdDesc(500)->map($log['format'])->all();
+
+        $this->auditService->log(
+            category: 'system',
+            actionText: "Exported {$tab} audit log CSV (".count($rows).' rows'.($search !== '' ? ", filter: {$search}" : '').').',
+            user: $request->user(),
+        );
+
+        $csv = $this->reportAnalyticsService->toCsv($log['heads'], $rows);
+
+        return response()->streamDownload(static function () use ($csv): void {
+            echo $csv;
+        }, 'irepair-audit-'.Str::slug($tab).'-'.now()->format('Ymd').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /** @return array{string, string} */
+    private function auditFilters(Request $request): array
+    {
+        $tab = (string) $request->query('tab', 'User activity');
+
+        return [
+            in_array($tab, self::AUDIT_TABS, true) ? $tab : 'User activity',
+            trim((string) $request->query('q', '')),
+        ];
+    }
+
+    /**
+     * The newest-first query, table headings, row formatter and summary tiles for one audit trail tab.
+     *
+     * @return array{query: Builder, heads: list<string>, format: \Closure(AuditLog|RepairTicketLog): list<string>, tiles: \Closure(): list<array{n: int, label: string}>}
+     */
+    private function auditLog(string $tab, string $search): array
+    {
+        $like = '%'.$search.'%';
+
+        if ($tab === 'Repair history') {
+            return [
+                'query' => RepairTicketLog::query()->with('repairTicket')
+                    ->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $match) => $match
+                        ->where('event_text', 'like', $like)
+                        ->orWhere('actor_name', 'like', $like)
+                        ->orWhereHas('repairTicket', fn (Builder $ticket) => $ticket->where('ticket_number', 'like', $like))))
+                    ->latest('id'),
+                'heads' => ['When', 'Ticket', 'Event'],
+                'format' => static fn (RepairTicketLog $tl): array => [
+                    $tl->created_at?->format('M j, g:i a') ?? 'Recently',
+                    $tl->repairTicket?->ticket_number ?? '-',
+                    $tl->event_text.' · '.$tl->actor_name,
+                ],
+                'tiles' => static fn (): array => [
+                    ['n' => RepairTicketLog::query()->count(), 'label' => 'Events'],
+                    ['n' => RepairTicket::query()->count(), 'label' => 'Tickets'],
+                    ['n' => RepairTicket::query()->where('status', 'Released')->count(), 'label' => 'Released'],
+                ],
+            ];
+        }
+
+        $category = match ($tab) {
+            'Inventory changes' => 'inventory',
+            'Login history' => 'login',
+            default => 'user',
+        };
+        $query = AuditLog::query()->where('category', $category)
+            ->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $match) => $match
+                ->where('action_text', 'like', $like)
+                ->when($category === 'login', fn (Builder $login) => $login
+                    ->orWhere('actor_name', 'like', $like)
+                    ->orWhere('ip_address', 'like', $like))))
+            ->latest('id');
+
+        return match ($category) {
+            'inventory' => [
+                'query' => $query,
+                'heads' => ['When', 'Action'],
+                'format' => static fn (AuditLog $l): array => [$l->created_at?->diffForHumans() ?? 'Recently', $l->action_text],
+                'tiles' => static fn (): array => [
+                    ['n' => StockMovement::query()->where('type', 'used')->count(), 'label' => 'Parts used'],
+                    ['n' => StockMovement::query()->where('type', 'in')->count(), 'label' => 'Stock in'],
+                    ['n' => Part::query()->whereColumn('stock_quantity', '<=', 'reorder_level')->count(), 'label' => 'Low-stock parts'],
+                ],
+            ],
+            'login' => [
+                'query' => $query,
+                'heads' => ['Date and time', 'User', 'Event', 'IP address'],
+                'format' => static fn (AuditLog $l): array => [
+                    $l->created_at?->format('M j, Y g:i a') ?? 'Recently',
+                    $l->actor_name,
+                    $l->action_text,
+                    $l->ip_address ?: '—',
+                ],
+                'tiles' => static function (): array {
+                    $logins = AuditLog::query()->where('category', 'login');
+                    $failedAttempts = (clone $logins)->where('action_text', 'like', 'Failed sign-in%')->count();
+
+                    return [
+                        ['n' => $logins->count() - $failedAttempts, 'label' => 'Auth events recorded'],
+                        ['n' => $failedAttempts, 'label' => 'Failed attempts'],
+                        ['n' => User::query()->count(), 'label' => 'Active users'],
+                    ];
+                },
+            ],
+            default => [
+                'query' => $query,
+                'heads' => ['When', 'Action'],
+                'format' => static fn (AuditLog $l): array => [$l->created_at?->format('M j, g:i a') ?? 'Recently', $l->action_text],
+                'tiles' => static fn (): array => [
+                    ['n' => AuditLog::query()->where('category', 'user')->count(), 'label' => 'Entries'],
+                    ['n' => AuditLog::query()->where('category', 'inventory')->count(), 'label' => 'Inventory changes'],
+                    ['n' => RepairTicketLog::query()->count(), 'label' => 'Repair events'],
+                ],
+            ],
+        };
     }
 
     public function backups(Request $request): View
@@ -478,7 +528,7 @@ class AdminController extends Controller
             'autoEnabled' => (bool) ($settings['backup_auto_enabled'] ?? true),
             'autoTime' => (string) ($settings['backup_auto_time'] ?? '02:00'),
             'autoChannel' => (string) ($settings['backup_auto_channel'] ?? 'email'),
-            'autoEmail' => (string) ($settings['backup_auto_email'] ?? 'irepairshop2026@gmail.com'),
+            'autoEmail' => (string) ($settings['backup_auto_email'] ?? ''),
             'retentionDays' => (int) ($settings['backup_retention_days'] ?? 30),
             'lastRunAt' => (string) ($settings['backup_last_run_at'] ?? ''),
             'lastStatus' => (string) ($settings['backup_last_status'] ?? 'Never run'),
@@ -796,7 +846,7 @@ class AdminController extends Controller
         ShopSetting::setValue('mail_username', trim((string) ($validated['mail_username'] ?? '')));
 
         if ($request->filled('mail_password')) {
-            ShopSetting::setValue('mail_password', (string) $validated['mail_password']);
+            ShopSetting::setValue('mail_password', Crypt::encryptString((string) $validated['mail_password']));
         }
 
         $this->emailService->configureMailer();
@@ -845,7 +895,7 @@ class AdminController extends Controller
             ShopSetting::setValue('mail_username', trim((string) $validated['mail_username']));
         }
         if ($request->filled('mail_password')) {
-            ShopSetting::setValue('mail_password', (string) $validated['mail_password']);
+            ShopSetting::setValue('mail_password', Crypt::encryptString((string) $validated['mail_password']));
         }
 
         $actor = $request->user();
@@ -1003,12 +1053,5 @@ class AdminController extends Controller
         return redirect()
             ->route('services.index')
             ->with('status_message', "Service '{$name}' deleted.");
-    }
-
-    public function gallery(Request $request): RedirectResponse
-    {
-        abort_unless($request->user()->hasModuleAccess('Customer reviews'), 403);
-
-        return redirect()->route('reviews.index');
     }
 }

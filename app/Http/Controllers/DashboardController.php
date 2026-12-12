@@ -73,7 +73,19 @@ class DashboardController extends Controller
                 });
             }
 
-            $allTickets = $ticketsQuery->get();
+            $closedStatuses = [RepairTicket::STATUS_RELEASED, ...RepairTicket::RETURN_STATUSES];
+            // Closed tickets pile up forever; only open ones are loaded, closed ones are counted and listed on demand.
+            $allTickets = (clone $ticketsQuery)->whereNotIn('status', $closedStatuses)->get();
+            $closedTickets = (clone $ticketsQuery)->whereIn('status', $closedStatuses);
+            $matchingClosedTickets = (clone $closedTickets)->when($search !== '', static fn ($query) => $query->where(static function ($match) use ($search): void {
+                $like = '%'.$search.'%';
+                $match->where('ticket_number', 'like', $like)
+                    ->orWhere('status', 'like', $like)
+                    ->orWhere('quotation_status', 'like', $like)
+                    ->orWhereHas('repairOrder', static fn ($order) => $order->where('reference_number', 'like', $like))
+                    ->orWhereHas('customer', static fn ($customer) => $customer->where('name', 'like', $like))
+                    ->orWhereHas('device', static fn ($device) => $device->where('brand_model', 'like', $like));
+            }));
 
             $groupDefinitions = [
                 'Intake & diagnosis' => RepairTicket::INTAKE_STATUSES,
@@ -112,9 +124,11 @@ class DashboardController extends Controller
             $matchingTickets = $searchLower === '' ? $allTickets : $allTickets->filter($matchesSearch);
 
             foreach ($groupDefinitions as $groupName => $statuses) {
-                $count = $matchingTickets->filter(
-                    static fn (RepairTicket $t): bool => in_array($t->statusGroup(), $statuses, true)
-                )->count();
+                $count = $groupName === 'Released / Closed'
+                    ? (clone $matchingClosedTickets)->count()
+                    : $matchingTickets->filter(
+                        static fn (RepairTicket $t): bool => in_array($t->statusGroup(), $statuses, true)
+                    )->count();
                 $groupTiles[] = [
                     'label' => $groupName,
                     'count' => $count,
@@ -126,8 +140,13 @@ class DashboardController extends Controller
                 ? ! $ticket->isClosed()
                 : in_array($ticket->statusGroup(), $selectedStatuses, true);
 
-            $benchTickets = $matchingTickets->filter($inSelectedQueue)->values();
-            $totalInPool = $allTickets->filter($inSelectedQueue)->count();
+            if ($selectedGroup === 'Released / Closed') {
+                $benchTickets = $matchingClosedTickets->reorder()->latest('id')->limit(50)->get();
+                $totalInPool = $closedTickets->count();
+            } else {
+                $benchTickets = $matchingTickets->filter($inSelectedQueue)->values();
+                $totalInPool = $allTickets->filter($inSelectedQueue)->count();
+            }
 
             if ($isTechnician) {
                 $intakeDiagnosisTickets = (clone $ticketsQuery)->intakeQueueFor($user)->get();
@@ -150,7 +169,7 @@ class DashboardController extends Controller
             $technicianWorkload = User::query()
                 ->where('role', 'Technician')
                 ->where('is_active', true)
-                ->with(['assignedRepairs'])
+                ->with(['assignedRepairs' => static fn ($query) => $query->whereNotIn('status', [RepairTicket::STATUS_RELEASED, ...RepairTicket::RETURN_STATUSES])])
                 ->orderBy('name')
                 ->get()
                 ->map(static function (User $tech): array {
@@ -209,8 +228,11 @@ class DashboardController extends Controller
         $outstandingPaymentsTotal = 0.0;
 
         if ($canInvoices) {
+            $invoiceRelations = ['customer', 'repairTicket.device', 'repairTicket.repairOrder', 'repairTicket.quotations', 'approvedQuotation', 'processedBy'];
+            // Payment and release queues only hold devices that are still in the shop.
             $allInvoices = Invoice::query()
-                ->with(['customer', 'repairTicket.device', 'repairTicket.repairOrder', 'repairTicket.quotations', 'approvedQuotation', 'processedBy'])
+                ->with($invoiceRelations)
+                ->whereHas('repairTicket', static fn ($ticket) => $ticket->whereNull('released_at'))
                 ->latest('id')
                 ->get();
 
@@ -224,10 +246,12 @@ class DashboardController extends Controller
                 static fn (Invoice $inv): bool => (bool) ($inv->repairTicket?->isEligibleForRelease())
             )->values();
 
-            $paidInvoices = $allInvoices->filter(static fn (Invoice $inv): bool => $inv->isPaid());
-            $todayTransactions = $paidInvoices
-                ->filter(static fn (Invoice $inv): bool => $inv->paid_at !== null && $inv->paid_at->isToday())
-                ->values();
+            $todayTransactions = Invoice::query()
+                ->with($invoiceRelations)
+                ->where('payment_status', 'Paid')
+                ->whereDate('paid_at', today())
+                ->latest('id')
+                ->get();
             $paymentsTodayTotal = (float) $todayTransactions->sum('total_due');
         }
 

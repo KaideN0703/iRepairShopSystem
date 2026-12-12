@@ -228,7 +228,6 @@ class InventoryService
         ?SupplierPurchase $supplierPurchase = null,
         ?StockCount $stockCount = null,
         ?string $direction = null,
-        bool $allowNegativeException = false,
         ?string $repairOperationKey = null,
         ?WarrantyClaim $warrantyClaim = null,
     ): Part {
@@ -243,7 +242,6 @@ class InventoryService
             $supplierPurchase,
             $stockCount,
             $direction,
-            $allowNegativeException,
             $repairOperationKey,
             $warrantyClaim,
         ): Part {
@@ -268,15 +266,11 @@ class InventoryService
                 ]);
             } else {
                 if ($previousStock < $qty) {
-                    if (! ($allowNegativeException && $actor->isAdministrator())) {
-                        throw ValidationException::withMessages([
-                            'quantity' => "{$lockedPart->name} does not have enough stock ({$previousStock} left).",
-                        ]);
-                    }
-                    $newStock = 0;
-                } else {
-                    $newStock = $previousStock - $qty;
+                    throw ValidationException::withMessages([
+                        'quantity' => "{$lockedPart->name} does not have enough stock ({$previousStock} left).",
+                    ]);
                 }
+                $newStock = $previousStock - $qty;
 
                 $lockedPart->update(['stock_quantity' => $newStock]);
             }

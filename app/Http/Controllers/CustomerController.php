@@ -23,33 +23,19 @@ class CustomerController extends Controller
         Gate::authorize('viewAny', Customer::class);
 
         $search = trim((string) $request->query('q', ''));
-        $searchLower = mb_strtolower($search);
-
         $customers = Customer::query()
-            ->with([
-                'region',
-                'province',
-                'cityMunicipality',
-                'barangay',
-                'devices.repairHistories',
-                'addresses',
-                'repairTickets.device',
-                'repairTickets.ticketDevices.device',
-                'warranties.repairTicket',
-            ])
+            ->withCount(['devices', 'repairTickets'])
+            ->when($search !== '', static fn ($query) => $query->where(static function ($match) use ($search): void {
+                $like = '%'.$search.'%';
+                $match->where('name', 'like', $like)
+                    ->orWhere('mobile', 'like', $like)
+                    ->orWhere('email', 'like', $like)
+                    ->orWhere('address', 'like', $like)
+                    ->orWhereHas('addresses', static fn ($address) => $address->where('address', 'like', $like));
+            }))
             ->orderBy('name')
-            ->get();
-
-        if ($searchLower !== '') {
-            $customers = $customers->filter(
-                static fn (Customer $c): bool => str_contains(
-                    mb_strtolower(
-                        $c->name.' '.$c->mobile.' '.($c->email ?? '').' '.($c->address ?? '').' '.$c->addresses->pluck('address')->implode(' ')
-                    ),
-                    $searchLower
-                )
-            )->values();
-        }
+            ->paginate(25)
+            ->withQueryString();
 
         $viewId = $request->query('view_customer');
         $selectedCustomer = $viewId

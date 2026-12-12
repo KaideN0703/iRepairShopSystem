@@ -19,7 +19,9 @@ use App\Models\RepairTicket;
 use App\Models\ShopSetting;
 use App\Models\SystemNotification;
 use App\Models\User;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
@@ -57,11 +59,23 @@ class EmailService
             Config::set('mail.mailers.smtp.port', (int) ($settings['mail_port'] ?? 2525));
             Config::set('mail.mailers.smtp.scheme', $scheme);
             Config::set('mail.mailers.smtp.username', ! empty($settings['mail_username']) ? (string) $settings['mail_username'] : null);
-            Config::set('mail.mailers.smtp.password', ! empty($settings['mail_password']) ? (string) $settings['mail_password'] : null);
+            Config::set('mail.mailers.smtp.password', ! empty($settings['mail_password']) ? $this->readMailPassword((string) $settings['mail_password']) : null);
         }
 
         if (! app()->runningUnitTests() && method_exists(Mail::getFacadeRoot(), 'purge')) {
             Mail::purge();
+        }
+    }
+
+    /**
+     * Saved passwords are encrypted; the .env default and values from older backups are plain text.
+     */
+    private function readMailPassword(string $storedPassword): string
+    {
+        try {
+            return Crypt::decryptString($storedPassword);
+        } catch (DecryptException) {
+            return $storedPassword;
         }
     }
 

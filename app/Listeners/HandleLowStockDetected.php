@@ -24,7 +24,7 @@ class HandleLowStockDetected
         ]);
 
         $canEmail = $channel === 'Email';
-        $alertEmail = (string) ShopSetting::getValue('mail_from_address', (string) env('MAIL_FROM_ADDRESS', ''));
+        $alertEmail = (string) ShopSetting::getValue('mail_from_address', (string) config('mail.from.address', ''));
 
         if ($canEmail && $alertEmail !== '' && filter_var($alertEmail, FILTER_VALIDATE_EMAIL)) {
             try {

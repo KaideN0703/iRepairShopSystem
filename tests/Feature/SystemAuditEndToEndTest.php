@@ -748,13 +748,11 @@ class SystemAuditEndToEndTest extends TestCase
         $this->assertNotSame('09170001234', $quickCustomer->mobile);
         $this->assertNotNull($quickCustomer->repairOrders()->sole()->intake_receipt);
 
-        // 8. AUDIT PROBE: Deactivated user retains authenticated access on existing session
+        // 8. A deactivated user is signed out of their existing session
         $deactivatedTech = User::factory()->create(['role' => 'Technician', 'is_active' => true]);
         $this->actingAs($deactivatedTech);
         $deactivatedTech->update(['is_active' => false]);
-        $this->get(route('repairs.index'))->assertOk();
-
-        // 9. AUDIT PROBE: /gallery redirects to reviews.index (making staff/gallery.blade.php orphaned dead code)
-        $this->actingAs($admin)->get(route('gallery.index'))->assertRedirect(route('reviews.index'));
+        $this->get(route('repairs.index'))->assertRedirect(route('login'));
+        $this->assertGuest();
     }
 }

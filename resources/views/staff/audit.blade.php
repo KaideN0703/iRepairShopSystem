@@ -3,8 +3,7 @@
 @section('crumb', 'Audit trail')
 
 @section('content')
-<main class="flex-1 min-w-0 px-4 sm:px-8 pt-6 sm:pt-7 pb-10 flex flex-col gap-5"
-      x-data="{ exportLogOpen: false }">
+<main class="flex-1 min-w-0 px-4 sm:px-8 pt-6 sm:pt-7 pb-10 flex flex-col gap-5">
     <header class="flex flex-wrap gap-4 items-start justify-between">
         <div>
             <h1 class="hd text-[28px] sm:text-[32px] leading-[1.12]">Audit trail</h1>
@@ -21,7 +20,7 @@
                     @endif
                 </form>
             </search>
-            <button type="button" class="btn btn-p" @click="exportLogOpen = true">Export log</button>
+            <a href="{{ route('audit.export', array_filter(['tab' => $tab, 'q' => $search])) }}" data-no-skeleton class="btn btn-p">Export CSV</a>
         </div>
     </header>
 
@@ -70,31 +69,13 @@
                 </tbody>
             </table>
         </div>
-        <div class="flex justify-between items-center gap-3 px-4 py-3 border-t border-[var(--border-panel)] bg-[var(--surface-subtle)]">
-            <span class="hint">Showing {{ count($rows) }} of {{ $totalRows }} entries</span>
-            <span class="hint">{{ $tab }}</span>
-        </div>
-        @if(isset($paginator) && $paginator->hasPages())
+        @if($paginator->hasPages())
             <div class="px-4 py-2 border-t border-[var(--border-panel)]">{{ $paginator->links() }}</div>
+        @else
+            <div class="px-4 py-3 border-t border-[var(--border-panel)] bg-[var(--surface-subtle)]">
+                <span class="hint">Showing {{ count($rows) }} of {{ $totalRows }} entries</span>
+            </div>
         @endif
     </section>
-
-    {{-- EXPORT AUDIT LOG MODAL --}}
-    <dialog x-modal="exportLogOpen"
-            @close="exportLogOpen = false"
-            closedby="any"
-            aria-labelledby="export-audit-title"
-            class="shop-dialog shop-dialog--wide border-t-4 border-t-[#F5A623]">
-        <div class="p-6 flex flex-col gap-3.5">
-            <h2 id="export-audit-title" class="hd text-[30px] leading-tight m-0">Export: {{ $tab }}</h2>
-            <p class="hint m-0">CSV preview of the audit log you are viewing. Copy it into a spreadsheet or print this page.</p>
-            <label for="audit-csv-preview" class="visually-hidden">Audit CSV preview</label>
-            <textarea id="audit-csv-preview" class="input-box font-mono text-xs min-h-[220px]" readonly>{{ $csvPreview }}</textarea>
-            <div class="flex gap-2.5 justify-end no-print">
-                <button type="button" class="btn btn-q" @click="exportLogOpen = false">Close</button>
-                <button type="button" class="btn btn-p" onclick="window.print()">Print</button>
-            </div>
-        </div>
-    </dialog>
 </main>
 @endsection

@@ -57,8 +57,8 @@
                             <td class="font-semibold">{{ $cu->name }}</td>
                             <td class="whitespace-nowrap">{{ $cu->mobile }}</td>
                             <td>{{ $cu->email ?: '—' }}</td>
-                            <td class="tabular-nums">{{ $cu->devices->count() }}</td>
-                            <td class="tabular-nums">{{ $cu->repairTickets->count() }}</td>
+                            <td class="tabular-nums">{{ $cu->devices_count }}</td>
+                            <td class="tabular-nums">{{ $cu->repair_tickets_count }}</td>
                             <td>
                                 <div class="flex items-center justify-end gap-1.5 whitespace-nowrap">
                                     <a href="{{ route('customers.index', array_filter(['view_customer' => $cu->id, 'q' => $search])) }}" class="sb">View</a>
@@ -76,6 +76,9 @@
                 </tbody>
             </table>
         </div>
+        @if($customers->hasPages())
+            <div class="px-4 py-2 border-t border-[var(--border-panel)]">{{ $customers->links() }}</div>
+        @endif
     </section>
 
     {{-- CUSTOMER PROFILE & EDIT MODAL --}}

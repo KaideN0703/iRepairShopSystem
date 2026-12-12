@@ -6,7 +6,6 @@ use App\Events\PaymentRecorded;
 use App\Events\RepairStatusUpdated;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
-use App\Models\MonthlyRevenue;
 use App\Models\RepairOrder;
 use App\Models\RepairOrderPayment;
 use App\Models\RepairOrderRelease;
@@ -322,15 +321,6 @@ class InvoicePaymentService
                 'paid_at' => now(),
                 'processed_by_user_id' => $actor->id,
             ]);
-
-            if ($totalDue > 0) {
-                $now = now();
-                $monthly = MonthlyRevenue::query()->firstOrCreate(
-                    ['year' => (int) $now->format('Y'), 'month_number' => (int) $now->format('n')],
-                    ['month_short' => $now->format('M'), 'amount' => 0]
-                );
-                $monthly->increment('amount', $totalDue);
-            }
 
             $this->auditService->logTicketEvent(
                 ticket: $ticket,

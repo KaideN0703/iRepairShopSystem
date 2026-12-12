@@ -15,7 +15,7 @@ Artisan::command('inspire', function () {
 Artisan::command('mail:test {email?}', function () {
     app(EmailService::class)->configureMailer();
 
-    $email = $this->argument('email') ?: (config('mail.from.address') ?: 'irepairshop2026@gmail.com');
+    $email = $this->argument('email') ?: config('mail.from.address');
     $driver = config('mail.default');
     $host = config('mail.mailers.smtp.host');
     $port = config('mail.mailers.smtp.port');

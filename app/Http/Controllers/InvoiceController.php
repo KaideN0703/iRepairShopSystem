@@ -14,6 +14,7 @@ use App\Services\InvoicePaymentService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 
 class InvoiceController extends Controller
@@ -42,48 +43,58 @@ class InvoiceController extends Controller
         }
         $historyToday = $tab === 'history' && $request->query('when') === 'today';
 
-        $allInvoices = Invoice::query()
-            ->with(['customer', 'repairTicket.device', 'repairTicket.repairOrder', 'repairTicket.quotations', 'approvedQuotation', 'processedBy'])
+        $listRelations = ['customer', 'repairTicket.device', 'repairTicket.repairOrder', 'repairTicket.quotations', 'approvedQuotation', 'processedBy'];
+
+        // Payment and release queues only hold devices that are still in the shop.
+        $openInvoices = Invoice::query()
+            ->with($listRelations)
+            ->whereHas('repairTicket', static fn ($ticket) => $ticket->whereNull('released_at'))
             ->latest('id')
             ->get();
 
-        // Eligible payment queue: Ready for pickup + Approved quotation + Unpaid (plus Paid awaiting release handover).
-        $awaitingPayment = $allInvoices->filter(
+        $awaitingPayment = $openInvoices->filter(
             static fn (Invoice $inv): bool => (bool) ($inv->repairTicket?->isEligibleForPayment())
         )->values();
 
-        $awaitingRelease = $allInvoices->filter(
+        $awaitingRelease = $openInvoices->filter(
             static fn (Invoice $inv): bool => (bool) ($inv->repairTicket?->isEligibleForRelease())
         )->values();
 
-        $paidInvoices = $allInvoices->filter(
-            static fn (Invoice $inv): bool => $inv->isPaid()
-        )->values();
+        $paidCount = Invoice::query()->where('payment_status', 'Paid')->count();
+        $paidTodayTotal = (float) Invoice::query()->where('payment_status', 'Paid')->whereDate('paid_at', today())->sum('total_due');
 
-        $visiblePool = match ($tab) {
+        $matchesSearch = static function (Invoice $inv) use ($searchLower): bool {
+            $hay = mb_strtolower(
+                $inv->invoice_number.' '.($inv->repairTicket?->ticket_number ?? '').' '.($inv->repairTicket?->trackingReference() ?? '').' '.($inv->customer?->name ?? '').' '.($inv->repairTicket?->device?->brand_model ?? '').' '.$inv->payment_status
+            );
+
+            return str_contains($hay, $searchLower);
+        };
+
+        $invoices = match ($tab) {
             'collect' => $awaitingPayment,
             'release' => $awaitingRelease,
             'returns' => collect(),
-            'history' => $paidInvoices,
-            default => $user->isCashier() ? $awaitingPayment->concat($paidInvoices)->unique('id')->values() : $allInvoices,
+            default => Invoice::query()
+                ->with($listRelations)
+                ->when($tab === 'history', static fn ($query) => $query->where('payment_status', 'Paid'))
+                ->when($historyToday, static fn ($query) => $query->whereDate('paid_at', today()))
+                ->when($search !== '', static fn ($query) => $query->where(static function ($match) use ($search): void {
+                    $like = '%'.$search.'%';
+                    $match->where('invoice_number', 'like', $like)
+                        ->orWhere('payment_status', 'like', $like)
+                        ->orWhereHas('customer', static fn ($customer) => $customer->where('name', 'like', $like))
+                        ->orWhereHas('repairTicket', static fn ($ticket) => $ticket->where('ticket_number', 'like', $like)
+                            ->orWhereHas('device', static fn ($device) => $device->where('brand_model', 'like', $like))
+                            ->orWhereHas('repairOrder', static fn ($order) => $order->where('reference_number', 'like', $like)));
+                }))
+                ->latest('id')
+                ->paginate(25)
+                ->withQueryString(),
         };
-
-        $filtered = $searchLower === ''
-            ? $visiblePool
-            : $visiblePool->filter(static function (Invoice $inv) use ($searchLower): bool {
-                $hay = mb_strtolower(
-                    $inv->invoice_number.' '.($inv->repairTicket?->ticket_number ?? '').' '.($inv->repairTicket?->trackingReference() ?? '').' '.($inv->customer?->name ?? '').' '.($inv->repairTicket?->device?->brand_model ?? '').' '.$inv->payment_status
-                );
-
-                return str_contains($hay, $searchLower);
-            })->values();
-        if ($historyToday) {
-            $filtered = $filtered->filter(fn (Invoice $invoice): bool => $invoice->paid_at?->isToday() ?? false)->values();
+        if ($invoices instanceof Collection && $searchLower !== '') {
+            $invoices = $invoices->filter($matchesSearch)->values();
         }
-
-        $paidTodayTotal = (float) $paidInvoices
-            ->filter(static fn (Invoice $inv): bool => $inv->paid_at !== null && $inv->paid_at->isToday())
-            ->sum('total_due');
 
         $returnJobs = RepairTicket::query()->with(['customer', 'device', 'repairOrder'])
             ->whereNotNull('repair_order_id')->whereIn('status', RepairTicket::RETURN_STATUSES)->whereNull('released_at');
@@ -106,14 +117,14 @@ class InvoiceController extends Controller
             'pickupOrders' => $pickupOrders,
             'returnJobs' => $returnJobs,
             'returnCount' => $returnCount,
-            'invoices' => $filtered,
+            'invoices' => $invoices,
             'tab' => $tab,
             'historyToday' => $historyToday,
             'tabs' => $validTabs,
-            'totalInvoicesCount' => $user->isCashier() ? $awaitingPayment->count() + $paidInvoices->count() : $allInvoices->count(),
+            'totalInvoicesCount' => $user->isCashier() ? $awaitingPayment->count() + $paidCount : Invoice::query()->count(),
             'awaitingPaymentCount' => $awaitingPayment->count(),
             'awaitingReleaseCount' => $awaitingRelease->count(),
-            'paidCount' => $paidInvoices->count(),
+            'paidCount' => $paidCount,
             'paidTodayTotal' => $paidTodayTotal,
             'search' => $search,
         ]);

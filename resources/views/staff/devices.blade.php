@@ -102,6 +102,9 @@
                 </tbody>
             </table>
         </div>
+        @if($deviceRows->hasPages())
+            <div class="px-4 py-2 border-t border-[var(--border-panel)]">{{ $deviceRows->links() }}</div>
+        @endif
     </section>
 </main>
 @endsection

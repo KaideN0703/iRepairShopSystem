@@ -223,7 +223,7 @@
                     <option value="{{ $roleOpt }}">{{ $roleOpt }}</option>
                 @endforeach
             </x-field>
-            <x-field label="Initial password" name="password" id="u-p" type="password" autocomplete="new-password" minlength="8" placeholder="Minimum 8 characters" required />
+            <x-field label="Initial password" name="password" id="u-p" type="password" autocomplete="new-password" minlength="8" placeholder="8+ characters, upper and lower case, a number" required />
             <div class="dialog-footer no-print">
                 <x-button x-on:click="userModal = false">Cancel</x-button>
                 <x-button variant="primary" type="submit">Save user</x-button>

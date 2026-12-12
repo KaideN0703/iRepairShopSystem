@@ -82,6 +82,15 @@ class RoleAccessFlowTest extends TestCase
             ->post(route('users.store'), ['name' => 'No Password Tech', 'email' => 'nopass@irepair.com', 'role' => 'Technician'])
             ->assertSessionHasErrors('password');
         $this->assertDatabaseMissing('users', ['email' => 'nopass@irepair.com']);
+
+        $this->actingAs($admin)
+            ->post(route('users.store'), ['name' => 'Weak Password Tech', 'email' => 'weak@irepair.com', 'role' => 'Technician', 'password' => 'aaaaaaaa'])
+            ->assertSessionHasErrors('password');
+        $this->assertDatabaseMissing('users', ['email' => 'weak@irepair.com']);
+
+        $this->actingAs($admin)
+            ->put(route('users.update', $manager), ['name' => $manager->name, 'email' => $manager->email, 'role' => $manager->role, 'is_active' => 1, 'password' => 'aaaaaaaa'])
+            ->assertSessionHasErrors('password');
     }
 
     public function test_inventory_staff_sees_tailored_stock_dashboard_and_is_blocked_from_repairs_and_invoices(): void
@@ -255,7 +264,7 @@ class RoleAccessFlowTest extends TestCase
             'name' => 'New Tech Rico',
             'email' => 'rico.new@irepair.com',
             'role' => 'Technician',
-            'password' => 'secret123',
+            'password' => 'Secret1234',
         ])->assertRedirect(route('users.index'));
 
         $newTech = User::query()->where('email', 'rico.new@irepair.com')->firstOrFail();

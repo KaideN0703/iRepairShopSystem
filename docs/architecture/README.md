@@ -69,4 +69,4 @@ A core architectural strength of the current codebase is its **separation of dut
    - **RBAC Shadowing:** Hard-coded role guards in Policies and Controllers override `RolePermission` toggles made in `/users`.
    - **Unprotected Notification & Photo Endpoints:** `AdminController::notifications()` lacks role scoping/authorization checks, and `GET /repair-photos-view/{photo}` is publicly enumerable by integer ID.
    - **Synchronous Mail Dispatch Inside Transactions & No Rate Limiting:** `POST /login` and `GET /track` have no throttling, and mail listeners run synchronously without `ShouldQueue`.
-   - **SQL Export Drift:** `php artisan db:export-sql` (`ExportMysqlSql.php`) omits the `2026_11_23_000001_add_repair_history_and_quotations_tables.php` migration.
+   - **SQL Export Drift:** `php artisan db:export-sql` (`ExportMysqlSql.php`) omits the `2026_11_23_000001_add_repair_history_and_quotations_tables.php` migration. *(Resolved 2026-12-13: command removed.)*

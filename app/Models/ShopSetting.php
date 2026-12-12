@@ -180,7 +180,7 @@ class ShopSetting extends Model
             'backup_auto_enabled' => '1',
             'backup_auto_time' => '02:00',
             'backup_auto_channel' => 'email',
-            'backup_auto_email' => (string) config('mail.env_defaults.backup_email', 'irepairshop2026@gmail.com'),
+            'backup_auto_email' => (string) config('mail.env_defaults.backup_email', ''),
             'backup_retention_days' => '30',
             'backup_last_run_at' => '',
             'backup_last_status' => 'Never run',

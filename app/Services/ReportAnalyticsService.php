@@ -598,21 +598,20 @@ class ReportAnalyticsService
      */
     private function customersReport(): array
     {
-        $customers = Customer::query()->with(['repairTickets', 'repairOrders'])->get();
-        $totalRepairs = $customers->sum(static fn (Customer $c): int => $c->repairTickets->count());
-        $repeatCount = $customers->filter(static function (Customer $c): bool {
-            $orderCount = $c->repairOrders->count();
-            $standaloneCount = $c->repairTickets->whereNull('repair_order_id')->count();
+        $customers = Customer::query()
+            ->with('latestRepairTicket.repairOrder')
+            ->withCount(['repairTickets', 'repairOrders', 'repairTickets as standalone_tickets_count' => static fn ($tickets) => $tickets->whereNull('repair_order_id')])
+            ->get();
+        $totalRepairs = (int) $customers->sum('repair_tickets_count');
+        $visits = static fn (Customer $c): int => $c->repair_orders_count + $c->standalone_tickets_count;
+        $repeatCount = $customers->filter(static fn (Customer $c): bool => $visits($c) > 1)->count();
 
-            return ($orderCount + $standaloneCount) > 1;
-        })->count();
-
-        $rows = $customers->map(static function (Customer $c): array {
-            $latest = $c->repairTickets->sortByDesc('id')->first();
-            $visitCount = $c->repairOrders->count() + $c->repairTickets->whereNull('repair_order_id')->count();
-
-            return [$c->name, (string) $visitCount, (string) $c->repairTickets->count(), $latest?->trackingReference() ?? '-'];
-        })->all();
+        $rows = $customers->map(static fn (Customer $c): array => [
+            $c->name,
+            (string) $visits($c),
+            (string) $c->repair_tickets_count,
+            $c->latestRepairTicket?->trackingReference() ?? '-',
+        ])->all();
 
         return [
             'tiles' => [

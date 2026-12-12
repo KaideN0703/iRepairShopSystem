@@ -17,6 +17,7 @@ use App\Http\Controllers\RepairTicketController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\TeamReportController;
 use App\Http\Controllers\WarrantyController;
+use App\Http\Middleware\EnsureUserIsActive;
 use App\Models\CustomerReview;
 use App\Models\Service;
 use App\Models\ShopSetting;
@@ -90,7 +91,7 @@ Route::middleware('guest')->group(function () use ($staffLoginPath): void {
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
 // Authenticated Staff Workspace
-Route::middleware('auth')->group(function (): void {
+Route::middleware(['auth', EnsureUserIsActive::class])->group(function (): void {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::post('/scan', [DashboardController::class, 'scanLookup'])->name('scan.lookup');
     Route::get('/search', GlobalSearchController::class)->middleware('throttle:120,1')->name('search.global');
@@ -222,7 +223,6 @@ Route::middleware('auth')->group(function (): void {
 
     Route::get('/reviews', [CustomerReviewController::class, 'staffIndex'])->name('reviews.index');
     Route::patch('/reviews/{review}/moderate', [CustomerReviewController::class, 'moderate'])->name('reviews.moderate');
-    Route::get('/gallery', [AdminController::class, 'gallery'])->name('gallery.index');
 
     Route::get('/users', [AdminController::class, 'users'])->name('users.index');
     Route::post('/users', [AdminController::class, 'storeUser'])->name('users.store');
@@ -231,6 +231,7 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/users/permissions', [AdminController::class, 'togglePermission'])->name('users.permissions.toggle');
 
     Route::get('/audit', [AdminController::class, 'audit'])->name('audit.index');
+    Route::get('/audit/export', [AdminController::class, 'exportAudit'])->name('audit.export');
 
     Route::get('/backups', [AdminController::class, 'backups'])->name('backups.index');
     Route::post('/backups', [AdminController::class, 'createBackup'])->name('backups.store');

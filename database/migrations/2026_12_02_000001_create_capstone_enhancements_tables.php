@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\GalleryPost;
 use App\Models\RolePermission;
 use App\Models\Service;
 use App\Models\User;
@@ -69,7 +68,6 @@ return new class extends Migration
         });
 
         Service::seedDefaults();
-        GalleryPost::seedDefaults();
 
         // Backfill existing repair tickets into repair_ticket_devices
         $existingTickets = DB::table('repair_tickets')->get([

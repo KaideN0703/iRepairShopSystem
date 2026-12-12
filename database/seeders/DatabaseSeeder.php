@@ -4,7 +4,6 @@ namespace Database\Seeders;
 
 use App\Models\AuditLog;
 use App\Models\DatabaseBackup;
-use App\Models\MonthlyRevenue;
 use App\Models\Part;
 use App\Models\RolePermission;
 use App\Models\ShopSetting;
@@ -13,11 +12,16 @@ use App\Models\SupplierPurchase;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use RuntimeException;
 
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        if (app()->isProduction()) {
+            throw new RuntimeException('The seeder creates sample staff accounts with the password "password". It must not run in production.');
+        }
+
         $password = Hash::make('password');
 
         $lea = User::query()->create([
@@ -256,27 +260,6 @@ class DatabaseSeeder extends Seeder
                 'unit_price' => $item['unit_price'],
                 'stock_quantity' => $item['stock_quantity'],
                 'reorder_level' => $item['reorder_level'],
-            ]);
-        }
-
-        $incomeMonths = [
-            [1, 'Jan', 38000],
-            [2, 'Feb', 42000],
-            [3, 'Mar', 45000],
-            [4, 'Apr', 41000],
-            [5, 'May', 52000],
-            [6, 'Jun', 49000],
-            [7, 'Jul', 56000],
-            [8, 'Aug', 61000],
-            [9, 'Sep', 58000],
-            [10, 'Oct', 64000],
-        ];
-        foreach ($incomeMonths as [$num, $short, $amt]) {
-            MonthlyRevenue::query()->create([
-                'year' => 2026,
-                'month_number' => $num,
-                'month_short' => $short,
-                'amount' => $amt,
             ]);
         }
 

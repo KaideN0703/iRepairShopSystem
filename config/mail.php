@@ -124,7 +124,7 @@ return [
         'encryption' => (string) (env('MAIL_ENCRYPTION') ?? 'tls'),
         'from_address' => (string) env('MAIL_FROM_ADDRESS', 'noreply@irepair.com'),
         'from_name' => (string) env('MAIL_FROM_NAME', 'iRepair Gadget Service Center'),
-        'backup_email' => (string) env('BACKUP_NOTIFICATION_EMAIL', env('MAIL_FROM_ADDRESS', 'irepairshop2026@gmail.com')),
+        'backup_email' => (string) env('BACKUP_NOTIFICATION_EMAIL', env('MAIL_FROM_ADDRESS', '')),
     ],
 
 ];

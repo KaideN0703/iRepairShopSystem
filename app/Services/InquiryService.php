@@ -70,12 +70,9 @@ class InquiryService
         $plainToken = bin2hex(random_bytes(24));
         $tokenHash = hash('sha256', $plainToken);
 
-        $inquiry = DB::transaction(function () use ($data, $attachment, $plainToken, $tokenHash): Inquiry {
-            $attachmentPath = null;
-            if ($attachment !== null) {
-                $attachmentPath = $this->storePrivateAttachment($attachment);
-            }
+        $attachmentPath = $attachment !== null ? $this->storePrivateAttachment($attachment) : null;
 
+        $inquiry = DB::transaction(function () use ($data, $attachment, $attachmentPath, $plainToken, $tokenHash): Inquiry {
             $inquiry = new Inquiry([
                 'reference_number' => $this->generateReferenceNumber(),
                 'customer_name' => trim($data['name']),
@@ -136,7 +133,7 @@ class InquiryService
             );
 
             return $inquiry;
-        });
+        }, attempts: 3);
 
         $conversationUrl = route('inquiry.conversation', ['token' => $plainToken]);
         $this->emailService->sendInquirySubmitted($inquiry, $conversationUrl);

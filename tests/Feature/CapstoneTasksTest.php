@@ -222,17 +222,12 @@ class CapstoneTasksTest extends TestCase
 
     public function test_standalone_gallery_is_integrated_into_customer_satisfaction_and_review_moderation(): void
     {
-        $admin = User::query()->where('email', 'admin@irepair.com')->firstOrFail();
         $manager = User::query()->where('email', 'lea@irepair.com')->firstOrFail();
 
         $this->get(route('home'))
             ->assertOk()
             ->assertDontSee('id="reviews"', false)
             ->assertDontSee('id="showcase"', false);
-
-        $this->actingAs($admin)
-            ->get(route('gallery.index'))
-            ->assertRedirect(route('reviews.index'));
 
         $this->actingAs($manager)
             ->get(route('reviews.index'))

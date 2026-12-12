@@ -160,54 +160,52 @@ class RepairTicketController extends Controller
 
         $user = $request->user();
         $search = trim((string) $request->query('q', ''));
-        $searchLower = mb_strtolower($search);
 
-        $devicesQuery = Device::query()
-            ->with(['customer', 'repairTickets', 'repairHistories'])
-            ->latest('id');
-
-        if ($user->isTechnician()) {
-            $devicesQuery->whereHas('repairTickets', static function ($q) use ($user): void {
-                $q->whereNull('technician_id')
+        $visibleTickets = static function ($tickets) use ($user): void {
+            if ($user->isTechnician()) {
+                $tickets->where(static fn ($own) => $own->whereNull('technician_id')
                     ->orWhere('technician_id', $user->id)
                     ->orWhere('received_by_user_id', $user->id)
-                    ->orWhere('diagnosed_by_user_id', $user->id);
-            });
-        }
+                    ->orWhere('diagnosed_by_user_id', $user->id));
+            }
+        };
+        $previousRepairs = static fn ($histories) => $histories->where('has_previous_repair', 'yes');
 
-        $devices = $devicesQuery->get();
+        $devicesQuery = Device::query()
+            ->when($user->isTechnician(), static fn ($query) => $query->whereHas('repairTickets', $visibleTickets));
 
-        $rows = $devices->map(static function (Device $device) use ($user): array {
-            $visibleTickets = $user->isTechnician()
-                ? $device->repairTickets->filter(static fn (RepairTicket $t): bool => $t->technician_id === null || $t->technician_id === $user->id || $t->received_by_user_id === $user->id || $t->diagnosed_by_user_id === $user->id)
-                : $device->repairTickets;
+        $totalDevices = (clone $devicesQuery)->count();
+        $withAccessories = (clone $devicesQuery)->whereNotNull('accessories')->where('accessories', '!=', '')->count();
+        $repairedMultiple = (clone $devicesQuery)->where(static fn ($query) => $query
+            ->whereHas('repairTickets', $visibleTickets, '>', 1)
+            ->orWhereHas('repairHistories', $previousRepairs))->count();
 
-            $latestTicket = $visibleTickets->sortByDesc('id')->first();
-
-            return [
+        $rows = $devicesQuery
+            ->with(['customer', 'repairTickets' => $visibleTickets])
+            ->withCount(['repairTickets as repairs_count' => $visibleTickets, 'repairHistories as previous_history_count' => $previousRepairs])
+            ->when($search !== '', static fn ($query) => $query->where(static function ($match) use ($search, $visibleTickets): void {
+                $like = '%'.$search.'%';
+                $match->where('brand_model', 'like', $like)
+                    ->orWhere('serial_imei', 'like', $like)
+                    ->orWhere('accessories', 'like', $like)
+                    ->orWhereHas('customer', static fn ($customer) => $customer->where('name', 'like', $like))
+                    ->orWhereHas('repairTickets', static function ($ticket) use ($like, $visibleTickets): void {
+                        $visibleTickets($ticket);
+                        $ticket->where('ticket_number', 'like', $like);
+                    });
+            }))
+            ->latest('id')
+            ->paginate(25)
+            ->withQueryString()
+            ->through(static fn (Device $device): array => [
                 'device' => $device,
                 'owner' => $device->customer?->name ?? '-',
                 'serial' => $device->serial_imei ?: 'Not recorded',
                 'accessories' => $device->accessories ?: 'None',
-                'repairs_count' => $visibleTickets->count(),
-                'previous_history_count' => $device->repairHistories->where('has_previous_repair', 'yes')->count(),
-                'latest_ticket' => $latestTicket,
-            ];
-        });
-
-        $repairedMultiple = $rows->filter(static fn (array $r): bool => $r['repairs_count'] > 1 || $r['previous_history_count'] > 0)->count();
-        $withAccessories = $rows->filter(static fn (array $r): bool => $r['accessories'] !== 'None')->count();
-        $totalDevices = $rows->count();
-
-        if ($searchLower !== '') {
-            $rows = $rows->filter(static function (array $r) use ($searchLower): bool {
-                $hay = mb_strtolower(
-                    $r['device']->brand_model.' '.$r['owner'].' '.$r['serial'].' '.$r['accessories'].' '.($r['latest_ticket']?->ticket_number ?? '')
-                );
-
-                return str_contains($hay, $searchLower);
-            })->values();
-        }
+                'repairs_count' => $device->repairs_count,
+                'previous_history_count' => $device->previous_history_count,
+                'latest_ticket' => $device->repairTickets->sortByDesc('id')->first(),
+            ]);
 
         return view('staff.devices', [
             'deviceRows' => $rows,

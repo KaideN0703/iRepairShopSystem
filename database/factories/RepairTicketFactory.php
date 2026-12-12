@@ -17,12 +17,10 @@ class RepairTicketFactory extends Factory
      */
     public function definition(): array
     {
-        $customer = Customer::factory();
-
         return [
             'ticket_number' => 'RS-'.fake()->unique()->numberBetween(3000, 9999),
-            'customer_id' => $customer,
-            'device_id' => Device::factory()->for($customer),
+            'customer_id' => Customer::factory(),
+            'device_id' => static fn (array $attributes) => Device::factory()->state(['customer_id' => $attributes['customer_id']]),
             'technician_id' => null,
             'problem_description' => 'Cracked display glass',
             'agreed_estimate' => 3500.00,

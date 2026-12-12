@@ -159,7 +159,50 @@ class BackupService
             return;
         }
 
-        DB::unprepared(File::get($sourcePath));
+        // One statement per call: with several statements in one call, MySQL errors after the first are not raised.
+        // Autocommit off keeps the inserts in one commit instead of one disk flush per row.
+        DB::unprepared('SET autocommit = 0');
+        try {
+            foreach ($this->sqlStatements(File::get($sourcePath)) as $statement) {
+                DB::unprepared($statement);
+            }
+            DB::unprepared('COMMIT');
+        } catch (Throwable $e) {
+            DB::unprepared('ROLLBACK');
+
+            throw $e;
+        } finally {
+            DB::unprepared('SET autocommit = 1');
+        }
+    }
+
+    /**
+     * Split a dump made by generateSqlDump() into statements. Quoted values never contain a raw line break,
+     * so a statement ends at the first line that ends with a semicolon.
+     *
+     * @return list<string>
+     */
+    public function sqlStatements(string $sql): array
+    {
+        $statements = [];
+        $buffer = '';
+        foreach (preg_split('/\R/', $sql) ?: [] as $line) {
+            if ($buffer === '' && (trim($line) === '' || str_starts_with($line, '--'))) {
+                continue;
+            }
+
+            $buffer .= ($buffer === '' ? '' : "\n").$line;
+            if (str_ends_with(rtrim($line), ';')) {
+                $statements[] = $buffer;
+                $buffer = '';
+            }
+        }
+
+        if (trim($buffer) !== '') {
+            $statements[] = $buffer;
+        }
+
+        return $statements;
     }
 
     /**
@@ -241,10 +284,7 @@ class BackupService
             $channel = 'email';
         }
 
-        $recipientEmail = trim($recipientEmail ?: ($settings['backup_auto_email'] ?? (string) config('mail.from.address', 'irepairshop2026@gmail.com')));
-        if ($recipientEmail === '') {
-            $recipientEmail = 'irepairshop2026@gmail.com';
-        }
+        $recipientEmail = trim($recipientEmail ?: (string) ($settings['backup_auto_email'] ?? ''));
 
         $destinationLabel = match ($channel) {
             's3' => 'Cloud (S3)',
@@ -253,6 +293,11 @@ class BackupService
         };
 
         try {
+            $needsEmail = $channel !== 's3' || ! $this->isS3Configured();
+            if ($needsEmail && $recipientEmail === '') {
+                throw new RuntimeException('No backup email is set. Add one in the backup settings.');
+            }
+
             $backup = $this->createBackup($destinationLabel, $actor);
             $filePath = storage_path('app/backups/'.$backup->filename);
 
@@ -269,7 +314,7 @@ class BackupService
                 }
             }
 
-            if (in_array($channel, ['email', 'both'], true) || ($channel === 's3' && ! $this->isS3Configured())) {
+            if ($needsEmail) {
                 app(EmailService::class)->configureMailer();
                 Mail::to($recipientEmail)->send(new DatabaseBackupMail(
                     backup: $backup,
@@ -389,7 +434,6 @@ class BackupService
         $out[] = 'SET FOREIGN_KEY_CHECKS=0;';
         $out[] = 'SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";';
         $out[] = 'START TRANSACTION;';
-        $out[] = 'SET time_zone = "+00:00";';
         $out[] = '';
 
         $connection = DB::connection();

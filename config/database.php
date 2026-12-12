@@ -17,32 +17,7 @@ return [
     |
     */
 
-    'default' => (function (): string {
-        $desired = env('DB_CONNECTION', 'mysql');
-        if ($desired === 'mysql' && env('APP_ENV', 'production') === 'local') {
-            try {
-                $socket = env('DB_SOCKET');
-                $database = env('DB_DATABASE', 'irepairshopsystem');
-                $username = env('DB_USERNAME', 'root');
-                $password = env('DB_PASSWORD', '');
-
-                $dsn = $socket && file_exists($socket)
-                    ? "mysql:unix_socket={$socket};dbname={$database}"
-                    : 'mysql:host='.env('DB_HOST', '127.0.0.1').';port='.env('DB_PORT', 3306).";dbname={$database}";
-
-                new PDO($dsn, $username, $password, [
-                    PDO::ATTR_TIMEOUT => 1,
-                    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                ]);
-
-                return 'mysql';
-            } catch (Throwable) {
-                return 'sqlite';
-            }
-        }
-
-        return $desired;
-    })(),
+    'default' => env('DB_CONNECTION', 'mysql'),
 
     /*
     |--------------------------------------------------------------------------

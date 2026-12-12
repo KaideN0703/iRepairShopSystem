@@ -9,7 +9,7 @@ use App\Models\ShopSetting;
 use App\Models\SystemNotification;
 use App\Models\WarrantyClaim;
 use App\Services\EmailService;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -27,9 +27,10 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Password::defaults(static fn (): Password => Password::min(8)->letters()->mixedCase()->numbers());
+        URL::forceHttps($this->app->isProduction());
 
         try {
-            if (! app()->runningUnitTests() && Schema::hasTable('shop_settings')) {
+            if (! app()->runningUnitTests()) {
                 app(EmailService::class)->configureMailer();
             }
 
@@ -41,10 +42,6 @@ class AppServiceProvider extends ServiceProvider
         }
 
         View::composer('layouts.staff', function ($view): void {
-            if (! Schema::hasTable('repair_tickets')) {
-                return;
-            }
-
             $user = auth()->user();
             $canRepairs = $user !== null && ! $user->isCashier() && $user->hasModuleAccess('Repairs');
             $canParts = $user !== null && ! $user->isCashier() && $user->hasModuleAccess('Parts inventory');
@@ -139,14 +136,14 @@ class AppServiceProvider extends ServiceProvider
             }
 
             $unreadInquiriesCount = 0;
-            if ($user !== null && $user->hasModuleAccess('Inquiries') && Schema::hasTable('inquiries')) {
+            if ($user !== null && $user->hasModuleAccess('Inquiries')) {
                 $unreadInquiriesCount = Inquiry::query()
                     ->whereIn('status', [Inquiry::STATUS_NEW, Inquiry::STATUS_WAITING_FOR_STAFF])
                     ->count();
             }
 
             $warrantyClaimsNavCount = 0;
-            if ($user !== null && $user->hasModuleAccess('Warranty') && Schema::hasTable('warranty_claims')) {
+            if ($user !== null && $user->hasModuleAccess('Warranty')) {
                 $warrantyClaimsNavCount = match (true) {
                     $user->isCashier() => WarrantyClaim::query()
                         ->whereIn('status', WarrantyClaim::RELEASE_QUEUE_STATUSES)

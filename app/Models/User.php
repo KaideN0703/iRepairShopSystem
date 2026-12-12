@@ -10,6 +10,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 #[Fillable([
     'name',
@@ -110,5 +113,18 @@ class User extends Authenticatable
         }
 
         return RolePermission::isAllowed($module, $this->role);
+    }
+
+    /**
+     * Save pending changes and end every signed-in session of this user, including remember-me cookies.
+     */
+    public function signOutEverywhere(): void
+    {
+        $this->forceFill(['remember_token' => Str::random(60)])->save();
+
+        $sessionsTable = (string) config('session.table', 'sessions');
+        if (Schema::hasTable($sessionsTable)) {
+            DB::table($sessionsTable)->where('user_id', $this->getKey())->delete();
+        }
     }
 }

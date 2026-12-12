@@ -15,5 +15,10 @@ if [ "$DB_CONN" = "sqlite" ]; then
     fi
 fi
 
-echo "Starting iRepair Service Center (RepairDesk) on http://127.0.0.1:8000 ..."
-exec php artisan serve --host=127.0.0.1 --port="${PORT:-8000}"
+# The scheduler runs the nightly off-site backup; it stops when the web server stops.
+php artisan schedule:work >> storage/logs/scheduler.log 2>&1 &
+SCHEDULER_PID=$!
+trap 'kill "$SCHEDULER_PID" 2>/dev/null || true' EXIT
+
+echo "Starting iRepair Service Center (RepairDesk) on http://127.0.0.1:${PORT:-8000} ..."
+php artisan serve --host=127.0.0.1 --port="${PORT:-8000}"

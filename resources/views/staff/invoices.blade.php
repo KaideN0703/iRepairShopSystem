@@ -170,6 +170,9 @@
                 </tbody>
             </table>
         </div>
+        @if($invoices instanceof \Illuminate\Pagination\AbstractPaginator && $invoices->hasPages())
+            <div class="px-4 py-2 border-t border-[var(--border-panel)]">{{ $invoices->links() }}</div>
+        @endif
     </section>
     @endif
     <p class="hint m-0">Collected today <strong class="tabular-nums">₱{{ number_format($paidTodayTotal, 2) }}</strong></p>

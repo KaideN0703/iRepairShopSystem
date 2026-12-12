@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\ValidationException;
 
@@ -205,6 +206,11 @@ class Customer extends Model
     public function repairTickets(): HasMany
     {
         return $this->hasMany(RepairTicket::class);
+    }
+
+    public function latestRepairTicket(): HasOne
+    {
+        return $this->hasOne(RepairTicket::class)->latestOfMany();
     }
 
     /** @return HasMany<RepairOrder, $this> */

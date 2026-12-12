@@ -64,7 +64,7 @@ The backend follows a **Controller -> Policy/Gate -> Service -> Eloquent Model**
 | **Models** (`app/Models/`) | 24 Eloquent Models | Define table mappings, attribute casts, `getRouteKeyName()` (`ticket_number` on `RepairTicket`, `invoice_number` on `Invoice`), Eloquent relationships, status constants, and domain helper methods (`isEligibleForPayment()`, `isEligibleForRelease()`, `RolePermission::isAllowed()`). |
 | **Events & Listeners** (`app/Events/`, `app/Listeners/`) | 4 Events, 5 Listeners (`RecordUserLoginAudit` listens to `Illuminate\Auth\Events\Login`) | Decouple side effects: status emails, in-app `SystemNotification` creation, automatic `Warranty` activation on `Released`, receipt emailing, low-stock alerts, and login audit logging. |
 | **Mailables** (`app/Mail/`) | `RepairStatusUpdatedMail`, `PaymentReceiptMail`, `CustomerReplyMail`, `LowStockAlertMail`, `DatabaseBackupMail`, `TestEmailMail` | Render HTML + plain-text Blade emails (`resources/views/emails/`) using shop settings from `ShopSetting::allKeyed()`. |
-| **Console Commands** (`app/Console/Commands/`) | `RunOffsiteBackupCommand`, `ExportMysqlSql`, `SyncSqliteToMysql` | Automate off-site backups (`backup:offsite`), export SQL dumps (`db:export-sql`), and migrate SQLite data to MySQL (`db:sync-sqlite-to-mysql`). |
+| **Console Commands** (`app/Console/Commands/`) | `RunOffsiteBackupCommand`, `SyncSqliteToMysql` | Automate off-site backups (`backup:offsite`) and migrate SQLite data to MySQL (`db:sync-sqlite-to-mysql`). |
 
 ### 2.2 Detailed Responsibility Matrix by Backend Module
 

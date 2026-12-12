@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Models\Customer;
 use App\Models\Device;
 use App\Models\Inquiry;
-use App\Models\MonthlyRevenue;
 use App\Models\Part;
 use App\Models\RepairOrder;
 use App\Models\RepairTicket;
@@ -134,7 +133,6 @@ class StaffWorkflowNavigationTest extends TestCase
     {
         $this->travelTo(now()->setDate(2027, 2, 5));
         $admin = User::where('email', 'admin@irepair.com')->firstOrFail();
-        MonthlyRevenue::query()->create(['year' => 2027, 'month_number' => 2, 'month_short' => 'Feb', 'amount' => 90000]);
         $ticket = RepairTicket::factory()->create();
         $ticket->invoice()->create([
             'invoice_number' => 'INV-DASHBOARD-2027',
@@ -170,7 +168,6 @@ class StaffWorkflowNavigationTest extends TestCase
     {
         $this->travelTo(now()->setDate(2027, 4, 10));
         $manager = User::where('email', 'lea@irepair.com')->firstOrFail();
-        MonthlyRevenue::query()->create(['year' => 2027, 'month_number' => 2, 'month_short' => 'Feb', 'amount' => 90000]);
         foreach ([['INV-JAN', 1900, now()->setDate(2027, 1, 15)], ['INV-APR-A', 2000.50, now()], ['INV-APR-B', 299.50, now()], ['INV-UNPAID', 4900, null]] as [$number, $total, $paidAt]) {
             $ticket = RepairTicket::factory()->create();
             $ticket->invoice()->create([
