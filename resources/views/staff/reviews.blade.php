@@ -166,7 +166,7 @@
                                             <span class="hint text-[11px] leading-tight">{{ $rev->moderation_reason }}</span>
                                         @endif
                                     @elseif($rev->publication_consent)
-                                        <span class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-[#EBF7EF] text-[var(--status-success-fg)]">Public</span>
+                                        <span class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-[var(--status-success-bg)] text-[var(--status-success-fg)]">Public</span>
                                     @else
                                         <span class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-[var(--surface-muted-pill)] text-[var(--ink-muted)]">Internal only</span>
                                     @endif
