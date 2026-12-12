@@ -2563,6 +2563,12 @@ a.notif-item:focus-visible {
     color: #4F5D56;
 }
 
+/* QR codes and other scannable marks keep black on white in every theme. */
+.scan-surface {
+    background: #FFFFFF;
+    color: #111111;
+}
+
 /* Paginator (shadcn Pagination) for every ->links() call */
 .pager {
     display: flex;

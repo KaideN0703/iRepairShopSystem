@@ -9,6 +9,7 @@ use App\Models\Part;
 use App\Models\RepairOrder;
 use App\Models\RepairQuotation;
 use App\Models\RepairTicket;
+use App\Models\RolePermission;
 use App\Models\SystemNotification;
 use App\Models\User;
 use App\Models\Warranty;
@@ -784,6 +785,26 @@ class UxAndWorkflowAuditFixesTest extends TestCase
             ->get(route('invoices.show', $invoice))
             ->assertOk()
             ->assertSee('class="ni on" aria-current="page"', false);
+    }
+
+    public function test_intake_offers_existing_customer_only_to_staff_who_can_view_customers(): void
+    {
+        $admin = User::query()->where('email', 'admin@irepair.com')->firstOrFail();
+        $technician = User::factory()->technician()->create();
+        RolePermission::query()->updateOrCreate(['module' => 'Repairs', 'role' => 'Technician'], ['is_allowed' => true]);
+        RolePermission::query()->updateOrCreate(['module' => 'Customers', 'role' => 'Technician'], ['is_allowed' => false]);
+
+        $this->actingAs($admin)
+            ->get(route('repairs.create'))
+            ->assertOk()
+            ->assertSee('value="existing"', false)
+            ->assertDontSee('<input type="hidden" name="customer_mode"', false);
+
+        $this->actingAs($technician)
+            ->get(route('repairs.create'))
+            ->assertOk()
+            ->assertSee('<input type="hidden" name="customer_mode" value="new">', false)
+            ->assertDontSee('value="existing"', false);
     }
 
     public function test_intake_requires_customer_email_and_address(): void

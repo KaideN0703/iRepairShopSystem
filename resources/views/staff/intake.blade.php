@@ -4,18 +4,16 @@
 
 @section('content')
 <main class="flex-1 min-w-0 px-4 sm:px-7 pt-6 pb-10 flex flex-col gap-5">
-    <header>
-        <h1 class="hd text-[28px] sm:text-[32px] leading-[1.12]">Register repair</h1>
-    </header>
+    <x-page-header title="Register repair" />
 
     @if($errors->any())
-        <div role="alert" tabindex="-1" x-data x-init="$nextTick(() => $el.focus())" class="px-4 py-3 rounded-lg bg-[#FCE8E6] border border-[#9A2A14] text-[#9A2A14] text-sm">
+        <x-alert variant="danger" title="Fix the following before registering" tabindex="-1" x-data x-init="$nextTick(() => $el.focus())">
             <ul class="m-0 pl-5">
                 @foreach($errors->all() as $err)
                     <li>{{ $err }}</li>
                 @endforeach
             </ul>
-        </div>
+        </x-alert>
     @endif
 
     @if($registeredTickets->isNotEmpty())
@@ -39,8 +37,8 @@
             </ul>
 
             <div class="flex gap-4 items-center flex-wrap">
-                <svg viewBox="{{ $portalQr['viewBox'] }}" width="120" height="120" role="img" aria-label="QR code for customer portal" class="shrink-0 bg-white rounded p-1">
-                    <path d="{{ $portalQr['path'] }}" fill="#111"></path>
+                <svg viewBox="{{ $portalQr['viewBox'] }}" width="120" height="120" role="img" aria-label="QR code for customer portal" class="scan-surface shrink-0 rounded p-1">
+                    <path d="{{ $portalQr['path'] }}" fill="currentColor"></path>
                 </svg>
                 <div class="text-sm">
                     <div class="font-semibold">Customer tracking portal</div>
@@ -51,12 +49,12 @@
 
             <div class="flex flex-wrap gap-2.5 no-print">
                 @if($order = $registeredTickets->first()->repairOrder)
-                    <a href="{{ route('repair-orders.show', $order) }}" class="btn btn-p">View repair order</a>
-                    <a href="{{ route('repair-orders.receipt', $order) }}" class="btn btn-q">Print intake receipt</a>
+                    <x-button variant="primary" :href="route('repair-orders.show', $order)">View repair order</x-button>
+                    <x-button :href="route('repair-orders.receipt', $order)">Print intake receipt</x-button>
                 @else
-                    <a href="{{ route('repairs.show', $registeredTickets->first()) }}" class="btn btn-p">View repair job</a>
+                    <x-button variant="primary" :href="route('repairs.show', $registeredTickets->first())">View repair job</x-button>
                 @endif
-                <a href="{{ route('repairs.create') }}" class="btn btn-q">Register another repair</a>
+                <x-button :href="route('repairs.create')">Register another repair</x-button>
             </div>
         </section>
     @else
@@ -74,13 +72,10 @@
             ]);
         @endphp
         @if(!empty($prefillInquiry))
-            <div class="panel px-5 py-3.5 border-l-4 border-l-[#F5A623] bg-[#FFF8EB] flex flex-wrap items-center justify-between gap-2 text-sm">
-                <div>
-                    <strong>Converting Inquiry {{ $prefillInquiry->reference_number }}</strong>
-                    <span class="hint ml-1">({{ $prefillInquiry->deviceFullName() }} — {{ $prefillInquiry->issue_category }}). Confirm customer identity and physical condition before creating the repair ticket.</span>
-                </div>
-                <a href="{{ route('inquiries.index', ['inquiry' => $prefillInquiry->id]) }}" class="sb">Back to inquiry</a>
-            </div>
+            <x-alert variant="warn" title="Converting inquiry {{ $prefillInquiry->reference_number }}">
+                <p class="m-0">{{ $prefillInquiry->deviceFullName() }} — {{ $prefillInquiry->issue_category }}. Confirm the customer’s identity and the device’s physical condition before creating the repair ticket.</p>
+                <x-button size="sm" class="mt-2.5" :href="route('inquiries.index', ['inquiry' => $prefillInquiry->id])">Back to inquiry</x-button>
+            </x-alert>
         @endif
 
         <form action="{{ route('repairs.store') }}" method="POST" enctype="multipart/form-data"
@@ -91,22 +86,22 @@
             @csrf
             <input type="hidden" name="intake_key" value="{{ $oldIntakeInput['intake_key'] ?? $intakeKey }}">
             <input type="hidden" name="inquiry_id" value="{{ $prefillInquiry?->id }}">
-            <input type="hidden" name="customer_mode" :value="mode">
+            @unless($canSelectExistingCustomer)
+                <input type="hidden" name="customer_mode" value="new">
+            @endunless
             <input type="hidden" name="customer_id" :value="selectedCustomerId">
             <div class="min-w-0 flex flex-col gap-5">
                 {{-- 1. CUSTOMER SEARCH / REGISTRATION --}}
                 <section class="panel p-5 sm:p-6 flex flex-col gap-3.5">
-                    <div>
-                        <h2 class="hd h2">Customer information</h2>
-                    </div>
-                    <div class="flex flex-wrap gap-2">
-                        @if($canSelectExistingCustomer)
-                            <button type="button" class="tab-pill" :aria-pressed="(mode === 'existing').toString()" :class="mode === 'existing' ? 'active' : ''" @click="switchMode('existing')">Existing customer</button>
-                        @endif
-                        <button type="button" class="tab-pill" :aria-pressed="(mode === 'new').toString()" :class="mode === 'new' ? 'active' : ''" @click="switchMode('new')">New customer</button>
-                    </div>
+                    <h2 class="hd h2">Customer information</h2>
+                    @if($canSelectExistingCustomer)
+                        <x-choice-group legend="Customer record" name="customer_mode"
+                                        :options="['existing' => 'Existing customer', 'new' => 'New customer']"
+                                        x-bind:checked="mode === $el.value"
+                                        x-on:change="switchMode($event.target.value)" />
+                    @endif
 
-                    <div x-show="clientError" x-cloak role="alert" class="px-3 py-2 rounded-md text-xs font-medium bg-[#FCE8E6] border border-[#9A2A14]/40 text-[#9A2A14]" x-text="clientError"></div>
+                    <x-alert variant="danger" x-show="clientError" x-cloak><span x-text="clientError"></span></x-alert>
 
                     @if($prefillInquiry && $inquiryCustomerReview['hasCandidates'] && ! $inquiryCustomerReview['verifiedId'])
                         <p class="hint m-0 text-sm">
@@ -144,14 +139,14 @@
                                  role="listbox"
                                  x-show="customerOpen"
                                  x-cloak
-                                 class="absolute left-0 right-0 top-[calc(100%+4px)] z-30 bg-white border border-[#E3DFD5] rounded-lg shadow-lg max-h-60 overflow-y-auto py-1">
+                                 class="absolute left-0 right-0 top-[calc(100%+4px)] z-30 bg-[var(--surface-panel)] border border-[var(--border-panel)] rounded-lg shadow-lg max-h-60 overflow-y-auto py-1">
                                 <template x-for="(cust, cIdx) in filteredCustomers" :key="cust.id">
                                     <button type="button"
                                             role="option"
                                             :id="'customer-option-' + cIdx"
                                             :aria-selected="String(selectedCustomerId === cust.id || customerHighlight === cIdx)"
                                             class="w-full text-left px-3.5 py-2.5 text-sm cursor-pointer border-0 transition-colors flex items-center justify-between gap-2"
-                                            :class="(selectedCustomerId === cust.id || customerHighlight === cIdx) ? 'bg-[#FFF3DA] font-semibold text-[#15211D]' : 'bg-transparent text-[#15211D] hover:bg-[#FBF7EC]'"
+                                            :class="(selectedCustomerId === cust.id || customerHighlight === cIdx) ? 'bg-[var(--surface-selected)] font-semibold' : 'bg-transparent hover:bg-[var(--surface-hover)]'"
                                             @mousedown.prevent @click="pickCustomer(cust)">
                                         <span class="truncate" x-text="cust.name"></span>
                                         <span class="hint text-xs" x-text="customerOptionDetails(cust)"></span>
@@ -162,26 +157,21 @@
                             <p x-show="customerOpen && (customerLoading || customerLookupFailed || filteredCustomers.length === 0)" x-cloak role="status" class="hint text-xs m-0"
                                x-text="customerLoading ? 'Searching…' : (customerLookupFailed ? 'Search unavailable. Try again.' : 'No matching customers.')"></p>
                         </div>
-                        <div x-show="selectedCustomerId" x-cloak class="px-3 py-2 rounded-md text-xs font-medium border bg-[#DDF0E3] border-[#2E7D4F]/30 text-[#17502F]"
-                             x-text="'Selected customer: ' + customerName + ' · ' + customerMobile"></div>
+                        <x-alert variant="success" x-show="selectedCustomerId" x-cloak>
+                            <span x-text="'Selected customer: ' + customerName + ' · ' + customerMobile"></span>
+                        </x-alert>
                     </div>
 
-                    <div x-show="mode === 'new'" x-cloak class="fld">
-                        <label for="ic-n">Full name</label>
-                        <input class="input-box" id="ic-n" name="name" type="text" autocomplete="name" x-model="customerName" @input="clientError = ''" :required="mode === 'new'" placeholder="For example: Marites Dela Cruz">
-                    </div>
+                    <x-field label="Full name" name="name" id="ic-n" autocomplete="name" placeholder="For example: Marites Dela Cruz"
+                             x-show="mode === 'new'" x-cloak x-model="customerName" x-on:input="clientError = ''" ::required="mode === 'new'" />
 
-                    <fieldset class="m-0 min-w-0 border-0 p-0 pt-2 border-t border-[#E6EAE4] flex flex-col gap-3" :disabled="usesSavedContact">
+                    <fieldset class="m-0 min-w-0 border-0 p-0 pt-2 border-t border-[var(--border-row)] flex flex-col gap-3" :disabled="usesSavedContact">
                         <legend class="sr-only">Contact details</legend>
                         <div class="flex gap-3 flex-wrap">
-                            <div class="fld flex-[1_1_220px]">
-                                <label for="ic-m">Mobile number</label>
-                                <input class="input-box" id="ic-m" name="mobile" type="tel" autocomplete="tel" x-model="customerMobile" placeholder="0917 555 1234" required>
-                            </div>
-                            <div class="fld flex-[1_1_220px]">
-                                <label for="ic-e">Email</label>
-                                <input class="input-box" id="ic-e" name="email" type="email" autocomplete="email" spellcheck="false" x-model="customerEmail" placeholder="customer@example.com" required>
-                            </div>
+                            <x-field label="Mobile number" name="mobile" id="ic-m" type="tel" class="flex-[1_1_220px]" autocomplete="tel"
+                                     x-model="customerMobile" placeholder="0917 555 1234" required />
+                            <x-field label="Email" name="email" id="ic-e" type="email" class="flex-[1_1_220px]" autocomplete="email" spellcheck="false"
+                                     x-model="customerEmail" placeholder="customer@example.com" required />
                         </div>
 
                         <x-philippine-address-picker
@@ -213,16 +203,14 @@
 
                 {{-- 2. DEVICES & PREVIOUS REPAIR HISTORY --}}
                 <section class="panel p-5 sm:p-6 flex flex-col gap-4">
-                    <div>
-                        <h2 class="hd h2">Devices for repair</h2>
-                    </div>
+                    <h2 class="hd h2">Devices for repair</h2>
 
                     <template x-for="(dev, idx) in devices" :key="dev.key">
-                        <details open class="border border-[#E3DFD5] rounded-lg p-4 bg-[#FBFAF7]"
+                        <details open class="border border-[var(--border-panel)] rounded-lg p-4 bg-[var(--surface-subtle)]"
                                  @invalid.capture="$el.open = true; $event.target.closest('details').open = true">
                             <summary class="cursor-pointer font-semibold text-base" x-text="'Device ' + (idx + 1) + (dev.brand_model ? ' · ' + dev.brand_model : '')"></summary>
                             <div class="mt-3 flex flex-col gap-3.5">
-                                <button type="button" class="sb self-end" x-show="devices.length > 1" :aria-label="'Remove device ' + (idx + 1)" @click="removeDevice(idx)">Remove</button>
+                                <x-button size="sm" variant="danger-outline" class="self-end" x-show="devices.length > 1" ::aria-label="'Remove device ' + (idx + 1)" x-on:click="removeDevice(idx)">Remove</x-button>
                                 <input type="hidden" :name="`devices[${idx}][existing_device_id]`" :value="dev.existing_device_id">
 
                                 <div x-show="mode === 'existing' && selectedCustomerDevices.length > 0" x-cloak class="fld">
@@ -235,12 +223,8 @@
                                     </select>
                                 </div>
 
-                                <input type="hidden" :name="`devices[${idx}][type]`" :value="dev.type">
-                                <div class="flex flex-wrap gap-2" role="group" :aria-label="'Device ' + (idx + 1) + ' type'">
-                                    <template x-for="tName in ['Phone', 'Tablet', 'Laptop', 'Other']" :key="tName">
-                                        <button type="button" class="tab-pill" :aria-pressed="(dev.type === tName).toString()" :class="dev.type === tName ? 'active' : ''" @click="dev.type = tName" x-text="tName"></button>
-                                    </template>
-                                </div>
+                                <x-choice-group legend="Device type" :options="array_combine(\App\Models\Device::TYPES, \App\Models\Device::TYPES)"
+                                                x-bind:name="`devices[${idx}][type]`" x-model="dev.type" />
 
                                 <div class="fld">
                                     <label :for="'dm-' + idx">Brand and model</label>
@@ -271,19 +255,14 @@
                                 </details>
 
                                 {{-- PREVIOUS REPAIR HISTORY (CUSTOMER-REPORTED) --}}
-                                <div class="border border-[#E3DFD5] rounded-lg p-4 bg-white flex flex-col gap-3">
-                                    <div>
-                                        <span class="font-semibold text-sm block text-[#15211D]">Has this device been repaired before?</span>
-                                    </div>
+                                <div class="flex flex-col gap-3">
+                                    <x-choice-group legend="Has this device been repaired before?"
+                                                    :options="['yes' => 'Yes', 'no' => 'No', 'not_sure' => 'Not sure']"
+                                                    x-bind:name="`devices[${idx}][has_previous_repair]`"
+                                                    x-bind:checked="dev.has_previous_repair === $el.value"
+                                                    x-on:change="setPreviousRepairAnswer(idx, $event.target.value)" />
 
-                                    <input type="hidden" :name="`devices[${idx}][has_previous_repair]`" :value="dev.has_previous_repair">
-                                    <div class="flex flex-wrap gap-2" role="group" :aria-label="'Device ' + (idx + 1) + ' previous repair history'">
-                                        <button type="button" class="tab-pill" :aria-pressed="(dev.has_previous_repair === 'yes').toString()" :class="dev.has_previous_repair === 'yes' ? 'active' : ''" @click="setPreviousRepairAnswer(idx, 'yes')">Yes</button>
-                                        <button type="button" class="tab-pill" :aria-pressed="(dev.has_previous_repair === 'no').toString()" :class="dev.has_previous_repair === 'no' ? 'active' : ''" @click="setPreviousRepairAnswer(idx, 'no')">No</button>
-                                        <button type="button" class="tab-pill" :aria-pressed="(dev.has_previous_repair === 'not_sure').toString()" :class="dev.has_previous_repair === 'not_sure' ? 'active' : ''" @click="setPreviousRepairAnswer(idx, 'not_sure')">Not Sure</button>
-                                    </div>
-
-                                    <div x-show="dev.has_previous_repair === 'yes'" x-cloak class="flex flex-col gap-3 pt-2 border-t border-[#EEEBE3]">
+                                    <div x-show="dev.has_previous_repair === 'yes'" x-cloak class="flex flex-col gap-3 pl-4 border-l border-[var(--border-row)]">
                                         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                                             <div class="fld">
                                                 <label :for="'pp-' + idx">1. Previous problem</label>
@@ -319,26 +298,24 @@
                                 </div>
 
                                 <div class="fld">
-                                    <span class="font-semibold text-[13px] block">Photo of device condition (optional)</span>
+                                    <span class="font-semibold text-[13px] block">Condition photo (optional)</span>
                                     <div class="flex items-center gap-2.5 flex-wrap">
                                         <input :id="'dh-' + idx" :name="`devices[${idx}][photo]`" type="file" accept="image/*" class="sr-only peer" @change="previewPhoto($event, idx)">
-                                        <label :for="'dh-' + idx" class="min-h-[42px] px-3.5 rounded-lg border border-[#B7C0B9] hover:border-[#C77700] peer-focus-visible:outline-2 peer-focus-visible:outline-[#15211D] peer-focus-visible:outline-offset-2 bg-white inline-flex items-center gap-2 text-xs font-semibold text-[#15211D] cursor-pointer transition-colors">
-                                            <svg class="w-4 h-4 text-[#8A5200]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                                        <label :for="'dh-' + idx" class="btn btn-q btn-sm cursor-pointer peer-focus-visible:outline-2 peer-focus-visible:outline-[var(--accent-amber-deep)] peer-focus-visible:outline-offset-2">
+                                            <x-icon name="camera" class="w-4 h-4 shrink-0" />
                                             <span x-text="dev.previewUrl ? 'Change photo' : 'Choose condition photo'"></span>
                                         </label>
                                         <template x-if="dev.previewUrl">
                                             <div class="flex items-center gap-1.5">
-                                                <img :src="dev.previewUrl" alt="Device condition preview" class="w-11 h-11 rounded-lg object-cover border border-[#E3DFD5]">
-                                                <span class="text-xs font-semibold text-[#17502F]">Attached</span>
+                                                <img :src="dev.previewUrl" alt="Device condition preview" class="w-11 h-11 rounded-lg object-cover border border-[var(--border-panel)]">
+                                                <span class="hint text-xs">Attached</span>
                                             </div>
                                         </template>
                                     </div>
                                 </div>
 
-                                <details class="border border-[#E3DFD5] rounded-lg px-3.5 py-2.5 bg-white text-sm">
-                                    <summary class="font-semibold text-xs text-[#4F5D56] cursor-pointer select-none">
-                                        Optional: enter pre-quoted estimate (usually prepared after technician diagnosis)
-                                    </summary>
+                                <details class="border border-[var(--border-row)] rounded-md px-3.5 py-2.5">
+                                    <summary class="font-semibold cursor-pointer">Estimate agreed at intake (optional)</summary>
                                     <div class="fld mt-3">
                                         <label :for="'de-' + idx">Initial estimate in pesos (optional)</label>
                                         <input class="input-box" :id="'de-' + idx" :name="`devices[${idx}][agreed_estimate]`" type="number" step="0.01" min="0" placeholder="Leave blank for technician diagnosis" x-model="dev.agreed_estimate">
@@ -353,7 +330,7 @@
                     </template>
 
                     <div>
-                        <button type="button" class="btn btn-q" @click="addDevice()" :disabled="devices.length >= 25">Add another device</button>
+                        <x-button icon="plus" x-on:click="addDevice()" ::disabled="devices.length >= 25">Add another device</x-button>
                     </div>
                 </section>
             </div>

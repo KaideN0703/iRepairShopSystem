@@ -11,6 +11,7 @@ use App\Models\StockMovement;
 use App\Models\Supplier;
 use App\Models\User;
 use App\Services\InventoryService;
+use Illuminate\Database\Eloquent\Factories\Sequence;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -298,7 +299,10 @@ class InventoryExpertModuleTest extends TestCase
 
     public function test_parts_list_next_page_link_keeps_the_category_filter(): void
     {
-        Part::factory()->count(16)->create(['category' => Part::CATEGORY_LCD]);
+        Part::factory()
+            ->count(16)
+            ->sequence(fn (Sequence $sequence): array => ['code' => 'P-8'.str_pad((string) $sequence->index, 2, '0', STR_PAD_LEFT)])
+            ->create(['category' => Part::CATEGORY_LCD]);
 
         $response = $this->actingAs($this->inventoryStaff())
             ->get(route('parts.index', ['category' => Part::CATEGORY_LCD]));
