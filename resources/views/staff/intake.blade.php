@@ -73,7 +73,7 @@
         @endphp
         @if(!empty($prefillInquiry))
             <x-alert variant="warn" title="Converting inquiry {{ $prefillInquiry->reference_number }}">
-                <p class="m-0">{{ $prefillInquiry->deviceFullName() }} — {{ $prefillInquiry->issue_category }}. Confirm the customer’s identity and the device’s physical condition before creating the repair ticket.</p>
+                <p class="m-0">{{ $prefillInquiry->deviceFullName() }} — {{ $prefillInquiry->issueSummary() }}. Confirm the customer’s identity and the device’s physical condition before creating the repair ticket.</p>
                 <x-button size="sm" class="mt-2.5" :href="route('inquiries.index', ['inquiry' => $prefillInquiry->id])">Back to inquiry</x-button>
             </x-alert>
         @endif

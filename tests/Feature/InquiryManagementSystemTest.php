@@ -42,7 +42,7 @@ class InquiryManagementSystemTest extends TestCase
             'phone' => '09171234567',
             'device_brand' => 'Samsung',
             'device_model' => 'A15',
-            'issue_category' => 'LCD / Screen Problem',
+            'issue_category' => 'Replace',
             'problem_description' => 'My phone accidentally fell, and now the screen is completely black.',
             'attachment' => $photo,
         ]);
@@ -206,7 +206,7 @@ class InquiryManagementSystemTest extends TestCase
             'phone' => '09170001111',
             'device_brand' => 'Apple',
             'device_model' => 'iPhone 14',
-            'issue_category' => 'Battery / Power Issue',
+            'issue_category' => 'Replace',
             'problem_description' => 'Battery drains from 100 percent to 20 percent in one hour.',
             'attachment' => UploadedFile::fake()->image('first.jpg'),
         ])->assertCreated();
@@ -217,7 +217,7 @@ class InquiryManagementSystemTest extends TestCase
             'phone' => '09170002222',
             'device_brand' => 'Xiaomi',
             'device_model' => 'Redmi Note 12',
-            'issue_category' => 'Charging Port',
+            'issue_category' => 'Replace',
             'problem_description' => 'USB-C charging port is loose and disconnects easily.',
         ])->assertCreated();
 
@@ -281,7 +281,7 @@ class InquiryManagementSystemTest extends TestCase
             'phone' => '09179998888',
             'device_brand' => 'Oppo',
             'device_model' => 'Reno 8',
-            'issue_category' => 'Software / Bootloop',
+            'issue_category' => 'Repair',
             'problem_description' => 'Stuck on boot logo after system update.',
         ])->assertCreated();
 
@@ -320,7 +320,7 @@ class InquiryManagementSystemTest extends TestCase
             'phone' => '09175554433',
             'device_brand' => 'Apple',
             'device_model' => 'iPhone 13',
-            'issue_category' => 'Battery Issue',
+            'issue_category' => 'Replace',
             'problem_description' => 'Battery drains quickly and phone gets warm while charging.',
         ])->assertCreated();
 
@@ -414,7 +414,7 @@ class InquiryManagementSystemTest extends TestCase
             'phone' => '09171112222',
             'device_brand' => 'Apple',
             'device_model' => 'iPhone 13',
-            'issue_category' => 'LCD / Screen Problem',
+            'issue_category' => 'Replace',
             'problem_description' => 'Cracked screen after dropping the phone on concrete.',
         ])->assertCreated();
 

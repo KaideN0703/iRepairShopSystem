@@ -38,7 +38,7 @@ class LandingPagePhaseThreeBTest extends TestCase
         $response = $this->get(route('home'));
 
         $response->assertOk();
-        $response->assertSee('Price after diagnosis');
+        $response->assertDontSee('Price after diagnosis');
         $response->assertSee('Final price is confirmed after in-person diagnosis. No repair starts without your approval.');
         $response->assertDontSee('id="hero-hours-badge"', false);
         $response->assertDontSee('What are your shop hours?');
@@ -142,8 +142,6 @@ class LandingPagePhaseThreeBTest extends TestCase
             $response->assertSee('id="hero-hours-badge"', false);
             $response->assertSee('Open now · until 6:00 PM');
             $response->assertSee('Mon–Sat 9:00 AM – 6:00 PM, Sun Closed');
-            $response->assertSee('What are your shop hours?');
-            $response->assertSee('Repair warranty');
             $response->assertSee('Do repairs have a warranty?');
             $response->assertSee('30-day warranty on replaced parts.');
             $response->assertSee('Message us on Messenger');
@@ -245,7 +243,7 @@ class LandingPagePhaseThreeBTest extends TestCase
             'is_active' => '1',
         ])->assertRedirect(route('services.index'))->assertSessionHasNoErrors();
 
-        // Neither set -> Price after diagnosis
+        // Neither set -> no price on the card; the note below the cards covers it
         $this->actingAs($admin)->post(route('services.store'), [
             'name' => 'Water Damage',
             'category' => Service::CATEGORY_REPAIR,
@@ -260,7 +258,7 @@ class LandingPagePhaseThreeBTest extends TestCase
         $response->assertSee('Starts at ₱800');
         $response->assertSee('1–2 hours');
         $response->assertSee('Starts at ₱500');
-        $response->assertSee('Price after diagnosis');
+        $response->assertDontSee('Price after diagnosis');
 
         $this->assertTrue(
             AuditLog::query()

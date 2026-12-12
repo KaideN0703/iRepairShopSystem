@@ -122,12 +122,12 @@ class Service extends Model
             ['category' => self::CATEGORY_REPAIR, 'name' => 'Reprogram / Reformat', 'description' => 'Clean firmware flash and OS restoration', 'is_popular' => false, 'sort_order' => 3],
             ['category' => self::CATEGORY_REPAIR, 'name' => 'Openline', 'description' => 'Carrier network unlock for local and roaming SIMs', 'is_popular' => false, 'sort_order' => 4],
             ['category' => self::CATEGORY_REPAIR, 'name' => 'iCloud Remove / Bypass', 'description' => 'Apple activation lock troubleshooting', 'is_popular' => false, 'sort_order' => 5],
-            ['category' => self::CATEGORY_REPAIR, 'name' => 'Openline of Wi-Fi', 'description' => 'Pocket Wi-Fi and router SIM unlock', 'is_popular' => false, 'sort_order' => 6],
+            ['category' => self::CATEGORY_REPAIR, 'name' => 'Pocket Wi-Fi Unlock', 'description' => 'Pocket Wi-Fi and router SIM unlock', 'is_popular' => false, 'sort_order' => 6],
             ['category' => self::CATEGORY_REPAIR, 'name' => 'Speaker Problem', 'description' => 'Distorted audio, silent buzzer, or earpiece fix', 'is_popular' => false, 'sort_order' => 7],
             ['category' => self::CATEGORY_REPAIR, 'name' => 'Wi-Fi / Bluetooth Problem', 'description' => 'Greyed-out toggle and wireless IC reballing', 'is_popular' => false, 'sort_order' => 8],
             ['category' => self::CATEGORY_REPAIR, 'name' => 'Touch Problem', 'description' => 'Ghost touch, dead zones, or touch IC repair', 'is_popular' => false, 'sort_order' => 9],
             ['category' => self::CATEGORY_REPAIR, 'name' => 'No Display / Blackscreen', 'description' => 'Backlight filter, green screen, and display connector', 'is_popular' => false, 'sort_order' => 10],
-            ['category' => self::CATEGORY_REPAIR, 'name' => 'Hanglogo / Auto Restart', 'description' => 'Bootloop recovery and storage/power diagnostics', 'is_popular' => false, 'sort_order' => 11],
+            ['category' => self::CATEGORY_REPAIR, 'name' => 'Stuck on Logo / Auto Restart', 'description' => 'Bootloop recovery and storage/power diagnostics', 'is_popular' => false, 'sort_order' => 11],
         ];
 
         foreach ($defaults as $row) {

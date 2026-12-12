@@ -91,7 +91,6 @@ class LandingPageCmsPhaseTwoTest extends TestCase
             ->assertSee('0999 333 4444')
             ->assertSee('href="mailto:hello@irepairs.shop"', false)
             ->assertSee('Mon-Sat, 9:00 AM - 6:00 PM')
-            ->assertSee('No deposit or booking fee. Cash, GCash, Maya, or BDO transfer.')
             ->assertSee('Check your device, then pay by Cash, GCash, Maya, or BDO transfer.')
             ->assertSee('Pay on pickup: Cash, GCash, Maya, or BDO transfer.')
             ->assertSee('https://maps.google.com/maps?q=Cotabato+City&amp;z=17&amp;t=m&amp;output=embed', false)
@@ -115,7 +114,6 @@ class LandingPageCmsPhaseTwoTest extends TestCase
 
         $this->get(route('home'))
             ->assertOk()
-            ->assertSee('No deposit or booking fee. Cash, GCash, or bank transfer.')
             ->assertSee('Check your device, then pay by Cash, GCash, or bank transfer.')
             ->assertSee('Pay on pickup: Cash, GCash, or bank transfer.')
             ->assertDontSee('Business hours')

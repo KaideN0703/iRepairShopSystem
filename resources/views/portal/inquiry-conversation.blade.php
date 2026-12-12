@@ -155,7 +155,7 @@
                 <div class="min-w-0">
                     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                         <span class="font-semibold text-[var(--link-amber)] tabular-nums">{{ $inquiry->reference_number }}</span>
-                        <span class="hint">{{ $inquiry->issue_category }}</span>
+                        <span class="hint">{{ $inquiry->issueSummary() }}</span>
                     </div>
                     <h1 class="hd text-2xl sm:text-[26px] leading-[1.15] mt-1 mb-0">{{ $inquiry->deviceFullName() }}</h1>
                 </div>

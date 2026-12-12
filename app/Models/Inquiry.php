@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'device_brand',
     'device_model',
     'issue_category',
+    'requested_service',
     'problem_description',
     'attachment_path',
     'status',
@@ -69,15 +70,26 @@ class Inquiry extends Model
         self::STATUS_CLOSED => 'Closed',
     ];
 
+    /**
+     * Matches the public repair catalog groups (Service::CATEGORY_REMOVE is shown as "Unlock").
+     * Older inquiries keep the category text they were saved with.
+     *
+     * @var array<string, string>
+     */
     public const ISSUE_CATEGORIES = [
-        'LCD / Screen Problem',
-        'Battery / Power Issue',
-        'Charging Port',
-        'Water / Liquid Damage',
-        'Software / Bootloop',
-        'Board / Hardware Repair',
-        'Other Concern',
+        'Unlock' => 'Unlock: passcodes, pattern locks, and account locks',
+        'Replace' => 'Replace: screens, batteries, charging ports, and antennas',
+        'Repair' => 'Repair: software, openline, board-level, and water damage',
+        'Other Concern' => 'Other concern',
     ];
+
+    /**
+     * The repair the customer picked from the catalog, with its category, for staff and email screens.
+     */
+    public function issueSummary(): string
+    {
+        return $this->requested_service ? "{$this->requested_service} ({$this->issue_category})" : (string) $this->issue_category;
+    }
 
     /**
      * Allowed status transitions (CONVERTED TO REPAIR is terminal).

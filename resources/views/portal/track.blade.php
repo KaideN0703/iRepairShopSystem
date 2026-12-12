@@ -380,8 +380,8 @@
                                     @error('issue_category') aria-invalid="true" aria-describedby="inq-cat-err" @enderror
                                     required>
                                 <option value="">Choose an issue category</option>
-                                @foreach(\App\Models\Inquiry::ISSUE_CATEGORIES as $cat)
-                                    <option value="{{ $cat }}" @selected(old('issue_category') === $cat)>{{ $cat }}</option>
+                                @foreach(\App\Models\Inquiry::ISSUE_CATEGORIES as $categoryValue => $categoryLabel)
+                                    <option value="{{ $categoryValue }}" @selected(old('issue_category') === $categoryValue)>{{ $categoryLabel }}</option>
                                 @endforeach
                             </select>
                             @error('issue_category')

@@ -61,7 +61,7 @@ class InquiryIntakeCustomerResolutionTest extends TestCase
             'device_type' => 'Tablet',
             'device_brand' => 'Apple',
             'device_model' => 'iPad Air',
-            'issue_category' => 'Screen',
+            'issue_category' => 'Replace',
             'problem_description' => 'Display is cracked.',
         ])->assertCreated();
         $inquiry = Inquiry::query()->where('reference_number', $submission->json('reference_number'))->sole();

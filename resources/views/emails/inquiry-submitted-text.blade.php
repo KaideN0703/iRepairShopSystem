@@ -2,7 +2,7 @@ Inquiry Received — {!! $inquiry->reference_number !!}
 
 Dear {!! $inquiry->customer_name !!},
 
-Thank you for reaching out. We have received your repair inquiry for your {!! $inquiry->deviceFullName() !!} ({!! $inquiry->issue_category !!}).
+Thank you for reaching out. We have received your repair inquiry for your {!! $inquiry->deviceFullName() !!} ({!! $inquiry->issueSummary() !!}).
 
 Inquiry Reference Number: {!! $inquiry->reference_number !!}
 Status: {!! $inquiry->status !!}

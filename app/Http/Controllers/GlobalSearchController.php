@@ -210,7 +210,7 @@ class GlobalSearchController extends Controller
             ->get()
             ->map(static fn (Inquiry $inquiry): array => [
                 'title' => $inquiry->reference_number.' · '.$inquiry->customer_name,
-                'subtitle' => trim($inquiry->device_brand.' '.$inquiry->device_model).' · '.$inquiry->issue_category,
+                'subtitle' => trim($inquiry->device_brand.' '.$inquiry->device_model).' · '.$inquiry->issueSummary(),
                 'url' => route('inquiries.index', ['inquiry' => $inquiry->id]),
                 'icon' => 'message-square',
             ])

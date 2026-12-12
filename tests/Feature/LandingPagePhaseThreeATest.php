@@ -109,7 +109,7 @@ class LandingPagePhaseThreeATest extends TestCase
             ->assertSee('Dan Uy');
     }
 
-    public function test_landing_page_shows_empty_reviews_state_when_only_blank_feedback_reviews_exist(): void
+    public function test_landing_page_hides_reviews_when_only_blank_feedback_reviews_exist(): void
     {
         $ticket = $this->createReleasedTicket('JOB-3A-010', 'Elena Sy');
 
@@ -124,7 +124,7 @@ class LandingPagePhaseThreeATest extends TestCase
 
         $this->get(route('home'))
             ->assertOk()
-            ->assertSee('No customer reviews yet.')
+            ->assertDontSee('id="reviews"', false)
             ->assertDontSee('Based on 1 customer review');
     }
 

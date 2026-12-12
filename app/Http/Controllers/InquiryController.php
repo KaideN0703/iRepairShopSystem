@@ -57,7 +57,8 @@ class InquiryController extends Controller
             'device_type' => ['nullable', 'string', 'in:Phone,Smartphone,Tablet,Tablet / iPad,Laptop,Other'],
             'device_brand' => ['required', 'string', 'max:100'],
             'device_model' => ['required', 'string', 'max:150'],
-            'issue_category' => ['required', 'string', 'max:120'],
+            'issue_category' => ['required', 'string', Rule::in(array_keys(Inquiry::ISSUE_CATEGORIES))],
+            'requested_service' => ['nullable', 'string', 'max:120', Rule::exists('services', 'name')->where('is_active', true)],
             'other_issue' => ['nullable', 'string', 'max:2000'],
             'problem_description' => $isOtherConcern
                 ? ['required', 'string', 'min:3', 'max:2000']
@@ -70,7 +71,7 @@ class InquiryController extends Controller
 
         $description = trim((string) ($validated['problem_description'] ?? ''));
         if ($description === '') {
-            $description = trim((string) $validated['issue_category']);
+            $description = trim((string) ($validated['requested_service'] ?? '')) ?: trim((string) $validated['issue_category']);
         }
         $validated['problem_description'] = $description;
 

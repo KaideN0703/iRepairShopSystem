@@ -102,7 +102,7 @@ class CapstoneTasksTest extends TestCase
             'device_type' => 'Phone',
             'device_brand' => 'Samsung',
             'device_model' => 'Galaxy A54',
-            'issue_category' => 'LCD / Screen Problem',
+            'issue_category' => 'Replace',
             'problem_description' => 'Screen went black after dropping on concrete.',
             'attachment' => UploadedFile::fake()->image('a54-broken.jpg', 500, 400),
         ])->assertCreated();
@@ -227,7 +227,7 @@ class CapstoneTasksTest extends TestCase
 
         $this->get(route('home'))
             ->assertOk()
-            ->assertSee('What our customers say')
+            ->assertDontSee('id="reviews"', false)
             ->assertDontSee('id="showcase"', false);
 
         $this->actingAs($admin)

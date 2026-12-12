@@ -264,7 +264,7 @@ class CompleteRepairWorkflowRestructureTest extends TestCase
             'device_type' => 'Laptop',
             'device_brand' => 'Apple',
             'device_model' => 'MacBook Air M2',
-            'issue_category' => 'Board / Hardware Repair',
+            'issue_category' => 'Repair',
             'problem_description' => 'Keyboard backlight flickering intermittently',
         ]);
 

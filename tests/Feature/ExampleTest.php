@@ -37,7 +37,7 @@ class ExampleTest extends TestCase
             'email' => 'juan@example.com',
             'device_brand' => 'Apple',
             'device_model' => 'iPhone 13',
-            'issue_category' => 'LCD / Screen Problem',
+            'issue_category' => 'Replace',
             'problem_description' => 'Cracked OLED display after accidental drop.',
         ]);
 

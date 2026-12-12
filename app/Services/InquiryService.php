@@ -60,6 +60,7 @@ class InquiryService
      *   device_brand: string,
      *   device_model: string,
      *   issue_category: string,
+     *   requested_service?: ?string,
      *   problem_description: string
      * }  $data
      * @return array{inquiry: Inquiry, plain_token: string, conversation_url: string}
@@ -85,6 +86,7 @@ class InquiryService
                 'device_brand' => trim($data['device_brand']),
                 'device_model' => trim($data['device_model']),
                 'issue_category' => trim($data['issue_category']),
+                'requested_service' => $data['requested_service'] ?? null,
                 'problem_description' => trim($data['problem_description']),
                 'attachment_path' => $attachmentPath,
                 'status' => Inquiry::STATUS_NEW,

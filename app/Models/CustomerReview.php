@@ -181,7 +181,7 @@ class CustomerReview extends Model
             return $quotationRecommended;
         }
 
-        $inquiryCategory = trim((string) ($ticket->inquiry?->issue_category ?? ''));
+        $inquiryCategory = trim((string) ($ticket->inquiry?->requested_service ?: $ticket->inquiry?->issue_category ?? ''));
         if ($inquiryCategory !== '') {
             return $inquiryCategory;
         }

@@ -671,7 +671,7 @@ class SystemAuditEndToEndTest extends TestCase
             'device_type' => 'Phone',
             'device_brand' => 'Samsung',
             'device_model' => 'Galaxy A54',
-            'issue_category' => 'Screen / Display Issue',
+            'issue_category' => 'Replace',
             'problem_description' => 'Green vertical line appeared after drop.',
         ]);
         $submit->assertCreated();

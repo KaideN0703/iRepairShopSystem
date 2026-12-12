@@ -8,7 +8,7 @@
 </p>
 
 <p style="margin: 0 0 16px; font-size: 15px; color: #374151;">
-    Thank you for reaching out. We have received your repair inquiry for your <strong>{{ $inquiry->deviceFullName() }}</strong> ({{ $inquiry->issue_category }}).
+    Thank you for reaching out. We have received your repair inquiry for your <strong>{{ $inquiry->deviceFullName() }}</strong> ({{ $inquiry->issueSummary() }}).
 </p>
 
 <div style="background-color: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 6px; padding: 14px 16px; margin: 0 0 20px;">

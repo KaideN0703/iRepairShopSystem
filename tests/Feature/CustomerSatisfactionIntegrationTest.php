@@ -61,7 +61,7 @@ class CustomerSatisfactionIntegrationTest extends TestCase
         ];
     }
 
-    public function test_empty_state_renders_when_no_published_reviews_exist(): void
+    public function test_reviews_section_and_links_are_hidden_when_no_published_reviews_exist(): void
     {
         // Remove seeded demo customer_messages-based migration artifacts if any exist
         CustomerReview::query()->delete();
@@ -69,8 +69,8 @@ class CustomerSatisfactionIntegrationTest extends TestCase
         $this->get(route('home'))
             ->assertOk()
             ->assertDontSee('id="showcase"', false)
-            ->assertSee('What our customers say')
-            ->assertSee('No customer reviews yet.')
+            ->assertDontSee('What our customers say')
+            ->assertDontSee('href="#reviews"', false)
             ->assertDontSee('View All Reviews');
     }
 

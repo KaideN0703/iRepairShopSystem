@@ -20,6 +20,7 @@
   $facebookPageUrl = trim((string) setting('facebook_page_url', ''));
   $rawMessengerUrl = trim((string) setting('messenger_url', ''));
   $messengerUrl = \App\Models\ShopSetting::isValidMessengerUrl($rawMessengerUrl) ? $rawMessengerUrl : '';
+  $hasReviews = isset($customerReviews) && $customerReviews->isNotEmpty();
   $googleReviewsUrl = str_starts_with((string) config('shop.google_reviews_url'), 'https://') ? (string) config('shop.google_reviews_url') : '';
   $pageDescription = "Phone, tablet, and laptop repair at {$shopName} in Cotabato City. Lock removal, hardware replacement, and board repair.";
   $socialImageUrl = asset('images/workshop-bench.jpg');
@@ -785,6 +786,29 @@
       border-radius: var(--r-slip);
     }
 
+    .hero-track input:is(:user-invalid, .user-invalid-fallback, [aria-invalid="true"]) {
+      border-color: var(--danger);
+      background-color: var(--danger-bg);
+    }
+
+    .hero-track form:has(#track-not-found[hidden]):has(input:is(:user-invalid, .user-invalid-fallback, [aria-invalid="true"])) #err-track {
+      display: block;
+    }
+
+    .track-not-found {
+      margin-block-start: 0.5rem;
+      padding: 0.6rem 0.85rem;
+      border-radius: var(--r-slip);
+      background: var(--danger-bg);
+      color: var(--danger);
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+
+    .track-not-found[hidden] {
+      display: none;
+    }
+
     .hero-location {
       margin-block-start: 1.5rem;
       padding-block-start: 1rem;
@@ -796,21 +820,6 @@
       flex-wrap: wrap;
       align-items: center;
       gap: 0.5rem 0.75rem;
-    }
-
-    .hero-location-text {
-      margin: 0;
-      max-inline-size: none;
-    }
-
-    .hero-shop-name,
-    .hero-landmark {
-      display: block;
-    }
-
-    .hero-shop-name {
-      color: var(--ink);
-      font-weight: 600;
     }
 
     .hours-status-badge {
@@ -1134,11 +1143,6 @@
       font-weight: 600;
       color: var(--action-text);
       font-variant-numeric: tabular-nums;
-    }
-
-    .service-tile-price.is-diagnosis {
-      font-weight: 500;
-      color: var(--muted);
     }
 
     .service-tile-turnaround {
@@ -1833,317 +1837,6 @@
       color: var(--muted);
     }
 
-    /* Track Repair Section */
-    .track-band {
-      padding-block: clamp(3.5rem, 6vw, 5.25rem);
-      border-block-end: 1px solid var(--rule);
-    }
-
-    .track-stage {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: clamp(2rem, 3.5vw, 2.75rem);
-    }
-
-    .track-search-wrap {
-      inline-size: 100%;
-      max-inline-size: 680px;
-    }
-
-    .track-search-form {
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-    }
-
-    .track-search-row {
-      display: flex;
-      gap: 0.65rem;
-      align-items: stretch;
-    }
-
-    .track-input-wrap {
-      position: relative;
-      flex: 1 1 auto;
-      min-inline-size: 0;
-    }
-
-    .track-search-icon {
-      position: absolute;
-      inset-block: 0;
-      inset-inline-start: 0.95rem;
-      display: inline-flex;
-      align-items: center;
-      color: var(--muted);
-      pointer-events: none;
-    }
-
-    .track-input-wrap input {
-      inline-size: 100%;
-      min-block-size: 3rem;
-      padding-block: 0.65rem;
-      padding-inline: 2.75rem 1rem;
-      font: inherit;
-      font-size: max(1rem, 0.95rem);
-      color: var(--ink);
-      background: var(--surface);
-      border: 1px solid var(--rule);
-      border-radius: var(--r-panel);
-      box-sizing: border-box;
-    }
-
-    .track-input-wrap input:focus-visible {
-      outline: 2px solid var(--action-text);
-      outline-offset: 2px;
-      border-color: var(--action-text);
-    }
-
-    .track-input-wrap input:is(:user-invalid, .user-invalid-fallback, [aria-invalid="true"]) {
-      border-color: var(--danger);
-      background-color: var(--danger-bg);
-    }
-
-    .track-search-form:has(#track-not-found[hidden]):has(input:is(:user-invalid, .user-invalid-fallback, [aria-invalid="true"])) #err-track {
-      display: block;
-    }
-
-    .track-search-btn {
-      min-block-size: 3rem;
-      padding-inline: 1.75rem;
-      border-radius: var(--r-panel);
-      flex-shrink: 0;
-    }
-
-    @media (max-width: 560px) {
-      .track-search-row {
-        flex-direction: column;
-      }
-
-      .track-search-btn {
-        inline-size: 100%;
-      }
-    }
-
-    .track-hero {
-      text-align: center;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      max-inline-size: 540px;
-    }
-
-    .track-hero h2 {
-      font-size: clamp(1.95rem, 1.4rem + 2vw, 2.75rem);
-      margin: 0;
-    }
-
-    .track-hero-lead {
-      margin: 0.75rem 0 0;
-      color: var(--muted);
-      font-size: clamp(0.95rem, 0.9rem + 0.25vw, 1.05rem);
-      line-height: 1.55;
-      max-inline-size: 46ch;
-    }
-
-    .track-hero-lead strong {
-      color: var(--ink);
-      font-weight: 600;
-    }
-
-    .track-hero-note {
-      margin: 0.65rem 0 0;
-      font-size: 0.82rem;
-      color: var(--muted);
-    }
-
-    .track-highlights {
-      inline-size: 100%;
-      margin: 0;
-      padding: 0;
-      list-style: none;
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 0 1.5rem;
-    }
-
-    @media (max-width: 900px) {
-      .track-highlights {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-
-    @media (max-width: 520px) {
-      .track-highlights {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .track-card {
-      border-block-start: 1px solid var(--rule);
-      padding-block: 1rem;
-    }
-
-    .track-card h3 {
-      margin: 0;
-      font-size: 0.98rem;
-      line-height: 1.3;
-    }
-
-    .track-card p {
-      margin: 0.3rem 0 0;
-      font-size: 0.88rem;
-      line-height: 1.5;
-      color: var(--muted);
-    }
-
-    /* Visit & Shop Info */
-    .visit-band {
-      padding-block: clamp(3.5rem, 6.5vw, 5.25rem);
-      border-block-end: 1px solid var(--rule);
-    }
-
-    .visit-grid {
-      display: grid;
-      grid-template-columns: 1.05fr 0.95fr;
-      gap: clamp(2rem, 5vw, 4.5rem);
-      align-items: start;
-    }
-
-    .commitments {
-      list-style: none;
-      margin: 1.5rem 0 0;
-      padding: 0;
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0.75rem;
-    }
-
-    @media (max-width: 480px) {
-      .commitments {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .commitments li {
-      padding: 1rem 1.1rem;
-      background: var(--surface);
-      border: 1px solid var(--rule);
-      border-radius: var(--r-panel);
-      display: grid;
-      align-content: start;
-      gap: 0.3rem;
-    }
-
-    .commitment-icon {
-      color: var(--action-text);
-      margin-block-end: 0.25rem;
-    }
-
-    .warranty-line {
-      display: flex;
-      gap: 0.5rem;
-      align-items: flex-start;
-      margin: 1rem 0 0;
-      font-size: 0.92rem;
-      color: var(--muted);
-    }
-
-    .warranty-line svg {
-      flex-shrink: 0;
-      color: var(--ok);
-      margin-block-start: 0.1rem;
-    }
-
-    .warranty-line strong {
-      color: var(--ink);
-    }
-
-    .commitments strong {
-      font-size: 1rem;
-    }
-
-    .commitments span {
-      font-size: 0.92rem;
-      color: var(--muted);
-    }
-
-    .shop-card {
-      background: var(--surface);
-      border: 1px solid var(--rule);
-      border-radius: var(--r-panel);
-      overflow: hidden;
-    }
-
-    .shop-photo {
-      margin: 0;
-      aspect-ratio: 5 / 4;
-      background: var(--tray);
-      border-block-end: 1px solid var(--rule);
-      overflow: hidden;
-    }
-
-    .shop-photo img {
-      inline-size: 100%;
-      block-size: 100%;
-      object-fit: cover;
-      object-position: 50% 50%;
-      display: block;
-    }
-
-    .shop-card-body {
-      padding: clamp(1.35rem, 3vw, 2rem);
-    }
-
-    .facts {
-      display: grid;
-      gap: 1rem;
-      margin: 1.25rem 0 0;
-    }
-
-    .facts > div {
-      display: grid;
-      gap: 0.2rem;
-      padding-block-end: 0.85rem;
-      border-block-end: 1px solid var(--rule);
-    }
-
-    .facts > div:last-child {
-      padding-block-end: 0;
-      border-block-end: 0;
-    }
-
-    .facts dt {
-      font-size: 0.875rem;
-      color: var(--muted);
-    }
-
-    .facts dd {
-      margin: 0;
-      font-weight: 500;
-    }
-
-    .facts a {
-      color: var(--ink);
-      text-decoration: none;
-      border-bottom: 1px solid var(--rule);
-    }
-
-    .facts a:hover {
-      color: var(--action-text);
-      border-bottom-color: var(--action-text);
-    }
-
-    @media (max-width: 860px) {
-      .visit-grid {
-        grid-template-columns: 1fr;
-      }
-
-      .shop-photo {
-        aspect-ratio: 16 / 10;
-      }
-    }
-
     /* Customer Ratings & Reviews Band */
     .reviews-band {
       padding-block: clamp(3rem, 5.5vw, 4.5rem);
@@ -2350,10 +2043,6 @@
       flex-direction: row;
       align-items: center;
       gap: 0.6rem;
-    }
-
-    #reviews .satisfaction-empty {
-      margin-inline: 0;
     }
 
     #reviews .satisfaction-footer-cta {
@@ -2665,10 +2354,8 @@
     }
 
     .map-view-switch {
-      position: absolute;
-      inset-block-start: 1rem;
-      inset-inline-start: 1rem;
-      z-index: 2;
+      align-self: flex-start;
+      margin: 0.75rem;
       display: inline-flex;
       background: var(--surface);
       background: color-mix(in srgb, var(--surface) 92%, transparent);
@@ -2696,35 +2383,6 @@
     .map-view-btn[aria-pressed="true"] {
       background: var(--action);
       color: var(--action-ink);
-    }
-
-    .map-pin-badge {
-      position: absolute;
-      inset-block-start: 1rem;
-      inset-inline-end: 1rem;
-      z-index: 2;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.45rem;
-      padding: 0.45rem 0.85rem;
-      border-radius: var(--r-panel);
-      background: var(--surface);
-      background: color-mix(in srgb, var(--surface) 92%, transparent);
-      backdrop-filter: blur(6px);
-      border: 1px solid var(--rule);
-      font-size: 0.82rem;
-      font-weight: 600;
-      color: var(--ink);
-      pointer-events: none;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
-    }
-
-    .map-pin-dot {
-      inline-size: 8px;
-      block-size: 8px;
-      border-radius: 50%;
-      background: var(--ok);
-      flex-shrink: 0;
     }
 
     .map-floating-bar {
@@ -2835,10 +2493,6 @@
     }
 
     @media (max-width: 560px) {
-      .map-pin-badge {
-        display: none;
-      }
-
       .map-zoom-controls {
         inset-block-start: 1rem;
         inset-block-end: auto;
@@ -2969,6 +2623,23 @@
       box-shadow: 0 0 0 3px var(--action-tint);
     }
 
+    .selected-service {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem 1rem;
+      padding: 0.5rem 0.5rem 0.5rem 0.9rem;
+      border: 1px solid var(--action);
+      border-radius: var(--r-slip);
+      background: var(--action-tint);
+      font-size: 0.9375rem;
+    }
+
+    .selected-service[hidden] {
+      display: none;
+    }
+
     .field-hint {
       margin: 0.35rem 0 0;
       font-size: 0.8125rem;
@@ -3017,52 +2688,6 @@
       color: #f3f4f6;
       border-block-start: 2px solid var(--action);
       padding-block: clamp(4rem, 7vw, 5.75rem) 2.5rem;
-    }
-
-    .footer-statement {
-      text-align: center;
-      padding-block-end: clamp(3rem, 5.5vw, 4.5rem);
-      border-block-end: 1px solid rgba(255, 255, 255, 0.1);
-    }
-
-    .footer-statement-title {
-      font-family: var(--font-display);
-      font-size: clamp(2.25rem, 1.5rem + 3.4vw, 4.25rem);
-      font-weight: 700;
-      line-height: 1.04;
-      letter-spacing: -0.025em;
-      margin: 0 auto;
-      color: #ffffff;
-      max-inline-size: 16ch;
-      text-wrap: balance;
-    }
-
-    .footer-statement-accent {
-      display: block;
-      color: var(--action);
-    }
-
-    .footer-statement-sub {
-      margin: 1rem auto 0;
-      font-size: 0.95rem;
-      color: #b4bac4;
-      max-inline-size: 46ch;
-    }
-
-    .footer-statement-actions {
-      justify-content: center;
-      margin-block-start: 1.75rem;
-    }
-
-    .footer-statement-actions .btn-secondary {
-      background: transparent;
-      border-color: rgba(255, 255, 255, 0.35);
-      color: #ffffff;
-    }
-
-    .footer-statement-actions .btn-secondary:hover {
-      background: rgba(255, 255, 255, 0.08);
-      border-color: var(--action);
     }
 
     .footer-grid {
@@ -3222,6 +2847,13 @@
         background: var(--surface);
         border-block-start: 1px solid var(--rule);
         box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.1);
+        transition: translate 200ms ease-out, visibility 200ms;
+      }
+
+      /* JS hides the bar until the hero buttons scroll out of view; without JS it stays visible. */
+      .mobile-action-bar.is-waiting {
+        translate: 0 100%;
+        visibility: hidden;
       }
 
       .mobile-action-item {
@@ -3293,37 +2925,10 @@
       border-color: var(--danger);
     }
 
-    @media (prefers-reduced-motion: no-preference) {
-      @keyframes showcase-unwrap {
-        from {
-          opacity: 0.35;
-          clip-path: inset(0 3% 0 3%);
-        }
-        to {
-          opacity: 1;
-          clip-path: inset(0 0 0 0);
-        }
-      }
-
-      @keyframes photo-zoom-settle {
-        from { scale: 1.08; }
-        to { scale: 1; }
-      }
-
-      @supports ((animation-timeline: view()) and (animation-range: entry)) {
-        .shop-photo img {
-          animation: photo-zoom-settle linear both;
-          animation-timeline: view();
-          animation-range: entry 0% cover 45%;
-        }
-      }
-    }
-
     /* 44px minimum tap targets */
     .skip-link,
     .site-logo,
     .site-header.is-wide .site-menu a,
-    .facts dd a,
     .map-view-btn,
     .map-floating-actions .btn,
     .footer-brand-name,
@@ -3384,9 +2989,11 @@
           <ul id="site-menu" class="site-menu" popover="auto">
             <li><a href="#services">Services</a></li>
             <li><a href="#workflow">How it works</a></li>
-            <li><a href="#reviews">Reviews</a></li>
+            @if($hasReviews)
+              <li><a href="#reviews">Reviews</a></li>
+            @endif
             <li><a href="#faq">Questions</a></li>
-            <li><a class="nav-track" href="#track-repair">Track repair</a></li>
+            <li><a class="nav-track" href="#track">Track repair</a></li>
             <li><a class="nav-cta" href="#inquiry">Send inquiry</a></li>
           </ul>
         </nav>
@@ -3418,7 +3025,7 @@
           <h1><span>Broken phone, tablet, or laptop?</span> <span>Know the price before we fix it.</span></h1>
           <p class="lead">Tell us what's wrong online or walk in. A technician checks your device, you approve the price, and you pay only when you pick it up.</p>
           <div class="actions">
-            <a class="btn btn-primary" href="#inquiry">Ask about your device</a>
+            <a class="btn btn-primary" href="#inquiry">Send inquiry</a>
             @if($messengerUrl !== '')
               <a class="btn btn-secondary" href="{{ $messengerUrl }}" target="_blank" rel="noopener noreferrer">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.145 2 11.243c0 2.912 1.447 5.511 3.713 7.211V22l3.405-1.869c.909.252 1.872.389 2.882.389 5.523 0 10-4.145 10-9.277C22 6.145 17.523 2 12 2zm1.003 12.463-2.546-2.716-4.969 2.716 5.466-5.802 2.608 2.716 4.907-2.716-5.466 5.802z"/></svg>
@@ -3429,7 +3036,7 @@
             @if($shopPhone1 !== '')
               <x-phone-link :number="$shopPhone1" class="btn btn-secondary">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-                <span>Call {{ $shopPhone1 }}</span>
+                <span>Call the shop</span>
               </x-phone-link>
             @endif
           </div>
@@ -3438,24 +3045,27 @@
             <li>Pay on pickup</li>
             <li>Walk-ins welcome</li>
           </ul>
-          <form class="hero-track" action="{{ route('portal.track', [], false) }}" method="GET">
-            <input type="hidden" name="from" value="home">
-            <label for="hero-ref">Already dropped off a device? Track it with your reference number.</label>
-            <div class="hero-track-row">
-              <input id="hero-ref" name="ref" type="search" required minlength="3" maxlength="40" placeholder="e.g. INQ-2026-0001" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" autocomplete="off">
-              <button class="btn btn-secondary" type="submit">Track</button>
-            </div>
-          </form>
-          <div class="hero-location">
-            <p class="hero-location-text"><strong class="hero-shop-name">{{ $shopName }}</strong> {{ $primaryAddress }}@if($shopLandmark !== '')<span class="hero-landmark">{{ $shopLandmark }}</span>@endif</p>
-            @if($shopHoursStatus !== null)
+          <search class="hero-track" id="track" aria-label="Track a repair or inquiry">
+            <form id="track-form" action="{{ route('portal.track', [], false) }}" method="GET" novalidate>
+              <input type="hidden" name="from" value="home">
+              <label for="reference">Track a repair or inquiry with the reference number on your slip or email.</label>
+              <div class="hero-track-row">
+                <input id="reference" name="ref" type="search" required minlength="3" maxlength="40" placeholder="e.g. INQ-2026-0001" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search" autocomplete="off" data-error="err-track">
+                <button class="btn btn-secondary" type="submit" id="track-submit-btn">Track</button>
+              </div>
+              <div id="err-track" class="error-msg">Enter the reference number from your repair slip or email.</div>
+              <div id="track-not-found" class="track-not-found" role="alert" hidden></div>
+            </form>
+          </search>
+          @if($shopHoursStatus !== null)
+            <div class="hero-location">
               <span class="hours-status-badge {{ $shopHoursStatus['is_open'] ? 'is-open' : 'is-closed' }}" id="hero-hours-badge">
                 <span class="hours-status-dot" aria-hidden="true"></span>
                 <span>{{ $shopHoursStatus['label'] }}</span>
               </span>
-            @endif
-          </div>
-          @if(($ratingSummary['count'] ?? 0) > 0)
+            </div>
+          @endif
+          @if($hasReviews && ($ratingSummary['count'] ?? 0) > 0)
             <a class="hero-rating-link" href="#reviews">
               <span class="review-stars" role="img" aria-label="Rated {{ number_format((float) $ratingSummary['average'], 1) }} out of 5 stars">
                 @for($star = 1; $star <= 5; $star++)
@@ -3492,17 +3102,20 @@
       $extraCount = $hasPopular ? max(0, $allServices->count() - $popularCount) : 0;
       $categoryMeta = [
           'Remove' => [
+              'label' => 'Unlock',
               'slug' => 'remove',
               'icon' => 'key-round',
               'desc' => 'Passcodes, pattern locks, and account locks.',
               'note' => 'Bring proof that you own the device for any lock or account removal.',
           ],
           'Replace' => [
+              'label' => 'Replace',
               'slug' => 'replace',
               'icon' => 'smartphone',
               'desc' => 'Screens, batteries, charging ports, and antennas.',
           ],
           'Repair' => [
+              'label' => 'Repair',
               'slug' => 'repair',
               'icon' => 'wrench',
               'desc' => 'Software, openline, board-level, and water damage repair.',
@@ -3530,7 +3143,7 @@
                         data-total-count="{{ $allServices->count() }}">{{ $hasPopular ? "Popular ({$popularCount})" : "All ({$allServices->count()})" }}</button>
                 @foreach($categoryMeta as $catName => $meta)
                   @php $catServices = $allServices->where('category', $catName); @endphp
-                  <button type="button" role="tab" id="tab-{{ $meta['slug'] }}" aria-selected="false" tabindex="-1">{{ $catName }} ({{ $catServices->count() }})</button>
+                  <button type="button" role="tab" id="tab-{{ $meta['slug'] }}" aria-selected="false" tabindex="-1">{{ $meta['label'] }} ({{ $catServices->count() }})</button>
                 @endforeach
               </div>
 
@@ -3559,7 +3172,7 @@
                     <section class="service-group" data-category="{{ $meta['slug'] }}" aria-labelledby="cat-{{ $meta['slug'] }}" @if($hasPopular && ! $hasPopularInCategory) hidden @endif>
                       <div class="service-group-layout">
                         <div class="service-group-meta">
-                          <h3 id="cat-{{ $meta['slug'] }}">{{ $catName }}</h3>
+                          <h3 id="cat-{{ $meta['slug'] }}">{{ $meta['label'] }}</h3>
                           <p class="service-group-desc">{{ $meta['desc'] }}</p>
                           @isset($meta['note'])
                             <p class="service-group-note">{{ $meta['note'] }}</p>
@@ -3568,7 +3181,7 @@
                         <ul class="service-grid">
                           @foreach($catServices as $svc)
                             <li @if($hasPopular && ! $svc->is_popular) data-extra="true" hidden @endif>
-                              <button type="button" class="service-tile" data-service="{{ $svc->name }}" aria-pressed="false">
+                              <button type="button" class="service-tile" data-service="{{ $svc->name }}" data-category="{{ $meta['label'] }}" aria-pressed="false">
                                 <span class="service-tile-top">
                                   <x-icon :name="$meta['icon']" class="service-tile-icon" width="18" height="18" />
                                   <span class="service-tile-name">{{ $svc->name }}</span>
@@ -3576,15 +3189,20 @@
                                 @if($svc->description)
                                   <span class="service-tile-hint">{{ $svc->description }}</span>
                                 @endif
-                                <span class="service-tile-meta">
-                                  <span class="service-tile-price {{ $svc->estimated_price === null && $svc->price_max === null ? 'is-diagnosis' : '' }}">{{ $svc->priceLabel() }}</span>
-                                  @if($svc->turnaround_text)
-                                    <span class="service-tile-turnaround">
-                                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                                      <span>{{ $svc->turnaround_text }}</span>
-                                    </span>
-                                  @endif
-                                </span>
+                                @php $hasPrice = $svc->estimated_price !== null || $svc->price_max !== null; @endphp
+                                @if($hasPrice || $svc->turnaround_text)
+                                  <span class="service-tile-meta">
+                                    @if($hasPrice)
+                                      <span class="service-tile-price">{{ $svc->priceLabel() }}</span>
+                                    @endif
+                                    @if($svc->turnaround_text)
+                                      <span class="service-tile-turnaround">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                        <span>{{ $svc->turnaround_text }}</span>
+                                      </span>
+                                    @endif
+                                  </span>
+                                @endif
                                 <span class="service-tile-ask">Ask about this <x-icon name="arrow-right" width="14" height="14" /></span>
                               </button>
                             </li>
@@ -3608,105 +3226,6 @@
         @else
           <p class="no-results" id="no-services-available" style="margin-block-start: 0;">Our repair services list is currently being updated. Send us an inquiry below and we will let you know how we can help.</p>
         @endif
-      </div>
-    </section>
-
-    <section id="visit" class="visit-band" aria-labelledby="visit-heading">
-      <div class="wrap visit-grid">
-        <div>
-          <h2 id="visit-heading">Clear quotes, careful repairs</h2>
-          <p class="lead">What to expect when you bring a device to {{ $shopName }}.</p>
-
-          <ul class="commitments">
-            <li>
-              <x-icon name="user-check" class="commitment-icon" width="20" height="20" />
-              <strong>Experienced technicians</strong>
-              <span>Locks, screens, batteries, and boards on phones, tablets, and laptops.</span>
-            </li>
-            <li>
-              <x-icon name="receipt" class="commitment-icon" width="20" height="20" />
-              <strong>Quote before repair</strong>
-              <span>Nothing is fixed until you approve the price.</span>
-            </li>
-            <li>
-              <x-icon name="wallet" class="commitment-icon" width="20" height="20" />
-              <strong>Pay at pickup</strong>
-              <span>No deposit or booking fee. {{ $paymentMethods }}</span>
-            </li>
-            <li>
-              <x-icon name="message-square" class="commitment-icon" width="20" height="20" />
-              <strong>Ask before you visit</strong>
-              <span>Check if a lock can be removed or a part is in stock.</span>
-            </li>
-          </ul>
-          @if($warrantyText !== '')
-            <p class="warranty-line">
-              <x-icon name="shield-check" width="18" height="18" />
-              <span><strong>Repair warranty:</strong> {{ $warrantyText }}</span>
-            </p>
-          @endif
-        </div>
-
-        <aside class="shop-card" aria-label="Repair bench and shop location">
-          <figure class="shop-photo">
-            <img
-              src="/images/microscope-repair.jpg"
-              alt="Technician inspecting an open smartphone under a stereo microscope on the repair mat"
-              width="768"
-              height="1024"
-              loading="lazy"
-              decoding="async"
-            >
-          </figure>
-          <div class="shop-card-body">
-            <h3>{{ $shopName }}</h3>
-            <dl class="facts">
-              <div>
-                <dt>Bench equipment</dt>
-                <dd>Stereo microscope and ESD-safe stations for board-level work.</dd>
-              </div>
-              <div>
-                <dt>{{ count($resolvedAddresses) > 1 ? 'Shop Locations' : 'Address' }}</dt>
-                <dd id="shop-address">
-                  @foreach($resolvedAddresses as $sAddr)
-                    <div>{{ $sAddr }}</div>
-                  @endforeach
-                </dd>
-              </div>
-              @if($shopLandmark !== '')
-                <div>
-                  <dt>Landmark</dt>
-                  <dd>{{ $shopLandmark }}</dd>
-                </div>
-              @endif
-              @if($businessHours !== '')
-                <div>
-                  <dt>Business hours</dt>
-                  <dd>{{ $businessHours }}</dd>
-                </div>
-              @endif
-              @if($shopPhone1 !== '' || $shopPhone2 !== '' || $shopEmail !== '' || $messengerUrl !== '')
-                <div>
-                  <dt>Contact</dt>
-                  <dd>
-                    @if($shopPhone1 !== '')
-                      <div><x-phone-link :number="$shopPhone1" /></div>
-                    @endif
-                    @if($shopPhone2 !== '')
-                      <div><x-phone-link :number="$shopPhone2" /></div>
-                    @endif
-                    @if($shopEmail !== '')
-                      <div><a href="mailto:{{ $shopEmail }}">{{ $shopEmail }}</a></div>
-                    @endif
-                    @if($messengerUrl !== '')
-                      <div><a href="{{ $messengerUrl }}" target="_blank" rel="noopener noreferrer">Message us on Messenger<span class="visually-hidden"> (opens in new tab)</span></a></div>
-                    @endif
-                  </dd>
-                </div>
-              @endif
-            </dl>
-          </div>
-        </aside>
       </div>
     </section>
 
@@ -3750,75 +3269,7 @@
       </div>
     </section>
 
-    <section id="track-repair" class="track-band" aria-labelledby="track-repair-heading">
-      <div class="wrap-wide">
-        <div class="track-stage">
-          <div class="track-hero">
-            <h2 id="track-repair-heading">Track your repair</h2>
-            <p class="track-hero-lead">Use the <strong>reference number</strong> on your repair slip or email.</p>
-          </div>
-
-          <search class="track-search-wrap" aria-labelledby="track-repair-heading">
-            <form id="track-form" action="{{ route('portal.track', [], false) }}" method="GET" class="track-search-form" novalidate>
-              <input type="hidden" name="from" value="home">
-              <div class="track-search-row">
-                <div class="track-input-wrap">
-                  <label for="reference" class="visually-hidden">Repair or inquiry reference number</label>
-                  <span class="track-search-icon" aria-hidden="true">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                  </span>
-                  <input
-                    id="reference"
-                    name="ref"
-                    type="search"
-                    value="{{ session('track_ref', '') }}"
-                    required
-                    minlength="3"
-                    maxlength="40"
-                    placeholder="e.g. INQ-2026-0001"
-                    autocorrect="off"
-                    autocapitalize="characters"
-                    spellcheck="false"
-                    enterkeyhint="search"
-                    autocomplete="off"
-                    data-error="err-track"
-                    @if(session('track_error')) aria-invalid="true" aria-describedby="track-not-found" @endif
-                  >
-                </div>
-                <button class="btn btn-primary track-search-btn" type="submit" id="track-submit-btn">Search</button>
-              </div>
-              <div id="err-track" class="error-msg" style="text-align: center;">Enter the reference number from your repair slip or email.</div>
-              <div id="track-not-found"
-                   role="alert"
-                   @if(! session('track_error')) hidden @endif
-                   style="margin-top: 0.25rem; padding: 0.7rem 1rem; border-radius: var(--r-panel); background: var(--danger-bg); color: var(--danger); font-size: 0.9rem; font-weight: 600; text-align: center;">
-                {{ session('track_error', '') }}
-              </div>
-            </form>
-          </search>
-
-          <ul class="track-highlights">
-            <li class="track-card">
-              <h3>Live status</h3>
-              <p>See each stage from check-in to pickup.</p>
-            </li>
-            <li class="track-card">
-              <h3>Approve your quote</h3>
-              <p>Review parts and labor, then approve online.</p>
-            </li>
-            <li class="track-card">
-              <h3>No account needed</h3>
-              <p>Your reference number is all you need.</p>
-            </li>
-            <li class="track-card">
-              <h3>Message the shop</h3>
-              <p>Ask questions and view repair photos.</p>
-            </li>
-          </ul>
-        </div>
-      </div>
-    </section>
-
+    @if($hasReviews)
     <section id="reviews" class="satisfaction-band" aria-labelledby="reviews-heading">
       <div class="wrap-wide">
         <div class="satisfaction-header">
@@ -3841,8 +3292,7 @@
           @endif
         </div>
 
-        @if(isset($customerReviews) && $customerReviews->isNotEmpty())
-          @if($customerReviews->count() === 1)
+        @if($customerReviews->count() === 1)
             <div class="satisfaction-grid">
               <x-review-card :review="$customerReviews->first()" />
             </div>
@@ -3870,12 +3320,6 @@
               </div>
               <p class="visually-hidden" role="status" data-review-carousel-status></p>
             </div>
-          @endif
-
-        @else
-          <div class="satisfaction-empty">
-            No customer reviews yet.
-          </div>
         @endif
 
         @if(($ratingSummary['count'] ?? 0) > 6 || $googleReviewsUrl !== '')
@@ -3890,6 +3334,7 @@
         @endif
       </div>
     </section>
+    @endif
 
     <section id="faq" class="faq-band" aria-labelledby="faq-heading">
       <div class="wrap-wide faq-grid">
@@ -3908,7 +3353,7 @@
           <details>
             <summary>Do I need an appointment?</summary>
             <div class="faq-body">
-              <p>No. Walk in to {{ $primaryAddress }}.</p>
+              <p>No. Walk-ins are welcome during shop hours.</p>
             </div>
           </details>
           <details>
@@ -3918,31 +3363,11 @@
             </div>
           </details>
           <details>
-            <summary>Will I know the cost before the repair?</summary>
-            <div class="faq-body">
-              <p>Yes. A technician inspects your device and you approve the quote before any work begins.</p>
-            </div>
-          </details>
-          <details>
-            <summary>When do I pay?</summary>
-            <div class="faq-body">
-              <p>At pickup, after the repair is done. {{ $paymentMethods }}</p>
-            </div>
-          </details>
-          <details>
             <summary>How can I check my repair progress?</summary>
             <div class="faq-body">
-              <p>Enter the reference number from your slip in <a href="#track-repair">Track your repair</a> above.</p>
+              <p>Enter the reference number from your slip in <a href="#track">the tracking box</a> at the top of this page.</p>
             </div>
           </details>
-          @if($businessHours !== '')
-            <details>
-              <summary>What are your shop hours?</summary>
-              <div class="faq-body">
-                <p>{{ rtrim($businessHours, '.') }}.</p>
-              </div>
-            </details>
-          @endif
           @if($warrantyText !== '')
             <details>
               <summary>Do repairs have a warranty?</summary>
@@ -4018,21 +3443,28 @@
                 </div>
               </div>
 
+              <input type="hidden" id="requested_service" name="requested_service">
+              <div class="selected-service" id="selected-service" hidden>
+                <span>Selected: <strong id="selected-service-name"></strong></span>
+                <button class="btn btn-secondary" type="button" id="clear-selected-service">Remove<span class="visually-hidden"> selected repair</span></button>
+              </div>
+
               <div class="field">
                 <label for="issue_category">Issue category*</label>
                 <select id="issue_category" name="issue_category" required data-error="err-issue_category">
                   <option value="">Choose an issue category</option>
-                  @foreach(\App\Models\Inquiry::ISSUE_CATEGORIES as $cat)
-                    <option value="{{ $cat }}">{{ $cat }}</option>
+                  @foreach(\App\Models\Inquiry::ISSUE_CATEGORIES as $categoryValue => $categoryLabel)
+                    <option value="{{ $categoryValue }}">{{ $categoryLabel }}</option>
                   @endforeach
                 </select>
                 <div id="err-issue_category" class="error-msg">Choose an issue category.</div>
               </div>
 
-              <div id="other-issue-field" class="field" hidden>
-                <label for="other_issue">Describe the issue*</label>
-                <input id="other_issue" name="other_issue" type="text" disabled placeholder="e.g. speaker not working, camera blur" data-error="err-other_issue">
+              <div class="field">
+                <label for="other_issue">Describe the issue</label>
+                <textarea id="other_issue" name="other_issue" rows="3" maxlength="2000" placeholder="e.g. The screen went black after I dropped it." aria-describedby="other_issue_hint" data-error="err-other_issue"></textarea>
                 <div id="err-other_issue" class="error-msg">Describe the issue.</div>
+                <p class="field-hint" id="other_issue_hint">In your own words. Required if you choose Other concern.</p>
               </div>
 
               <div class="field">
@@ -4054,11 +3486,6 @@
               <button class="map-view-btn" type="button" data-map-type="k" aria-pressed="false">Satellite</button>
             </div>
 
-            <div class="map-pin-badge" aria-hidden="true">
-              <span class="map-pin-dot"></span>
-              <span>{{ $shopName }}</span>
-            </div>
-
             <div class="map-frame">
               <iframe
                 id="shop-map-iframe"
@@ -4076,7 +3503,7 @@
 
             <div class="map-floating-bar">
               <div class="map-floating-address">
-                <div>{{ $primaryAddress }}</div>
+                <div id="shop-address">{{ $primaryAddress }}</div>
                 @if($shopLandmark !== '')
                   <div style="font-size: 0.8rem; color: var(--muted); font-weight: 400; margin-top: 0.15rem;">{{ $shopLandmark }}</div>
                 @endif
@@ -4108,23 +3535,6 @@
 
   <footer class="site-footer">
     <div class="wrap-wide">
-      <div class="footer-statement">
-        <p class="footer-statement-title">
-          Every repair,
-          <span class="footer-statement-accent">one clear view.</span>
-        </p>
-        <p class="footer-statement-sub">Built inside a working repair shop in Cotabato City.</p>
-        <div class="actions footer-statement-actions">
-          <a class="btn btn-primary" href="#inquiry">Send inquiry</a>
-          @if($shopPhone1 !== '')
-            <x-phone-link :number="$shopPhone1" class="btn btn-secondary">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-              <span>Call {{ $shopPhone1 }}</span>
-            </x-phone-link>
-          @endif
-        </div>
-      </div>
-
       <div class="footer-grid">
         <div class="footer-brand-col">
           <a href="#home" class="footer-brand-name">iRepairLink</a>
@@ -4147,17 +3557,17 @@
           <h2 id="footer-col-services" class="footer-col-title">Services</h2>
           <ul class="footer-col-list">
             <li><a href="#services">Repair catalog</a></li>
-            <li><a href="#visit">Why choose us</a></li>
             <li><a href="#workflow">How it works</a></li>
-            <li><a href="#reviews">Reviews</a></li>
+            @if($hasReviews)
+              <li><a href="#reviews">Reviews</a></li>
+            @endif
           </ul>
         </nav>
 
         <nav aria-labelledby="footer-col-portal">
           <h2 id="footer-col-portal" class="footer-col-title">Customer portal</h2>
           <ul class="footer-col-list">
-            <li><a href="{{ route('portal.track') }}">Track your repair</a></li>
-            <li><a href="{{ route('inquiry.track') }}">Track your inquiry</a></li>
+            <li><a href="{{ route('portal.track') }}">Track a repair or inquiry</a></li>
             <li><a href="#inquiry">Send an inquiry</a></li>
             <li><a href="#faq">Common questions</a></li>
           </ul>
@@ -4356,13 +3766,22 @@
       new ResizeObserver(sizeReviewTrack).observe(track);
     }
 
+    const mobileBar = $(".mobile-action-bar");
+    const heroActions = $(".hero .actions");
+    if (mobileBar && heroActions && "IntersectionObserver" in window) {
+      mobileBar.classList.add("is-waiting");
+      new IntersectionObserver(([entry]) => {
+        mobileBar.classList.toggle("is-waiting", entry.isIntersecting || entry.boundingClientRect.top > 0);
+      }).observe(heroActions);
+    }
+
     function toast(msg, type = "ok") {
       const host = $("#toasts");
       const el = document.createElement("div");
       el.className = `toast toast-${type}`;
       el.setAttribute("role", type === "error" ? "alert" : "status");
       el.textContent = msg;
-      host.append(el);
+      host.replaceChildren(el);
       setTimeout(() => el.remove(), 4500);
     }
 
@@ -4392,7 +3811,7 @@
         }
         initialPass = false;
       });
-      $$(".service-tile, .commitments > li, .workflow-step, .track-stage, #reviews .wrap-wide > :not(.satisfaction-header), .faq-list details, .inquiry-panel, .map-card, .rail-progress")
+      $$(".workflow-step, #reviews .wrap-wide > :not(.satisfaction-header), .faq-list details, .inquiry-panel, .map-card, .rail-progress")
         .filter((el) => !el.closest("[hidden]"))
         .forEach((el) => revealObs.observe(el));
     }
@@ -4550,47 +3969,34 @@
 
     searchInput?.addEventListener("input", filterServices);
 
-    const serviceIssueRules = [
-      [/lcd|screen|display|glass|touch/i, "LCD / Screen Problem"],
-      [/charg|port/i, "Charging Port"],
-      [/batter|power/i, "Battery / Power Issue"],
-      [/water|liquid/i, "Water / Liquid Damage"],
-      [/software|boot|firmware|update/i, "Software / Bootloop"],
-      [/board|hardware|short/i, "Board / Hardware Repair"],
-    ];
+    const requestedService = $("#requested_service");
+    const issueSelect = $("#issue_category");
 
-    $("#issue_category")?.addEventListener("change", (e) => {
-      if (e.target.dataset.autofilling !== "true") delete e.target.dataset.autofilled;
-    });
-
-    function fillInquiryIssue(serviceName) {
-      const select = $("#issue_category");
-      if (!select || (select.value !== "" && select.dataset.autofilled !== "true")) return false;
-      const match = serviceIssueRules.find(([pattern]) => pattern.test(serviceName));
-      const category = match ? match[1] : "Other Concern";
-      if (![...select.options].some((option) => option.value === category)) return false;
-      select.value = category;
-      select.dataset.autofilled = "true";
-      select.dataset.autofilling = "true";
-      select.dispatchEvent(new Event("change", { bubbles: true }));
-      delete select.dataset.autofilling;
-      const otherIssue = $("#other_issue");
-      if (category === "Other Concern" && otherIssue) otherIssue.value = serviceName;
-      return true;
+    function setSelectedService(name, category = "") {
+      requestedService.value = name;
+      requestedService.dataset.category = category;
+      $("#selected-service-name").textContent = name;
+      $("#selected-service").hidden = name === "";
+      $$(".service-tile").forEach((tile) => tile.setAttribute("aria-pressed", String(name !== "" && tile.dataset.service === name)));
     }
 
-    function selectServiceAndScroll(serviceName) {
-      $$(".service-tile").forEach((tile) => {
-        tile.setAttribute("aria-pressed", tile.dataset.service === serviceName);
-      });
-      const added = fillInquiryIssue(serviceName);
+    $$("[data-service]").forEach((btn) => btn.addEventListener("click", () => {
+      setSelectedService(btn.dataset.service, btn.dataset.category);
+      issueSelect.value = btn.dataset.category;
+      issueSelect.dispatchEvent(new Event("change", { bubbles: true }));
       $("#inquiry").scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth" });
       setTimeout(() => $("#name").focus({ preventScroll: true }), 420);
-      toast(added ? `Added ${serviceName} to your inquiry.` : "Your inquiry form is below.");
-    }
+      toast(`Selected ${btn.dataset.service}.`);
+    }));
 
-    $$("[data-service]").forEach((btn) => {
-      btn.addEventListener("click", () => selectServiceAndScroll(btn.dataset.service));
+    $("#clear-selected-service").addEventListener("click", () => {
+      setSelectedService("");
+      issueSelect.focus();
+    });
+
+    // A different category no longer matches the picked repair.
+    issueSelect.addEventListener("change", () => {
+      if (requestedService.value && issueSelect.value !== requestedService.dataset.category) setSelectedService("");
     });
 
     async function copyShopAddress() {
@@ -4745,17 +4151,13 @@
 
     const inquiryForm = $("#inquiry-form");
     const issueCategorySelect = $("#issue_category");
-    const otherIssueWrap = $("#other-issue-field");
     const otherIssueInput = $("#other_issue");
 
     const syncOtherIssueField = (shouldFocus = false) => {
-      if (!issueCategorySelect || !otherIssueWrap || !otherIssueInput) return;
+      if (!issueCategorySelect || !otherIssueInput) return;
       const isOther = issueCategorySelect.value === "Other Concern";
-      otherIssueWrap.hidden = !isOther;
-      otherIssueInput.disabled = !isOther;
       otherIssueInput.required = isOther;
       if (!isOther) {
-        otherIssueInput.value = "";
         otherIssueInput.classList.remove("user-invalid-fallback", "user-valid-fallback");
         otherIssueInput.setAttribute("aria-invalid", "false");
         linkError(otherIssueInput, false);

@@ -154,7 +154,7 @@ class LandingPageCmsPhaseOneTest extends TestCase
 
         $this->get(route('home'))
             ->assertOk()
-            ->assertSee('No customer reviews yet.')
+            ->assertDontSee('id="reviews"', false)
             ->assertDontSee('Fast and reliable service.');
 
         // Administrator restores review -> logged under 'user' category and visible again

@@ -434,11 +434,11 @@ class PhaseOneTwoThreeFixesTest extends TestCase
 
     public function test_inquiry_form_has_single_device_type_and_conditional_other_issue_field(): void
     {
-        // Landing page renders only one Device type select and conditional Other issue field without Problem description
+        // Landing page renders one Device type select and a multi-line issue description without Problem description
         $landing = $this->get(route('home'))->assertOk();
         $this->assertSame(1, substr_count($landing->getContent(), 'for="device_type"'));
         $landing->assertDontSee('Problem description*');
-        $landing->assertSee('Describe the issue*');
+        $landing->assertSee('<textarea id="other_issue" name="other_issue"', false);
 
         // Standard issue category succeeds without a separate problem description
         $standard = $this->postJson(route('portal.inquiries.store'), [
@@ -448,13 +448,13 @@ class PhaseOneTwoThreeFixesTest extends TestCase
             'device_type' => 'Phone',
             'device_brand' => 'Samsung',
             'device_model' => 'Galaxy A15',
-            'issue_category' => 'LCD / Screen Problem',
+            'issue_category' => 'Replace',
         ]);
         $standard->assertCreated();
         $this->assertDatabaseHas('inquiries', [
             'customer_email' => 'maria.clara@example.com',
-            'issue_category' => 'LCD / Screen Problem',
-            'problem_description' => 'LCD / Screen Problem',
+            'issue_category' => 'Replace',
+            'problem_description' => 'Replace',
         ]);
 
         // Selecting Other Concern requires specifying the other issue

@@ -231,7 +231,7 @@
                             </div>
                             <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[var(--ink-muted)] mt-0.5">
                                 <span class="font-medium text-[var(--ink-primary)]">{{ $activeInquiry->deviceFullName() }}</span>
-                                <span>{{ $activeInquiry->issue_category }}</span>
+                                <span>{{ $activeInquiry->issueSummary() }}</span>
                                 <span class="tabular-nums">{{ $activeInquiry->customer_phone }}</span>
                                 <span class="truncate">{{ $activeInquiry->customer_email }}</span>
                             </div>
