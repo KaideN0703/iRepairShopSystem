@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\Route;
 
 // Public Landing Page (iRepairLink)
 Route::get('/', function (CustomerReviewService $reviewService) {
-    $ratingSummary = $reviewService->summaryMetrics(requireFeedback: true);
+    $ratingSummary = $reviewService->summaryMetrics();
 
     $customerReviews = CustomerReview::query()
         ->published()

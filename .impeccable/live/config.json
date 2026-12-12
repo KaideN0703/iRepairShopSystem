@@ -1,0 +1,19 @@
+{
+  "files": [
+    "resources/views/welcome.blade.php",
+    "resources/views/layouts/staff.blade.php",
+    "resources/views/portal/track.blade.php",
+    "resources/views/portal/inquiry-conversation.blade.php",
+    "resources/views/reviews/public-index.blade.php",
+    "resources/views/auth/login.blade.php",
+    "resources/views/auth/forgot-password.blade.php",
+    "resources/views/auth/reset-password.blade.php",
+    "resources/views/repairs/order-quotation.blade.php",
+    "resources/views/repairs/order-receipt.blade.php",
+    "resources/views/repairs/order-transaction.blade.php",
+    "resources/views/repairs/quotation-document.blade.php"
+  ],
+  "insertBefore": "</body>",
+  "commentSyntax": "html",
+  "cspChecked": true
+}

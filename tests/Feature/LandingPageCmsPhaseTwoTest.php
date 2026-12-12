@@ -92,7 +92,6 @@ class LandingPageCmsPhaseTwoTest extends TestCase
             ->assertSee('href="mailto:hello@irepairs.shop"', false)
             ->assertSee('Mon-Sat, 9:00 AM - 6:00 PM')
             ->assertSee('Check your device, then pay by Cash, GCash, Maya, or BDO transfer.')
-            ->assertSee('Pay on pickup: Cash, GCash, Maya, or BDO transfer.')
             ->assertSee('https://maps.google.com/maps?q=Cotabato+City&amp;z=17&amp;t=m&amp;output=embed', false)
             ->assertSee('https://maps.app.goo.gl/CustomDir123', false)
             ->assertSee('https://www.facebook.com/irepaircotabato', false);
@@ -115,10 +114,28 @@ class LandingPageCmsPhaseTwoTest extends TestCase
         $this->get(route('home'))
             ->assertOk()
             ->assertSee('Check your device, then pay by Cash, GCash, or bank transfer.')
-            ->assertSee('Pay on pickup: Cash, GCash, or bank transfer.')
             ->assertDontSee('Business hours')
             ->assertDontSee('mailto:')
             ->assertDontSee('Facebook');
+    }
+
+    public function test_landing_page_shows_a_single_address_once_and_lists_every_branch_address(): void
+    {
+        $admin = User::factory()->create(['role' => 'Administrator', 'is_active' => true]);
+        $mainAddress = '3rd Floor, New Plaza, Sinsuat Ave, Cotabato City';
+        $branchAddress = 'Ground Floor, KCC Mall, Gov. Gutierrez Ave, Cotabato City';
+
+        $this->actingAs($admin)->post(route('settings.update'), $this->baseSettingsPayload([
+            'shop_addresses' => [$mainAddress],
+        ]))->assertRedirect(route('settings.index'));
+
+        $this->assertSame(1, substr_count($this->get(route('home'))->getContent(), '>'.$mainAddress.'<'));
+
+        $this->actingAs($admin)->post(route('settings.update'), $this->baseSettingsPayload([
+            'shop_addresses' => [$mainAddress, $branchAddress],
+        ]))->assertRedirect(route('settings.index'));
+
+        $this->get(route('home'))->assertOk()->assertSee($branchAddress);
     }
 
     public function test_invalid_urls_and_emails_are_rejected_and_admin_text_is_escaped(): void

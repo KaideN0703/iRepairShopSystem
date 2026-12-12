@@ -1,0 +1,870 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-12T20:05:33+00:00",
+  "title": "Design System: iRepairLink",
+  "extensions": {
+    "colorMeta": {
+      "work-light-amber": {
+        "role": "primary",
+        "displayName": "Work-Light Amber",
+        "canonical": "#F5A623",
+        "tonalRamp": [
+          "#3E2C0E",
+          "#744F13",
+          "#AF7412",
+          "#F09A0C",
+          "#EDAF48",
+          "#ECC584",
+          "#F0DCBA",
+          "#F9F4EB"
+        ]
+      },
+      "work-light-amber-press": {
+        "role": "primary",
+        "displayName": "Work-Light Amber, pressed",
+        "canonical": "#E09416",
+        "tonalRamp": [
+          "#3C2C11",
+          "#6F4E18",
+          "#A7721A",
+          "#E49717",
+          "#E5AD50",
+          "#E7C489",
+          "#EDDBBD",
+          "#F8F4EC"
+        ]
+      },
+      "amber-deep": {
+        "role": "primary",
+        "displayName": "Deep Amber",
+        "canonical": "#B86E00",
+        "tonalRamp": [
+          "#402B0C",
+          "#784E0E",
+          "#B7710B",
+          "#FB9601",
+          "#F5AD40",
+          "#F1C37F",
+          "#F2DBB8",
+          "#FAF4EB"
+        ]
+      },
+      "amber-link": {
+        "role": "primary",
+        "displayName": "Amber Link",
+        "canonical": "#8A5200",
+        "tonalRamp": [
+          "#402B0C",
+          "#784D0E",
+          "#B7710B",
+          "#FB9501",
+          "#F5AC40",
+          "#F1C37F",
+          "#F2DBB8",
+          "#FAF4EB"
+        ]
+      },
+      "amber-bright": {
+        "role": "primary",
+        "displayName": "Bright Amber",
+        "canonical": "#FBBF24",
+        "tonalRamp": [
+          "#40310D",
+          "#775A10",
+          "#B3850E",
+          "#F6B305",
+          "#F2C144",
+          "#EFD081",
+          "#F1E2B9",
+          "#FAF5EB"
+        ]
+      },
+      "amber-wash": {
+        "role": "primary",
+        "displayName": "Amber Wash",
+        "canonical": "#FFF3DA",
+        "tonalRamp": [
+          "#402F0C",
+          "#78560E",
+          "#B77F0B",
+          "#FBAA01",
+          "#F5BB40",
+          "#F1CC7F",
+          "#F2DFB8",
+          "#FAF5EB"
+        ]
+      },
+      "carbon": {
+        "role": "neutral",
+        "displayName": "Carbon",
+        "canonical": "#0B0B0B",
+        "tonalRamp": [
+          "#262626",
+          "#434343",
+          "#616161",
+          "#7E7E7E",
+          "#9B9B9B",
+          "#B8B8B8",
+          "#D5D5D5",
+          "#F2F2F2"
+        ]
+      },
+      "carbon-ink": {
+        "role": "neutral",
+        "displayName": "Carbon Ink",
+        "canonical": "#111111",
+        "tonalRamp": [
+          "#262626",
+          "#434343",
+          "#616161",
+          "#7E7E7E",
+          "#9B9B9B",
+          "#B8B8B8",
+          "#D5D5D5",
+          "#F2F2F2"
+        ]
+      },
+      "bench-stone": {
+        "role": "neutral",
+        "displayName": "Bench Stone",
+        "canonical": "#F4F2ED",
+        "tonalRamp": [
+          "#2D2920",
+          "#504937",
+          "#75694C",
+          "#9C8B60",
+          "#B1A485",
+          "#C6BEAA",
+          "#DCD8CE",
+          "#F4F3F0"
+        ]
+      },
+      "panel-white": {
+        "role": "neutral",
+        "displayName": "Panel White",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#262626",
+          "#434343",
+          "#616161",
+          "#7E7E7E",
+          "#9B9B9B",
+          "#B8B8B8",
+          "#D5D5D5",
+          "#F2F2F2"
+        ]
+      },
+      "bench-subtle": {
+        "role": "neutral",
+        "displayName": "Bench Subtle",
+        "canonical": "#FBFAF7",
+        "tonalRamp": [
+          "#2F2B1E",
+          "#554C32",
+          "#7D6F44",
+          "#A79254",
+          "#B9AA7D",
+          "#CBC1A5",
+          "#DFDACB",
+          "#F5F4F0"
+        ]
+      },
+      "table-head": {
+        "role": "neutral",
+        "displayName": "Table Head",
+        "canonical": "#F7F5F0",
+        "tonalRamp": [
+          "#2E2A1E",
+          "#544A33",
+          "#7B6C46",
+          "#A48E58",
+          "#B6A77F",
+          "#C9BFA7",
+          "#DED9CC",
+          "#F5F3F0"
+        ]
+      },
+      "workshop-ink": {
+        "role": "neutral",
+        "displayName": "Workshop Ink",
+        "canonical": "#15211D",
+        "tonalRamp": [
+          "#202C28",
+          "#384F47",
+          "#4D7467",
+          "#629987",
+          "#87AFA2",
+          "#ABC5BC",
+          "#CFDCD7",
+          "#F1F4F3"
+        ]
+      },
+      "workshop-muted": {
+        "role": "neutral",
+        "displayName": "Workshop Muted",
+        "canonical": "#4F5D56",
+        "tonalRamp": [
+          "#242826",
+          "#3F4843",
+          "#5A6861",
+          "#74887E",
+          "#93A29B",
+          "#B3BDB8",
+          "#D3D7D5",
+          "#F2F3F2"
+        ]
+      },
+      "rule-warm": {
+        "role": "neutral",
+        "displayName": "Warm Rule",
+        "canonical": "#E3DFD5",
+        "tonalRamp": [
+          "#2B2821",
+          "#4E4839",
+          "#72684F",
+          "#978865",
+          "#ADA389",
+          "#C3BDAD",
+          "#DBD8CF",
+          "#F4F3F1"
+        ]
+      },
+      "rule-row": {
+        "role": "neutral",
+        "displayName": "Row Rule",
+        "canonical": "#E6EAE4",
+        "tonalRamp": [
+          "#252A23",
+          "#414A3D",
+          "#5D6B56",
+          "#788D6E",
+          "#97A690",
+          "#B6BFB1",
+          "#D4D9D1",
+          "#F2F3F1"
+        ]
+      },
+      "rule-input": {
+        "role": "neutral",
+        "displayName": "Input Rule",
+        "canonical": "#98A59D",
+        "tonalRamp": [
+          "#242826",
+          "#404743",
+          "#5B665F",
+          "#75867C",
+          "#95A199",
+          "#B4BCB7",
+          "#D3D7D5",
+          "#F2F3F2"
+        ]
+      },
+      "rule-control": {
+        "role": "neutral",
+        "displayName": "Control Rule",
+        "canonical": "#B7C0B9",
+        "tonalRamp": [
+          "#252825",
+          "#404741",
+          "#5B665D",
+          "#758679",
+          "#95A197",
+          "#B4BCB6",
+          "#D3D7D4",
+          "#F2F3F2"
+        ]
+      },
+      "night-ground": {
+        "role": "neutral",
+        "displayName": "Night Ground",
+        "canonical": "#0F1115",
+        "tonalRamp": [
+          "#22252B",
+          "#3B404C",
+          "#525C6F",
+          "#697792",
+          "#8C96AA",
+          "#AEB5C1",
+          "#D0D3DA",
+          "#F1F2F4"
+        ]
+      },
+      "night-panel": {
+        "role": "neutral",
+        "displayName": "Night Panel",
+        "canonical": "#171A21",
+        "tonalRamp": [
+          "#22242B",
+          "#3A404D",
+          "#515A70",
+          "#677594",
+          "#8B94AB",
+          "#AEB4C2",
+          "#D0D3DA",
+          "#F1F2F4"
+        ]
+      },
+      "night-subtle": {
+        "role": "neutral",
+        "displayName": "Night Subtle",
+        "canonical": "#1E222B",
+        "tonalRamp": [
+          "#22242B",
+          "#3A404D",
+          "#515B70",
+          "#677594",
+          "#8B95AB",
+          "#AEB4C2",
+          "#D0D3DA",
+          "#F1F2F4"
+        ]
+      },
+      "night-ink": {
+        "role": "neutral",
+        "displayName": "Night Ink",
+        "canonical": "#E8ECF2",
+        "tonalRamp": [
+          "#1F252E",
+          "#354052",
+          "#495C78",
+          "#5B77A0",
+          "#8296B4",
+          "#A8B5C8",
+          "#CDD3DD",
+          "#F0F2F4"
+        ]
+      },
+      "night-muted": {
+        "role": "neutral",
+        "displayName": "Night Muted",
+        "canonical": "#9CA7B8",
+        "tonalRamp": [
+          "#22252B",
+          "#3B424C",
+          "#525E6F",
+          "#697992",
+          "#8C98AA",
+          "#AFB6C1",
+          "#D0D4DA",
+          "#F1F2F3"
+        ]
+      },
+      "night-rule": {
+        "role": "neutral",
+        "displayName": "Night Rule",
+        "canonical": "#2A303D",
+        "tonalRamp": [
+          "#21242B",
+          "#3A404D",
+          "#515B70",
+          "#677595",
+          "#8A95AC",
+          "#ADB4C2",
+          "#D0D3DB",
+          "#F1F2F4"
+        ]
+      },
+      "success-bg": {
+        "role": "status",
+        "displayName": "Success Tint",
+        "canonical": "#DDF0E3",
+        "tonalRamp": [
+          "#1C3023",
+          "#2F583C",
+          "#3F8254",
+          "#4DAE6C",
+          "#78BE8E",
+          "#A2CEB0",
+          "#CAE0D1",
+          "#EFF5F1"
+        ]
+      },
+      "success-fg": {
+        "role": "status",
+        "displayName": "Success",
+        "canonical": "#17502F",
+        "tonalRamp": [
+          "#183524",
+          "#26613F",
+          "#319059",
+          "#39C373",
+          "#69CD93",
+          "#98D7B3",
+          "#C5E5D3",
+          "#EEF6F2"
+        ]
+      },
+      "warn-bg": {
+        "role": "status",
+        "displayName": "Warning Tint",
+        "canonical": "#FFF3DA",
+        "tonalRamp": [
+          "#402F0C",
+          "#78560E",
+          "#B77F0B",
+          "#FBAA01",
+          "#F5BB40",
+          "#F1CC7F",
+          "#F2DFB8",
+          "#FAF5EB"
+        ]
+      },
+      "warn-fg": {
+        "role": "status",
+        "displayName": "Warning",
+        "canonical": "#6B4A00",
+        "tonalRamp": [
+          "#40300C",
+          "#78580E",
+          "#B7810B",
+          "#FBAE01",
+          "#F5BE40",
+          "#F1CE7F",
+          "#F2E0B8",
+          "#FAF5EB"
+        ]
+      },
+      "danger-bg": {
+        "role": "status",
+        "displayName": "Danger Tint",
+        "canonical": "#FCE8E6",
+        "tonalRamp": [
+          "#3B1512",
+          "#6D211A",
+          "#A4291D",
+          "#E02D1C",
+          "#E26154",
+          "#E5938B",
+          "#ECC2BE",
+          "#F8EDEC"
+        ]
+      },
+      "danger-fg": {
+        "role": "status",
+        "displayName": "Danger",
+        "canonical": "#9A2A14",
+        "tonalRamp": [
+          "#3A1912",
+          "#6C281B",
+          "#A3341E",
+          "#DE3D1E",
+          "#E16C55",
+          "#E49B8C",
+          "#ECC6BF",
+          "#F8EEEC"
+        ]
+      },
+      "neutral-bg": {
+        "role": "status",
+        "displayName": "Neutral Tint",
+        "canonical": "#E6EAE4",
+        "tonalRamp": [
+          "#252A23",
+          "#414A3D",
+          "#5D6B56",
+          "#788D6E",
+          "#97A690",
+          "#B6BFB1",
+          "#D4D9D1",
+          "#F2F3F1"
+        ]
+      },
+      "neutral-fg": {
+        "role": "status",
+        "displayName": "Neutral",
+        "canonical": "#15211D",
+        "tonalRamp": [
+          "#202C28",
+          "#384F47",
+          "#4D7467",
+          "#629987",
+          "#87AFA2",
+          "#ABC5BC",
+          "#CFDCD7",
+          "#F1F4F3"
+        ]
+      },
+      "landing-ground": {
+        "role": "neutral",
+        "displayName": "Landing Ground",
+        "canonical": "#F8F9FB",
+        "tonalRamp": [
+          "#1F242D",
+          "#353F52",
+          "#495978",
+          "#5C72A0",
+          "#8293B4",
+          "#A8B3C7",
+          "#CDD2DD",
+          "#F0F2F4"
+        ]
+      },
+      "landing-ink": {
+        "role": "neutral",
+        "displayName": "Landing Ink",
+        "canonical": "#16181C",
+        "tonalRamp": [
+          "#232529",
+          "#3D414A",
+          "#565D6B",
+          "#6F798D",
+          "#9097A6",
+          "#B1B6BF",
+          "#D2D4D9",
+          "#F1F2F3"
+        ]
+      },
+      "landing-muted": {
+        "role": "neutral",
+        "displayName": "Landing Muted",
+        "canonical": "#4A505A",
+        "tonalRamp": [
+          "#242629",
+          "#3E4249",
+          "#585E69",
+          "#717B8A",
+          "#9299A4",
+          "#B2B7BE",
+          "#D2D4D8",
+          "#F2F2F3"
+        ]
+      },
+      "landing-rule": {
+        "role": "neutral",
+        "displayName": "Landing Rule",
+        "canonical": "#E2E6EC",
+        "tonalRamp": [
+          "#21252C",
+          "#38414E",
+          "#4F5D72",
+          "#647898",
+          "#8897AE",
+          "#ACB6C4",
+          "#CFD4DB",
+          "#F1F2F4"
+        ]
+      },
+      "landing-night-ground": {
+        "role": "neutral",
+        "displayName": "Landing Night Ground",
+        "canonical": "#17191D",
+        "tonalRamp": [
+          "#232529",
+          "#3D414A",
+          "#575D6A",
+          "#6F798C",
+          "#9097A5",
+          "#B1B6BF",
+          "#D2D4D8",
+          "#F1F2F3"
+        ]
+      },
+      "landing-night-surface": {
+        "role": "neutral",
+        "displayName": "Landing Night Surface",
+        "canonical": "#1F2228",
+        "tonalRamp": [
+          "#23252A",
+          "#3D414A",
+          "#565D6B",
+          "#6E788E",
+          "#8F97A6",
+          "#B1B6BF",
+          "#D1D4D9",
+          "#F1F2F3"
+        ]
+      },
+      "landing-action": {
+        "role": "primary",
+        "displayName": "Landing Action",
+        "canonical": "#F5A614",
+        "tonalRamp": [
+          "#3E2D0E",
+          "#745213",
+          "#B07812",
+          "#F0A00B",
+          "#EEB448",
+          "#ECC884",
+          "#F0DDBA",
+          "#F9F4EB"
+        ]
+      },
+      "landing-action-text": {
+        "role": "primary",
+        "displayName": "Landing Action Text",
+        "canonical": "#9A5400",
+        "tonalRamp": [
+          "#40290C",
+          "#78480E",
+          "#B7680B",
+          "#FB8901",
+          "#F5A340",
+          "#F1BD7F",
+          "#F2D8B8",
+          "#FAF3EB"
+        ]
+      },
+      "landing-status": {
+        "role": "secondary",
+        "displayName": "Landing Status Teal",
+        "canonical": "#0F7688",
+        "tonalRamp": [
+          "#11353B",
+          "#19616E",
+          "#1C91A5",
+          "#1AC4E2",
+          "#52CEE3",
+          "#8AD8E6",
+          "#BEE6ED",
+          "#ECF7F8"
+        ]
+      },
+      "auth-accent": {
+        "role": "primary",
+        "displayName": "Sign-in Amber",
+        "canonical": "#F59E0B",
+        "tonalRamp": [
+          "#3E2C0E",
+          "#745012",
+          "#B07511",
+          "#F19B0B",
+          "#EEB047",
+          "#ECC584",
+          "#F0DCBA",
+          "#F9F4EB"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page titles in the staff page header; 28px on phones, 32px from 640px."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Panel and section headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "All staff workspace text, table cells and form values."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels (13px), table headers, chips and sidebar groups (12px)."
+      },
+      "landing-display": {
+        "displayName": "Landing Display",
+        "purpose": "Public landing page hero heading."
+      },
+      "landing-headline": {
+        "displayName": "Landing Headline",
+        "purpose": "Public landing page section headings."
+      },
+      "landing-body": {
+        "displayName": "Landing Body",
+        "purpose": "Public landing page paragraphs, capped at 62ch."
+      },
+      "auth-body": {
+        "displayName": "Sign-in Body",
+        "purpose": "Staff sign-in, forgot and reset password screens."
+      }
+    },
+    "shadows": [
+      {
+        "name": "menu-toast",
+        "value": "0 8px 24px rgba(17, 17, 17, 0.12)",
+        "purpose": "Dropdown menus, popovers and toasts."
+      },
+      {
+        "name": "repair-popover",
+        "value": "0 14px 36px rgba(0, 0, 0, 0.18)",
+        "purpose": "The repair action popover menu."
+      },
+      {
+        "name": "dialog",
+        "value": "0 16px 40px rgba(0, 0, 0, 0.2)",
+        "purpose": "Modal dialogs."
+      },
+      {
+        "name": "command-dialog",
+        "value": "0 24px 64px rgba(0, 0, 0, 0.28)",
+        "purpose": "The largest floating panel."
+      },
+      {
+        "name": "focus-ring",
+        "value": "0 0 0 3px var(--auth-ring)",
+        "purpose": "Sign-in input focus halo."
+      }
+    ],
+    "motion": [
+      {
+        "name": "control-state",
+        "value": "120ms ease",
+        "purpose": "Button, nav item and row background and border changes."
+      },
+      {
+        "name": "tab-state",
+        "value": "140ms ease",
+        "purpose": "Tab pills and chevrons."
+      },
+      {
+        "name": "landing-control",
+        "value": "150ms ease-out",
+        "purpose": "Landing buttons: 1px hover lift, 0.98 press scale."
+      },
+      {
+        "name": "theme-crossfade",
+        "value": "260ms cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "View-transition crossfade when switching light and dark."
+      },
+      {
+        "name": "reveal-limit",
+        "value": "500ms max, transform and opacity only",
+        "purpose": "Upper limit for any entrance animation; none under reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one Work-Light Amber action per view.",
+      "html": "<button class=\"ds-btn-primary\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z\"/></svg><span>Start repair</span></button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 6px; border: 1px solid var(--accent-amber, #F5A623); background: var(--accent-amber, #F5A623); color: #111111; font: 700 13.5px 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif; cursor: pointer; transition: background-color 120ms ease, border-color 120ms ease; } .ds-btn-primary:hover { background: #E09416; border-color: #E09416; } .ds-btn-primary:focus-visible { outline: 3px solid var(--accent-amber-deep, #B86E00); outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "The default, quiet outlined button for every other action.",
+      "html": "<button class=\"ds-btn-secondary\">Print receipt</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 6px; border: 1px solid var(--border-control, #B7C0B9); background: var(--surface-panel, #FFFFFF); color: var(--ink-primary, #15211D); font: 600 13.5px 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif; cursor: pointer; transition: background-color 120ms ease, border-color 120ms ease; } .ds-btn-secondary:hover { background: var(--surface-subtle, #FBFAF7); } .ds-btn-secondary:focus-visible { outline: 3px solid var(--accent-amber-deep, #B86E00); outline-offset: 2px; }"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Confirmed destructive actions only.",
+      "html": "<button class=\"ds-btn-danger\">Cancel repair</button>",
+      "css": ".ds-btn-danger { display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border-radius: 6px; border: 1px solid #9A2A14; background: #9A2A14; color: #FFFFFF; font: 600 13.5px 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif; cursor: pointer; transition: background-color 120ms ease; } .ds-btn-danger:hover { background: #7D210F; border-color: #7D210F; } .ds-btn-danger:focus-visible { outline: 3px solid var(--accent-amber-deep, #B86E00); outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Label, 36px field and hint, 6px apart.",
+      "html": "<div class=\"ds-fld\"><label for=\"ds-ref\">Repair reference</label><input id=\"ds-ref\" class=\"ds-input\" placeholder=\"REP-2026-…\"><p class=\"ds-hint\">Printed on your claim slip.</p></div>",
+      "css": ".ds-fld { display: flex; flex-direction: column; gap: 6px; font-family: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif; } .ds-fld label { font-weight: 600; font-size: 13px; color: var(--ink-primary, #15211D); } .ds-input { height: 36px; padding: 0 10px; border: 1px solid var(--border-input, #98A59D); border-radius: 6px; background: var(--surface-panel, #FFFFFF); color: var(--ink-primary, #15211D); font: 400 14px 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif; caret-color: var(--accent-amber-deep, #B86E00); } .ds-input:focus-visible { outline: 3px solid var(--accent-amber-deep, #B86E00); outline-offset: 2px; } .ds-hint { margin: 0; font-size: 12.5px; line-height: 1.4; color: var(--ink-muted, #4F5D56); }"
+    },
+    {
+      "name": "Status Chips",
+      "kind": "chip",
+      "refersTo": "chip-on-bench",
+      "description": "Repair status chips; the carbon chip marks work on the bench now.",
+      "html": "<div class=\"ds-chips\"><span class=\"ds-chip ds-chip-rc\">Received</span><span class=\"ds-chip ds-chip-wp\">Awaiting parts</span><span class=\"ds-chip ds-chip-ur\">In progress</span><span class=\"ds-chip ds-chip-rd\">Ready for pickup</span><span class=\"ds-chip ds-chip-dc\">Cancelled</span></div>",
+      "css": ".ds-chips { display: flex; flex-wrap: wrap; gap: 8px; } .ds-chip { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 6px; font: 600 12px 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif; white-space: nowrap; } .ds-chip-rc { background: var(--status-neutral-bg, #E6EAE4); color: var(--status-neutral-fg, #15211D); } .ds-chip-wp { background: var(--status-warn-bg, #FFF3DA); color: var(--status-warn-fg, #6B4A00); border: 1px solid var(--accent-amber-deep, #B86E00); } .ds-chip-ur { background: #111111; color: #F5A623; border: 1px solid #353028; } .ds-chip-rd { background: var(--status-success-bg, #DDF0E3); color: var(--status-success-fg, #17502F); } .ds-chip-dc { background: var(--status-danger-bg, #FCE8E6); color: var(--status-danger-fg, #9A2A14); }"
+    },
+    {
+      "name": "Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Flat white panel with a warm hairline border and a header row.",
+      "html": "<section class=\"ds-panel\"><header class=\"ds-ph\"><h2 class=\"ds-h2\">Device details</h2><a class=\"ds-lk\" href=\"#\">Edit</a></header><div class=\"ds-pb\">Samsung Galaxy A54 · cracked screen</div></section>",
+      "css": ".ds-panel { background: var(--surface-panel, #FFFFFF); border: 1px solid var(--border-panel, #E3DFD5); border-radius: 8px; font-family: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--ink-primary, #15211D); } .ds-ph { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--border-row, #E6EAE4); } .ds-h2 { margin: 0; font: 700 19px/1.2 'Archivo', 'Arial Narrow', system-ui, sans-serif; } .ds-lk { color: var(--link-amber, #8A5200); font-weight: 600; font-size: 13px; text-decoration: underline; text-underline-offset: 2px; } .ds-lk:focus-visible { outline: 3px solid var(--accent-amber-deep, #B86E00); outline-offset: 2px; } .ds-pb { padding: 16px 20px; font-size: 14px; line-height: 1.45; }"
+    },
+    {
+      "name": "Sidebar Navigation",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "Sidebar items; the active one sits in Amber Wash.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Sample\"><span class=\"ds-grp\">Workshop</span><a class=\"ds-ni ds-ni-on\" href=\"#\" aria-current=\"page\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z\"/></svg><span>Repairs</span><span class=\"ds-bd\">12</span></a><a class=\"ds-ni\" href=\"#\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z\"/></svg><span>Parts inventory</span></a></nav>",
+      "css": ".ds-nav { display: flex; flex-direction: column; gap: 1px; width: 240px; padding: 8px; background: var(--sidebar-start, #FFFFFF); font-family: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif; } .ds-grp { height: 32px; display: flex; align-items: center; padding: 0 10px; font: 500 12px/1 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--sidebar-muted, #5A6660); } .ds-ni { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 6px; color: var(--sidebar-ink, #15211D); font-size: 13.5px; text-decoration: none; transition: background-color 120ms ease, color 120ms ease; } .ds-ni span:nth-child(2) { flex: 1; } .ds-ni:hover { background: var(--sidebar-hover-bg, #F4F2ED); } .ds-ni:focus-visible { outline: 3px solid var(--accent-amber-deep, #B86E00); outline-offset: 2px; } .ds-ni-on { background: var(--sidebar-active-bg, #FFF3DA); color: var(--sidebar-active-ink, #8A5200); font-weight: 600; } .ds-bd { min-width: 20px; height: 20px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; border-radius: 9999px; background: var(--surface-muted-pill, #F1EFEA); color: var(--ink-primary, #15211D); font: 600 11px/1 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif; }"
+    },
+    {
+      "name": "Landing Primary Button",
+      "kind": "button",
+      "refersTo": "landing-button-primary",
+      "description": "Public page call to action: 44px tall with slip corners.",
+      "html": "<button class=\"ds-lp-btn\">Send inquiry</button>",
+      "css": ".ds-lp-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 20px; border-radius: 5px; border: 1px solid transparent; background: #F5A614; color: #16181C; font: 600 15px 'IBM Plex Sans', system-ui, sans-serif; cursor: pointer; transition: background-color 150ms ease-out, scale 150ms ease-out, translate 150ms ease-out; } @media (hover: hover) and (prefers-reduced-motion: no-preference) { .ds-lp-btn:hover { translate: 0 -1px; } } .ds-lp-btn:active { scale: 0.98; translate: 0 0; } .ds-lp-btn:focus-visible { outline: 2px solid #9A5400; outline-offset: 3px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Repair Bench",
+    "overview": "**Creative North Star: \"The Repair Bench\"**\n\nA tidy workbench under an amber work light. Warm stone surfaces, clear labels, and every job in its place. The workbench is where staff spend the whole day, so the system is calm and exact: quiet neutral surfaces, precise alignment, and color only where it means something. The amber light falls on the one thing that needs attention right now: the primary action, the active place in the navigation, the focused field, the job on the bench. Everything else stays in the warm grey of the bench.\n\nThe system has one identity, amber on carbon over a warm stone ground, expressed on three surfaces. The **staff workspace** (Hanken Grotesk and Archivo, warm stone, status chips and dense tables) is the core, and its tokens are the reference. The **public landing page** is a deliberate variant: Barlow headings with IBM Plex Sans body text on a cooler grey ground. It has larger type, 44px tap targets and slip-shaped 5px corners, made for customers on phones. The **sign-in screens** are a second variant set in IBM Plex Sans with their own amber. A new screen takes the tokens of the surface it belongs to; it never mixes two.\n\nBoth light and dark modes are first-class. Dark mode is a night shift at the same bench: carbon and blue-black surfaces, with the amber brightened so it still reads as the work light.",
+    "keyCharacteristics": [
+      "Warm stone ground, white panels and hairline warm borders; flat at rest.",
+      "One amber accent, used sparingly and always with a meaning.",
+      "Archivo headings for structure, Hanken Grotesk at 14px for dense, all-day reading.",
+      "Status is shown with tinted chips, each paired with a text label, never with color alone.",
+      "Light and dark mode for every surface, switched with the `color-scheme` meta tag and CSS tokens, with no flash."
+    ],
+    "rules": [
+      {
+        "name": "The One Light Rule",
+        "body": "Amber marks what needs attention now: one primary action per view, the active place in the navigation, focus, and the job on the bench. If two amber buttons appear side by side, one of them is wrong.",
+        "section": "colors"
+      },
+      {
+        "name": "The Readable Amber Rule",
+        "body": "Work-Light Amber is a fill, never body text on white. Amber text on light surfaces uses Amber Link (or Landing Action Text); in dark mode it uses Bright Amber.",
+        "section": "colors"
+      },
+      {
+        "name": "The Label-With-Color Rule",
+        "body": "Every status color comes with a word. A chip or alert always says \"Ready\", \"Waiting for parts\" or \"Declined\"; color alone never carries meaning.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two-Voice Rule",
+        "body": "Each surface uses exactly two type roles: a bold display face for headings and one body face for everything else. Weights are kept to 400, 500, 600 and 700.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Count Rule",
+        "body": "Counts, money, scores and step numbers use tabular figures, so columns of numbers line up.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Bench Rule",
+        "body": "Nothing at rest casts a shadow. Panels, cards, tables and inputs are separated by borders and tonal steps only. A shadow means \"this floats above the page and will go away\". The 1px panel shadow still in `.panel` is drift to remove.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Inset Marker Rule",
+        "body": "Selection and unread state are shown with a 3px amber inset bar on the leading edge of a row or tab, not by lifting it.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do use the tokens of the surface you are building: staff tokens for the workspace and portal, `landing-*` for the public page, `auth-*` for the sign-in screens.",
+      "Do keep one Work-Light Amber primary button per view; every other action is secondary.",
+      "Do set every color through the CSS custom properties, so light and dark mode both work without extra code.",
+      "Do keep controls at 36px in the workspace and at least 44px on customer-facing pages.",
+      "Do pair every status color with a text label.",
+      "Do keep motion short and functional: 120–150ms for control state, at most 500ms for reveals, only transform and opacity, and nothing when reduced motion is requested."
+    ],
+    "donts": [
+      "Don't put a shadow on anything at rest: panels, cards, tables and inputs are flat.",
+      "Don't use Work-Light Amber as text on a light background; use Amber Link or Landing Action Text.",
+      "Don't mix the three type pairings on one surface or add a fourth font.",
+      "Don't use pure black (#000) for text; use Workshop Ink or Landing Ink.",
+      "Don't introduce a second accent hue for decoration. Status colors and the landing teal carry information only."
+    ]
+  }
+}

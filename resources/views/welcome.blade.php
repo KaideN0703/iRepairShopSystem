@@ -20,7 +20,7 @@
   $facebookPageUrl = trim((string) setting('facebook_page_url', ''));
   $rawMessengerUrl = trim((string) setting('messenger_url', ''));
   $messengerUrl = \App\Models\ShopSetting::isValidMessengerUrl($rawMessengerUrl) ? $rawMessengerUrl : '';
-  $hasReviews = isset($customerReviews) && $customerReviews->isNotEmpty();
+  $hasReviews = (isset($customerReviews) && $customerReviews->isNotEmpty()) || ($ratingSummary['count'] ?? 0) > 0;
   $googleReviewsUrl = str_starts_with((string) config('shop.google_reviews_url'), 'https://') ? (string) config('shop.google_reviews_url') : '';
   $pageDescription = "Phone, tablet, and laptop repair at {$shopName} in Cotabato City. Lock removal, hardware replacement, and board repair.";
   $socialImageUrl = asset('images/workshop-bench.jpg');
@@ -309,7 +309,6 @@
       font-size: clamp(1rem, 0.95rem + 0.35vw, 1.125rem);
       max-inline-size: 54ch;
     }
-
 
     .btn {
       display: inline-flex;
@@ -729,84 +728,6 @@
       .hero-photo img {
         animation: img-settle 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.12s backwards;
       }
-    }
-
-    .hero-trust {
-      list-style: none;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.4rem 1.25rem;
-      margin: 1.25rem 0 0;
-      padding: 0;
-      font-size: 0.9rem;
-      font-weight: 500;
-    }
-
-    .hero-trust li {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-    }
-
-    .hero-trust li::before {
-      content: "";
-      inline-size: 0.9rem;
-      block-size: 0.9rem;
-      background-color: var(--ok);
-      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.5l3.2 3L13 4.5'/%3E%3C/svg%3E") no-repeat center / contain;
-    }
-
-    .hero-track {
-      margin-block-start: 1.5rem;
-      max-inline-size: 30rem;
-    }
-
-    .hero-track label {
-      display: block;
-      font-size: 0.875rem;
-      color: var(--muted);
-      margin-block-end: 0.4rem;
-    }
-
-    .hero-track-row {
-      display: flex;
-      gap: 0.5rem;
-    }
-
-    .hero-track input {
-      flex: 1 1 auto;
-      min-inline-size: 0;
-      min-block-size: 2.75rem;
-      padding: 0.5rem 0.75rem;
-      font: inherit;
-      font-size: max(1rem, 0.9375rem);
-      color: var(--ink);
-      background: var(--surface);
-      border: 1px solid var(--rule);
-      border-radius: var(--r-slip);
-    }
-
-    .hero-track input:is(:user-invalid, .user-invalid-fallback, [aria-invalid="true"]) {
-      border-color: var(--danger);
-      background-color: var(--danger-bg);
-    }
-
-    .hero-track form:has(#track-not-found[hidden]):has(input:is(:user-invalid, .user-invalid-fallback, [aria-invalid="true"])) #err-track {
-      display: block;
-    }
-
-    .track-not-found {
-      margin-block-start: 0.5rem;
-      padding: 0.6rem 0.85rem;
-      border-radius: var(--r-slip);
-      background: var(--danger-bg);
-      color: var(--danger);
-      font-size: 0.875rem;
-      font-weight: 600;
-    }
-
-    .track-not-found[hidden] {
-      display: none;
     }
 
     .hero-location {
@@ -2168,6 +2089,164 @@
       color: var(--action-text);
     }
 
+    /* Track Repair Section */
+    .track-band {
+      padding-block: clamp(3.5rem, 6vw, 5.25rem);
+      border-block-end: 1px solid var(--rule);
+    }
+
+    .track-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: clamp(2rem, 3.5vw, 2.75rem);
+    }
+
+    .track-search-wrap {
+      inline-size: 100%;
+      max-inline-size: 680px;
+    }
+
+    .track-search-form {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .track-search-row {
+      display: flex;
+      gap: 0.65rem;
+      align-items: stretch;
+    }
+
+    .track-input-wrap {
+      position: relative;
+      flex: 1 1 auto;
+      min-inline-size: 0;
+    }
+
+    .track-search-icon {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: 0.95rem;
+      display: inline-flex;
+      align-items: center;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .track-input-wrap input {
+      inline-size: 100%;
+      min-block-size: 3rem;
+      padding-block: 0.65rem;
+      padding-inline: 2.75rem 1rem;
+      font: inherit;
+      font-size: max(1rem, 0.95rem);
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-panel);
+      box-sizing: border-box;
+    }
+
+    .track-input-wrap input:focus-visible {
+      outline: 2px solid var(--action-text);
+      outline-offset: 2px;
+      border-color: var(--action-text);
+    }
+
+    .track-input-wrap input:is(:user-invalid, .user-invalid-fallback, [aria-invalid="true"]) {
+      border-color: var(--danger);
+      background-color: var(--danger-bg);
+    }
+
+    .track-search-form:has(#track-not-found[hidden]):has(input:is(:user-invalid, .user-invalid-fallback, [aria-invalid="true"])) #err-track {
+      display: block;
+    }
+
+    .track-search-btn {
+      min-block-size: 3rem;
+      padding-inline: 1.75rem;
+      border-radius: var(--r-panel);
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 560px) {
+      .track-search-row {
+        flex-direction: column;
+      }
+
+      .track-search-btn {
+        inline-size: 100%;
+      }
+    }
+
+    .track-hero {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      max-inline-size: 540px;
+    }
+
+    .track-hero h2 {
+      font-size: clamp(1.95rem, 1.4rem + 2vw, 2.75rem);
+      margin: 0;
+    }
+
+    .track-hero-lead {
+      margin: 0.75rem 0 0;
+      color: var(--muted);
+      font-size: clamp(0.95rem, 0.9rem + 0.25vw, 1.05rem);
+      line-height: 1.55;
+      max-inline-size: 46ch;
+    }
+
+    .track-hero-lead strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .track-highlights {
+      inline-size: 100%;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0 1.5rem;
+    }
+
+    @media (max-width: 900px) {
+      .track-highlights {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 520px) {
+      .track-highlights {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .track-card {
+      border-block-start: 1px solid var(--rule);
+      padding-block: 1rem;
+    }
+
+    .track-card h3 {
+      margin: 0;
+      font-size: 0.98rem;
+      line-height: 1.3;
+    }
+
+    .track-card p {
+      margin: 0.3rem 0 0;
+      font-size: 0.88rem;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
     /* FAQ Band */
     .faq-band {
       padding-block: clamp(3rem, 5.5vw, 4.5rem);
@@ -2412,23 +2491,6 @@
       line-height: 1.35;
     }
 
-    .map-phones {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0 1rem;
-      margin-top: 0.15rem;
-    }
-
-    .map-phones a {
-      display: inline-flex;
-      align-items: center;
-      min-block-size: 2.75rem;
-      color: var(--ink);
-      font-weight: 600;
-      text-decoration: underline;
-      text-underline-offset: 0.2em;
-    }
-
     .map-floating-actions {
       display: inline-flex;
       align-items: center;
@@ -2606,7 +2668,6 @@
 
     /* 0.85 keeps placeholder text at 4.5:1 or better on the field background. */
     .field :is(input, textarea)::placeholder,
-    .hero-track input::placeholder,
     .track-input-wrap input::placeholder,
     .service-search::placeholder {
       color: var(--muted);
@@ -2993,7 +3054,7 @@
               <li><a href="#reviews">Reviews</a></li>
             @endif
             <li><a href="#faq">Questions</a></li>
-            <li><a class="nav-track" href="#track">Track repair</a></li>
+            <li><a class="nav-track" href="#track-repair">Track repair</a></li>
             <li><a class="nav-cta" href="#inquiry">Send inquiry</a></li>
           </ul>
         </nav>
@@ -3040,23 +3101,6 @@
               </x-phone-link>
             @endif
           </div>
-          <ul class="hero-trust" aria-label="How we work">
-            <li>Quote before repair</li>
-            <li>Pay on pickup</li>
-            <li>Walk-ins welcome</li>
-          </ul>
-          <search class="hero-track" id="track" aria-label="Track a repair or inquiry">
-            <form id="track-form" action="{{ route('portal.track', [], false) }}" method="GET" novalidate>
-              <input type="hidden" name="from" value="home">
-              <label for="reference">Track a repair or inquiry with the reference number on your slip or email.</label>
-              <div class="hero-track-row">
-                <input id="reference" name="ref" type="search" required minlength="3" maxlength="40" placeholder="e.g. INQ-2026-0001" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search" autocomplete="off" data-error="err-track">
-                <button class="btn btn-secondary" type="submit" id="track-submit-btn">Track</button>
-              </div>
-              <div id="err-track" class="error-msg">Enter the reference number from your repair slip or email.</div>
-              <div id="track-not-found" class="track-not-found" role="alert" hidden></div>
-            </form>
-          </search>
           @if($shopHoursStatus !== null)
             <div class="hero-location">
               <span class="hours-status-badge {{ $shopHoursStatus['is_open'] ? 'is-open' : 'is-closed' }}" id="hero-hours-badge">
@@ -3269,6 +3313,72 @@
       </div>
     </section>
 
+    <section id="track-repair" class="track-band" aria-labelledby="track-repair-heading">
+      <div class="wrap-wide">
+        <div class="track-stage">
+          <div class="track-hero">
+            <h2 id="track-repair-heading">Track your repair</h2>
+            <p class="track-hero-lead">Use the <strong>reference number</strong> on your repair slip or email.</p>
+          </div>
+
+          <search class="track-search-wrap" aria-labelledby="track-repair-heading">
+            <form id="track-form" action="{{ route('portal.track', [], false) }}" method="GET" class="track-search-form" novalidate>
+              <input type="hidden" name="from" value="home">
+              <div class="track-search-row">
+                <div class="track-input-wrap">
+                  <label for="reference" class="visually-hidden">Repair or inquiry reference number</label>
+                  <span class="track-search-icon" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                  </span>
+                  <input
+                    id="reference"
+                    name="ref"
+                    type="search"
+                    required
+                    minlength="3"
+                    maxlength="40"
+                    placeholder="e.g. INQ-2026-0001"
+                    autocorrect="off"
+                    autocapitalize="characters"
+                    spellcheck="false"
+                    enterkeyhint="search"
+                    autocomplete="off"
+                    data-error="err-track"
+                  >
+                </div>
+                <button class="btn btn-primary track-search-btn" type="submit" id="track-submit-btn">Search</button>
+              </div>
+              <div id="err-track" class="error-msg" style="text-align: center;">Enter the reference number from your repair slip or email.</div>
+              <div id="track-not-found"
+                   role="alert"
+                   hidden
+                   style="margin-top: 0.25rem; padding: 0.7rem 1rem; border-radius: var(--r-panel); background: var(--danger-bg); color: var(--danger); font-size: 0.9rem; font-weight: 600; text-align: center;">
+              </div>
+            </form>
+          </search>
+
+          <ul class="track-highlights">
+            <li class="track-card">
+              <h3>Live status</h3>
+              <p>See each stage from check-in to pickup.</p>
+            </li>
+            <li class="track-card">
+              <h3>Approve your quote</h3>
+              <p>Review parts and labor, then approve online.</p>
+            </li>
+            <li class="track-card">
+              <h3>No account needed</h3>
+              <p>Your reference number is all you need.</p>
+            </li>
+            <li class="track-card">
+              <h3>Message the shop</h3>
+              <p>Ask questions and view repair photos.</p>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
     @if($hasReviews)
     <section id="reviews" class="satisfaction-band" aria-labelledby="reviews-heading">
       <div class="wrap-wide">
@@ -3296,7 +3406,7 @@
             <div class="satisfaction-grid">
               <x-review-card :review="$customerReviews->first()" />
             </div>
-          @else
+          @elseif($customerReviews->isNotEmpty())
             <div class="satisfaction-carousel" role="region" aria-roledescription="carousel" aria-label="Recent customer reviews">
               <div class="satisfaction-carousel-controls" hidden>
                 <button class="satisfaction-carousel-arrow" type="button" data-review-step="-1" aria-label="Previous review" aria-controls="review-carousel-track" aria-disabled="true">
@@ -3357,15 +3467,9 @@
             </div>
           </details>
           <details>
-            <summary>Can you check if a part is in stock before I visit?</summary>
-            <div class="faq-body">
-              <p>Yes. <a href="#inquiry">Send an inquiry</a> and we'll tell you if a lock can be removed or a part is in stock.</p>
-            </div>
-          </details>
-          <details>
             <summary>How can I check my repair progress?</summary>
             <div class="faq-body">
-              <p>Enter the reference number from your slip in <a href="#track">the tracking box</a> at the top of this page.</p>
+              <p>Enter the reference number from your slip in <a href="#track-repair">Track your repair</a> above.</p>
             </div>
           </details>
           @if($warrantyText !== '')
@@ -3386,7 +3490,7 @@
           <div class="inquiry-panel">
             <div class="inquiry-panel-head">
               <h2 id="inquiry-heading">Ask about your device</h2>
-              <p>Ask if we can fix it or if a part is in stock. The final price is set after we inspect your device.</p>
+              <p>Ask if we can fix it or if a part is in stock.</p>
             </div>
 
             <div id="inquiry-success" class="success-box" role="status" aria-live="polite" tabindex="-1" hidden>
@@ -3510,12 +3614,6 @@
                 @if($businessHours !== '')
                   <div style="font-size: 0.8rem; color: var(--muted); font-weight: 400; margin-top: 0.15rem;">Hours: {{ $businessHours }}</div>
                 @endif
-                @if($shopPhone1 !== '' || $shopPhone2 !== '')
-                  <div class="map-phones">
-                    <x-phone-link :number="$shopPhone1" />
-                    <x-phone-link :number="$shopPhone2" />
-                  </div>
-                @endif
               </div>
               <div class="map-floating-actions">
                 <a class="btn btn-secondary" href="{{ $mapsDirectionsUrl }}" target="_blank" rel="noopener noreferrer">Directions <span aria-hidden="true">&#8599;</span></a>
@@ -3539,18 +3637,15 @@
         <div class="footer-brand-col">
           <a href="#home" class="footer-brand-name">iRepairLink</a>
           <p class="footer-brand-desc">{{ $shopTagline }}</p>
-          <address class="footer-address">
-            <strong>{{ $shopName }}</strong>
-            @foreach($resolvedAddresses as $sAddr)
-              <div>{{ $sAddr }}</div>
-            @endforeach
-            @if($shopLandmark !== '')
-              <div>{{ $shopLandmark }}</div>
-            @endif
-            @if($businessHours !== '')
-              <div>Hours: {{ $businessHours }}</div>
-            @endif
-          </address>
+          {{-- The map card shows the main address and hours; list addresses here only when there are branches. --}}
+          @if(count($resolvedAddresses) > 1)
+            <address class="footer-address">
+              <strong>{{ $shopName }}</strong>
+              @foreach($resolvedAddresses as $sAddr)
+                <div>{{ $sAddr }}</div>
+              @endforeach
+            </address>
+          @endif
         </div>
 
         <nav aria-labelledby="footer-col-services">
@@ -3610,7 +3705,6 @@
 
       <div class="footer-meta">
         <span>&copy; {{ date('Y') }} iRepairLink, {{ $shopName }}. All rights reserved.</span>
-        <span>Pay on pickup: {{ $paymentMethods }}</span>
         <a href="#home">Back to top <span aria-hidden="true">&uarr;</span></a>
       </div>
     </div>
@@ -3785,10 +3879,12 @@
       setTimeout(() => el.remove(), 4500);
     }
 
-    // Scroll reveal: plays a fade-up when an element first touches the viewport. There is no resting hidden
-    // state, so content stays visible without JS, in print and in full-page screenshots.
+    // Scroll reveal: each element rises 100px and fades in, in turn, when it first touches the viewport.
+    // It triggers on the first pixel, not at 10% visible: with no resting hidden state (content stays visible
+    // without JS, in print and in full-page screenshots), a later trigger would flash the element first.
     if (!prefersReducedMotion() && "IntersectionObserver" in window) {
       const ease = "cubic-bezier(0.22, 1, 0.36, 1)";
+      const riseEase = "cubic-bezier(0.215, 0.61, 0.355, 1)"; // power3.out
       let initialPass = true;
       const revealObs = new IntersectionObserver((entries, obs) => {
         let batchIndex = 0;
@@ -3802,16 +3898,23 @@
             el.animate([{ scale: vertical ? "1 0" : "0 1" }, { scale: "1 1" }], { duration: 500, easing: ease, fill: "backwards" });
             continue;
           }
-          el.animate([{ opacity: 0, translate: "0 14px" }, { opacity: 1, translate: "0 0" }], {
-            duration: 400,
-            delay: Math.min(batchIndex++, 6) * 60,
-            easing: ease,
+          el.animate([{ opacity: 0, translate: "0 100px" }, { opacity: 1, translate: "0 0" }], {
+            duration: 800,
+            delay: Math.min(batchIndex++, 6) * 80,
+            easing: riseEase,
             fill: "backwards",
           });
         }
         initialPass = false;
       });
-      $$(".workflow-step, #reviews .wrap-wide > :not(.satisfaction-header), .faq-list details, .inquiry-panel, .map-card, .rail-progress")
+      $$([
+        ".services-toolbar > div:first-child > *, .service-group",
+        "#workflow-heading, .workflow-step, .rail-progress",
+        ".track-hero > *, .track-search-wrap, .track-card",
+        "#reviews .satisfaction-header > *, #reviews .wrap-wide > :not(.satisfaction-header)",
+        ".faq-grid > div:first-child > *, .faq-list details",
+        ".inquiry-panel, .map-card",
+      ].join(", "))
         .filter((el) => !el.closest("[hidden]"))
         .forEach((el) => revealObs.observe(el));
     }

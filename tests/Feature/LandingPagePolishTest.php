@@ -132,16 +132,16 @@ class LandingPagePolishTest extends TestCase
 
         $response->assertOk()
             ->assertSee('Unlock (')
-            ->assertSee('id="track-form"', false)
+            ->assertSee('id="track-repair"', false)
+            ->assertSee('href="#track-repair"', false)
             ->assertSee('Track a repair or inquiry')
             ->assertDontSee('Clear quotes, careful repairs')
             ->assertDontSee('Why choose us')
-            ->assertDontSee('id="track-repair"', false)
-            ->assertDontSee('href="#track-repair"', false)
             ->assertDontSee('one clear view')
             ->assertDontSee('Track your inquiry')
             ->assertDontSee('Will I know the cost before the repair?')
             ->assertDontSee('When do I pay?');
+        $this->assertSame(1, substr_count($response->getContent(), 'id="track-form"'));
     }
 
     /**

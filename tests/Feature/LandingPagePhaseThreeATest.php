@@ -40,7 +40,7 @@ class LandingPagePhaseThreeATest extends TestCase
         ]);
     }
 
-    public function test_landing_page_excludes_empty_and_whitespace_reviews_from_cards_and_summary_while_admin_still_sees_them(): void
+    public function test_landing_page_counts_every_published_rating_but_shows_cards_only_for_written_reviews(): void
     {
         $admin = User::factory()->create(['role' => 'Administrator', 'is_active' => true]);
 
@@ -59,7 +59,7 @@ class LandingPagePhaseThreeATest extends TestCase
             'status' => CustomerReview::STATUS_PUBLISHED,
         ]);
 
-        // Empty / whitespace-only published reviews (5 stars each — must NOT inflate landing page average/count)
+        // Star-only published reviews (5 stars each): counted in the rating, no review card
         CustomerReview::query()->create([
             'customer_id' => $t2->customer_id,
             'repair_ticket_id' => $t2->id,
@@ -90,8 +90,8 @@ class LandingPagePhaseThreeATest extends TestCase
 
         $this->get(route('home'))
             ->assertOk()
-            ->assertSee('4.0')
-            ->assertSee('Based on 1 customer review')
+            ->assertSee('<strong>4.7 / 5</strong> from 3 customer reviews', false)
+            ->assertSee('Based on 3 customer reviews')
             ->assertSee('Screen replacement was clean and fast.')
             ->assertSee('Ana R.')
             ->assertDontSee('Ben C.')
@@ -109,9 +109,14 @@ class LandingPagePhaseThreeATest extends TestCase
             ->assertSee('Dan Uy');
     }
 
-    public function test_landing_page_hides_reviews_when_only_blank_feedback_reviews_exist(): void
+    public function test_landing_page_shows_the_rating_of_star_only_reviews_and_hides_it_when_there_are_none(): void
     {
         $ticket = $this->createReleasedTicket('JOB-3A-010', 'Elena Sy');
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertDontSee('id="reviews"', false)
+            ->assertDontSee('class="hero-rating-link"', false);
 
         CustomerReview::query()->create([
             'customer_id' => $ticket->customer_id,
@@ -124,8 +129,10 @@ class LandingPagePhaseThreeATest extends TestCase
 
         $this->get(route('home'))
             ->assertOk()
-            ->assertDontSee('id="reviews"', false)
-            ->assertDontSee('Based on 1 customer review');
+            ->assertSee('id="reviews"', false)
+            ->assertSee('<strong>5.0 / 5</strong> from 1 customer review', false)
+            ->assertSee('Based on 1 customer review')
+            ->assertDontSee('class="satisfaction-card"', false);
     }
 
     public function test_landing_page_has_no_email_like_strings_that_cloudflare_obfuscates_and_renders_clean_map_and_tel_links(): void
