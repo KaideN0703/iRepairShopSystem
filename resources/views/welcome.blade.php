@@ -286,11 +286,18 @@
       text-decoration: none;
       cursor: pointer;
       border: 1px solid transparent;
-      transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out, scale 150ms ease-out;
+      transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out, scale 150ms ease-out, translate 150ms ease-out;
+    }
+
+    @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+      .btn:hover:not(:disabled) {
+        translate: 0 -1px;
+      }
     }
 
     .btn:active {
       scale: 0.98;
+      translate: 0 0;
     }
 
     .btn-primary {
@@ -649,7 +656,6 @@
       @keyframes hero-reveal {
         from {
           opacity: 0;
-          clip-path: inset(0 0 12% 0);
           translate: 0 14px;
         }
       }
@@ -657,7 +663,6 @@
       @keyframes frame-settle {
         from {
           opacity: 0;
-          clip-path: inset(6% 0 0 0 round var(--r-panel));
         }
       }
 
@@ -668,21 +673,21 @@
       }
 
       .hero-copy > * {
-        animation: hero-reveal 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+        animation: hero-reveal 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
       }
 
       .hero-copy > :nth-child(1) { animation-delay: 0.04s; }
-      .hero-copy > :nth-child(2) { animation-delay: 0.1s; }
-      .hero-copy > :nth-child(3) { animation-delay: 0.16s; }
-      .hero-copy > :nth-child(4) { animation-delay: 0.22s; }
-      .hero-copy > :nth-child(5) { animation-delay: 0.28s; }
+      .hero-copy > :nth-child(2) { animation-delay: 0.09s; }
+      .hero-copy > :nth-child(3) { animation-delay: 0.14s; }
+      .hero-copy > :nth-child(4) { animation-delay: 0.19s; }
+      .hero-copy > :nth-child(n + 5) { animation-delay: 0.24s; }
 
       .hero-photo {
-        animation: frame-settle 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.12s backwards;
+        animation: frame-settle 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.12s backwards;
       }
 
       .hero-photo img {
-        animation: img-settle 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.12s backwards;
+        animation: img-settle 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.12s backwards;
       }
     }
 
@@ -1552,6 +1557,21 @@
     .inquiry-modal-badge svg {
       inline-size: 20px;
       block-size: 20px;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      @keyframes badge-pop {
+        from { opacity: 0; scale: 0.4; }
+        70% { scale: 1.08; }
+      }
+
+      dialog.inquiry-success-dialog[open] .inquiry-modal-badge {
+        animation: badge-pop 400ms cubic-bezier(0.22, 1, 0.36, 1) 120ms backwards;
+      }
+
+      dialog.inquiry-success-dialog[open] .inquiry-modal-badge svg {
+        animation: badge-pop 300ms cubic-bezier(0.22, 1, 0.36, 1) 260ms backwards;
+      }
     }
 
     .inquiry-modal-title {
