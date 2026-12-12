@@ -1587,21 +1587,6 @@
         transform-origin: 0 50%;
         transform: scaleX(1);
       }
-
-      @media (prefers-reduced-motion: no-preference) {
-        @supports ((animation-timeline: view()) and (animation-range: entry)) {
-          @keyframes draw-rail {
-            entry 0% { transform: scaleX(0); }
-            entry 100% { transform: scaleX(1); }
-          }
-
-          .rail-progress {
-            animation: draw-rail auto cubic-bezier(0.22, 1, 0.36, 1) both;
-            animation-timeline: view();
-            animation-range: entry 10% entry 55%;
-          }
-        }
-      }
     }
 
     .workflow-steps {
@@ -3018,67 +3003,12 @@
         to { scale: 1; }
       }
 
-      @keyframes panel-settle {
-        from {
-          opacity: 0.25;
-          translate: 0 14px;
-        }
-        to {
-          opacity: 1;
-          translate: 0 0;
-        }
-      }
-
       @supports ((animation-timeline: view()) and (animation-range: entry)) {
         .shop-photo img {
           animation: photo-zoom-settle linear both;
           animation-timeline: view();
           animation-range: entry 0% cover 45%;
         }
-
-        .inquiry-panel {
-          animation: panel-settle linear both;
-          animation-timeline: view();
-          animation-range: entry 0% entry 55%;
-        }
-      }
-
-      html.has-scroll-anim .scroll-anim {
-        opacity: 0;
-        translate: 0 12px;
-        transition:
-          opacity 360ms cubic-bezier(0.22, 1, 0.36, 1) var(--stagger, 0ms),
-          translate 360ms cubic-bezier(0.22, 1, 0.36, 1) var(--stagger, 0ms);
-      }
-
-      html.has-scroll-anim .scroll-anim-x {
-        opacity: 0;
-        translate: -12px 0;
-        transition:
-          opacity 360ms cubic-bezier(0.22, 1, 0.36, 1) var(--stagger, 0ms),
-          translate 360ms cubic-bezier(0.22, 1, 0.36, 1) var(--stagger, 0ms);
-      }
-
-      html.has-scroll-anim .scroll-anim.in-view,
-      html.has-scroll-anim .scroll-anim-x.in-view {
-        opacity: 1;
-        translate: 0 0;
-      }
-
-      html.has-scroll-anim .service-tile.scroll-anim {
-        --stagger: calc(min(var(--i, 0), 7) * 38ms);
-      }
-
-      html.has-scroll-anim .workflow-step.scroll-anim {
-        --stagger: calc(var(--i, 0) * 60ms);
-      }
-
-      html.has-scroll-anim .commitments li.scroll-anim-x {
-        --stagger: calc(var(--i, 0) * 50ms);
-      }
-
-      html.has-scroll-anim .faq-list details.scroll-anim {
-        --stagger: calc(var(--i, 0) * 45ms);
       }
     }
 
@@ -4048,58 +3978,35 @@
       setTimeout(() => el.remove(), 4500);
     }
 
-    if (!CSS.supports("(animation-timeline: view()) and (animation-range: entry)") && !prefersReducedMotion()) {
-      const rail = $("#rail-progress");
-      if (rail) {
-        rail.style.transform = "scaleX(0)";
-        rail.style.transition = "transform 0.65s cubic-bezier(0.22, 1, 0.36, 1)";
-        const railObs = new IntersectionObserver((entries, obs) => {
-          for (const entry of entries) {
-            if (!entry.isIntersecting) continue;
-            rail.style.transform = "scaleX(1)";
-            obs.unobserve(entry.target);
-          }
-        }, { threshold: 0.25 });
-        railObs.observe($("#workflow"));
-      }
-    }
-
+    // Scroll reveal: plays a fade-up when an element first touches the viewport. There is no resting hidden
+    // state, so content stays visible without JS, in print and in full-page screenshots.
     if (!prefersReducedMotion() && "IntersectionObserver" in window) {
-      document.documentElement.classList.add("has-scroll-anim");
-
-      const staggerGroups = [
-        { parent: ".service-grid", item: ".service-tile", cls: "scroll-anim" },
-        { parent: ".workflow-steps", item: ".workflow-step", cls: "scroll-anim" },
-        { parent: ".commitments", item: "li", cls: "scroll-anim-x" },
-        { parent: ".faq-list", item: "details", cls: "scroll-anim" }
-      ];
-
-      for (const { parent, item, cls } of staggerGroups) {
-        $$(parent).forEach((container) => {
-          $$(item, container).forEach((el, idx) => {
-            el.style.setProperty("--i", String(idx));
-            el.classList.add(cls);
-          });
-        });
-      }
-
-      const singleReveals = [".track-stage", ".map-card"];
-      if (!CSS.supports("(animation-timeline: view()) and (animation-range: entry)")) {
-        singleReveals.push(".inquiry-panel");
-      }
-      for (const selector of singleReveals) {
-        $$(selector).forEach((el) => el.classList.add("scroll-anim"));
-      }
-
+      const ease = "cubic-bezier(0.22, 1, 0.36, 1)";
+      let initialPass = true;
       const revealObs = new IntersectionObserver((entries, obs) => {
+        let batchIndex = 0;
         for (const entry of entries) {
           if (!entry.isIntersecting) continue;
-          entry.target.classList.add("in-view");
           obs.unobserve(entry.target);
+          if (initialPass) continue; // already on screen at load: leave it alone
+          const el = entry.target;
+          if (el.classList.contains("rail-progress")) {
+            const vertical = el.offsetHeight > el.offsetWidth;
+            el.animate([{ scale: vertical ? "1 0" : "0 1" }, { scale: "1 1" }], { duration: 500, easing: ease, fill: "backwards" });
+            continue;
+          }
+          el.animate([{ opacity: 0, translate: "0 14px" }, { opacity: 1, translate: "0 0" }], {
+            duration: 400,
+            delay: Math.min(batchIndex++, 6) * 60,
+            easing: ease,
+            fill: "backwards",
+          });
         }
-      }, { threshold: 0.12, rootMargin: "0px 0px -32px 0px" });
-
-      $$(".scroll-anim, .scroll-anim-x").forEach((el) => revealObs.observe(el));
+        initialPass = false;
+      });
+      $$(".service-tile, .commitments > li, .workflow-step, .track-stage, #reviews .wrap-wide > :not(.satisfaction-header), .faq-list details, .inquiry-panel, .map-card, .rail-progress")
+        .filter((el) => !el.closest("[hidden]"))
+        .forEach((el) => revealObs.observe(el));
     }
 
     // Measure natural header row width rather than guessing a breakpoint
