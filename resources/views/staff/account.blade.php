@@ -3,13 +3,8 @@
 @section('crumb', 'Account settings')
 
 @section('content')
-@php
-    $passwordErrors = $errors->getBag('password');
-@endphp
 <main class="flex-1 min-w-0 px-4 sm:px-8 pt-6 sm:pt-7 pb-12 flex flex-col gap-6 max-w-4xl">
-    <header>
-        <h1 class="hd text-[28px] sm:text-[32px] leading-[1.12]">Account settings</h1>
-    </header>
+    <x-page-header title="Account settings" />
 
     <section class="panel p-5 sm:p-6 flex flex-col gap-4" aria-labelledby="account-profile-title">
         <div>
@@ -35,33 +30,16 @@
     <section class="panel p-5 sm:p-6 flex flex-col gap-4" aria-labelledby="account-password-title">
         <div>
             <h2 id="account-password-title" class="hd h2">Change password</h2>
-            <p class="hint text-sm m-0 mt-1">Use at least 8 characters. You stay signed in on this device.</p>
+            <p class="hint text-sm m-0 mt-1">Use at least 8 characters with uppercase, lowercase, and a number. You stay signed in on this device.</p>
         </div>
         <form action="{{ route('account.password.update') }}" method="POST" class="grid gap-4 max-w-md" data-lock-submit>
             @csrf
             @method('PUT')
-            <div class="fld">
-                <label for="current_password">Current password</label>
-                <input class="input-box" id="current_password" name="current_password" type="password" autocomplete="current-password" required
-                       @if($passwordErrors->has('current_password')) aria-invalid="true" aria-describedby="current_password-error" @endif>
-                @if($passwordErrors->has('current_password'))
-                    <p id="current_password-error" class="m-0 text-xs text-[var(--status-danger-fg)]">{{ $passwordErrors->first('current_password') }}</p>
-                @endif
-            </div>
-            <div class="fld">
-                <label for="password">New password</label>
-                <input class="input-box" id="password" name="password" type="password" autocomplete="new-password" minlength="8" required
-                       @if($passwordErrors->has('password')) aria-invalid="true" aria-describedby="password-error" @endif>
-                @if($passwordErrors->has('password'))
-                    <p id="password-error" class="m-0 text-xs text-[var(--status-danger-fg)]">{{ $passwordErrors->first('password') }}</p>
-                @endif
-            </div>
-            <div class="fld">
-                <label for="password_confirmation">Confirm new password</label>
-                <input class="input-box" id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" minlength="8" required>
-            </div>
+            <x-field label="Current password" name="current_password" type="password" bag="password" autocomplete="current-password" required />
+            <x-field label="New password" name="password" type="password" bag="password" autocomplete="new-password" minlength="8" required />
+            <x-field label="Confirm new password" name="password_confirmation" type="password" bag="password" autocomplete="new-password" minlength="8" required />
             <div>
-                <button type="submit" class="btn btn-p">Update password</button>
+                <x-button variant="primary" type="submit">Update password</x-button>
             </div>
         </form>
     </section>

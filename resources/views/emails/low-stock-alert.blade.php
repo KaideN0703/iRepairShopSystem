@@ -34,14 +34,9 @@
     </tr>
 </table>
 
-<p style="margin: 0 0 22px;">
+<p style="margin: 0;">
     <a href="{{ route('parts.index') }}" style="display: inline-block; background-color: #111827; color: #FFFFFF; text-decoration: none; font-size: 14px; font-weight: 500; padding: 9px 18px; border-radius: 4px;">
         Open Parts Inventory
     </a>
-</p>
-
-<p style="margin: 0; font-size: 14px; color: #374151;">
-    Regards,<br>
-    <span style="color: #111827; font-weight: 500;">{{ $shopName }}</span>
 </p>
 @endsection

@@ -73,7 +73,7 @@
                                 @elseif($notif->repairTicket && $navUser?->can('view', $notif->repairTicket))
                                     <a href="{{ route('repairs.show', $notif->repairTicket) }}" class="row-link">Open ticket</a>
                                 @elseif($notif->type === 'Low inventory alert' && $navUser?->hasModuleAccess('Parts inventory'))
-                                    <a href="{{ route('parts.index', ['status' => 'low']) }}" class="row-link">View low stock</a>
+                                    <a href="{{ route('parts.index', ['status' => 'reorder']) }}" class="row-link">View low stock</a>
                                 @elseif(in_array($notif->type, ['Customer Inquiry', 'Inquiry Reply'], true) && $navUser?->hasModuleAccess('Inquiries'))
                                     <a href="{{ route('inquiries.index') }}" class="row-link">Open inquiries</a>
                                 @elseif(str_starts_with($notif->type, 'Warranty') && $navUser?->hasModuleAccess('Warranty'))
@@ -91,7 +91,7 @@
                 </tbody>
             </table>
         </div>
-        <div class="flex justify-between items-center gap-3 px-4 py-3 border-t border-[#E3DFD5] bg-[#FBFAF7]">
+        <div class="flex justify-between items-center gap-3 px-4 py-3 border-t border-[var(--border-panel)] bg-[var(--surface-subtle)]">
             <span class="hint">Showing {{ $notifications->count() }} of {{ $poolTotal }}</span>
         </div>
     </section>

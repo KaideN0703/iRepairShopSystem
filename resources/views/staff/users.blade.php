@@ -60,24 +60,21 @@
               this.deleteUserModal = true;
           }
       }">
-    <header class="flex flex-wrap gap-4 items-start justify-between">
-        <div>
-            <h1 class="hd text-[28px] sm:text-[32px] leading-[1.12]">Users and roles</h1>
-        </div>
-        <div class="flex gap-2.5 flex-wrap items-center no-print">
-            <search>
-                <form action="{{ route('users.index') }}" method="GET" class="flex gap-2 flex-wrap">
+    <x-page-header title="Users and roles">
+        <x-slot:actions>
+            <search class="w-full sm:w-auto">
+                <form action="{{ route('users.index') }}" method="GET" class="flex gap-2">
                     <label for="users-search" class="visually-hidden">Search users</label>
-                    <input id="users-search" class="input-box w-full sm:w-60" type="search" name="q" placeholder="Search name, email, or role" value="{{ $search }}">
-                    <button type="submit" class="btn btn-q">Search</button>
+                    <input id="users-search" class="input-box flex-1 min-w-0 sm:w-60 sm:flex-none" type="search" name="q" placeholder="Search name, email, or role" value="{{ $search }}">
+                    <x-button type="submit">Search</x-button>
                     @if($search !== '')
-                        <a href="{{ route('users.index') }}" class="btn btn-q">Clear</a>
+                        <x-button :href="route('users.index')">Clear</x-button>
                     @endif
                 </form>
             </search>
-            <button type="button" class="btn btn-p" @click="userModal = true">Add user</button>
-        </div>
-    </header>
+            <x-button variant="primary" icon="plus" x-on:click="userModal = true">Add user</x-button>
+        </x-slot:actions>
+    </x-page-header>
 
     <div role="tablist" aria-label="Users and permissions sections" class="flex flex-wrap gap-2 no-print">
         <button type="button"
@@ -105,7 +102,7 @@
     <section class="panel" role="tabpanel" id="users-panel-directory" aria-labelledby="users-tab-directory" x-show="uTab === 'directory'">
         <h2 id="users-directory-heading" class="visually-hidden">Staff directory</h2>
         <div class="table-scroll-wrap" tabindex="0" role="region" aria-labelledby="users-directory-heading">
-            <table class="shop-table min-w-[820px]">
+            <table class="shop-table min-w-[720px]">
                 <caption class="visually-hidden">Staff directory</caption>
                 <thead>
                     <tr>
@@ -113,48 +110,28 @@
                         <th scope="col">Email</th>
                         <th scope="col">Role</th>
                         <th scope="col">Status</th>
-                        <th scope="col" class="text-right">Actions</th>
+                        <th scope="col" class="text-right"><span class="visually-hidden">Actions</span></th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse($users as $usr)
-                        @php
-                            $roleBadgeClass = match($usr->role) {
-                                'Administrator' => 'bg-[var(--status-warn-bg)] text-[var(--link-amber)]',
-                                'Shop Manager' => 'bg-[var(--surface-selected)] text-[var(--link-amber)] border border-[var(--accent-amber)]/40',
-                                'Technician' => 'bg-[var(--status-success-bg)] text-[var(--status-success-fg)]',
-                                default => 'bg-[var(--surface-muted-pill)] text-[var(--ink-primary)]',
-                            };
-                        @endphp
                         <tr>
-                            <th scope="row" class="font-semibold">
+                            <th scope="row">
                                 <span class="flex items-center gap-2.5">
                                     <span class="av" aria-hidden="true">{{ $usr->initials() }}</span>
-                                    <span>{{ $usr->name }}</span>
+                                    <button type="button" class="row-title-button" x-on:click="openView({{ Js::from($usr) }})">{{ $usr->name }}</button>
                                     @if($usr->id === auth()->id())
                                         <span class="hint text-xs font-normal">(you)</span>
                                     @endif
                                 </span>
                             </th>
-                            <td class="text-sm text-[var(--ink-primary)]">{{ $usr->email }}</td>
+                            <td>{{ $usr->email }}</td>
+                            <td>{{ $usr->role }}</td>
                             <td>
-                                <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-semibold {{ $roleBadgeClass }}">
-                                    {{ $usr->role }}
-                                </span>
-                            </td>
-                            <td>
-                                <span class="chip {{ $usr->is_active ? 'rd' : 'bg-[var(--surface-muted-pill)] text-[var(--ink-muted)]' }}">
-                                    {{ $usr->is_active ? 'Active' : 'Disabled' }}
-                                </span>
+                                <span class="chip {{ $usr->is_active ? 'rd' : 'cp' }}">{{ $usr->is_active ? 'Active' : 'Disabled' }}</span>
                             </td>
                             <td>
                                 <div class="flex items-center justify-end gap-1.5 whitespace-nowrap">
-                                    <button type="button"
-                                            class="sb"
-                                            aria-label="View {{ $usr->name }}"
-                                            @click="openView(@js($usr))">
-                                        View
-                                    </button>
                                     <x-icon-button icon="pencil" label="Edit {{ $usr->name }}" tip="Edit"
                                                    x-on:click="openEdit({{ Js::from($usr) }})" />
                                     @if($usr->id !== auth()->id())
@@ -180,7 +157,7 @@
         <div class="ph">
             <div>
                 <h2 id="users-roles-heading" class="hd h2">Access by role</h2>
-                <p class="hint m-0 mt-0.5">Click any editable permission cell to grant or revoke module access. Administrator always retains full access, and Dashboard automatically adapts to each role's allowed modules.</p>
+                <p class="hint m-0 mt-0.5">Switch a module on or off for a role. Administrators always have full access, and each role's dashboard shows only its modules.</p>
             </div>
         </div>
         <div class="table-scroll-wrap" tabindex="0" role="region" aria-labelledby="users-roles-heading">
@@ -205,7 +182,7 @@
                                 @endphp
                                 <td>
                                     @if($isLocked)
-                                        <span class="inline-flex items-center px-2.5 py-1 rounded text-xs font-semibold bg-[var(--surface-muted-pill)] text-[var(--ink-muted)]"
+                                        <span class="hint text-xs"
                                               title="{{ $roleName === 'Administrator' ? 'Administrators always retain full access' : ($moduleName === 'Dashboard' ? 'Dashboard is always enabled as workspace home' : 'Only Administrators can manage staff accounts and access') }}">
                                             {{ $roleName === 'Administrator' ? 'Full access' : ($moduleName === 'Dashboard' ? 'Always on' : 'No access') }}
                                         </span>
@@ -215,11 +192,11 @@
                                             <input type="hidden" name="module" value="{{ $moduleName }}">
                                             <input type="hidden" name="role" value="{{ $roleName }}">
                                             <button type="submit"
-                                                    class="cursor-pointer text-xs font-semibold min-h-[44px] px-2.5 inline-flex items-center rounded border {{ $allowed ? 'border-[var(--status-success-fg)]/30 bg-[var(--status-success-bg)] text-[var(--status-success-fg)]' : 'border-[var(--status-danger-fg)]/30 bg-[var(--status-danger-bg)] text-[var(--status-danger-fg)]' }}"
+                                                    class="switch-button"
                                                     aria-label="{{ $moduleName }} access for {{ $roleName }}"
                                                     aria-pressed="{{ $allowed ? 'true' : 'false' }}"
-                                                    title="Toggle {{ $moduleName }} for {{ $roleName }}">
-                                                {{ $allowed ? 'Allowed' : 'No access' }}
+                                                    title="{{ $allowed ? 'Allowed' : 'No access' }}. Click to {{ $allowed ? 'turn off' : 'turn on' }}.">
+                                                <span class="switch-track" aria-hidden="true"></span>
                                             </button>
                                         </form>
                                     @endif
@@ -232,233 +209,87 @@
         </div>
     </section>
 
-    {{-- ADD USER MODAL --}}
-    <dialog x-modal="userModal"
-            @close="userModal = false"
-            closedby="any"
-            aria-labelledby="add-user-title"
-            class="shop-dialog border-t-4 border-t-[#F5A623]">
-        <div class="p-6 flex flex-col gap-3.5">
-            <div class="flex items-center justify-between gap-3">
-                <h2 id="add-user-title" class="hd text-[28px] leading-tight m-0">Add staff user</h2>
-                <button type="button"
-                        class="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg border border-[#E3DFD5] bg-[#FBFAF7] text-[#15211D] text-lg font-bold cursor-pointer"
-                        aria-label="Close add staff user dialog"
-                        @click="userModal = false">&times;</button>
+    <x-dialog model="userModal" title="Add staff user">
+        <form action="{{ route('users.store') }}" method="POST" class="flex flex-col gap-3.5">
+            @csrf
+            <x-field label="Full name" name="name" id="u-n" autocomplete="name" required placeholder="e.g. John Doe" />
+            <x-field label="Email address" name="email" id="u-e" type="email" autocomplete="email" spellcheck="false" placeholder="staff@irepair.com" />
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <x-field label="Contact number (optional)" name="contact_number" id="u-c" type="tel" autocomplete="tel" placeholder="0917-555-0199" />
+                <x-field label="Specialty (optional)" name="specialty" id="u-s" placeholder="e.g. Apple / Motherboard" />
             </div>
-            <form action="{{ route('users.store') }}" method="POST" class="flex flex-col gap-3.5">
-                @csrf
-                <input type="hidden" name="role" :value="selectedRole">
-                <div class="fld">
-                    <label for="u-n">Full name</label>
-                    <input class="input-box" id="u-n" name="name" type="text" autocomplete="name" required placeholder="e.g. John Doe">
-                </div>
-                <div class="fld">
-                    <label for="u-e">Email address</label>
-                    <input class="input-box" id="u-e" name="email" type="email" autocomplete="email" spellcheck="false" placeholder="staff@irepair.com">
-                </div>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <div class="fld">
-                        <label for="u-c">Contact number (optional)</label>
-                        <input class="input-box" id="u-c" name="contact_number" type="tel" autocomplete="tel" placeholder="0917-555-0199">
-                    </div>
-                    <div class="fld">
-                        <label for="u-s">Specialty (optional)</label>
-                        <input class="input-box" id="u-s" name="specialty" type="text" placeholder="e.g. Apple / Motherboard">
-                    </div>
-                </div>
-                <div class="fld">
-                    <span class="font-semibold text-[13px]">Role</span>
-                    <div class="flex flex-wrap gap-2">
-                        @foreach($rolesList as $roleOpt)
-                            <button type="button"
-                                    class="tab-pill"
-                                    :aria-pressed="(selectedRole === '{{ $roleOpt }}').toString()"
-                                    :class="selectedRole === '{{ $roleOpt }}' ? 'active' : ''"
-                                    @click="selectedRole = '{{ $roleOpt }}'">
-                                {{ $roleOpt }}
-                            </button>
-                        @endforeach
-                    </div>
-                </div>
-                <div class="fld">
-                    <label for="u-p">Initial password</label>
-                    <input class="input-box" id="u-p" name="password" type="password" autocomplete="new-password" minlength="8" placeholder="Minimum 8 characters" required>
-                </div>
-                <div class="flex gap-2.5 justify-end pt-2 no-print">
-                    <button type="button" class="btn btn-q" @click="userModal = false">Cancel</button>
-                    <button type="submit" class="btn btn-p">Save user</button>
-                </div>
-            </form>
-        </div>
-    </dialog>
-
-    {{-- VIEW USER PROFILE MODAL --}}
-    <dialog x-modal="viewModal"
-            @close="viewModal = false"
-            closedby="any"
-            aria-labelledby="view-user-title"
-            class="shop-dialog border-t-4 border-t-[#17502F]">
-        <div class="p-6 flex flex-col gap-4">
-            <div class="flex items-start justify-between gap-3">
-                <div class="flex items-center gap-3">
-                    <div class="w-12 h-12 rounded-full bg-[#17502F] text-white flex items-center justify-center font-bold text-lg shrink-0" aria-hidden="true">
-                        <span x-text="activeUser ? activeUser.name.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase() : 'ST'"></span>
-                    </div>
-                    <div>
-                        <h2 id="view-user-title" class="hd text-[24px] leading-tight m-0" x-text="activeUser ? activeUser.name : 'Staff Profile'"></h2>
-                        <div class="flex items-center gap-2 mt-1">
-                            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-[#F1EFEA] text-[#15211D]" x-text="activeUser ? activeUser.role : ''"></span>
-                            <span class="chip" :class="activeUser && activeUser.is_active ? 'rd' : 'bg-[#F1EFEA] text-[#4F5D56]'" x-text="activeUser && activeUser.is_active ? 'Active' : 'Disabled'"></span>
-                        </div>
-                    </div>
-                </div>
-                <button type="button"
-                        class="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg border border-[#E3DFD5] bg-[#FBFAF7] text-[#15211D] text-xl font-bold cursor-pointer shrink-0"
-                        aria-label="Close staff profile dialog"
-                        @click="viewModal = false">&times;</button>
+            <x-field as="select" label="Role" name="role" id="u-role" x-model="selectedRole">
+                @foreach($rolesList as $roleOpt)
+                    <option value="{{ $roleOpt }}">{{ $roleOpt }}</option>
+                @endforeach
+            </x-field>
+            <x-field label="Initial password" name="password" id="u-p" type="password" autocomplete="new-password" minlength="8" placeholder="Minimum 8 characters" required />
+            <div class="dialog-footer no-print">
+                <x-button x-on:click="userModal = false">Cancel</x-button>
+                <x-button variant="primary" type="submit">Save user</x-button>
             </div>
+        </form>
+    </x-dialog>
 
-            <div class="border-t border-b border-[#E6EAE4] py-3.5 flex flex-col gap-2.5 text-sm">
-                <div class="flex justify-between py-1 border-b border-[#E6EAE4]">
-                    <span class="text-[#4F5D56]">Email Address</span>
-                    <span class="font-medium text-[#15211D]" x-text="activeUser ? activeUser.email : '-'"></span>
-                </div>
-                <div class="flex justify-between py-1 border-b border-[#E6EAE4]">
-                    <span class="text-[#4F5D56]">Contact Number</span>
-                    <span class="font-medium text-[#15211D]" x-text="activeUser && activeUser.contact_number ? activeUser.contact_number : 'Not set'"></span>
-                </div>
-                <div class="flex justify-between py-1 border-b border-[#E6EAE4]">
-                    <span class="text-[#4F5D56]">Specialty / Skills</span>
-                    <span class="font-medium text-[#15211D]" x-text="activeUser && activeUser.specialty ? activeUser.specialty : 'General'"></span>
-                </div>
-                <div class="flex justify-between py-1 border-b border-[#E6EAE4]">
-                    <span class="text-[#4F5D56]">Assigned Open Repairs</span>
-                    <span class="font-semibold text-[#15211D]" x-text="activeUser ? (activeUser.assigned_repairs_count || 0) : 0"></span>
-                </div>
-                <div class="flex justify-between py-1">
-                    <span class="text-[#4F5D56]">Account Created</span>
-                    <span class="font-medium text-[#15211D]" x-text="activeUser && activeUser.created_at ? new Date(activeUser.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : 'Earlier'"></span>
-                </div>
-            </div>
-
-            <div class="flex items-center justify-between pt-1 no-print">
-                <button type="button" class="btn btn-q" @click="viewModal = false">Close</button>
-                <button type="button" class="btn btn-p" @click="openEdit(activeUser)">
-                    Edit user details
-                </button>
+    <x-dialog model="viewModal">
+        <x-slot:title x-text="activeUser ? activeUser.name : 'Staff profile'"></x-slot:title>
+        <x-slot:description x-text="activeUser ? activeUser.role : ''"></x-slot:description>
+        <div class="flex flex-col gap-4">
+            <dl class="grid grid-cols-2 gap-3 text-sm m-0">
+                <div class="col-span-2"><dt class="hint text-xs">Email</dt><dd class="m-0 font-medium break-all" x-text="activeUser ? activeUser.email : '—'"></dd></div>
+                <div><dt class="hint text-xs">Status</dt><dd class="m-0"><span class="chip" :class="activeUser && activeUser.is_active ? 'rd' : 'cp'" x-text="activeUser && activeUser.is_active ? 'Active' : 'Disabled'"></span></dd></div>
+                <div><dt class="hint text-xs">Contact number</dt><dd class="m-0 font-medium" x-text="activeUser && activeUser.contact_number ? activeUser.contact_number : 'Not set'"></dd></div>
+                <div><dt class="hint text-xs">Specialty</dt><dd class="m-0 font-medium" x-text="activeUser && activeUser.specialty ? activeUser.specialty : 'General'"></dd></div>
+                <div><dt class="hint text-xs">Open repairs assigned</dt><dd class="m-0 font-semibold tabular-nums" x-text="activeUser ? (activeUser.assigned_repairs_count || 0) : 0"></dd></div>
+                <div><dt class="hint text-xs">Account created</dt><dd class="m-0 font-medium" x-text="activeUser && activeUser.created_at ? new Date(activeUser.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : 'Earlier'"></dd></div>
+            </dl>
+            <div class="dialog-footer no-print">
+                <x-button variant="primary" icon="pencil" x-on:click="openEdit(activeUser)">Edit user details</x-button>
             </div>
         </div>
-    </dialog>
+    </x-dialog>
 
-    {{-- EDIT USER MODAL --}}
-    <dialog x-modal="editModal"
-            @close="editModal = false"
-            closedby="any"
-            aria-labelledby="edit-user-title"
-            class="shop-dialog border-t-4 border-t-[#F5A623]">
-        <div class="p-6 flex flex-col gap-3.5">
-            <div class="flex items-center justify-between gap-3">
-                <div>
-                    <h2 id="edit-user-title" class="hd text-[28px] leading-tight m-0">Edit staff user</h2>
-                    <p class="hint text-xs mt-0.5 m-0" x-text="'Updating user account ID #' + editUser.id"></p>
-                </div>
-                <button type="button"
-                        class="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg border border-[#E3DFD5] bg-[#FBFAF7] text-[#15211D] text-lg font-bold cursor-pointer shrink-0"
-                        aria-label="Close edit staff user dialog"
-                        @click="editModal = false">&times;</button>
+    <x-dialog model="editModal" title="Edit staff user">
+        <form :action="'{{ url('/users') }}/' + editUser.id" method="POST" class="flex flex-col gap-3.5">
+            @csrf
+            @method('PUT')
+            <x-field label="Full name" name="name" id="edit-name" autocomplete="name" required x-model="editUser.name" />
+            <x-field label="Email address" name="email" id="edit-email" type="email" autocomplete="email" spellcheck="false" required x-model="editUser.email" />
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <x-field label="Contact number" name="contact_number" id="edit-phone" type="tel" autocomplete="tel" x-model="editUser.contact_number" />
+                <x-field label="Specialty" name="specialty" id="edit-spec" x-model="editUser.specialty" />
             </div>
-            <form :action="'{{ url('/users') }}/' + editUser.id" method="POST" class="flex flex-col gap-3.5">
-                @csrf
-                @method('PUT')
-                <input type="hidden" name="role" :value="editUser.role">
-
-                <div class="fld">
-                    <label for="edit-name">Full name</label>
-                    <input class="input-box" id="edit-name" name="name" type="text" autocomplete="name" required x-model="editUser.name">
-                </div>
-
-                <div class="fld">
-                    <label for="edit-email">Email address</label>
-                    <input class="input-box" id="edit-email" name="email" type="email" autocomplete="email" spellcheck="false" required x-model="editUser.email">
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <div class="fld">
-                        <label for="edit-phone">Contact number</label>
-                        <input class="input-box" id="edit-phone" name="contact_number" type="tel" autocomplete="tel" x-model="editUser.contact_number">
-                    </div>
-                    <div class="fld">
-                        <label for="edit-spec">Specialty</label>
-                        <input class="input-box" id="edit-spec" name="specialty" type="text" x-model="editUser.specialty">
-                    </div>
-                </div>
-
-                <div class="fld">
-                    <span class="font-semibold text-[13px]">Assigned Role</span>
-                    <div class="flex flex-wrap gap-2">
-                        @foreach($rolesList as $roleOpt)
-                            <button type="button"
-                                    class="tab-pill"
-                                    :aria-pressed="(editUser.role === '{{ $roleOpt }}').toString()"
-                                    :class="editUser.role === '{{ $roleOpt }}' ? 'active' : ''"
-                                    @click="editUser.role = '{{ $roleOpt }}'">
-                                {{ $roleOpt }}
-                            </button>
-                        @endforeach
-                    </div>
-                </div>
-
-                <div class="fld">
-                    <label class="flex items-center gap-2 min-h-[44px] cursor-pointer text-sm font-semibold text-[#15211D]">
-                        <input type="checkbox"
-                               name="is_active"
-                               value="1"
-                               class="w-4 h-4 accent-[#17502F]"
-                               x-model="editUser.is_active">
-                        Account is Active
-                    </label>
-                    <span class="hint text-xs">Unchecking this disables user login without permanently deleting account data.</span>
-                </div>
-
-                <div class="fld">
-                    <label for="edit-password">New password (leave blank to keep current password)</label>
-                    <input class="input-box" id="edit-password" name="password" type="password" autocomplete="new-password" placeholder="Leave blank to keep unchanged">
-                </div>
-
-                <div class="flex gap-2.5 justify-end pt-2 no-print">
-                    <button type="button" class="btn btn-q" @click="editModal = false">Cancel</button>
-                    <button type="submit" class="btn btn-p">Save changes</button>
-                </div>
-            </form>
-        </div>
-    </dialog>
-
-    {{-- DELETE USER CONFIRMATION MODAL --}}
-    <dialog x-modal="deleteUserModal"
-            @close="deleteUserModal = false"
-            closedby="any"
-            aria-labelledby="delete-user-title"
-            class="shop-dialog border-t-4 border-t-[#9A2A14]">
-        <div class="p-6 flex flex-col gap-4">
-            <div class="flex items-center justify-between gap-3">
-                <h2 id="delete-user-title" class="hd text-[24px] leading-tight m-0 text-[#9A2A14]">Delete staff account</h2>
-                <button type="button"
-                        class="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg border border-[#E3DFD5] bg-[#FBFAF7] text-[#15211D] text-lg font-bold cursor-pointer"
-                        aria-label="Close delete confirmation"
-                        @click="deleteUserModal = false">&times;</button>
+            <x-field as="select" label="Role" name="role" id="edit-role" x-model="editUser.role">
+                @foreach($rolesList as $roleOpt)
+                    <option value="{{ $roleOpt }}">{{ $roleOpt }}</option>
+                @endforeach
+            </x-field>
+            <div class="flex flex-col gap-1">
+                <label class="flex items-center gap-2 min-h-[44px] cursor-pointer text-sm font-semibold">
+                    <input type="checkbox" name="is_active" value="1" class="w-4 h-4" aria-describedby="edit-active-hint" x-model="editUser.is_active">
+                    Account is active
+                </label>
+                <p id="edit-active-hint" class="fld-hint">Turning this off blocks sign-in but keeps the account's records.</p>
             </div>
-            <p class="text-sm m-0 leading-relaxed">
-                Are you sure you want to delete <strong x-text="deleteUserName"></strong>
-                (<span class="mono text-xs" x-text="deleteUserEmail"></span>)? This action cannot be undone.
-            </p>
-            <form :action="deleteUserUrl" method="POST" class="flex gap-2.5 justify-end pt-1 no-print">
-                @csrf
-                @method('DELETE')
-                <button type="button" class="btn btn-q" @click="deleteUserModal = false">Cancel</button>
-                <button type="submit" class="btn btn-danger">Delete account</button>
-            </form>
-        </div>
-    </dialog>
+            <x-field label="New password (optional)" name="password" id="edit-password" type="password" autocomplete="new-password" placeholder="Leave blank to keep the current password" />
+            <div class="dialog-footer no-print">
+                <x-button x-on:click="editModal = false">Cancel</x-button>
+                <x-button variant="primary" type="submit">Save changes</x-button>
+            </div>
+        </form>
+    </x-dialog>
+
+    <x-dialog model="deleteUserModal" size="narrow" title="Delete staff account?">
+        <p class="text-sm m-0 leading-relaxed">
+            <strong x-text="deleteUserName"></strong>
+            (<span class="font-mono text-xs" x-text="deleteUserEmail"></span>) will be deleted. This can't be undone.
+        </p>
+        <form :action="deleteUserUrl" method="POST" class="dialog-footer pt-4 no-print">
+            @csrf
+            @method('DELETE')
+            <x-button x-on:click="deleteUserModal = false">Cancel</x-button>
+            <x-button variant="danger" type="submit">Delete account</x-button>
+        </form>
+    </x-dialog>
 </main>
 @endsection

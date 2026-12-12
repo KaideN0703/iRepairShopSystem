@@ -1,3 +1,26 @@
+@php
+  $shopName = trim((string) setting('shop_name', 'iRepair Gadget Service Center')) ?: 'iRepair Gadget Service Center';
+  $shopTagline = trim((string) setting('shop_tagline', 'Phone, tablet, and laptop repair, diagnosed first and quoted before work starts.')) ?: 'Phone, tablet, and laptop repair, diagnosed first and quoted before work starts.';
+  $resolvedAddresses = (isset($shopAddresses) && is_array($shopAddresses) && $shopAddresses !== [])
+      ? $shopAddresses
+      : \App\Models\ShopSetting::shopAddressesList();
+  $primaryAddress = $resolvedAddresses[0] ?? \App\Models\ShopSetting::DEFAULT_ADDRESS;
+  $shopLandmark = trim((string) setting('shop_landmark', ''));
+  $shopPhone1 = trim((string) setting('shop_phone_1', '0976 066 6634'));
+  $shopPhone2 = trim((string) setting('shop_phone_2', '0927 838 2900'));
+  $shopEmail = trim((string) setting('shop_email', ''));
+  $businessHoursSchedule = \App\Models\ShopSetting::businessHoursSchedule();
+  $businessHours = \App\Models\ShopSetting::formattedBusinessHours();
+  $shopHoursStatus = \App\Support\BusinessHours::status($businessHoursSchedule);
+  $warrantyText = trim((string) setting('warranty_text', ''));
+  $paymentMethods = trim((string) setting('payment_methods_text', \App\Models\ShopSetting::DEFAULT_PAYMENT_METHODS)) ?: \App\Models\ShopSetting::DEFAULT_PAYMENT_METHODS;
+  $rawEmbedUrl = trim((string) setting('maps_embed_url', \App\Models\ShopSetting::DEFAULT_MAPS_EMBED_URL));
+  $mapsEmbedUrl = \App\Models\ShopSetting::isSafeMapsEmbedUrl($rawEmbedUrl) ? $rawEmbedUrl : \App\Models\ShopSetting::DEFAULT_MAPS_EMBED_URL;
+  $mapsDirectionsUrl = trim((string) setting('maps_directions_url', \App\Models\ShopSetting::DEFAULT_MAPS_DIRECTIONS_URL)) ?: \App\Models\ShopSetting::DEFAULT_MAPS_DIRECTIONS_URL;
+  $facebookPageUrl = trim((string) setting('facebook_page_url', ''));
+  $rawMessengerUrl = trim((string) setting('messenger_url', ''));
+  $messengerUrl = \App\Models\ShopSetting::isValidMessengerUrl($rawMessengerUrl) ? $rawMessengerUrl : '';
+@endphp
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -13,12 +36,12 @@
     })();
   </script>
   <meta name="csrf-token" content="{{ csrf_token() }}">
-  <title>iRepairLink — iRepair Gadget Service Center</title>
-  <meta name="description" content="Phone, tablet, and laptop repair at iRepair Gadget Service Center in Cotabato City. Lock removal, hardware replacement, and board repair.">
+  <title>iRepairLink | {{ $shopName }}</title>
+  <meta name="description" content="Phone, tablet, and laptop repair at {{ $shopName }} in Cotabato City. Lock removal, hardware replacement, and board repair.">
   <link rel="icon" href="/images/irepair-logo.jpg" type="image/jpeg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@600;700&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
     :root {
       --ground-light: #f8f9fb;
@@ -79,7 +102,6 @@
 
       --font-display: "Barlow", "IBM Plex Sans", system-ui, sans-serif;
       --font-body: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
-      --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 
       --wrap: 100%;
       --r-slip: 5px;
@@ -158,6 +180,19 @@
       outline-offset: 3px;
     }
 
+    ::selection {
+      background: var(--action-tint);
+      color: var(--ink);
+    }
+
+    :where(.lead, .faq-body, .inquiry-panel-head) a {
+      color: var(--action-text);
+      font-weight: 600;
+      text-decoration-line: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 0.2em;
+    }
+
     .skip-link {
       position: absolute;
       inset-inline-start: -9999px;
@@ -234,13 +269,6 @@
       max-inline-size: 54ch;
     }
 
-    .section-label {
-      display: inline-block;
-      font-size: 0.875rem;
-      font-weight: 600;
-      color: var(--action-text);
-      margin: 0 0 0.5rem;
-    }
 
     .btn {
       display: inline-flex;
@@ -569,6 +597,25 @@
       border-block-end: 1px solid var(--rule);
     }
 
+    .hero h1 {
+      font-size: clamp(2.35rem, 1.4rem + 3.1vw, 3.9rem);
+      line-height: 1.02;
+      letter-spacing: -0.03em;
+      max-inline-size: 16ch;
+      margin-block-end: 0.4em;
+    }
+
+    .hero h1 > span {
+      display: block;
+    }
+
+    .hero .lead {
+      font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
+      line-height: 1.55;
+      max-inline-size: 44ch;
+      margin-block-end: 1.75rem;
+    }
+
     .hero-grid {
       display: grid;
       grid-template-columns: 1.04fr 0.96fr;
@@ -623,7 +670,58 @@
       border-block-start: 1px solid var(--rule);
       font-size: 0.9rem;
       color: var(--muted);
-      max-inline-size: 50ch;
+      max-inline-size: 56ch;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem 0.75rem;
+    }
+
+    .hero-location-text {
+      margin: 0;
+      max-inline-size: none;
+    }
+
+    .hero-shop-name,
+    .hero-landmark {
+      display: block;
+    }
+
+    .hero-shop-name {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .hours-status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.2rem 0.65rem;
+      border-radius: var(--r-pill);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+
+    .hours-status-badge.is-open {
+      background: var(--ok-bg);
+      color: var(--ok);
+      border: 1px solid color-mix(in srgb, var(--ok) 28%, transparent);
+    }
+
+    .hours-status-badge.is-closed {
+      background: var(--tray);
+      color: var(--muted);
+      border: 1px solid var(--rule);
+    }
+
+    .hours-status-dot {
+      inline-size: 0.45rem;
+      block-size: 0.45rem;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
     }
 
     .hero-photo {
@@ -646,6 +744,17 @@
     @media (max-width: 900px) {
       .hero-grid {
         grid-template-columns: 1fr;
+      }
+
+      .hero-photo {
+        aspect-ratio: 16 / 10;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .hero .actions .btn {
+        flex: 1 1 100%;
+        justify-content: center;
       }
     }
 
@@ -704,6 +813,13 @@
       cursor: pointer;
       white-space: nowrap;
       transition: color 150ms ease-out;
+    }
+
+    @media (max-width: 480px) {
+      .tablist button[role="tab"] {
+        padding-inline: 0.55rem;
+        font-size: 0.9rem;
+      }
     }
 
     .tablist button[role="tab"]:hover {
@@ -782,15 +898,6 @@
       font-size: 1.3rem;
     }
 
-    .service-count {
-      display: inline-block;
-      font-size: 0.8125rem;
-      font-weight: 600;
-      color: var(--status);
-      margin-block-end: 0.4rem;
-      font-variant-numeric: tabular-nums;
-    }
-
     .service-group-desc {
       margin: 0;
       font-size: 0.9rem;
@@ -855,14 +962,14 @@
       line-height: 1.3;
     }
 
-    .service-tile svg {
+    .service-tile-top svg {
       flex-shrink: 0;
       margin-block-start: 0.15rem;
       color: var(--muted);
       transition: translate 150ms ease-out, color 150ms ease-out;
     }
 
-    .service-tile:hover svg {
+    .service-tile:hover .service-tile-top svg {
       color: var(--action-text);
       translate: 3px 0;
     }
@@ -871,6 +978,50 @@
       font-size: 0.8125rem;
       line-height: 1.4;
       color: var(--muted);
+    }
+
+    .service-tile-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.35rem 0.75rem;
+      margin-block-start: auto;
+      padding-block-start: 0.35rem;
+      border-block-start: 1px solid var(--rule);
+      font-size: 0.8125rem;
+    }
+
+    .service-tile-price {
+      font-weight: 600;
+      color: var(--action-text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .service-tile-price.is-diagnosis {
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .service-tile-turnaround {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      color: var(--muted);
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+
+    .service-tile-turnaround svg {
+      flex-shrink: 0;
+      color: var(--muted);
+    }
+
+    .services-price-note {
+      margin: 1.35rem 0 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+      max-inline-size: none;
     }
 
     .services-more-wrap {
@@ -1059,14 +1210,6 @@
       gap: 0.35rem;
     }
 
-    .service-tile-price {
-      font-family: var(--font-mono);
-      font-size: 0.74rem;
-      font-weight: 500;
-      color: var(--action-text);
-      margin-top: 0.2rem;
-    }
-
     /* Native Top-Layer Lightbox Dialog with Bump Pop & Interactive Zoom */
     dialog.photo-dialog {
       margin: auto;
@@ -1206,7 +1349,8 @@
     }
 
     .dialog-zoom-level {
-      font-family: var(--font-mono);
+      font-family: var(--font-body);
+      font-variant-numeric: tabular-nums slashed-zero;
       font-size: 0.78rem;
       min-inline-size: 3.1rem;
       text-align: center;
@@ -1229,7 +1373,7 @@
     dialog.inquiry-success-dialog {
       margin: auto;
       padding: 0;
-      inline-size: min(92dvw, 480px);
+      inline-size: min(calc(100dvw - 2rem), 440px);
       background: var(--surface);
       color: var(--ink);
       border: 1px solid var(--rule);
@@ -1287,67 +1431,74 @@
     }
 
     .inquiry-modal-body {
-      padding: 1.75rem 1.75rem 1.5rem;
+      padding: 1.5rem;
       display: flex;
       flex-direction: column;
-      align-items: center;
+      gap: 1.1rem;
+    }
+
+    .inquiry-modal-head {
+      display: grid;
+      justify-items: center;
+      gap: 0.45rem;
       text-align: center;
-      gap: 0.9rem;
     }
 
     .inquiry-modal-badge {
-      inline-size: 56px;
-      block-size: 56px;
+      inline-size: 40px;
+      block-size: 40px;
       border-radius: 50%;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       background: light-dark(#dcfce7, #0c3524);
       color: light-dark(#15803d, #86efac);
-      border: 1.5px solid light-dark(#bbf7d0, #166534);
     }
 
     .inquiry-modal-badge svg {
-      inline-size: 28px;
-      block-size: 28px;
-    }
-
-    .inquiry-modal-eyebrow {
-      font-family: var(--font-mono);
-      font-size: 0.74rem;
-      font-weight: 500;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--status);
-      margin: 0;
+      inline-size: 20px;
+      block-size: 20px;
     }
 
     .inquiry-modal-title {
       font-family: var(--font-display);
-      font-size: 1.5rem;
-      line-height: 1.2;
+      font-size: 1.25rem;
+      line-height: 1.25;
       margin: 0;
       color: var(--ink);
     }
 
     .inquiry-modal-greeting {
       margin: 0;
-      font-size: 0.95rem;
-      line-height: 1.6;
+      font-size: 0.92rem;
+      line-height: 1.55;
       color: var(--muted);
     }
 
+    @media (min-width: 480px) {
+      .inquiry-modal-head {
+        grid-template-columns: auto 1fr;
+        justify-items: start;
+        align-items: center;
+        column-gap: 0.85rem;
+        text-align: start;
+      }
+
+      .inquiry-modal-badge {
+        grid-row: span 2;
+        align-self: start;
+      }
+    }
+
     .inquiry-modal-ref {
-      inline-size: 100%;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 0.75rem;
-      padding: 0.75rem 1rem;
+      padding: 0.7rem 0.9rem;
       border-radius: var(--r-control);
       background: var(--tray);
       border: 1px solid var(--rule);
-      text-align: left;
     }
 
     .inquiry-modal-ref-label {
@@ -1357,25 +1508,37 @@
     }
 
     .inquiry-modal-ref-code {
-      font-family: var(--font-mono);
+      font-family: var(--font-body);
+      font-variant-numeric: tabular-nums slashed-zero;
       font-size: 1rem;
       font-weight: 700;
       color: var(--ink);
       letter-spacing: 0.03em;
+      overflow-wrap: anywhere;
+    }
+
+    .inquiry-modal-copy {
+      min-height: 36px;
+      padding: 0.35rem 0.8rem;
+      font-size: 0.82rem;
+      flex: none;
     }
 
     .inquiry-modal-actions {
-      inline-size: 100%;
       display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 0.65rem;
-      margin-block-start: 0.35rem;
+      flex-direction: column-reverse;
+      gap: 0.6rem;
     }
 
     .inquiry-modal-actions .btn {
-      flex: 1 1 160px;
       justify-content: center;
+    }
+
+    @media (min-width: 480px) {
+      .inquiry-modal-actions {
+        flex-direction: row;
+        justify-content: flex-end;
+      }
     }
 
     @media (max-width: 720px) {
@@ -1464,7 +1627,8 @@
       background: var(--surface);
       border: 2px solid var(--action);
       color: var(--action-text);
-      font-family: var(--font-mono);
+      font-family: var(--font-body);
+      font-variant-numeric: tabular-nums slashed-zero;
       font-size: 0.875rem;
       font-weight: 500;
       display: grid;
@@ -1581,19 +1745,6 @@
       max-inline-size: 540px;
     }
 
-    .track-icon-badge {
-      inline-size: 3.5rem;
-      block-size: 3.5rem;
-      border-radius: 14px;
-      background: var(--action-tint);
-      border: 1px solid color-mix(in srgb, var(--action) 35%, transparent);
-      color: var(--action-text);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      margin-block-end: 1.1rem;
-    }
-
     .track-hero h2 {
       font-size: clamp(1.95rem, 1.4rem + 2vw, 2.75rem);
       margin: 0;
@@ -1620,9 +1771,12 @@
 
     .track-highlights {
       inline-size: 100%;
+      margin: 0;
+      padding: 0;
+      list-style: none;
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 1rem;
+      gap: 0 1.5rem;
     }
 
     @media (max-width: 900px) {
@@ -1638,36 +1792,19 @@
     }
 
     .track-card {
-      background: var(--surface);
-      border: 1px solid var(--rule);
-      border-radius: var(--r-panel);
-      padding: 1.25rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.55rem;
-    }
-
-    .track-card-icon {
-      inline-size: 2.25rem;
-      block-size: 2.25rem;
-      border-radius: 8px;
-      background: var(--action-tint);
-      color: var(--action-text);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
+      border-block-start: 1px solid var(--rule);
+      padding-block: 1rem;
     }
 
     .track-card h3 {
-      margin: 0.2rem 0 0;
+      margin: 0;
       font-size: 0.98rem;
       line-height: 1.3;
     }
 
     .track-card p {
-      margin: 0;
-      font-size: 0.86rem;
+      margin: 0.3rem 0 0;
+      font-size: 0.88rem;
       line-height: 1.5;
       color: var(--muted);
     }
@@ -1738,14 +1875,19 @@
     .facts {
       display: grid;
       gap: 1rem;
-      margin: 1.25rem 0 1.75rem;
+      margin: 1.25rem 0 0;
     }
 
-    .facts div {
+    .facts > div {
       display: grid;
       gap: 0.2rem;
       padding-block-end: 0.85rem;
       border-block-end: 1px solid var(--rule);
+    }
+
+    .facts > div:last-child {
+      padding-block-end: 0;
+      border-block-end: 0;
     }
 
     .facts dt {
@@ -1772,6 +1914,10 @@
     @media (max-width: 860px) {
       .visit-grid {
         grid-template-columns: 1fr;
+      }
+
+      .shop-photo {
+        aspect-ratio: 16 / 10;
       }
     }
 
@@ -2225,10 +2371,22 @@
       gap: 0.95rem;
     }
 
+    .inquiry-form-grid[hidden] {
+      display: none;
+    }
+
     .inquiry-form-actions {
       display: flex;
       justify-content: flex-end;
       padding-block-start: 0.35rem;
+    }
+
+    .inquiry-privacy-note {
+      margin: 0;
+      font-size: 0.78rem;
+      line-height: 1.45;
+      color: var(--muted);
+      max-inline-size: none;
     }
 
     .map-card {
@@ -2458,7 +2616,8 @@
       padding: 0;
       margin-block-end: 0.65rem;
       font-size: 0.85rem;
-      font-family: var(--font-mono);
+      font-family: var(--font-body);
+      font-variant-numeric: tabular-nums slashed-zero;
       text-transform: uppercase;
       letter-spacing: 0.06em;
       font-weight: 600;
@@ -2497,6 +2656,10 @@
     .field {
       display: flex;
       flex-direction: column;
+    }
+
+    .field[hidden] {
+      display: none;
     }
 
     .field label {
@@ -2564,6 +2727,10 @@
       border-radius: var(--r-slip);
     }
 
+    #inquiry-ticket-number {
+      white-space: nowrap;
+    }
+
     .success-box p:last-child {
       margin-block-end: 0;
     }
@@ -2625,7 +2792,8 @@
 
     @media (max-width: 640px) {
       .footer-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 2rem 1.25rem;
       }
     }
 
@@ -2668,11 +2836,11 @@
 
     .footer-col-title {
       margin: 0 0 0.9rem;
-      font-size: 0.75rem;
+      font-family: var(--font-body);
+      font-size: 0.875rem;
       font-weight: 600;
-      letter-spacing: 0.09em;
-      text-transform: uppercase;
-      color: #9aa3b2;
+      letter-spacing: 0;
+      color: #c7ccd4;
     }
 
     .footer-col-list {
@@ -2724,6 +2892,72 @@
     .footer-meta a:hover {
       color: var(--action);
       text-decoration: underline;
+    }
+
+    .footer-social-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .footer-social-link svg {
+      flex-shrink: 0;
+    }
+
+    .mobile-action-bar {
+      display: none;
+    }
+
+    @media (max-width: 767.98px) {
+      body {
+        padding-block-end: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+      }
+
+      .toasts {
+        inset-block-end: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+      }
+
+      .mobile-action-bar {
+        position: fixed;
+        inset-inline: 0;
+        inset-block-end: 0;
+        z-index: 60;
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: 1fr;
+        gap: 0.5rem;
+        padding: 0.55rem 0.75rem calc(0.55rem + env(safe-area-inset-bottom, 0px));
+        background: var(--surface);
+        border-block-start: 1px solid var(--rule);
+        box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.1);
+      }
+
+      .mobile-action-item {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.4rem;
+        min-block-size: 2.75rem;
+        padding: 0.45rem 0.5rem;
+        border-radius: var(--r-slip);
+        border: 1px solid var(--rule);
+        background: var(--tray);
+        color: var(--ink);
+        font-size: 0.875rem;
+        font-weight: 600;
+        text-decoration: none;
+        white-space: nowrap;
+      }
+
+      .mobile-action-item.is-primary {
+        background: var(--action);
+        border-color: var(--action);
+        color: var(--action-ink);
+      }
+
+      .mobile-action-item svg {
+        flex-shrink: 0;
+      }
     }
 
     .toasts {
@@ -2883,7 +3117,7 @@
           <ul id="site-menu" class="site-menu" popover="auto">
             <li><a href="#services">Services</a></li>
             <li><a href="#visit">Why choose us</a></li>
-            <li><a href="#workflow">Workflow</a></li>
+            <li><a href="#workflow">How it works</a></li>
             <li><a href="#track-repair">Track repair</a></li>
             <li><a href="#reviews">Reviews</a></li>
             <li><a href="#faq">Questions</a></li>
@@ -2915,14 +3149,28 @@
     <section id="home" class="hero">
       <div class="wrap-wide hero-grid">
         <div class="hero-copy">
-          <span class="section-label">Device repair center in Cotabato City</span>
-          <h1>Phone, tablet, or laptop trouble? Get a clear quote before repair starts.</h1>
-          <p class="lead">Ask if we can fix your device before making the trip. Our technicians inspect it at the shop, share the quote for your approval, and collect payment only when it is ready for pickup.</p>
+          <h1><span>Broken phone, tablet, or laptop?</span> <span>Know the price before we fix it.</span></h1>
+          <p class="lead">Tell us what's wrong online or walk in. A technician checks your device, you approve the price, and you pay only when you pick it up.</p>
           <div class="actions">
             <a class="btn btn-primary" href="#inquiry">Ask about your device</a>
-            <a class="btn btn-secondary" href="#services">Browse repair services</a>
+            @if($messengerUrl !== '')
+              <a class="btn btn-secondary" href="{{ $messengerUrl }}" target="_blank" rel="noopener noreferrer">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.145 2 11.243c0 2.912 1.447 5.511 3.713 7.211V22l3.405-1.869c.909.252 1.872.389 2.882.389 5.523 0 10-4.145 10-9.277C22 6.145 17.523 2 12 2zm1.003 12.463-2.546-2.716-4.969 2.716 5.466-5.802 2.608 2.716 4.907-2.716-5.466 5.802z"/></svg>
+                <span>Message us on Messenger</span>
+                <span class="visually-hidden"> (opens in new tab)</span>
+              </a>
+            @endif
+            <a class="btn btn-secondary" href="#track-repair">Track your repair</a>
           </div>
-          <p class="hero-location">2nd Floor, Padama Building, RH7 Sinsuat Avenue, Cotabato City. Pay on pickup via cash, GCash, or bank transfer.</p>
+          <div class="hero-location">
+            <p class="hero-location-text"><strong class="hero-shop-name">{{ $shopName }}</strong> {{ $primaryAddress }}@if($shopLandmark !== '')<span class="hero-landmark">{{ $shopLandmark }}</span>@endif</p>
+            @if($shopHoursStatus !== null)
+              <span class="hours-status-badge {{ $shopHoursStatus['is_open'] ? 'is-open' : 'is-closed' }}" id="hero-hours-badge">
+                <span class="hours-status-dot" aria-hidden="true"></span>
+                <span>{{ $shopHoursStatus['label'] }}</span>
+              </span>
+            @endif
+          </div>
           @if(($ratingSummary['count'] ?? 0) > 0)
             <a class="hero-rating-link" href="#reviews">
               <span class="review-stars" role="img" aria-label="Rated {{ number_format((float) $ratingSummary['average'], 1) }} out of 5 stars">
@@ -2954,20 +3202,22 @@
 
     @php
       $allServices = ($services ?? collect());
+      $hasServices = $allServices->isNotEmpty();
       $popularCount = $allServices->where('is_popular', true)->count();
-      $extraCount = max(0, $allServices->count() - $popularCount);
+      $hasPopular = $popularCount > 0;
+      $extraCount = $hasPopular ? max(0, $allServices->count() - $popularCount) : 0;
       $categoryMeta = [
           'Remove' => [
               'slug' => 'remove',
-              'desc' => 'Passcodes, pattern locks, and account activation locks cleared safely at the counter.',
+              'desc' => 'Passcodes, pattern locks, and account locks.',
           ],
           'Replace' => [
               'slug' => 'replace',
-              'desc' => 'Tested replacement panels, batteries, charging flexes, and cellular antenna components.',
+              'desc' => 'Screens, batteries, charging ports, and antennas.',
           ],
           'Repair' => [
               'slug' => 'repair',
-              'desc' => 'OS flashing, carrier openline, board-level micro-soldering, and liquid recovery.',
+              'desc' => 'Software, openline, board-level, and water damage repair.',
           ],
       ];
     @endphp
@@ -2976,112 +3226,132 @@
       <div class="wrap-wide">
         <div class="services-toolbar">
           <div>
-            <span class="section-label">Repair services</span>
-            <h2 id="services-heading">How we can fix your device</h2>
-            <p class="lead" style="margin: 0;">Select any service to pre-fill your inquiry, or search by issue below.</p>
+            <h2 id="services-heading">What's wrong with your device?</h2>
+            <p class="lead" style="margin: 0;">Pick a problem to add it to your inquiry, or search for it.</p>
           </div>
 
-          <div class="services-controls">
-            <div class="tablist" role="tablist" aria-label="Service categories">
-              <button type="button"
-                      role="tab"
-                      id="tab-all"
-                      aria-selected="true"
-                      tabindex="0"
-                      data-popular-count="{{ $popularCount }}"
-                      data-total-count="{{ $allServices->count() }}">Popular ({{ $popularCount }})</button>
-              @foreach($categoryMeta as $catName => $meta)
-                @php $catServices = $allServices->where('category', $catName); @endphp
-                <button type="button" role="tab" id="tab-{{ $meta['slug'] }}" aria-selected="false" tabindex="-1">{{ $catName }} ({{ $catServices->count() }})</button>
-              @endforeach
+          @if($hasServices)
+            <div class="services-controls">
+              <div class="tablist" role="tablist" aria-label="Service categories">
+                <button type="button"
+                        role="tab"
+                        id="tab-all"
+                        aria-selected="true"
+                        tabindex="0"
+                        data-popular-count="{{ $popularCount }}"
+                        data-total-count="{{ $allServices->count() }}">{{ $hasPopular ? "Popular ({$popularCount})" : "All ({$allServices->count()})" }}</button>
+                @foreach($categoryMeta as $catName => $meta)
+                  @php $catServices = $allServices->where('category', $catName); @endphp
+                  <button type="button" role="tab" id="tab-{{ $meta['slug'] }}" aria-selected="false" tabindex="-1">{{ $catName }} ({{ $catServices->count() }})</button>
+                @endforeach
+              </div>
+
+              <label for="service-filter" class="visually-hidden">Filter services by keyword</label>
+              <input
+                id="service-filter"
+                class="service-search"
+                type="search"
+                placeholder="Search, e.g. LCD or battery"
+                autocomplete="off"
+              >
             </div>
-
-            <label for="service-filter" class="visually-hidden">Filter services by keyword</label>
-            <input
-              id="service-filter"
-              class="service-search"
-              type="search"
-              placeholder="Search issue (e.g. LCD, FRP, Wi-Fi)"
-              autocomplete="off"
-            >
-          </div>
+          @endif
         </div>
 
-        <div class="tab-panels">
-          <div class="tab-panel" id="services-panel" role="tabpanel" aria-labelledby="tab-all">
-            <div class="service-sections">
-              @foreach($categoryMeta as $catName => $meta)
-                @php $catServices = $allServices->where('category', $catName)->values(); @endphp
-                @if($catServices->isNotEmpty())
-                  <section class="service-group" data-category="{{ $meta['slug'] }}" aria-labelledby="cat-{{ $meta['slug'] }}">
-                    <div class="service-group-layout">
-                      <div class="service-group-meta">
-                        <span class="service-count">{{ $catServices->count() }} {{ \Illuminate\Support\Str::plural('service', $catServices->count()) }}</span>
-                        <h3 id="cat-{{ $meta['slug'] }}">{{ $catName }}</h3>
-                        <p class="service-group-desc">{{ $meta['desc'] }}</p>
+        @if($hasServices)
+          <div class="tab-panels">
+            <div class="tab-panel" id="services-panel" role="tabpanel" aria-labelledby="tab-all">
+              <div class="service-sections">
+                @foreach($categoryMeta as $catName => $meta)
+                  @php
+                    $catServices = $allServices->where('category', $catName)->values();
+                    $hasPopularInCategory = $catServices->contains('is_popular', true);
+                  @endphp
+                  @if($catServices->isNotEmpty())
+                    <section class="service-group" data-category="{{ $meta['slug'] }}" aria-labelledby="cat-{{ $meta['slug'] }}" @if($hasPopular && ! $hasPopularInCategory) hidden @endif>
+                      <div class="service-group-layout">
+                        <div class="service-group-meta">
+                          <h3 id="cat-{{ $meta['slug'] }}">{{ $catName }}</h3>
+                          <p class="service-group-desc">{{ $meta['desc'] }}</p>
+                        </div>
+                        <ul class="service-grid">
+                          @foreach($catServices as $svc)
+                            <li @if($hasPopular && ! $svc->is_popular) data-extra="true" hidden @endif>
+                              <button type="button" class="service-tile" data-service="{{ $svc->name }}" aria-pressed="false">
+                                <span class="service-tile-top">
+                                  <span class="service-tile-name">{{ $svc->name }}</span>
+                                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+                                </span>
+                                @if($svc->description)
+                                  <span class="service-tile-hint">{{ $svc->description }}</span>
+                                @endif
+                                <span class="service-tile-meta">
+                                  <span class="service-tile-price {{ $svc->estimated_price === null && $svc->price_max === null ? 'is-diagnosis' : '' }}">{{ $svc->priceLabel() }}</span>
+                                  @if($svc->turnaround_text)
+                                    <span class="service-tile-turnaround">
+                                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                      <span>{{ $svc->turnaround_text }}</span>
+                                    </span>
+                                  @endif
+                                </span>
+                              </button>
+                            </li>
+                          @endforeach
+                        </ul>
                       </div>
-                      <ul class="service-grid">
-                        @foreach($catServices as $svc)
-                          <li @if(! $svc->is_popular) data-extra="true" hidden @endif>
-                            <button type="button" class="service-tile" data-service="{{ $svc->name }}" aria-pressed="false">
-                              <span class="service-tile-top">
-                                <span class="service-tile-name">{{ $svc->name }}</span>
-                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
-                              </span>
-                              @if($svc->description)
-                                <span class="service-tile-hint">{{ $svc->description }}</span>
-                              @endif
-                              @if($svc->estimated_price !== null)
-                                <span class="service-tile-price">From ₱{{ number_format((float) $svc->estimated_price, 0) }}</span>
-                              @endif
-                            </button>
-                          </li>
-                        @endforeach
-                      </ul>
-                    </div>
-                  </section>
-                @endif
-              @endforeach
-            </div>
+                    </section>
+                  @endif
+                @endforeach
+              </div>
 
-            <div class="services-more-wrap" id="more-services-wrap" @if($extraCount === 0) hidden @endif>
-              <button class="btn btn-secondary" type="button" id="toggle-more-services" aria-expanded="false" data-more-count="{{ $extraCount }}">View more services ({{ $extraCount }} more)</button>
-            </div>
+              <div class="services-more-wrap" id="more-services-wrap" @if($extraCount === 0) hidden @endif>
+                <button class="btn btn-secondary" type="button" id="toggle-more-services" aria-expanded="false" data-more-count="{{ $extraCount }}">View more services ({{ $extraCount }} more)</button>
+              </div>
 
-            <p class="no-results" id="no-service-match" hidden>No matching service found. Clear the filter or describe your device issue directly in the inquiry form.</p>
+              <p class="services-price-note">Final price is confirmed after in-person diagnosis. No repair starts without your approval.</p>
+
+              <p class="no-results" id="no-service-match" hidden>No matching service. Clear the search or describe the issue in the inquiry form.</p>
+            </div>
           </div>
-        </div>
+        @else
+          <p class="no-results" id="no-services-available" style="margin-block-start: 0;">Our repair services list is currently being updated. Send us an inquiry below and we will let you know how we can help.</p>
+        @endif
       </div>
     </section>
 
     <section id="visit" class="visit-band" aria-labelledby="visit-heading">
       <div class="wrap visit-grid">
         <div>
-          <span class="section-label">Why iRepair Gadget Service Center</span>
-          <h2 id="visit-heading">Clear quotes and careful repair work</h2>
-          <p class="lead">Every repair at our Cotabato City bench follows clear intake and approval steps so you always know what is being fixed before you pay.</p>
+          <h2 id="visit-heading">Clear quotes, careful repairs</h2>
+          <p class="lead">What to expect when you bring a device to {{ $shopName }}.</p>
 
           <ul class="commitments">
             <li>
-              <strong>Skilled bench technicians</strong>
-              <span>Hands-on diagnostics across smartphones, tablets, and laptops for locks, displays, batteries, and boards.</span>
+              <strong>Experienced technicians</strong>
+              <span>Locks, screens, batteries, and boards on phones, tablets, and laptops.</span>
             </li>
             <li>
-              <strong>Transparent quotation before work starts</strong>
-              <span>You inspect the diagnosis and approve the repair quote before a single screw is turned.</span>
+              <strong>Quote before repair</strong>
+              <span>Nothing is fixed until you approve the price.</span>
             </li>
             <li>
-              <strong>Payment only upon pickup</strong>
-              <span>No online prepayment or hidden booking fees. Pay upon pickup in cash, GCash, or bank transfer with your reference number.</span>
+              <strong>Pay at pickup</strong>
+              <span>No deposit or booking fee. {{ $paymentMethods }}</span>
             </li>
             <li>
-              <strong>Direct online inquiry thread</strong>
-              <span>Ask whether a lock can be removed or a part is in stock before making the trip.</span>
+              <strong>Ask before you visit</strong>
+              <span>Check if a lock can be removed or a part is in stock.</span>
             </li>
+            @if($warrantyText !== '')
+              <li>
+                <strong>Repair warranty</strong>
+                <span>{{ $warrantyText }}</span>
+              </li>
+            @endif
           </ul>
         </div>
 
-        <aside class="shop-card" aria-label="Repair bench details, payment options, and shop landmark">
+        <aside class="shop-card" aria-label="Repair bench and shop location">
           <figure class="shop-photo">
             <img
               src="/images/microscope-repair.jpg"
@@ -3093,30 +3363,52 @@
             >
           </figure>
           <div class="shop-card-body">
-            <span class="section-label">Inside the repair bench</span>
-            <h3>iRepair Gadget Service Center</h3>
+            <h3>{{ $shopName }}</h3>
             <dl class="facts">
               <div>
                 <dt>Bench equipment</dt>
-                <dd>Stereo microscope and ESD stations for LCD replacement, charging issues, and board-level repair.</dd>
+                <dd>Stereo microscope and ESD-safe stations for board-level work.</dd>
               </div>
               <div>
-                <dt>Payment options</dt>
-                <dd>Cash at the counter, or online via GCash and bank transfer using your repair reference number.</dd>
-              </div>
-              <div>
-                <dt>{{ count($shopAddresses ?? []) > 1 ? 'Shop Locations' : 'Landmark' }}</dt>
+                <dt>{{ count($resolvedAddresses) > 1 ? 'Shop Locations' : 'Address' }}</dt>
                 <dd id="shop-address">
-                  @foreach(($shopAddresses ?? ['2nd Floor, Padama Building, RH7 Sinsuat Avenue, Cotabato City']) as $sAddr)
+                  @foreach($resolvedAddresses as $sAddr)
                     <div>{{ $sAddr }}</div>
                   @endforeach
                 </dd>
               </div>
+              @if($shopLandmark !== '')
+                <div>
+                  <dt>Landmark</dt>
+                  <dd>{{ $shopLandmark }}</dd>
+                </div>
+              @endif
+              @if($businessHours !== '')
+                <div>
+                  <dt>Business hours</dt>
+                  <dd>{{ $businessHours }}</dd>
+                </div>
+              @endif
+              @if($shopPhone1 !== '' || $shopPhone2 !== '' || $shopEmail !== '' || $messengerUrl !== '')
+                <div>
+                  <dt>Contact</dt>
+                  <dd>
+                    @if($shopPhone1 !== '')
+                      <div><x-phone-link :number="$shopPhone1" /></div>
+                    @endif
+                    @if($shopPhone2 !== '')
+                      <div><x-phone-link :number="$shopPhone2" /></div>
+                    @endif
+                    @if($shopEmail !== '')
+                      <div><a href="mailto:{{ $shopEmail }}">{{ $shopEmail }}</a></div>
+                    @endif
+                    @if($messengerUrl !== '')
+                      <div><a href="{{ $messengerUrl }}" target="_blank" rel="noopener noreferrer">Message us on Messenger<span class="visually-hidden"> (opens in new tab)</span></a></div>
+                    @endif
+                  </dd>
+                </div>
+              @endif
             </dl>
-            <div class="actions">
-              <a class="btn btn-primary" href="#inquiry">View map &amp; send inquiry</a>
-              <button class="btn btn-secondary" type="button" id="copy-address">Copy address</button>
-            </div>
           </div>
         </aside>
       </div>
@@ -3124,8 +3416,7 @@
 
     <section id="workflow" class="workflow-band" aria-labelledby="workflow-heading">
       <div class="wrap">
-        <span class="section-label">Shop workflow</span>
-        <h2 id="workflow-heading">From drop-off to pickup in five steps</h2>
+        <h2 id="workflow-heading">Drop-off to pickup in five steps</h2>
 
         <div class="rail-wrap">
           <div class="rail-line" aria-hidden="true">
@@ -3135,28 +3426,28 @@
           <ol class="workflow-steps">
             <li class="workflow-step">
               <span class="step-badge">1</span>
-              <h3>Inquire or visit</h3>
-              <p>Send an online inquiry to ask about your issue, or bring your device straight to our counter.</p>
+              <h3>Ask or walk in</h3>
+              <p>Send an inquiry or bring your device to the counter.</p>
             </li>
             <li class="workflow-step">
               <span class="step-badge">2</span>
-              <h3>In-person diagnosis</h3>
-              <p>A technician inspects your device at the bench and prepares a clear repair quote.</p>
+              <h3>We check your device</h3>
+              <p>A technician finds the problem and gives you a quote.</p>
             </li>
             <li class="workflow-step">
               <span class="step-badge">3</span>
-              <h3>Approval and repair</h3>
-              <p>Work starts only after you approve the quote, and you can follow status updates online.</p>
+              <h3>You approve, we repair</h3>
+              <p>Work starts only after you say yes. Follow each stage online.</p>
             </li>
             <li class="workflow-step">
               <span class="step-badge">4</span>
-              <h3>Quality check</h3>
-              <p>We test the repair and notify you as soon as your device is ready for pickup.</p>
+              <h3>We test the repair</h3>
+              <p>We check that everything works and tell you when it's ready.</p>
             </li>
             <li class="workflow-step">
               <span class="step-badge">5</span>
-              <h3>Pay on pickup</h3>
-              <p>Check your repaired device at the counter and pay via cash, GCash, or bank transfer.</p>
+              <h3>Pay at pickup</h3>
+              <p>Check your device, then pay by {{ $paymentMethods }}</p>
             </li>
           </ol>
         </div>
@@ -3166,6 +3457,11 @@
     <section id="track-repair" class="track-band" aria-labelledby="track-repair-heading">
       <div class="wrap-wide">
         <div class="track-stage">
+          <div class="track-hero">
+            <h2 id="track-repair-heading">Track your repair</h2>
+            <p class="track-hero-lead">Use the <strong>reference number</strong> on your repair slip or email.</p>
+          </div>
+
           <search class="track-search-wrap" aria-labelledby="track-repair-heading">
             <form id="track-form" action="{{ route('portal.track', [], false) }}" method="GET" class="track-search-form" novalidate>
               <input type="hidden" name="from" value="home">
@@ -3183,7 +3479,7 @@
                     required
                     minlength="3"
                     maxlength="40"
-                    placeholder="Enter your repair or inquiry reference number (e.g. RS-2041 or INQ-2026-0001)"
+                    placeholder="e.g. INQ-2026-0001"
                     autocorrect="off"
                     autocapitalize="characters"
                     spellcheck="false"
@@ -3195,7 +3491,7 @@
                 </div>
                 <button class="btn btn-primary track-search-btn" type="submit" id="track-submit-btn">Search</button>
               </div>
-              <div id="err-track" class="error-msg" style="text-align: center;">Enter a valid repair or inquiry reference number (e.g. RS-2041 or INQ-2026-0001).</div>
+              <div id="err-track" class="error-msg" style="text-align: center;">Enter the reference number from your repair slip or email.</div>
               <div id="track-not-found"
                    role="alert"
                    @if(! session('track_error')) hidden @endif
@@ -3205,47 +3501,24 @@
             </form>
           </search>
 
-          <div class="track-hero">
-            <span class="track-icon-badge" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-            </span>
-            <h2 id="track-repair-heading">Track your repair</h2>
-            <p class="track-hero-lead">Enter the <strong>reference number</strong> printed on your repair slip or sent to your Gmail.</p>
-          </div>
-
-          <div class="track-highlights">
-            <article class="track-card">
-              <span class="track-card-icon" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-              </span>
-              <h3>Real-time updates</h3>
-              <p>Follow every bench stage from check-in to pickup as your technician updates your ticket.</p>
-            </article>
-
-            <article class="track-card">
-              <span class="track-card-icon" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>
-              </span>
-              <h3>Quote always visible</h3>
-              <p>Review your diagnosis, itemized parts and labor estimate, and approve online before work begins.</p>
-            </article>
-
-            <article class="track-card">
-              <span class="track-card-icon" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-              </span>
-              <h3>Direct reference code</h3>
-              <p>No login or app needed. Open your repair progress anytime using only your ticket number.</p>
-            </article>
-
-            <article class="track-card">
-              <span class="track-card-icon" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-              </span>
-              <h3>Contact the shop</h3>
-              <p>Message our team directly, inspect repair photos, and rate your experience once released.</p>
-            </article>
-          </div>
+          <ul class="track-highlights">
+            <li class="track-card">
+              <h3>Live status</h3>
+              <p>See each stage from check-in to pickup.</p>
+            </li>
+            <li class="track-card">
+              <h3>Approve your quote</h3>
+              <p>Review parts and labor, then approve online.</p>
+            </li>
+            <li class="track-card">
+              <h3>No account needed</h3>
+              <p>Your reference number is all you need.</p>
+            </li>
+            <li class="track-card">
+              <h3>Message the shop</h3>
+              <p>Ask questions and view repair photos.</p>
+            </li>
+          </ul>
         </div>
       </div>
     </section>
@@ -3253,7 +3526,7 @@
     <section id="reviews" class="satisfaction-band" aria-labelledby="reviews-heading">
       <div class="wrap-wide">
         <div class="satisfaction-header">
-          <h2 id="reviews-heading">What Our Customers Say</h2>
+          <h2 id="reviews-heading">What our customers say</h2>
 
           @if(($ratingSummary['count'] ?? 0) > 0)
             <div class="satisfaction-summary" aria-label="Customer satisfaction summary">
@@ -3306,7 +3579,7 @@
           @if(($ratingSummary['count'] ?? 0) > 6)
             <div class="satisfaction-footer-cta">
               <a href="{{ route('reviews.public') }}" class="btn btn-secondary">
-                View All Reviews &rarr;
+                View all reviews
               </a>
             </div>
           @endif
@@ -3321,42 +3594,57 @@
     <section id="faq" class="faq-band" aria-labelledby="faq-heading">
       <div class="wrap-wide faq-grid">
         <div>
-          <span class="section-label">Common questions</span>
           <h2 id="faq-heading">Before you visit</h2>
-          <p class="lead" style="margin: 0;">Quick answers on visiting the shop, quotations, payment on pickup, and checking repair status.</p>
+          <p class="lead" style="margin: 0;">Don't see your question? <a href="#inquiry">Send us an inquiry</a> and we'll reply by email.</p>
         </div>
 
         <div class="faq-list" style="margin-block-start: 0;">
           <details>
             <summary>What happens after I submit an inquiry?</summary>
             <div class="faq-body">
-              <p>Our staff reviews your device details and replies by email with a link to your inquiry conversation. Submitting an inquiry lets you ask questions first — it does not confirm final pricing or start a repair.</p>
+              <p>We reply by email with a link to your conversation. An inquiry does not confirm a price or start a repair.</p>
             </div>
           </details>
           <details>
             <summary>Do I need an appointment?</summary>
             <div class="faq-body">
-              <p>No appointment needed. Visit us at 2nd Floor, Padama Building, RH7 Sinsuat Avenue, Cotabato City, and our team will check your device at the counter.</p>
+              <p>No. Walk in to {{ $primaryAddress }}.</p>
             </div>
           </details>
           <details>
             <summary>Will I know the cost before the repair?</summary>
             <div class="faq-body">
-              <p>Yes. A technician examines your device in person first and shares a quotation for your approval before any repair work begins.</p>
+              <p>Yes. A technician inspects your device and you approve the quote before any work begins.</p>
             </div>
           </details>
           <details>
             <summary>When do I pay?</summary>
             <div class="faq-body">
-              <p>Payment is collected after the repair is finished, when your device is ready for pickup. You can pay in cash at the counter, or via GCash or bank transfer using your repair reference number.</p>
+              <p>At pickup, after the repair is done. {{ $paymentMethods }}</p>
             </div>
           </details>
           <details>
             <summary>How can I check my repair progress?</summary>
             <div class="faq-body">
-              <p>Enter the reference number on your repair slip in the <a href="#track-repair">Track your repair</a> section above or on the <a href="{{ route('portal.track') }}">Track Repair</a> page.</p>
+              <p>Enter the reference number from your slip in <a href="#track-repair">Track your repair</a> above.</p>
             </div>
           </details>
+          @if($businessHours !== '')
+            <details>
+              <summary>What are your shop hours?</summary>
+              <div class="faq-body">
+                <p>{{ rtrim($businessHours, '.') }}.</p>
+              </div>
+            </details>
+          @endif
+          @if($warrantyText !== '')
+            <details>
+              <summary>Do repairs have a warranty?</summary>
+              <div class="faq-body">
+                <p>{{ $warrantyText }}</p>
+              </div>
+            </details>
+          @endif
         </div>
       </div>
     </section>
@@ -3367,15 +3655,14 @@
           <div class="inquiry-panel">
             <div class="inquiry-panel-head">
               <h2 id="inquiry-heading">Ask about your device</h2>
-              <p>Not sure if your device can be fixed or if a part is available? Send us the details below. Final pricing is confirmed after our technicians inspect your device in person.</p>
+              <p>Ask if we can fix it or if a part is in stock. The final price is set after we inspect your device.</p>
             </div>
 
             <div id="inquiry-success" class="success-box" role="status" aria-live="polite" tabindex="-1" hidden>
-              <p><strong>Inquiry received</strong></p>
-              <p style="margin-top: 0.4rem;">Reference Number: <strong id="inquiry-ticket-number"></strong></p>
+              <p><strong>Inquiry sent</strong> · Reference <strong id="inquiry-ticket-number"></strong></p>
               <p style="color: var(--muted); font-size: 0.9rem; margin-top: 0.45rem;">
-                Our team will review your device details and reply by email.
-                <a id="inquiry-tracking-link" href="{{ route('inquiry.track') }}" style="font-weight: 600; text-decoration: underline;">Open your inquiry conversation</a>.
+                We'll reply by email.
+                <a id="inquiry-tracking-link" href="{{ route('inquiry.track') }}" style="font-weight: 600; text-decoration: underline;">Open conversation</a>
               </p>
             </div>
 
@@ -3397,13 +3684,8 @@
 
               <div class="field">
                 <label for="email">Email address*</label>
-                <input id="email" name="email" type="email" required placeholder="maria@email.com" autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" data-error="err-email">
-                <div id="err-email" class="error-msg">Enter an email address like name@example.com.</div>
-              </div>
-
-              <div class="field">
-                <label for="inquiry-address">Address (optional)</label>
-                <input id="inquiry-address" name="address" maxlength="500" autocomplete="street-address">
+                <input id="email" name="email" type="email" required placeholder="Enter your email address" autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" data-error="err-email">
+                <div id="err-email" class="error-msg">Enter a valid email address.</div>
               </div>
 
               <div class="field">
@@ -3442,9 +3724,9 @@
               </div>
 
               <div id="other-issue-field" class="field" hidden>
-                <label for="other_issue">Specify other issue*</label>
-                <input id="other_issue" name="other_issue" type="text" disabled placeholder="Specify your concern (e.g. speaker not working, camera blur, overheating)" data-error="err-other_issue">
-                <div id="err-other_issue" class="error-msg">Please specify your device concern.</div>
+                <label for="other_issue">Describe the issue*</label>
+                <input id="other_issue" name="other_issue" type="text" disabled placeholder="e.g. speaker not working, camera blur" data-error="err-other_issue">
+                <div id="err-other_issue" class="error-msg">Describe the issue.</div>
               </div>
 
               <div class="field">
@@ -3453,8 +3735,9 @@
               </div>
 
               <div class="inquiry-form-actions">
-                <button class="btn btn-primary" type="submit">Send repair inquiry</button>
+                <button class="btn btn-primary" type="submit">Send inquiry</button>
               </div>
+              <p class="inquiry-privacy-note">Your information is used only to respond to your inquiry and process your repair, in line with the Data Privacy Act of 2012 (RA 10173).</p>
             </form>
           </div>
 
@@ -3466,26 +3749,36 @@
 
             <div class="map-pin-badge" aria-hidden="true">
               <span class="map-pin-dot"></span>
-              <span>iRepair Gadget Service Center</span>
+              <span>{{ $shopName }}</span>
             </div>
 
             <div class="map-frame">
               <iframe
                 id="shop-map-iframe"
-                title="Map of iRepair gadgets service center at 2nd Floor, Padama Building, RH7 Sinsuat Avenue, Cotabato City"
-                src="https://maps.google.com/maps?q=iRepair+gadgets+service+center&amp;ll=7.2034593,124.2407189&amp;z=18&amp;t=m&amp;output=embed"
+                title="Map of {{ $shopName }} at {{ $primaryAddress }}"
+                src="{{ $mapsEmbedUrl }}"
+                data-embed-url="{{ $mapsEmbedUrl }}"
                 loading="lazy"
                 referrerpolicy="no-referrer-when-downgrade"
                 allowfullscreen
               ></iframe>
+              <noscript>
+                <a class="btn btn-secondary" href="{{ $mapsDirectionsUrl }}" target="_blank" rel="noopener noreferrer">Open in Google Maps</a>
+              </noscript>
             </div>
 
             <div class="map-floating-bar">
               <div class="map-floating-address">
-                2nd Floor, Padama Building, RH7 Sinsuat Ave, Cotabato City
+                <div>{{ $primaryAddress }}</div>
+                @if($shopLandmark !== '')
+                  <div style="font-size: 0.8rem; color: var(--muted); font-weight: 400; margin-top: 0.15rem;">{{ $shopLandmark }}</div>
+                @endif
+                @if($businessHours !== '')
+                  <div style="font-size: 0.8rem; color: var(--muted); font-weight: 400; margin-top: 0.15rem;">Hours: {{ $businessHours }}</div>
+                @endif
               </div>
               <div class="map-floating-actions">
-                <a class="btn btn-secondary" href="https://maps.app.goo.gl/PSLCLeA8pGYD4mFk6" target="_blank" rel="noopener noreferrer">Directions <span aria-hidden="true">&#8599;</span></a>
+                <a class="btn btn-secondary" href="{{ $mapsDirectionsUrl }}" target="_blank" rel="noopener noreferrer">Directions <span aria-hidden="true">&#8599;</span></a>
                 <button class="btn btn-secondary" type="button" id="map-copy-address">Copy</button>
               </div>
             </div>
@@ -3504,8 +3797,8 @@
     <div class="wrap-wide">
       <div class="footer-statement">
         <p class="footer-statement-title">
-          Every Repair,
-          <span class="footer-statement-accent">One Clear View.</span>
+          Every repair,
+          <span class="footer-statement-accent">one clear view.</span>
         </p>
         <p class="footer-statement-sub">Built inside a working repair shop in Cotabato City.</p>
       </div>
@@ -3513,12 +3806,18 @@
       <div class="footer-grid">
         <div class="footer-brand-col">
           <a href="#home" class="footer-brand-name">iRepairLink</a>
-          <p class="footer-brand-desc">Phone, tablet, and laptop repair, diagnosed first and quoted before work starts.</p>
+          <p class="footer-brand-desc">{{ $shopTagline }}</p>
           <address class="footer-address">
-            <strong>iRepair Gadget Service Center</strong>
-            @foreach(($shopAddresses ?? ['2nd Floor, Padama Building, RH7 Sinsuat Avenue, Cotabato City']) as $sAddr)
+            <strong>{{ $shopName }}</strong>
+            @foreach($resolvedAddresses as $sAddr)
               <div>{{ $sAddr }}</div>
             @endforeach
+            @if($shopLandmark !== '')
+              <div>{{ $shopLandmark }}</div>
+            @endif
+            @if($businessHours !== '')
+              <div>Hours: {{ $businessHours }}</div>
+            @endif
           </address>
         </div>
 
@@ -3528,12 +3827,12 @@
             <li><a href="#services">Repair catalog</a></li>
             <li><a href="#visit">Why choose us</a></li>
             <li><a href="#workflow">How it works</a></li>
-            <li><a href="#reviews">Customer satisfaction</a></li>
+            <li><a href="#reviews">Reviews</a></li>
           </ul>
         </nav>
 
         <nav aria-labelledby="footer-col-portal">
-          <h2 id="footer-col-portal" class="footer-col-title">Customer Portal</h2>
+          <h2 id="footer-col-portal" class="footer-col-title">Customer portal</h2>
           <ul class="footer-col-list">
             <li><a href="{{ route('portal.track') }}">Track your repair</a></li>
             <li><a href="{{ route('inquiry.track') }}">Track your inquiry</a></li>
@@ -3543,46 +3842,95 @@
         </nav>
 
         <nav aria-labelledby="footer-col-contact">
-          <h2 id="footer-col-contact" class="footer-col-title">Shop &amp; Contact</h2>
+          <h2 id="footer-col-contact" class="footer-col-title">Shop and contact</h2>
           <ul class="footer-col-list">
-            <li><a href="https://maps.app.goo.gl/PSLCLeA8pGYD4mFk6" target="_blank" rel="noopener noreferrer">Get directions<span class="visually-hidden"> (opens in new tab)</span></a></li>
-            <li><a href="tel:09760666634">0976 066 6634</a></li>
-            <li><a href="tel:09278382900">0927 838 2900</a></li>
+            <li><a href="{{ $mapsDirectionsUrl }}" target="_blank" rel="noopener noreferrer">Get directions<span class="visually-hidden"> (opens in new tab)</span></a></li>
+            @if($shopPhone1 !== '')
+              <li><x-phone-link :number="$shopPhone1" /></li>
+            @endif
+            @if($shopPhone2 !== '')
+              <li><x-phone-link :number="$shopPhone2" /></li>
+            @endif
+            @if($shopEmail !== '')
+              <li><a href="mailto:{{ $shopEmail }}">{{ $shopEmail }}</a></li>
+            @endif
+            @if($messengerUrl !== '')
+              <li>
+                <a class="footer-social-link" href="{{ $messengerUrl }}" target="_blank" rel="noopener noreferrer">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.145 2 11.243c0 2.912 1.447 5.511 3.713 7.211V22l3.405-1.869c.909.252 1.872.389 2.882.389 5.523 0 10-4.145 10-9.277C22 6.145 17.523 2 12 2zm1.003 12.463-2.546-2.716-4.969 2.716 5.466-5.802 2.608 2.716 4.907-2.716-5.466 5.802z"/></svg>
+                  <span>Message us on Messenger</span>
+                  <span class="visually-hidden"> (opens in new tab)</span>
+                </a>
+              </li>
+            @endif
+            @if($facebookPageUrl !== '')
+              <li>
+                <a class="footer-social-link" href="{{ $facebookPageUrl }}" target="_blank" rel="noopener noreferrer">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22 12.06C22 6.505 17.523 2 12 2S2 6.505 2 12.06c0 5.022 3.657 9.184 8.438 9.94v-7.03H7.898v-2.91h2.54V9.845c0-2.522 1.492-3.915 3.777-3.915 1.094 0 2.238.196 2.238.196v2.476h-1.26c-1.243 0-1.63.775-1.63 1.57v1.888h2.773l-.443 2.91h-2.33V22c4.78-.756 8.437-4.918 8.437-9.94z"/></svg>
+                  <span>Facebook</span>
+                  <span class="visually-hidden"> (opens in new tab)</span>
+                </a>
+              </li>
+            @endif
           </ul>
         </nav>
       </div>
 
       <div class="footer-meta">
-        <span>&copy; 2026 iRepairLink — iRepair Gadget Service Center. All rights reserved.</span>
-        <span>Pay on pickup: Cash, GCash, or bank transfer.</span>
+        <span>&copy; {{ date('Y') }} iRepairLink, {{ $shopName }}. All rights reserved.</span>
+        <span>Pay on pickup: {{ $paymentMethods }}</span>
       </div>
     </div>
   </footer>
+
+  <nav class="mobile-action-bar" aria-label="Quick contact actions">
+    @if($shopPhone1 !== '')
+      <x-phone-link :number="$shopPhone1" class="mobile-action-item">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+        <span>Call</span>
+      </x-phone-link>
+    @endif
+    @if($messengerUrl !== '')
+      <a class="mobile-action-item" href="{{ $messengerUrl }}" target="_blank" rel="noopener noreferrer">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.145 2 11.243c0 2.912 1.447 5.511 3.713 7.211V22l3.405-1.869c.909.252 1.872.389 2.882.389 5.523 0 10-4.145 10-9.277C22 6.145 17.523 2 12 2zm1.003 12.463-2.546-2.716-4.969 2.716 5.466-5.802 2.608 2.716 4.907-2.716-5.466 5.802z"/></svg>
+        <span>Message</span>
+        <span class="visually-hidden"> (opens in new tab)</span>
+      </a>
+    @else
+      <a class="mobile-action-item" href="#inquiry">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>Message</span>
+      </a>
+    @endif
+    <a class="mobile-action-item is-primary" href="#inquiry">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4 20-7z"/></svg>
+      <span>Inquire</span>
+    </a>
+  </nav>
 
   @include('partials.review-lightbox')
 
   <dialog class="inquiry-success-dialog" id="inquiry-success-dialog" aria-labelledby="inquiry-modal-title" aria-describedby="inquiry-modal-greeting">
     <div class="inquiry-modal-body">
-      <div class="inquiry-modal-badge" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M20 6 9 17l-5-5"/>
-        </svg>
+      <div class="inquiry-modal-head">
+        <span class="inquiry-modal-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 6 9 17l-5-5"/>
+          </svg>
+        </span>
+        <h3 class="inquiry-modal-title" id="inquiry-modal-title">Inquiry sent</h3>
+        <p class="inquiry-modal-greeting" id="inquiry-modal-greeting">We'll reply by email. Keep this reference to follow up.</p>
       </div>
-      <p class="inquiry-modal-eyebrow">Inquiry Received</p>
-      <h3 class="inquiry-modal-title" id="inquiry-modal-title">Thank you! We’ve got your inquiry.</h3>
-      <p class="inquiry-modal-greeting" id="inquiry-modal-greeting">
-        Welcome to iRepair Service Center! Our technicians are reviewing your device details and will send you a friendly reply by email shortly.
-      </p>
       <div class="inquiry-modal-ref">
         <div>
-          <span class="inquiry-modal-ref-label">Your reference number</span>
+          <span class="inquiry-modal-ref-label">Reference number</span>
           <span class="inquiry-modal-ref-code" id="inquiry-modal-ref-code">—</span>
         </div>
-        <button type="button" class="btn btn-secondary" id="inquiry-modal-copy" style="min-height: 36px; padding: 0.35rem 0.8rem; font-size: 0.82rem;">Copy</button>
+        <button type="button" class="btn btn-secondary inquiry-modal-copy" id="inquiry-modal-copy">Copy</button>
       </div>
       <div class="inquiry-modal-actions">
-        <a class="btn btn-primary" id="inquiry-modal-link" href="{{ route('inquiry.track') }}">Open conversation</a>
         <button class="btn btn-secondary" type="button" id="inquiry-modal-close">Done</button>
+        <a class="btn btn-primary" id="inquiry-modal-link" href="{{ route('inquiry.track') }}">Open conversation</a>
       </div>
     </div>
   </dialog>
@@ -3816,20 +4164,25 @@
     }, { rootMargin: "-40% 0px -55% 0px" });
     $$("main section[id]").forEach((s) => sectionObserver.observe(s));
 
-    // Services: compact 6-item default with "View more services" toggle + tabs + search
+    // Services: compact popular default with "View more services" toggle + tabs + search
     const tabs = $$('[role="tab"]');
     const serviceGroups = $$(".service-group");
     const searchInput = $("#service-filter");
     const emptyNotice = $("#no-service-match");
     const moreWrap = $("#more-services-wrap");
     const moreBtn = $("#toggle-more-services");
+    const tabAll = $("#tab-all");
     let currentCategory = "all";
     let showAllInDefault = false;
 
     function filterServices() {
+      if (!searchInput || !tabAll) return;
       const query = searchInput.value.trim().toLowerCase();
       const panel = $("#services-panel");
-      const expandExtras = showAllInDefault || currentCategory !== "all" || query.length > 0;
+      const popularCount = Number(tabAll.dataset.popularCount || 0);
+      const totalCount = Number(tabAll.dataset.totalCount || 0);
+      const hasPopular = popularCount > 0;
+      const expandExtras = !hasPopular || showAllInDefault || currentCategory !== "all" || query.length > 0;
 
       const updateDOM = () => {
         tabs.forEach((t) => {
@@ -3837,7 +4190,7 @@
           t.setAttribute("aria-selected", selected);
           t.tabIndex = selected ? 0 : -1;
         });
-        panel.setAttribute("aria-labelledby", `tab-${currentCategory}`);
+        panel?.setAttribute("aria-labelledby", `tab-${currentCategory}`);
 
         let visibleTotal = 0;
         serviceGroups.forEach((group) => {
@@ -3855,13 +4208,17 @@
         });
 
         const moreCount = Number(moreBtn?.dataset.moreCount || 0);
-        const popularCount = Number($("#tab-all")?.dataset.popularCount || 0);
-        const totalCount = Number($("#tab-all")?.dataset.totalCount || 0);
-        moreWrap.hidden = currentCategory !== "all" || query.length > 0 || moreCount === 0;
-        moreBtn.setAttribute("aria-expanded", String(showAllInDefault));
-        moreBtn.textContent = showAllInDefault ? "Show fewer services" : `View more services (${moreCount} more)`;
-        $("#tab-all").textContent = showAllInDefault ? `All (${totalCount})` : `Popular (${popularCount})`;
-        emptyNotice.hidden = visibleTotal > 0;
+        if (moreWrap) {
+          moreWrap.hidden = !hasPopular || currentCategory !== "all" || query.length > 0 || moreCount === 0;
+        }
+        if (moreBtn) {
+          moreBtn.setAttribute("aria-expanded", String(showAllInDefault));
+          moreBtn.textContent = showAllInDefault ? "Show fewer services" : `View more services (${moreCount} more)`;
+        }
+        tabAll.textContent = (!hasPopular || showAllInDefault) ? `All (${totalCount})` : `Popular (${popularCount})`;
+        if (emptyNotice) {
+          emptyNotice.hidden = visibleTotal > 0;
+        }
       };
 
       if (document.startViewTransition && !prefersReducedMotion()) {
@@ -3871,7 +4228,7 @@
       }
     }
 
-    moreBtn.addEventListener("click", () => {
+    moreBtn?.addEventListener("click", () => {
       showAllInDefault = !showAllInDefault;
       filterServices();
     });
@@ -3896,28 +4253,45 @@
       });
     });
 
-    searchInput.addEventListener("input", filterServices);
+    searchInput?.addEventListener("input", filterServices);
 
-    const concernInput = $("#concern");
-    concernInput?.addEventListener("input", () => {
-      delete concernInput.dataset.autofilled;
+    const serviceIssueRules = [
+      [/lcd|screen|display|glass|touch/i, "LCD / Screen Problem"],
+      [/charg|port/i, "Charging Port"],
+      [/batter|power/i, "Battery / Power Issue"],
+      [/water|liquid/i, "Water / Liquid Damage"],
+      [/software|boot|firmware|update/i, "Software / Bootloop"],
+      [/board|hardware|short/i, "Board / Hardware Repair"],
+    ];
+
+    $("#issue_category")?.addEventListener("change", (e) => {
+      if (e.target.dataset.autofilling !== "true") delete e.target.dataset.autofilled;
     });
+
+    function fillInquiryIssue(serviceName) {
+      const select = $("#issue_category");
+      if (!select || (select.value !== "" && select.dataset.autofilled !== "true")) return false;
+      const match = serviceIssueRules.find(([pattern]) => pattern.test(serviceName));
+      const category = match ? match[1] : "Other Concern";
+      if (![...select.options].some((option) => option.value === category)) return false;
+      select.value = category;
+      select.dataset.autofilled = "true";
+      select.dataset.autofilling = "true";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      delete select.dataset.autofilling;
+      const otherIssue = $("#other_issue");
+      if (category === "Other Concern" && otherIssue) otherIssue.value = serviceName;
+      return true;
+    }
 
     function selectServiceAndScroll(serviceName) {
       $$(".service-tile").forEach((tile) => {
         tile.setAttribute("aria-pressed", tile.dataset.service === serviceName);
       });
-      if (concernInput) {
-        if (!concernInput.value.trim() || concernInput.dataset.autofilled === "true") {
-          concernInput.value = `Service needed: ${serviceName} — `;
-          concernInput.dataset.autofilled = "true";
-        }
-        concernInput.classList.add("is-highlighted");
-        setTimeout(() => concernInput.classList.remove("is-highlighted"), 1600);
-      }
+      const added = fillInquiryIssue(serviceName);
       $("#inquiry").scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth" });
       setTimeout(() => $("#name").focus({ preventScroll: true }), 420);
-      toast(`Selected service: ${serviceName}`);
+      toast(added ? `Added ${serviceName} to your inquiry.` : "Your inquiry form is below.");
     }
 
     $$("[data-service]").forEach((btn) => {
@@ -3943,7 +4317,15 @@
 
     const updateShopMap = () => {
       if (!shopMapIframe) return;
-      shopMapIframe.src = `https://maps.google.com/maps?q=iRepair+gadgets+service+center&ll=7.2034593,124.2407189&z=${currentMapZoom}&t=${currentMapType}&output=embed`;
+      const baseEmbed = shopMapIframe.dataset.embedUrl || shopMapIframe.src;
+      try {
+        const parsed = new URL(baseEmbed);
+        if (parsed.pathname === "/maps" || parsed.searchParams.has("output")) {
+          parsed.searchParams.set("z", String(currentMapZoom));
+          parsed.searchParams.set("t", currentMapType);
+          shopMapIframe.src = parsed.toString();
+        }
+      } catch {}
     };
 
     $$(".map-view-btn").forEach((btn) => {
@@ -4107,14 +4489,14 @@
       }
       if (firstInvalid) {
         firstInvalid.focus();
-        toast("Please fix the highlighted fields.", "error");
+        toast("Check the highlighted fields.", "error");
         return;
       }
 
       const submitBtn = inquiryForm.querySelector('button[type="submit"]');
       const originalText = submitBtn.textContent;
       submitBtn.disabled = true;
-      submitBtn.textContent = "Submitting...";
+      submitBtn.textContent = "Sending…";
 
       try {
         const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute("content") || "";
@@ -4156,13 +4538,11 @@
           const modalLink = $("#inquiry-modal-link");
 
           if (modalTitle) {
-            modalTitle.textContent = firstName
-              ? `Thank you, ${firstName}! We’ve got your inquiry.`
-              : "Thank you! We’ve got your inquiry.";
+            modalTitle.textContent = firstName ? `Thanks, ${firstName}. Inquiry sent.` : "Inquiry sent.";
           }
           if (modalGreeting) {
             const devicePhrase = deviceLabel ? `your ${deviceLabel}` : "your device";
-            modalGreeting.textContent = `Welcome to iRepair Service Center! Our technicians are already looking into ${devicePhrase} and will send you a friendly reply by email shortly. We’re happy to help get it back in great shape.`;
+            modalGreeting.textContent = `We'll email you about ${devicePhrase}. Keep this reference to follow up.`;
           }
           if (modalRef) modalRef.textContent = data.reference_number || "—";
           if (modalLink) modalLink.href = data.conversation_url || "{{ route('inquiry.track') }}";
@@ -4171,10 +4551,10 @@
           inquiryModal.showModal();
         } else {
           ok.focus();
+          toast(data.message || "Inquiry sent.");
         }
-        toast(data.message || "Inquiry submitted!");
       } catch {
-        toast("Network error while submitting inquiry. Please try again.", "error");
+        toast("Couldn't send. Check your connection and try again.", "error");
         submitBtn.disabled = false;
         submitBtn.textContent = originalText;
       }
@@ -4183,6 +4563,8 @@
     const inquirySuccessDialog = $("#inquiry-success-dialog");
     const inquiryModalClose = $("#inquiry-modal-close");
     const inquiryModalCopy = $("#inquiry-modal-copy");
+
+    const supportsTopLayerExit = () => CSS.supports("transition-behavior", "allow-discrete");
 
     async function closeInquiryDialog() {
       if (!inquirySuccessDialog?.open) return;

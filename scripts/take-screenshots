@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+# Ensure Herd Lite PHP and NVM Node are on PATH if available
+if [ -d "$HOME/.config/herd-lite/bin" ]; then
+  export PATH="$HOME/.config/herd-lite/bin:$PATH"
+fi
+if [ -d "$HOME/.nvm/versions/node" ]; then
+  LATEST_NODE="$(ls -1 "$HOME/.nvm/versions/node" | sort -V | tail -n 1)"
+  if [ -n "$LATEST_NODE" ] && [ -d "$HOME/.nvm/versions/node/$LATEST_NODE/bin" ]; then
+    export PATH="$HOME/.nvm/versions/node/$LATEST_NODE/bin:$PATH"
+  fi
+fi
+
+PORT="${SCREENSHOT_PORT:-8000}"
+HOST="${SCREENSHOT_HOST:-127.0.0.1}"
+SCREENSHOT_DB="$ROOT/database/screenshots.sqlite"
+
+echo "==> Building frontend assets (npm run build)..."
+npm run build
+
+echo "==> Preparing isolated screenshot database ($SCREENSHOT_DB)..."
+php scripts/prepare-screenshot-db.php >/dev/null
+
+echo "==> Starting Laravel server on http://$HOST:$PORT using isolated DB..."
+SERVER_LOG="$(mktemp)"
+# Launch Laravel's built-in PHP router from public/ so DB_DATABASE env var is preserved
+# (php artisan serve strips DB_* variables via ServeCommand::$passthroughVariables)
+(
+  cd "$ROOT/public"
+  exec env DB_CONNECTION=sqlite DB_DATABASE="$SCREENSHOT_DB" MAIL_MAILER=array SESSION_DRIVER=file \
+    php -S "$HOST:$PORT" "$ROOT/vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php"
+) >"$SERVER_LOG" 2>&1 &
+SERVER_PID=$!
+
+cleanup() {
+  if kill -0 "$SERVER_PID" 2>/dev/null; then
+    kill "$SERVER_PID" 2>/dev/null || true
+    wait "$SERVER_PID" 2>/dev/null || true
+  fi
+  rm -f "$SERVER_LOG"
+}
+trap cleanup EXIT
+
+for _ in $(seq 1 40); do
+  if curl -fsS "http://$HOST:$PORT/" >/dev/null 2>&1 || python3 -c "import urllib.request; urllib.request.urlopen('http://$HOST:$PORT/', timeout=1)" >/dev/null 2>&1; then
+    break
+  fi
+  sleep 0.25
+done
+
+echo "==> Capturing screenshots into docs/screenshots/..."
+SCREENSHOT_BASE_URL="http://$HOST:$PORT" \
+  NODE_PATH="$HOME/.cache/repairlink-playwright/node_modules" \
+  node scripts/take-screenshots.mjs
+
+echo "==> Done! Screenshots saved to $ROOT/docs/screenshots/"

@@ -263,108 +263,10 @@ textarea {
     display: none !important;
 }
 
-/* Theme-aware surface and ink bridging for Tailwind utility classes across workspace & portal */
+/* Page ground and default ink for staff and portal pages */
 .theme-aware {
     background-color: var(--surface-app);
     color: var(--ink-primary);
-}
-
-.theme-aware .bg-white {
-    background-color: var(--surface-panel);
-}
-
-.theme-aware .bg-\[\#FBFAF7\],
-.theme-aware .bg-\[\#F7F5F0\],
-.theme-aware .bg-\[\#FDFBF7\] {
-    background-color: var(--surface-subtle);
-}
-
-.theme-aware .bg-\[\#F4F2ED\],
-.theme-aware .bg-\[\#F1EFEA\],
-.theme-aware .bg-\[\#EFECE4\],
-.theme-aware .bg-\[\#E9E5DB\] {
-    background-color: var(--surface-muted-pill);
-}
-
-.theme-aware .text-\[\#15211D\],
-.theme-aware .text-\[\#111111\],
-.theme-aware .text-\[\#111\] {
-    color: var(--ink-primary);
-}
-
-.theme-aware .text-\[\#4F5D56\],
-.theme-aware .text-\[\#525866\] {
-    color: var(--ink-muted);
-}
-
-.theme-aware .text-\[\#8A5200\] {
-    color: var(--link-amber);
-}
-
-.theme-aware .text-\[\#17502F\] {
-    color: var(--status-success-fg);
-}
-
-.theme-aware .text-\[\#9A2A14\],
-.theme-aware .text-\[\#6E1D12\] {
-    color: var(--status-danger-fg);
-}
-
-.theme-aware .text-\[\#6B4A00\] {
-    color: var(--status-warn-fg);
-}
-
-.theme-aware .bg-\[\#DDF0E3\],
-.theme-aware .bg-\[\#F7FBF8\] {
-    background-color: var(--status-success-bg);
-}
-
-.theme-aware .bg-\[\#FFF3DA\],
-.theme-aware .bg-\[\#FFF8E8\],
-.theme-aware .bg-\[\#FBEFD0\],
-.theme-aware .bg-\[\#FFFDF6\] {
-    background-color: var(--status-warn-bg);
-}
-
-.theme-aware .bg-\[\#FCE8E6\],
-.theme-aware .bg-\[\#FDF7F6\],
-.theme-aware .bg-\[\#FDECEC\],
-.theme-aware .bg-\[\#F7D9D3\] {
-    background-color: var(--status-danger-bg);
-}
-
-.theme-aware .border-\[\#E3DFD5\],
-.theme-aware .border-\[\#EEEBE3\],
-.theme-aware .border-\[\#E6EAE4\],
-.theme-aware .border-\[\#D8DDD6\],
-.theme-aware .border-\[\#EAE6DC\] {
-    border-color: var(--border-panel);
-}
-
-.theme-aware .border-\[\#B7C0B9\],
-.theme-aware .border-\[\#98A59D\] {
-    border-color: var(--border-control);
-}
-
-.theme-aware .divide-\[\#E6EAE4\] > :not(:last-child) {
-    border-color: var(--border-row);
-}
-
-/* Preserve high-contrast dark cards with explicit white text while allowing explicit amber accents */
-.theme-aware .bg-\[\#111\],
-.theme-aware .bg-\[\#111111\] {
-    background-color: #111111;
-    color: #FFFFFF;
-}
-
-.theme-aware .bg-\[\#111\].text-\[\#F5A623\],
-.theme-aware .bg-\[\#111111\].text-\[\#F5A623\] {
-    color: var(--accent-amber);
-}
-
-.theme-aware .bg-\[\#111\] .text-white,
-.theme-aware .bg-\[\#111111\] .text-white {
-    color: #FFFFFF;
 }
 
 /* Minimalist accessible portal tab bar: shape + border underline (WCAG 1.4.1 & forced-colors safe) */
@@ -654,6 +556,14 @@ textarea {
     background: var(--surface-subtle);
 }
 
+/* Compact button (shadcn size="sm"); same height as .sb. */
+.btn.btn-sm {
+    height: 2rem;
+    padding: 0 10px;
+    gap: 6px;
+    font-size: 12.5px;
+}
+
 .sb {
     display: inline-flex;
     align-items: center;
@@ -803,6 +713,65 @@ search > form > a {
     font-weight: 600;
     font-size: 13px;
     color: var(--ink-primary);
+}
+
+.fld-hint,
+.fld-error {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.4;
+}
+
+.fld-hint {
+    color: var(--ink-muted);
+}
+
+.fld-error {
+    font-weight: 600;
+    color: var(--status-danger-fg);
+}
+
+/* Page heading (x-page-header); layered so page utilities (e.g. a phone grid) can override it. */
+@layer components {
+    .page-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 12px 16px;
+    }
+
+    .page-title-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .page-title {
+        font-size: 28px;
+        line-height: 1.12;
+        color: var(--ink-primary);
+    }
+
+    @media (min-width: 640px) {
+        .page-title {
+            font-size: 32px;
+        }
+    }
+
+    .page-description {
+        margin: 4px 0 0;
+        font-size: 13px;
+        color: var(--ink-muted);
+    }
+
+    .page-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+    }
 }
 
 .tab-pill {
@@ -1760,7 +1729,6 @@ html:not([data-skeleton-variant]) .sk-variant-table {
     background: var(--sidebar-active-bg);
     color: var(--sidebar-active-ink);
     font-weight: 600;
-    box-shadow: inset 3px 0 0 var(--accent-amber);
 }
 
 .bd {
@@ -2486,6 +2454,114 @@ a.notif-item:focus-visible {
     color: var(--ink-muted);
 }
 
+/* Printable shelf label: always black on white so the preview matches paper and scans in any theme. */
+.barcode-label {
+    border: 1px dashed #98A59D;
+    background: #FFFFFF;
+    color: #111111;
+}
+
+.barcode-label .barcode-label-muted {
+    color: #4F5D56;
+}
+
+/* QR codes and other scannable marks keep black on white in every theme. */
+.scan-surface {
+    background: #FFFFFF;
+    color: #111111;
+}
+
+/* Paginator (shadcn Pagination) for every ->links() call */
+.pager {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+}
+
+.pager-summary {
+    margin: 0;
+    font-size: 13px;
+    color: var(--ink-muted);
+}
+
+.pager-summary strong {
+    font-weight: 600;
+    color: var(--ink-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+.pager-list {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pager-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 2.25rem;
+    height: 2.25rem;
+    padding: 0 8px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    font: 600 13px var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-primary);
+    text-decoration: none;
+}
+
+a.pager-link:hover {
+    background: var(--surface-subtle);
+    border-color: var(--border-panel);
+}
+
+.pager-link.is-active {
+    border-color: var(--border-control);
+    background: var(--surface-panel);
+}
+
+.pager-link[aria-disabled="true"] {
+    color: var(--ink-muted);
+    opacity: 0.55;
+}
+
+.pager-ellipsis {
+    display: inline-flex;
+    width: 2.25rem;
+    justify-content: center;
+    color: var(--ink-muted);
+}
+
+.pager-position {
+    display: none;
+    padding: 0 6px;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-muted);
+}
+
+@media (max-width: 639px) {
+    .pager {
+        justify-content: center;
+    }
+
+    .pager-summary,
+    .pager-page {
+        display: none;
+    }
+
+    .pager-position {
+        display: block;
+    }
+}
+
 /* Reusable empty state (shadcn "Empty" pattern) */
 .empty-state {
     display: flex;
@@ -2593,6 +2669,40 @@ a.notif-item:focus-visible {
 .shop-dialog :is(h2, h3).hd {
     font-size: 1.25rem;
     line-height: 1.25;
+}
+
+/* Dialog anatomy (x-dialog): header with title and close, body, right-aligned footer. */
+.dialog-header {
+    padding: 20px 56px 0 24px;
+}
+
+.dialog-title {
+    margin: 0;
+    color: var(--ink-primary);
+}
+
+.dialog-description {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--ink-muted);
+}
+
+.dialog-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+}
+
+.dialog-body {
+    padding: 16px 24px 24px;
+}
+
+.dialog-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 10px;
+    padding-top: 8px;
 }
 
 .crumbs a {
@@ -3029,4 +3139,275 @@ a.notif-item:focus-visible {
     .dash-split {
         grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
     }
+}
+
+/* ------------------------------------------------------------------
+   Design-system components added with the Blade rollout
+   ------------------------------------------------------------------ */
+
+/* One accent for native checkboxes and radios unless a page sets its own. */
+@layer base {
+    input:is([type="checkbox"], [type="radio"]) {
+        accent-color: var(--accent-amber-deep);
+    }
+}
+
+/* Destructive secondary button (x-button variant="danger-outline"). */
+.btn-q.btn-q-danger {
+    color: var(--status-danger-fg);
+}
+
+.btn-q.btn-q-danger:hover {
+    background: var(--status-danger-bg);
+    border-color: color-mix(in srgb, var(--status-danger-fg) 35%, transparent);
+}
+
+/* Row title that opens the record's dialog (Parts, Users). */
+.row-title-button {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-weight: 600;
+    color: var(--ink-primary);
+    text-align: left;
+    cursor: pointer;
+    text-underline-offset: 2px;
+}
+
+.row-title-button:hover,
+.row-title-button:focus-visible {
+    text-decoration: underline;
+}
+
+/* Inline message (x-alert, shadcn Alert). */
+.alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--border-panel);
+    border-radius: 8px;
+    background: var(--surface-subtle);
+    color: var(--ink-primary);
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.alert-icon {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+    color: var(--ink-muted);
+}
+
+.alert-title {
+    margin: 0 0 2px;
+    font-weight: 600;
+}
+
+.alert-text {
+    color: var(--ink-muted);
+}
+
+.alert--danger {
+    border-color: color-mix(in srgb, var(--status-danger-fg) 35%, transparent);
+    background: var(--status-danger-bg);
+}
+
+.alert--danger :is(.alert-icon, .alert-title, .alert-text) {
+    color: var(--status-danger-fg);
+}
+
+.alert--success {
+    border-color: color-mix(in srgb, var(--status-success-fg) 30%, transparent);
+    background: var(--status-success-bg);
+}
+
+.alert--success :is(.alert-icon, .alert-title, .alert-text) {
+    color: var(--status-success-fg);
+}
+
+.alert--warn {
+    border-color: color-mix(in srgb, var(--accent-amber-deep) 35%, transparent);
+    background: var(--status-warn-bg);
+}
+
+.alert--warn :is(.alert-icon, .alert-title, .alert-text) {
+    color: var(--status-warn-fg);
+}
+
+/* Pick-one radios (x-choice-group) on the segmented control. */
+.choice-field {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.choice-legend {
+    float: left;
+    width: 100%;
+    margin-bottom: 6px;
+    padding: 0;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--ink-primary);
+}
+
+.choice-legend + * {
+    clear: both;
+}
+
+.seg-group--field {
+    align-self: flex-start;
+    max-width: 100%;
+}
+
+.seg-group--field .seg-item {
+    display: inline-flex;
+    align-items: center;
+    height: 2.25rem;
+    padding: 0 14px;
+    font-size: 13px;
+}
+
+.seg-item:has(input:checked) {
+    background: var(--surface-selected);
+    color: var(--link-amber);
+    font-weight: 600;
+}
+
+.seg-item:has(input:focus-visible) {
+    outline: 2px solid var(--accent-amber-deep);
+    outline-offset: -2px;
+}
+
+/* On/off switch for a submit button with aria-pressed (shadcn Switch). */
+.switch-button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.25rem;
+    padding: 0 4px;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+}
+
+.switch-track {
+    position: relative;
+    display: inline-block;
+    width: 2.25rem;
+    height: 1.25rem;
+    border: 1px solid var(--border-control);
+    border-radius: 9999px;
+    background: var(--surface-muted-pill);
+    transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.switch-track::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 0.875rem;
+    height: 0.875rem;
+    border-radius: 9999px;
+    background: var(--ink-muted);
+    transition: transform 120ms ease, background-color 120ms ease;
+}
+
+.switch-button[aria-pressed="true"] .switch-track {
+    border-color: var(--status-success-fg);
+    background: var(--status-success-fg);
+}
+
+.switch-button[aria-pressed="true"] .switch-track::after {
+    transform: translateX(1rem);
+    background: #FFFFFF;
+}
+
+.switch-button:focus-visible .switch-track {
+    outline: 2px solid var(--accent-amber-deep);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .switch-track,
+    .switch-track::after {
+        transition: none;
+    }
+}
+
+/* Staff sign-in, forgot and reset password pages: shared controls (page layout stays in each view). */
+.brand-mark img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    transform: scale(1.06);
+}
+.auth-input {
+    width: 100%;
+    height: 46px;
+    padding: 0 14px;
+    font: inherit;
+    font-size: max(1rem, 15px);
+    background: var(--auth-input-bg);
+    color: var(--auth-text);
+    border: 1px solid var(--auth-input-border);
+    border-radius: 10px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.auth-input--icon { padding-left: 42px; }
+.auth-input::placeholder { color: var(--auth-placeholder); }
+.auth-input:focus {
+    border-color: var(--auth-accent-hover);
+    box-shadow: 0 0 0 3px var(--auth-ring);
+    outline: none;
+}
+.auth-input[aria-invalid="true"] { border-color: var(--auth-field-error); }
+.auth-btn {
+    width: 100%;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: var(--auth-accent);
+    color: #111;
+    border: 0;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.auth-btn:hover { background: var(--auth-accent-hover); }
+.auth-btn:disabled { opacity: 0.75; cursor: default; }
+.auth-alert {
+    padding: 10px 12px;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--auth-error);
+    background: var(--auth-error-bg);
+    border: 1px solid var(--auth-error-border);
+    border-radius: 8px;
+}
+.spinner {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid rgba(17, 17, 17, 0.3);
+    border-top-color: #111;
+    animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+    .spinner { animation: none; }
+    .auth-body { transition: none; }
 }

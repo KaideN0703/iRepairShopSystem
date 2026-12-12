@@ -17,6 +17,7 @@ use App\Services\AuditService;
 use App\Services\BackupService;
 use App\Services\EmailService;
 use App\Services\ReportAnalyticsService;
+use App\Support\BusinessHours;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -627,6 +628,8 @@ class AdminController extends Controller
         return view('staff.settings', [
             'settings' => ShopSetting::allKeyed(),
             'shopAddresses' => ShopSetting::shopAddressesList(),
+            'businessHoursSchedule' => ShopSetting::businessHoursSchedule(),
+            'businessHoursDays' => BusinessHours::DAYS,
         ]);
     }
 
@@ -636,10 +639,79 @@ class AdminController extends Controller
 
         $validated = $request->validate([
             'shop_name' => ['required', 'string', 'max:255'],
+            'shop_tagline' => ['nullable', 'string', 'max:255'],
             'branch_name' => ['nullable', 'string', 'max:255'],
+            'shop_address' => ['nullable', 'string', 'max:500'],
             'shop_addresses' => ['nullable', 'array'],
             'shop_addresses.*' => ['nullable', 'string', 'max:500'],
+            'shop_landmark' => ['nullable', 'string', 'max:255'],
             'contact_number' => ['nullable', 'string', 'max:100'],
+            'shop_phone_1' => ['nullable', 'string', 'max:50'],
+            'shop_phone_2' => ['nullable', 'string', 'max:50'],
+            'shop_email' => ['nullable', 'email', 'max:255'],
+            'business_hours' => ['nullable', 'string', 'max:255'],
+            'business_hours_schedule' => [
+                'nullable',
+                'array',
+                static function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (! is_array($value)) {
+                        return;
+                    }
+                    foreach (BusinessHours::DAYS as $dayKey => $dayMeta) {
+                        $entry = $value[$dayKey] ?? null;
+                        if (! is_array($entry)) {
+                            continue;
+                        }
+                        $closed = filter_var($entry['closed'] ?? false, FILTER_VALIDATE_BOOLEAN);
+                        if ($closed) {
+                            continue;
+                        }
+                        $openRaw = trim((string) ($entry['open'] ?? ''));
+                        $closeRaw = trim((string) ($entry['close'] ?? ''));
+                        if ($openRaw === '' && $closeRaw === '') {
+                            continue;
+                        }
+                        $openMin = BusinessHours::toMinutes($openRaw);
+                        $closeMin = BusinessHours::toMinutes($closeRaw);
+                        if ($openMin === null || $closeMin === null) {
+                            $fail("{$dayMeta['full']}: enter both valid opening and closing times (or mark as Closed).");
+
+                            return;
+                        }
+                        if ($closeMin <= $openMin) {
+                            $fail("{$dayMeta['full']}: closing time must be later than opening time.");
+
+                            return;
+                        }
+                    }
+                },
+            ],
+            'warranty_text' => ['nullable', 'string', 'max:150'],
+            'payment_methods_text' => ['nullable', 'string', 'max:255'],
+            'maps_embed_url' => [
+                'nullable',
+                'string',
+                'max:1000',
+                static function (string $attribute, mixed $value, \Closure $fail): void {
+                    $trimmed = trim((string) $value);
+                    if ($trimmed !== '' && ! ShopSetting::isSafeMapsEmbedUrl($trimmed)) {
+                        $fail('The Google Maps embed URL must be a valid https://maps.google.com or https://www.google.com link.');
+                    }
+                },
+            ],
+            'maps_directions_url' => ['nullable', 'url:http,https', 'max:500'],
+            'facebook_page_url' => ['nullable', 'url:http,https', 'max:500'],
+            'messenger_url' => [
+                'nullable',
+                'string',
+                'max:500',
+                static function (string $attribute, mixed $value, \Closure $fail): void {
+                    $trimmed = trim((string) $value);
+                    if ($trimmed !== '' && ! ShopSetting::isValidMessengerUrl($trimmed)) {
+                        $fail('The Messenger link must be a valid URL starting with https://m.me/.');
+                    }
+                },
+            ],
             'notify_in_system' => ['nullable', 'boolean'],
             'notification_channel' => ['required', 'in:Email,None'],
             'warranty_days' => ['required', 'integer', 'min:1', 'max:730'],
@@ -664,9 +736,49 @@ class AdminController extends Controller
             )));
             if ($cleanedAddresses !== []) {
                 ShopSetting::setValue('shop_addresses', json_encode($cleanedAddresses) ?: '[]');
+                ShopSetting::setValue('shop_address', $cleanedAddresses[0]);
+            }
+        } elseif (array_key_exists('shop_address', $validated)) {
+            $trimmedAddress = trim((string) ($validated['shop_address'] ?? ''));
+            ShopSetting::setValue('shop_address', $trimmedAddress);
+            if ($trimmedAddress !== '') {
+                $existingAddresses = ShopSetting::shopAddressesList();
+                $existingAddresses[0] = $trimmedAddress;
+                ShopSetting::setValue('shop_addresses', json_encode(array_values($existingAddresses)) ?: '[]');
             }
         }
         ShopSetting::setValue('contact_number', trim((string) ($validated['contact_number'] ?? '')));
+
+        foreach ([
+            'shop_tagline',
+            'shop_landmark',
+            'shop_phone_1',
+            'shop_phone_2',
+            'shop_email',
+            'warranty_text',
+            'payment_methods_text',
+            'maps_embed_url',
+            'maps_directions_url',
+            'facebook_page_url',
+            'messenger_url',
+        ] as $shopInfoKey) {
+            if (array_key_exists($shopInfoKey, $validated)) {
+                ShopSetting::setValue($shopInfoKey, trim((string) ($validated[$shopInfoKey] ?? '')));
+            }
+        }
+
+        if ($request->has('business_hours_schedule')) {
+            $normalizedHours = BusinessHours::normalize($validated['business_hours_schedule'] ?? []);
+            if (BusinessHours::hasHours($normalizedHours)) {
+                ShopSetting::setValue('business_hours_schedule', json_encode($normalizedHours) ?: '');
+                ShopSetting::setValue('business_hours', BusinessHours::formatSummary($normalizedHours));
+            } else {
+                ShopSetting::setValue('business_hours_schedule', '');
+                ShopSetting::setValue('business_hours', '');
+            }
+        } elseif (array_key_exists('business_hours', $validated)) {
+            ShopSetting::setValue('business_hours', trim((string) ($validated['business_hours'] ?? '')));
+        }
         ShopSetting::setValue('notify_in_system', $request->boolean('notify_in_system') ? '1' : '0');
         ShopSetting::setValue('notification_channel', $validated['notification_channel']);
         ShopSetting::setValue('warranty_days', (string) $validated['warranty_days']);
@@ -701,7 +813,6 @@ class AdminController extends Controller
         abort_unless($request->user()->hasModuleAccess('Settings'), 403);
 
         $validated = $request->validate([
-            'test_email' => ['required', 'email'],
             'mail_mailer' => ['nullable', 'in:smtp,log,sendmail'],
             'mail_from_address' => ['nullable', 'email', 'max:255'],
             'mail_from_name' => ['nullable', 'string', 'max:255'],
@@ -710,9 +821,6 @@ class AdminController extends Controller
             'mail_encryption' => ['nullable', 'in:tls,ssl,none'],
             'mail_username' => ['nullable', 'string', 'max:255'],
             'mail_password' => ['nullable', 'string', 'max:255'],
-        ], [
-            'test_email.required' => 'Enter a recipient email address to send a test message.',
-            'test_email.email' => 'Enter a valid email address.',
         ]);
 
         if ($request->filled('mail_mailer')) {
@@ -740,7 +848,8 @@ class AdminController extends Controller
             ShopSetting::setValue('mail_password', (string) $validated['mail_password']);
         }
 
-        $result = $this->emailService->sendTestEmail($validated['test_email'], $request->user());
+        $actor = $request->user();
+        $result = $this->emailService->sendTestEmail($actor->email, $actor);
 
         if ($result['success']) {
             return redirect()
@@ -794,6 +903,18 @@ class AdminController extends Controller
             'category' => ['required', 'string', Rule::in(Service::CATEGORIES)],
             'description' => ['nullable', 'string', 'max:500'],
             'estimated_price' => ['nullable', 'numeric', 'min:0'],
+            'price_max' => [
+                'nullable',
+                'numeric',
+                'min:0',
+                static function (string $attribute, mixed $value, \Closure $fail) use ($request): void {
+                    $min = $request->input('estimated_price');
+                    if ($value !== null && $value !== '' && $min !== null && $min !== '' && is_numeric($min) && is_numeric($value) && (float) $value < (float) $min) {
+                        $fail('Maximum price must be greater than or equal to the starting price.');
+                    }
+                },
+            ],
+            'turnaround_text' => ['nullable', 'string', 'max:50'],
             'is_popular' => ['nullable', 'boolean'],
             'is_active' => ['nullable', 'boolean'],
         ]);
@@ -804,9 +925,13 @@ class AdminController extends Controller
             'name' => trim($validated['name']),
             'category' => $validated['category'],
             'description' => trim((string) ($validated['description'] ?? '')) ?: null,
-            'estimated_price' => $validated['estimated_price'] !== null && $validated['estimated_price'] !== ''
+            'estimated_price' => ($validated['estimated_price'] ?? null) !== null && ($validated['estimated_price'] ?? '') !== ''
                 ? (float) $validated['estimated_price']
                 : null,
+            'price_max' => ($validated['price_max'] ?? null) !== null && ($validated['price_max'] ?? '') !== ''
+                ? (float) $validated['price_max']
+                : null,
+            'turnaround_text' => trim((string) ($validated['turnaround_text'] ?? '')) ?: null,
             'is_popular' => $request->boolean('is_popular'),
             'is_active' => $request->has('is_active') ? $request->boolean('is_active') : true,
             'sort_order' => $maxOrder + 1,
@@ -828,6 +953,18 @@ class AdminController extends Controller
             'category' => ['required', 'string', Rule::in(Service::CATEGORIES)],
             'description' => ['nullable', 'string', 'max:500'],
             'estimated_price' => ['nullable', 'numeric', 'min:0'],
+            'price_max' => [
+                'nullable',
+                'numeric',
+                'min:0',
+                static function (string $attribute, mixed $value, \Closure $fail) use ($request): void {
+                    $min = $request->input('estimated_price');
+                    if ($value !== null && $value !== '' && $min !== null && $min !== '' && is_numeric($min) && is_numeric($value) && (float) $value < (float) $min) {
+                        $fail('Maximum price must be greater than or equal to the starting price.');
+                    }
+                },
+            ],
+            'turnaround_text' => ['nullable', 'string', 'max:50'],
             'is_popular' => ['nullable', 'boolean'],
             'is_active' => ['nullable', 'boolean'],
         ]);
@@ -836,9 +973,13 @@ class AdminController extends Controller
             'name' => trim($validated['name']),
             'category' => $validated['category'],
             'description' => trim((string) ($validated['description'] ?? '')) ?: null,
-            'estimated_price' => $validated['estimated_price'] !== null && $validated['estimated_price'] !== ''
+            'estimated_price' => ($validated['estimated_price'] ?? null) !== null && ($validated['estimated_price'] ?? '') !== ''
                 ? (float) $validated['estimated_price']
                 : null,
+            'price_max' => ($validated['price_max'] ?? null) !== null && ($validated['price_max'] ?? '') !== ''
+                ? (float) $validated['price_max']
+                : null,
+            'turnaround_text' => trim((string) ($validated['turnaround_text'] ?? '')) ?: null,
             'is_popular' => $request->boolean('is_popular'),
             'is_active' => $request->boolean('is_active'),
         ]);

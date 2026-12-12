@@ -453,7 +453,6 @@ class RepairShopWorkflowTest extends TestCase
 
         // 2. Dispatch a test email with inline SMTP host normalization (e.g. smt@gmail.com -> smtp.gmail.com)
         $testResponse = $this->actingAs($admin)->post(route('settings.test-email'), [
-            'test_email' => 'tech-lead@irepair.com',
             'mail_host' => 'smt@gmail.com',
             'mail_port' => '587',
             'mail_encryption' => 'tls',
@@ -463,13 +462,13 @@ class RepairShopWorkflowTest extends TestCase
         $testResponse->assertSessionHas('status_message');
         $this->assertSame('smtp.gmail.com', ShopSetting::getValue('mail_host'));
 
-        Mail::assertSent(TestEmailMail::class, static function (TestEmailMail $mail): bool {
-            return $mail->hasTo('tech-lead@irepair.com');
+        Mail::assertSent(TestEmailMail::class, static function (TestEmailMail $mail) use ($admin): bool {
+            return $mail->hasTo($admin->email);
         });
 
         $this->assertTrue(
             AuditLog::query()
-                ->where('action_text', 'like', '%sent a test email to tech-lead@irepair.com%')
+                ->where('action_text', 'like', "%sent a test email to {$admin->email}%")
                 ->exists()
         );
     }
@@ -589,11 +588,13 @@ class RepairShopWorkflowTest extends TestCase
         $receiptMail->assertDontSeeInText('Main branch');
 
         $testMail = new TestEmailMail('Lea Ramos', 'iRepair Gadget Service Center', 'smtp', 'smtp.gmail.com');
-        $testMail->assertSeeInHtml('smtp.gmail.com');
+        $testMail->assertSeeInHtml('Gmail (SMTP)');
+        $testMail->assertDontSeeInHtml('smtp.gmail.com');
         $testMail->assertSeeInHtml('Lea Ramos');
         $testMail->assertDontSeeInHtml('#F4F2ED', false);
         $testMail->assertDontSeeInHtml('Main branch');
-        $testMail->assertSeeInText('smtp.gmail.com');
+        $testMail->assertSeeInText('Gmail (SMTP)');
+        $testMail->assertDontSeeInText('smtp.gmail.com');
         $testMail->assertDontSeeInText('Main branch');
 
         $lowStockMail = new LowStockAlertMail($part, 'iRepair Gadget Service Center');

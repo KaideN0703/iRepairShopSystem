@@ -202,7 +202,7 @@
                                     } elseif ($tn->repairTicket && $navUser->can('view', $tn->repairTicket)) {
                                         $tnUrl = route('repairs.show', $tn->repairTicket);
                                     } elseif ($tn->type === 'Low inventory alert' && $navUser->hasModuleAccess('Parts inventory')) {
-                                        $tnUrl = route('parts.index', ['status' => 'low']);
+                                        $tnUrl = route('parts.index', ['status' => 'reorder']);
                                     } elseif (in_array($tn->type, ['Customer Inquiry', 'Inquiry Reply'], true) && $navUser->hasModuleAccess('Inquiries')) {
                                         $tnUrl = route('inquiries.index');
                                     } elseif (str_starts_with($tn->type, 'Warranty') && $navUser->hasModuleAccess('Warranty')) {

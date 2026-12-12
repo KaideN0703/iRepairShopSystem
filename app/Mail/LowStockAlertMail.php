@@ -16,7 +16,7 @@ class LowStockAlertMail extends Mailable
 
     public function __construct(
         public Part $part,
-        public string $shopName = 'iRepair Service Center',
+        public string $shopName = 'iRepair Gadget Service Center',
     ) {}
 
     public function envelope(): Envelope

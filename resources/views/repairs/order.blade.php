@@ -110,7 +110,7 @@
                                     <span class="font-semibold text-[var(--ink-primary)]">Invoice ₱{{ number_format((float) $job->invoice->total_due, 2) }}</span>
                                 @endif
                                 @if($job->invoice?->isPaid())
-                                    <span class="text-[#17502F] font-semibold">Paid ({{ $job->invoice->payment_method }})</span>
+                                    <span class="text-[var(--status-success-fg)] font-semibold">Paid ({{ $job->invoice->payment_method }})</span>
                                 @endif
                             </div>
                         @endif
@@ -118,19 +118,19 @@
                     <div class="flex items-center gap-2 shrink-0 flex-wrap">
                         <span class="{{ $job->chipClass() }}">{{ $jobLabel }}</span>
                         @if($job->invoice && $job->invoice->isPaid() && $user->can('view', $job->invoice))
-                            <a class="btn btn-q h-8 min-h-[32px] px-3 text-xs no-underline" href="{{ route('invoices.show', $job->invoice) }}">Receipt</a>
+                            <x-button size="sm" :href="route('invoices.show', $job->invoice)">Receipt</x-button>
                             @if($canProcess && $order->customer->email)
                                 <form action="{{ route('invoices.email-receipt', $job->invoice) }}" method="POST" class="m-0">
                                     @csrf
-                                    <button type="submit" class="btn btn-q h-8 min-h-[32px] px-3 text-xs">Email receipt</button>
+                                    <x-button size="sm" type="submit">Email receipt</x-button>
                                 </form>
                             @endif
                         @endif
                         @can('view', $job)
-                            <a class="btn btn-q h-8 min-h-[32px] px-3 text-xs no-underline" href="{{ route('repairs.show', $job) }}">Open workspace</a>
+                            <x-button size="sm" :href="route('repairs.show', $job)">Open workspace</x-button>
                         @else
                             @if($job->invoice && ! $job->invoice->isPaid() && $user->can('view', $job->invoice))
-                                <a class="btn btn-q h-8 min-h-[32px] px-3 text-xs no-underline" href="{{ route('invoices.show', $job->invoice) }}">View invoice</a>
+                                <x-button size="sm" :href="route('invoices.show', $job->invoice)">View invoice</x-button>
                             @endif
                         @endcan
                     </div>
@@ -201,7 +201,7 @@
                         </fieldset>
                         <div class="rounded-md bg-[#111] text-white px-3.5 py-2.5 flex items-baseline justify-between gap-3">
                             <span class="text-xs font-semibold">Selected total</span>
-                            <output aria-live="polite" class="hd text-xl text-[#F5A623] tabular-nums" x-text="fmt(totalPesos)">₱{{ number_format($initialPayCents / 100, 2) }}</output>
+                            <output aria-live="polite" class="hd text-xl text-[var(--accent-amber)] tabular-nums" x-text="fmt(totalPesos)">₱{{ number_format($initialPayCents / 100, 2) }}</output>
                         </div>
                         <div class="fld">
                             <label for="order-method">Payment method</label>

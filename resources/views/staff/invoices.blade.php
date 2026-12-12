@@ -15,30 +15,25 @@
 @endphp
 
 <main class="flex-1 min-w-0 px-4 sm:px-7 pt-6 pb-10 flex flex-col gap-5">
-    <header class="flex flex-wrap gap-4 items-start justify-between">
-        <div>
-            @if($user->isManager())
-                <div class="mb-1"><span class="chip dg">Read-only monitoring</span></div>
-            @endif
-            <h1 class="hd text-[28px] sm:text-[32px] leading-[1.12]">
-                {{ $user->isCashier() ? ($historyToday ? 'Today’s transactions' : ($tab === 'history' ? 'Transactions & receipts' : 'Pickup & payments')) : 'Transactions & invoices' }}
-            </h1>
-        </div>
-        <div class="flex gap-2.5 flex-wrap items-center no-print">
+    <x-page-header :title="$user->isCashier() ? ($historyToday ? 'Today’s transactions' : ($tab === 'history' ? 'Transactions & receipts' : 'Pickup & payments')) : 'Transactions & invoices'">
+        @if($user->isManager())
+            <x-slot:meta><span class="chip dg">Read-only monitoring</span></x-slot:meta>
+        @endif
+        <x-slot:actions>
             <search>
                 <form action="{{ route('invoices.index') }}" method="GET" class="flex gap-2 flex-wrap items-center">
                     <input type="hidden" name="tab" value="{{ $tab }}">
                     @if($historyToday) <input type="hidden" name="when" value="today"> @endif
                     <label for="invoices-search" class="visually-hidden">Search payment queue or invoices</label>
                     <input id="invoices-search" class="input-box w-full sm:w-64" type="search" name="q" placeholder="Ref #, invoice, customer, device" value="{{ $search }}">
-                    <button type="submit" class="btn btn-q">Search</button>
+                    <x-button type="submit">Search</x-button>
                     @if($search !== '')
-                        <a href="{{ route('invoices.index', ['tab' => $tab]) }}" class="btn btn-q">Clear</a>
+                        <x-button :href="route('invoices.index', ['tab' => $tab])">Clear</x-button>
                     @endif
                 </form>
             </search>
-        </div>
-    </header>
+        </x-slot:actions>
+    </x-page-header>
 
     @if($pickupOrders?->isNotEmpty())
         <section class="panel p-4 sm:p-5" aria-labelledby="counter-orders">
@@ -151,9 +146,9 @@
                                 @if($tab === 'history')
                                     <a href="{{ route('invoices.show', $inv) }}" class="sb">Payment receipt</a>
                                 @elseif($canCollect)
-                                    <a href="{{ $inv->counterActionUrl() }}" class="btn btn-p h-9 px-3 text-xs">Collect payment</a>
+                                    <x-button variant="primary" size="sm" :href="$inv->counterActionUrl()">Collect payment</x-button>
                                 @elseif($canRelease)
-                                    <a href="{{ $inv->counterActionUrl() }}" class="btn btn-q h-9 px-3 text-xs border-[#2E7D4F] text-[#17502F]">Release device</a>
+                                    <x-button size="sm" :href="$inv->counterActionUrl()">Release device</x-button>
                                 @elseif($inv->isPaid())
                                     <a href="{{ route('invoices.show', $inv) }}" class="sb">View receipt</a>
                                 @else

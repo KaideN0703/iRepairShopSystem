@@ -34,7 +34,6 @@
              history.replaceState(history.state, '', url);
          },
          draft: '',
-         attachPreview: '',
          lightbox: null,
          confirmDecision: null,
          decisionSubmitting: false,
@@ -54,16 +53,6 @@
              3: '3 stars — Neutral',
              4: '4 stars — Satisfied',
              5: '5 stars — Very Satisfied'
-         },
-         handleAttachment(e) {
-             const file = e.target.files && e.target.files[0];
-             if (!file) {
-                 this.attachPreview = '';
-                 return;
-             }
-             const reader = new FileReader();
-             reader.onload = (ev) => { this.attachPreview = ev.target.result; };
-             reader.readAsDataURL(file);
          },
          setReviewRating(val, focusBtn = false) {
              const next = Math.max(1, Math.min(5, val));
@@ -650,24 +639,33 @@
                         <p class="hint text-sm mt-1 mb-0">Staff reply here, and we also email you when updates arrive.</p>
                     </div>
 
-                    <div class="flex flex-col gap-3 max-h-[360px] overflow-y-auto py-1 px-0.5" role="log" aria-live="polite" tabindex="0">
+                    <div class="rounded-xl border border-[var(--border-row)] bg-[var(--surface-subtle)] p-4 flex flex-col gap-3.5 max-h-[380px] overflow-y-auto"
+                         role="log"
+                         aria-live="polite"
+                         tabindex="0"
+                         x-init="
+                             const scrollBottom = () => $nextTick(() => { $el.scrollTop = $el.scrollHeight; });
+                             scrollBottom();
+                             $watch('activeTab', (val) => { if (val === 'messages') scrollBottom(); });
+                         ">
                         @forelse($ticket->messages as $msg)
                             @php $isCustomer = $msg->sender_type === 'customer'; @endphp
-                            <div class="flex flex-col gap-1 max-w-[88%] {{ $isCustomer ? 'self-end items-end' : 'self-start items-start' }}">
-                                <div class="flex items-center gap-2 hint text-xs">
-                                    <span class="font-medium">{{ $isCustomer ? 'You' : $msg->sender_name }}</span>
+                            <div class="flex flex-col gap-1 max-w-[min(85%,34rem)] {{ $isCustomer ? 'self-end items-end' : 'self-start items-start' }}">
+                                <div class="flex items-center gap-1.5 px-1 hint text-xs">
+                                    <span class="font-medium text-[var(--ink-muted)]">{{ $isCustomer ? 'You' : $msg->sender_name }}</span>
+                                    <span aria-hidden="true">&middot;</span>
                                     <span class="tabular-nums">{{ $msg->created_at?->format('M j, g:i a') }}</span>
                                 </div>
-                                <div class="px-4 py-2.5 rounded-xl text-sm leading-relaxed whitespace-pre-wrap {{ $isCustomer ? 'bg-[var(--status-warn-bg)] text-[var(--ink-primary)] border border-[var(--accent-amber)]/30 rounded-br-sm' : 'bg-[#111] text-white border border-[#353028] rounded-bl-sm' }}">
+                                <div class="px-3.5 py-2.5 rounded-2xl text-sm leading-relaxed {{ $isCustomer ? 'bg-[var(--status-warn-bg)] text-[var(--ink-primary)] border border-[var(--accent-amber)]/35 rounded-br-sm' : 'bg-[#15211D] text-white border border-[var(--border-panel)] rounded-bl-sm' }}">
                                     @if($msg->rating)
-                                        <div class="flex items-center gap-0.5 mb-1 text-[var(--link-amber)]" aria-label="Rated {{ $msg->rating }} out of 5 stars">
+                                        <div class="flex items-center gap-0.5 mb-1.5 text-[var(--link-amber)]" aria-label="Rated {{ $msg->rating }} out of 5 stars">
                                             @for($star = 1; $star <= 5; $star++)
                                                 <span class="text-sm leading-none" aria-hidden="true">{{ $star <= $msg->rating ? '★' : '☆' }}</span>
                                             @endfor
                                             <span class="ml-1.5 text-[11px] font-bold tabular-nums">{{ $msg->rating }}/5</span>
                                         </div>
                                     @endif
-                                    <div>{{ $msg->body }}</div>
+                                    <div class="whitespace-pre-wrap break-words">{{ trim((string) $msg->body) }}</div>
                                 </div>
                                 @if($msg->attachmentUrl())
                                     <button type="button"
@@ -683,14 +681,14 @@
                                 @endif
                             </div>
                         @empty
-                            <p class="hint m-0">No messages yet. You can ask the shop about this repair below.</p>
+                            <p class="hint m-0 py-6 text-center text-sm">No messages yet. Ask the shop about your repair below.</p>
                         @endforelse
                     </div>
 
-                    <div class="flex gap-2 overflow-x-auto pb-1">
+                    <div class="flex flex-wrap gap-2">
                         @foreach(['When will it be ready?', 'Can you call me?', 'I want to change my pickup date.'] as $quickText)
                             <button type="button"
-                                    class="inline-flex items-center min-h-[44px] px-3.5 border border-[var(--border-control)] rounded-full bg-[var(--surface-panel)] font-semibold text-[13px] cursor-pointer text-[var(--ink-primary)] shrink-0 hover:bg-[var(--surface-hover)] transition-colors"
+                                    class="inline-flex items-center min-h-[36px] px-3 py-1.5 border border-[var(--border-control)] rounded-full bg-[var(--surface-panel)] font-medium text-xs cursor-pointer text-[var(--ink-primary)] hover:bg-[var(--surface-hover)] hover:border-[var(--accent-amber-deep)] transition-colors"
                                     @click="draft = @js($quickText); $nextTick(() => document.getElementById('msg')?.focus())">
                                 {{ $quickText }}
                             </button>
@@ -728,22 +726,7 @@
                         @endif
 
                         <div class="flex flex-wrap items-center justify-between gap-3">
-                            <div class="flex items-center gap-3 flex-wrap">
-                                <input id="att" name="attachment" type="file" accept="image/*" @change="handleAttachment($event)" class="sr-only peer" x-ref="attInput">
-                                <label for="att"
-                                       class="btn btn-q text-xs cursor-pointer peer-focus-visible:outline-[3px] peer-focus-visible:outline-[var(--accent-amber-deep)] peer-focus-visible:outline-offset-2">
-                                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="1.5"/><path d="m21 15-5-5L5 19"/></svg>
-                                    <span x-text="attachPreview ? 'Change photo' : 'Attach photo'"></span>
-                                </label>
-                                <div x-show="attachPreview" x-cloak class="flex items-center gap-2">
-                                    <img :src="attachPreview" alt="Photo you are attaching" class="w-10 h-10 object-cover rounded border border-[var(--border-panel)]">
-                                    <button type="button"
-                                            @click="attachPreview = ''; $refs.attInput.value = ''"
-                                            class="text-xs text-[var(--status-danger-fg)] hover:bg-[var(--status-danger-bg)] font-semibold px-2.5 min-h-[36px] rounded cursor-pointer bg-transparent border-0">
-                                        Remove
-                                    </button>
-                                </div>
-                            </div>
+                            <x-attachment-input id="att" accept="image/*" />
 
                             <button type="submit" class="btn btn-p px-6 h-11 text-sm">Send message</button>
                         </div>
@@ -1007,7 +990,7 @@
                                 allowfullscreen></iframe>
                         </div>
 
-                        <p class="hint text-xs m-0">Hours · <strong class="font-semibold text-[var(--ink-primary)]">{{ $shopSettings['business_hours'] ?? '10:00 AM–6:00 PM' }}</strong></p>
+                        <p class="hint text-xs m-0">Hours · <strong class="font-semibold text-[var(--ink-primary)]">{{ ($shopSettings['business_hours'] ?? '') !== '' ? $shopSettings['business_hours'] : '10:00 AM–6:00 PM' }}</strong></p>
 
                         <div class="flex items-center gap-2">
                             <a href="https://maps.app.goo.gl/PSLCLeA8pGYD4mFk6"
@@ -1027,49 +1010,31 @@
 
     {{-- QUOTATION DECISION CONFIRMATION DIALOG --}}
     @if($ticket && ($pendingQuote ?? null))
-        <dialog x-modal="confirmDecision !== null"
-                @close="confirmDecision = null"
-                closedby="any"
-                aria-labelledby="decision-dialog-title"
-                class="shop-dialog shop-dialog--narrow">
-            <div class="p-6 flex flex-col gap-4">
-                <h2 id="decision-dialog-title"
-                    class="hd text-lg m-0"
-                    x-text="confirmDecision === 'Approved' ? 'Approve repair estimate?' : 'Decline repair estimate?'">
-                </h2>
-                <p class="hint text-sm m-0"
-                   x-text="confirmDecision === 'Approved'
+        <x-dialog model="confirmDecision" open="confirmDecision !== null" close="confirmDecision = null" size="narrow">
+            <x-slot:title x-text="confirmDecision === 'Approved' ? 'Approve repair estimate?' : 'Decline repair estimate?'"></x-slot:title>
+            <x-slot:description x-text="confirmDecision === 'Approved'
                        ? 'You are approving this estimate for ₱{{ number_format((float) $pendingQuote->estimated_total, 2) }}. {{ $approvalNextStep }}'
-                       : 'You are declining this estimate. {{ $ticket->approved_quotation_version ? 'Your previously approved estimate remains in effect.' : 'No repair work will be charged. You can collect your device at the counter.' }}'">
-                </p>
-                <div class="flex justify-end gap-2.5 pt-2">
-                    <button type="button" class="btn btn-q" @click="confirmDecision = null">Cancel</button>
-                    <button type="button"
-                            class="btn"
-                            :class="confirmDecision === 'Approved' ? 'btn-p' : 'btn-q text-[var(--status-danger-fg)]'"
-                            @click="submitConfirmedDecision()"
-                            x-text="confirmDecision === 'Approved' ? 'Confirm approval' : 'Confirm decline'">
-                    </button>
-                </div>
+                       : 'You are declining this estimate. {{ $ticket->approved_quotation_version ? 'Your previously approved estimate remains in effect.' : 'No repair work will be charged. You can collect your device at the counter.' }}'"></x-slot:description>
+            <div class="dialog-footer">
+                <x-button x-on:click="confirmDecision = null">Cancel</x-button>
+                <button type="button"
+                        class="btn"
+                        :class="confirmDecision === 'Approved' ? 'btn-p' : 'btn-q btn-q-danger'"
+                        @click="submitConfirmedDecision()"
+                        x-text="confirmDecision === 'Approved' ? 'Confirm approval' : 'Confirm decline'">
+                </button>
             </div>
-        </dialog>
+        </x-dialog>
     @endif
 
     {{-- PHOTO LIGHTBOX DIALOG --}}
-    <dialog x-modal="lightbox !== null"
-            @close="lightbox = null"
-            closedby="any"
-            aria-labelledby="portal-lightbox-title"
-            class="shop-dialog shop-dialog--narrow">
-        <div class="p-5 flex flex-col gap-3 items-center">
-            <template x-if="lightbox && lightbox.url">
-                <img :src="lightbox.url" :alt="lightbox.label" class="max-h-[70dvh] w-auto max-w-full rounded-lg border border-[var(--border-panel)]">
-            </template>
-            <h2 id="portal-lightbox-title" class="font-bold text-base m-0 text-center" x-text="lightbox ? lightbox.label : 'Photo preview'"></h2>
-            <div class="hint text-center text-sm" x-text="lightbox ? lightbox.note : ''"></div>
-            <button type="button" class="btn btn-q w-full" @click="lightbox = null">Close</button>
-        </div>
-    </dialog>
+    <x-dialog model="lightbox" open="lightbox !== null" close="lightbox = null" size="narrow">
+        <x-slot:title x-text="lightbox ? lightbox.label : 'Photo preview'"></x-slot:title>
+        <x-slot:description x-text="lightbox ? lightbox.note : ''"></x-slot:description>
+        <template x-if="lightbox && lightbox.url">
+            <img :src="lightbox.url" :alt="lightbox.label" class="max-h-[70dvh] w-auto max-w-full mx-auto rounded-lg border border-[var(--border-panel)]">
+        </template>
+    </x-dialog>
 </div>
 </body>
 </html>

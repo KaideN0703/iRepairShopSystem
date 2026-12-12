@@ -25,10 +25,11 @@ use Illuminate\Support\Facades\Route;
 
 // Public Landing Page (iRepairLink)
 Route::get('/', function (CustomerReviewService $reviewService) {
-    $ratingSummary = $reviewService->summaryMetrics();
+    $ratingSummary = $reviewService->summaryMetrics(requireFeedback: true);
 
     $customerReviews = CustomerReview::query()
         ->published()
+        ->withFeedback()
         ->with([
             'customer',
             'repairTicket.device',
@@ -81,6 +82,9 @@ Route::middleware('guest')->group(function () use ($staffLoginPath): void {
     Route::get('/'.$staffLoginPath, [AuthController::class, 'showLogin'])->name('login');
     Route::post('/'.$staffLoginPath, [AuthController::class, 'login'])->middleware('throttle:30,1')->name('login.submit');
     Route::get('/'.$staffLoginPath.'/forgot-password', [AuthController::class, 'forgotPassword'])->name('password.request');
+    Route::post('/'.$staffLoginPath.'/forgot-password', [AuthController::class, 'sendResetLinkEmail'])->middleware('throttle:5,1')->name('password.email');
+    Route::get('/'.$staffLoginPath.'/reset-password/{token}', [AuthController::class, 'showResetForm'])->name('password.reset');
+    Route::post('/'.$staffLoginPath.'/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:10,1')->name('password.update');
 });
 
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
@@ -164,6 +168,7 @@ Route::middleware('auth')->group(function (): void {
     Route::delete('/parts/{part}', [InventoryController::class, 'destroy'])->name('parts.destroy');
     Route::post('/parts/{part}/stock', [InventoryController::class, 'adjustStock'])->name('parts.stock');
     Route::post('/parts/{part}/reorder', [InventoryController::class, 'requestReorder'])->name('parts.reorder');
+    Route::get('/parts/{part}/movements', [InventoryController::class, 'movements'])->name('parts.movements');
     Route::post('/parts/stock-counts', [InventoryController::class, 'startStockCount'])->name('parts.stock-counts.store');
     Route::patch('/parts/stock-counts/{stockCount}', [InventoryController::class, 'saveStockCount'])->name('parts.stock-counts.update');
     Route::post('/parts/stock-counts/{stockCount}/finalize', [InventoryController::class, 'finalizeStockCount'])->name('parts.stock-counts.finalize');

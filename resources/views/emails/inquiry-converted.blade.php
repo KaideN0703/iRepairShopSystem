@@ -23,18 +23,13 @@
     <div style="font-size: 13px; color: #4B5563; margin-top: 6px;">Status: <strong>{{ $ticket->portalStatusLabel() }}</strong></div>
 </div>
 
-<p style="margin: 0 0 22px;">
+<p style="margin: 0 0 18px;">
     <a href="{{ $trackUrl }}" style="display: inline-block; background-color: #111827; color: #FFFFFF; text-decoration: none; font-size: 14px; font-weight: 500; padding: 10px 18px; border-radius: 4px;">
         Track Repair Progress
     </a>
 </p>
 
-<p style="margin: 0 0 16px; font-size: 13px; color: #6B7280;">
+<p style="margin: 0; font-size: 13px; color: #6B7280;">
     You can still view your original inquiry conversation here: <a href="{{ $conversationUrl }}" style="color: #111827;">{{ $inquiry->reference_number }}</a>.
-</p>
-
-<p style="margin: 0; font-size: 14px; color: #374151;">
-    Regards,<br>
-    <span style="color: #111827; font-weight: 500;">{{ $shopName }}</span>
 </p>
 @endsection

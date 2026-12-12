@@ -76,7 +76,7 @@
                             <div class="font-semibold tabular-nums">v{{ $ticket->approved_quotation_version ?? 1 }} · ₱{{ number_format((float) $ticket->approved_amount, 2) }}</div>
                             <div class="hint text-xs">Locked to customer approval</div>
                         @else
-                            <div class="font-semibold text-[#9A2A14]">Not approved</div>
+                            <div class="font-semibold text-[var(--status-danger-fg)]">Not approved</div>
                             <div class="hint text-xs">Awaiting technician quotation approval</div>
                         @endif
                     </div>
@@ -115,7 +115,7 @@
                                                     <form action="{{ route('invoices.items.destroy', [$invoice, $item]) }}" method="POST">
                                                         @csrf
                                                         @method('DELETE')
-                                                        <button type="submit" class="text-xs text-[#9A2A14] min-h-[36px] px-2 underline bg-transparent border-0 cursor-pointer" title="Remove add-on">Remove</button>
+                                                        <x-button type="submit" size="sm" variant="danger-outline" title="Remove add-on">Remove</x-button>
                                                     </form>
                                                 @endif
                                             </td>
@@ -133,7 +133,7 @@
                     <div class="flex flex-wrap gap-4 justify-between items-end px-3 pt-4">
                         <div class="no-print">
                             @if($canModifyItems)
-                                <button type="button" class="btn btn-q" @click="addItemOpen = true">Add line item</button>
+                                <x-button icon="plus" x-on:click="addItemOpen = true">Add line item</x-button>
                             @else
                                 <span class="hint text-xs">Totals are locked to the customer-approved repair quotation.</span>
                             @endif
@@ -149,12 +149,12 @@
                                     <span class="tabular-nums">−₱{{ number_format((float) $invoice->discount, 2) }}</span>
                                 </div>
                             @endif
-                            <div class="flex justify-between gap-4 border-t border-[#D8DDD6] mt-1.5 pt-3 items-baseline">
+                            <div class="flex justify-between gap-4 border-t border-[var(--border-row)] mt-1.5 pt-3 items-baseline">
                                 <span class="hd text-xl">Total due</span>
                                 <span class="hd text-[26px] tabular-nums">₱{{ number_format((float) $invoice->total_due, 2) }}</span>
                             </div>
                             @if($invoice->isPaid())
-                                <div class="flex justify-between gap-4 pt-2 text-[#17502F] font-semibold">
+                                <div class="flex justify-between gap-4 pt-2 text-[var(--status-success-fg)] font-semibold">
                                     <span>Amount tendered ({{ $invoice->payment_method }})</span>
                                     <span class="tabular-nums">₱{{ number_format((float) $invoice->amount_received, 2) }}</span>
                                 </div>
@@ -183,7 +183,7 @@
                             <h2 class="hd text-[18px] leading-tight m-0">Parts consumed on this repair</h2>
                             <span class="hint text-xs">Actual inventory used. Charges are itemized above.</span>
                         </div>
-                        <div class="flex flex-col divide-y divide-[#EEEBE3]">
+                        <div class="flex flex-col divide-y divide-[var(--border-row)]">
                             @foreach($ticket->partsUsed as $usedPart)
                                 <div class="py-1.5 flex items-center justify-between gap-3 text-xs">
                                     <div class="min-w-0">
@@ -226,7 +226,7 @@
 
                         <div class="bg-[#111] text-white rounded-md px-4 py-3.5 flex justify-between items-baseline">
                             <span class="font-semibold">Approved balance due</span>
-                            <span class="hd text-[26px] text-[#F5A623] tabular-nums">
+                            <span class="hd text-[26px] text-[var(--accent-amber)] tabular-nums">
                                 ₱{{ number_format((float) $invoice->total_due, 2) }}
                             </span>
                         </div>
@@ -234,19 +234,10 @@
                         @if($canRecordPayment && $isEligibleForPayment)
                             <form action="{{ route('invoices.pay', $invoice) }}" method="POST" class="flex flex-col gap-4">
                                 @csrf
-                                <fieldset class="border-0 p-0 m-0 min-w-0">
-                                    <legend class="p-0 mb-1.5 font-semibold text-[13px]">Payment method</legend>
-                                    <div class="flex flex-wrap gap-2">
-                                        @foreach(['Cash', 'GCash', 'Bank transfer'] as $pm)
-                                            <label class="inline-flex items-center gap-2 min-h-[42px] px-4 border rounded-full font-semibold cursor-pointer text-sm"
-                                                   :class="method === '{{ $pm }}' ? 'border-[#111] bg-[#FFF3DA]' : 'border-[#98A59D] bg-white'">
-                                                <input type="radio" name="payment_method" value="{{ $pm }}" x-model="method" class="w-[18px] h-[18px] m-0 accent-[#C77700]">
-                                                {{ $pm }}
-                                            </label>
-                                        @endforeach
-                                    </div>
-                                    <p class="hint mt-2 mb-0 text-xs">Counter payments only. Approved amount cannot be altered at the register.</p>
-                                </fieldset>
+                                <x-choice-group legend="Payment method" name="payment_method"
+                                                :options="['Cash' => 'Cash', 'GCash' => 'GCash', 'Bank transfer' => 'Bank transfer']"
+                                                hint="Counter payments only. Approved amount cannot be altered at the register."
+                                                x-model="method" />
 
                                 <div class="fld">
                                     <label for="amt">Amount received (₱)</label>
@@ -260,19 +251,17 @@
                                     <span class="tabular-nums" x-text="formatPeso(changeToGive)">₱0.00</span>
                                 </div>
 
-                                <div class="flex flex-col gap-2.5 border-t border-[#D8DDD6] pt-4">
-                                    <button type="submit" name="print_receipt" value="1" class="btn btn-p w-full">Confirm payment &amp; print receipt</button>
-                                    <button type="submit" class="btn btn-q w-full">Confirm payment</button>
+                                <div class="flex flex-col gap-2.5 border-t border-[var(--border-row)] pt-4">
+                                    <x-button variant="primary" type="submit" name="print_receipt" value="1" class="w-full">Confirm payment &amp; print receipt</x-button>
+                                    <x-button type="submit" class="w-full">Confirm payment</x-button>
                                 </div>
                             </form>
                         @elseif($canRecordPayment && ! $isEligibleForPayment)
-                            <div class="p-3.5 rounded-md bg-[#FFF3DA] border border-[#E5D2B2] text-xs text-[#6B4A00]">
-                                <strong>Not eligible for payment yet.</strong> A repair can only be paid once the Technician has recorded customer approval on the latest quotation and marked the repair <strong>Ready for pickup</strong>.
-                            </div>
+                            <x-alert variant="warn" title="Not eligible for payment yet.">
+                                A repair can only be paid once the Technician has recorded customer approval on the latest quotation and marked the repair <strong>Ready for pickup</strong>.
+                            </x-alert>
                         @else
-                            <div class="p-3.5 rounded-md bg-[#FBFAF7] border border-[#E3DFD5] text-xs hint">
-                                Read-only monitoring view. Only the Cashier can process counter payments and release devices.
-                            </div>
+                            <x-alert>Read-only monitoring view. Only the Cashier can process counter payments and release devices.</x-alert>
                         @endif
                     </section>
                 @else
@@ -285,19 +274,16 @@
                         <p class="hint text-xs m-0">
                             Settled via <strong>{{ $invoice->payment_method ?: 'Cash' }}</strong> on {{ $invoice->paid_at?->format('M j, Y g:i a') }}. Duplicate payments are blocked automatically.
                         </p>
-                        <button type="button" class="btn btn-q w-full" onclick="window.print()">Print official receipt</button>
+                        <x-button class="w-full" onclick="window.print()">Print official receipt</x-button>
 
                         @if($ticket && $ticket->status === 'Released')
-                            <div class="p-3.5 rounded-md bg-[#DDF0E3] text-[#17502F] text-sm flex flex-col gap-1">
-                                <div class="font-bold">Device released</div>
-                                <div class="text-xs">
-                                    Handed over to <strong>{{ $ticket->signature_name ?: $invoice->customer?->name }}</strong>
-                                    on {{ $ticket->released_at?->format('M j, Y g:i a') }}
-                                    @if($ticket->releasedBy) by {{ $ticket->releasedBy->name }} @endif.
-                                </div>
-                            </div>
+                            <x-alert variant="success" title="Device released">
+                                Handed over to <strong>{{ $ticket->signature_name ?: $invoice->customer?->name }}</strong>
+                                on {{ $ticket->released_at?->format('M j, Y g:i a') }}
+                                @if($ticket->releasedBy) by {{ $ticket->releasedBy->name }} @endif.
+                            </x-alert>
                         @elseif($isEligibleForRelease && $canReleaseDevice)
-                            <div class="border-t border-[#D8DDD6] pt-4 flex flex-col gap-3" x-data="signaturePad('')">
+                            <div class="border-t border-[var(--border-row)] pt-4 flex flex-col gap-3" x-data="signaturePad('')">
                                 <h3 class="hd text-lg m-0">Complete device release</h3>
                                 <p class="hint text-xs m-0">Payment is confirmed. Complete customer handover to mark the device <strong>Released</strong> and activate warranty.</p>
                                 <form action="{{ route('invoices.release', $invoice) }}" method="POST" class="flex flex-col gap-3">
@@ -310,23 +296,21 @@
                                     <div class="fld">
                                         <span class="hint text-xs">Optional handover signature (not required):</span>
                                         <svg viewBox="0 0 520 120" width="100%" height="90" role="img" aria-label="Optional release signature pad"
-                                             class="border border-[#98A59D] rounded bg-white touch-none cursor-crosshair"
+                                             class="scan-surface border border-[var(--border-panel)] rounded touch-none cursor-crosshair"
                                              @pointerdown="startDraw($event)"
                                              @pointermove="moveDraw($event)"
                                              @pointerup="endDraw()"
                                              @pointerleave="endDraw()">
-                                            <path :d="sigPath" fill="none" stroke="#111" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+                                            <path :d="sigPath" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
                                         </svg>
-                                        <div><button type="button" class="sb text-xs" @click="clearPad()">Clear signature</button></div>
+                                        <div><x-button size="sm" x-on:click="clearPad()">Clear signature</x-button></div>
                                     </div>
                                     <label class="flex items-start gap-2"><input type="checkbox" name="identity_confirmed" value="1" required> I verified the customer or authorized representative and physically handed over the device.</label>
                                     <button type="submit" class="btn btn-p w-full">Confirm handover &amp; mark Released</button>
                                 </form>
                             </div>
                         @elseif($isEligibleForRelease)
-                            <div class="p-3 rounded-md bg-[#FBFAF7] border border-[#E3DFD5] text-xs hint">
-                                Payment confirmed. Awaiting Cashier handover to mark the device Released.
-                            </div>
+                            <x-alert>Payment confirmed. Awaiting Cashier handover to mark the device Released.</x-alert>
                         @endif
                     </section>
                 @endif
@@ -341,10 +325,7 @@
                             <label for="inv-email-inp" class="text-xs">Customer email</label>
                             <input class="input-box text-sm" id="inv-email-inp" name="email" type="email" autocomplete="email" spellcheck="false" value="{{ old('email', $invoice->customer?->email ?? '') }}" placeholder="customer@example.com" required>
                         </div>
-                        <button type="submit" class="btn btn-q w-full flex items-center justify-center gap-2">
-                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
-                            Send email {{ $invoice->isPaid() ? 'receipt' : 'invoice' }}
-                        </button>
+                        <x-button type="submit" icon="mail" class="w-full">Send email {{ $invoice->isPaid() ? 'receipt' : 'invoice' }}</x-button>
                     </form>
                 </section>
             </aside>
@@ -353,40 +334,21 @@
 
     {{-- ADD LINE ITEM MODAL (ADMINISTRATOR ONLY) --}}
     @if($canModifyItems)
-        <dialog x-modal="addItemOpen"
-                @close="addItemOpen = false"
-                closedby="any"
-                aria-labelledby="add-invoice-item-title"
-                class="shop-dialog border-t-4 border-t-[#F5A623]">
-            <div class="p-6 flex flex-col gap-3.5">
-                <h2 id="add-invoice-item-title" class="hd text-[28px] leading-tight m-0">Add line item</h2>
-                <form action="{{ route('invoices.items.store', $invoice) }}" method="POST" class="flex flex-col gap-3.5">
-                    @csrf
-                    <div class="fld">
-                        <label for="li-d">Item description</label>
-                        <input class="input-box" id="li-d" name="description" type="text" placeholder="For example: Tempered glass screen protector" required>
-                    </div>
-                    <div class="fld">
-                        <label for="li-s">Subtitle / category</label>
-                        <input class="input-box" id="li-s" name="subtitle" type="text" value="Add-on">
-                    </div>
-                    <div class="flex gap-3">
-                        <div class="fld flex-1">
-                            <label for="li-q">Quantity</label>
-                            <input class="input-box" id="li-q" name="quantity" type="number" min="1" max="99" value="1" required>
-                        </div>
-                        <div class="fld flex-1">
-                            <label for="li-p">Unit price (₱)</label>
-                            <input class="input-box" id="li-p" name="unit_price" type="number" step="0.01" min="0" placeholder="250.00" required>
-                        </div>
-                    </div>
-                    <div class="flex justify-end gap-2.5 pt-2 no-print">
-                        <button type="button" class="btn btn-q" @click="addItemOpen = false">Cancel</button>
-                        <button type="submit" class="btn btn-p">Add to invoice</button>
-                    </div>
-                </form>
-            </div>
-        </dialog>
+        <x-dialog model="addItemOpen" title="Add line item">
+            <form action="{{ route('invoices.items.store', $invoice) }}" method="POST" class="flex flex-col gap-3.5">
+                @csrf
+                <x-field label="Item description" name="description" id="li-d" placeholder="For example: Tempered glass screen protector" required />
+                <x-field label="Subtitle / category" name="subtitle" id="li-s" value="Add-on" />
+                <div class="flex gap-3">
+                    <x-field label="Quantity" name="quantity" id="li-q" type="number" min="1" max="99" value="1" class="flex-1" required />
+                    <x-field label="Unit price (₱)" name="unit_price" id="li-p" type="number" step="0.01" min="0" placeholder="250.00" class="flex-1" required />
+                </div>
+                <div class="dialog-footer no-print">
+                    <x-button x-on:click="addItemOpen = false">Cancel</x-button>
+                    <x-button variant="primary" type="submit">Add to invoice</x-button>
+                </div>
+            </form>
+        </x-dialog>
     @endif
 </div>
 

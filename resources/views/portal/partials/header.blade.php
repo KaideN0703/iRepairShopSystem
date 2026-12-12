@@ -5,7 +5,7 @@
 <header class="topbar-surface border-b-[2px] border-b-[var(--border-panel)] px-4 sm:px-6 lg:px-8 py-3">
     <div class="w-full flex items-center justify-between gap-3">
         <a href="{{ route('home') }}" class="flex items-center gap-3 no-underline group min-h-[44px]">
-            <img src="{{ asset('assets/logo.jpg') }}" alt="iRepair Gadget Service Center logo" class="w-10 h-10 rounded-full object-cover shadow-[0_0_0_2px_#F5A623]">
+            <img src="{{ asset('assets/logo.jpg') }}" alt="iRepair Gadget Service Center logo" class="w-10 h-10 rounded-full object-cover shadow-[0_0_0_2px_var(--accent-amber)]">
             <span>
                 <span class="hd text-[20px] leading-none text-[var(--ink-primary)] block group-hover:text-[var(--link-amber)] transition-colors">iRepair</span>
                 <span class="text-xs text-[var(--ink-muted)] block mt-0.5">Gadget Service Center</span>

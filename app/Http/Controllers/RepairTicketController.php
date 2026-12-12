@@ -836,6 +836,15 @@ class RepairTicketController extends Controller
             $validated['parts_summary'] = null;
         }
 
+        if (($validated['repair_type'] ?? null) === 'parts'
+            && empty($validated['estimated_parts'])
+            && trim((string) ($validated['parts_summary'] ?? '')) === ''
+            && (float) ($validated['parts_cost'] ?? 0) <= 0) {
+            throw ValidationException::withMessages([
+                'estimated_parts' => 'Add at least one replacement part to the estimate, or choose Labor only.',
+            ]);
+        }
+
         $quotation = $this->repairTicketService->createQuotation($repairTicket, $validated, $request->user());
 
         $response = isset($validated['decision'])

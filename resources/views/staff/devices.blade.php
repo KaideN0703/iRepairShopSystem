@@ -62,7 +62,7 @@
                                 <div class="hint text-xs">
                                     {{ $row['device']->type }}
                                     @if(($row['previous_history_count'] ?? 0) > 0)
-                                        · <span class="text-[#8A5200] font-semibold">Reported prior repair</span>
+                                        · <span class="text-[var(--link-amber)] font-semibold">Reported prior repair</span>
                                     @endif
                                 </div>
                             </td>

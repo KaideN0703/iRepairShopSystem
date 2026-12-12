@@ -16,12 +16,7 @@
     <div style="font-size: 12px; color: #6B7280; margin-top: 6px;">This code expires in 15 minutes.</div>
 </div>
 
-<p style="margin: 0 0 18px; font-size: 13px; color: #6B7280;">
+<p style="margin: 0; font-size: 13px; color: #6B7280;">
     If you did not request access to this inquiry, you can safely ignore this email.
-</p>
-
-<p style="margin: 0; font-size: 14px; color: #374151;">
-    Regards,<br>
-    <span style="color: #111827; font-weight: 500;">{{ $shopName }}</span>
 </p>
 @endsection

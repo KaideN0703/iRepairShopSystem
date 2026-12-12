@@ -230,6 +230,14 @@ class WarrantyClaimWorkflowTest extends TestCase
         ])->assertSessionHasNoErrors();
         $this->assertSame($initialStock - 1, $part->fresh()->stock_quantity);
 
+        $this->actingAs($tech)->post(route('warranty.claims.parts.attach', $claim), [
+            'part_id' => $part->id,
+            'quantity' => $initialStock,
+            'operation_key' => (string) Str::uuid(),
+        ])->assertSessionHasErrors('quantity');
+        $this->assertSame($initialStock - 1, $part->fresh()->stock_quantity);
+        $this->assertCount(1, $claim->partsUsed()->get());
+
         // 8. Quality checking failure keeps claim In Progress; passing moves to Ready for Pickup
         $this->actingAs($tech)->post(route('warranty.claims.quality-check', $claim), [
             'work_performed' => 'Installed new OLED display.',

@@ -72,10 +72,34 @@
       }
     }
 
+    function syncExpandButtons() {
+      document.querySelectorAll('.satisfaction-card-feedback-wrap').forEach((wrap) => {
+        const textEl = wrap.querySelector('[data-review-feedback-text]');
+        const btn = wrap.querySelector('.satisfaction-expand-btn');
+        if (!textEl || !btn) return;
+        if (btn.getAttribute('aria-expanded') === 'true') {
+          btn.hidden = false;
+          return;
+        }
+        textEl.classList.add('is-collapsed');
+        const overflows = textEl.scrollHeight > textEl.clientHeight + 2;
+        btn.hidden = !overflows;
+      });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', syncExpandButtons, { once: true });
+    } else {
+      syncExpandButtons();
+    }
+    window.addEventListener('resize', syncExpandButtons, { passive: true });
+    document.fonts?.ready?.then(syncExpandButtons);
+
     document.addEventListener('click', (e) => {
       const expandBtn = e.target.closest('.satisfaction-expand-btn');
       if (expandBtn) {
-        const textEl = expandBtn.previousElementSibling;
+        const wrap = expandBtn.closest('.satisfaction-card-feedback-wrap');
+        const textEl = wrap?.querySelector('[data-review-feedback-text]') || expandBtn.previousElementSibling;
         if (textEl) {
           const collapsed = textEl.classList.toggle('is-collapsed');
           expandBtn.textContent = collapsed ? 'Read more' : 'Show less';

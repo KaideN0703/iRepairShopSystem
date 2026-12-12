@@ -1,0 +1,15 @@
+{
+    "dbPath": "/home/kaiden/Documents/RepairShopSystem/database/screenshots.sqlite",
+    "staffLoginPath": "/staff-portal",
+    "trackingRef": "REP-2026-WZ8XZVFVSZNF",
+    "inquiryId": 1,
+    "inquiryConversationPath": "/inquiry/c/578c3b74aa8aa8d48e3c75210c79e6d8a289ff1804bfddb2",
+    "workbenchTicketKey": "RS-2032",
+    "quotationTicketKey": "RS-2036",
+    "estimateFormTicketKey": "RS-2032",
+    "progressTicketKey": "RS-2041",
+    "statusFormTicketKey": "RS-2037",
+    "receiptInvoiceKey": "INV-2035",
+    "paymentInvoiceKey": "INV-2039",
+    "releaseInvoiceKey": "INV-2034"
+}

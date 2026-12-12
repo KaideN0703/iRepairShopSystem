@@ -161,6 +161,8 @@ class CompleteRepairWorkflowRestructureTest extends TestCase
             ->assertOk()
             ->assertSee('Estimate for your approval')
             ->assertSee('3,500.00')
+            ->assertSee('aria-labelledby="confirmDecision-title"', false)
+            ->assertSee('<input id="att" name="attachment" type="file" accept="image/*"', false)
             ->assertDontSee('Pending (v2)')
             ->assertDontSee('Pending (v1)');
 

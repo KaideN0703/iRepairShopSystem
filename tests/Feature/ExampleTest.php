@@ -117,7 +117,7 @@ class ExampleTest extends TestCase
 
         $this->get(route('home'))
             ->assertOk()
-            ->assertSee('What Our Customers Say')
+            ->assertSee('What our customers say')
             ->assertSee('5.0')
             ->assertSee('Works like new!')
             ->assertSee('Ana S.')

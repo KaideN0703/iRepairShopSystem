@@ -1,10 +1,12 @@
-{{ $heading }}
-Repair order {{ $order->reference_number }}
+{!! $heading !!}
+Repair order {!! $order->reference_number !!}
 
-{{ $bodyText }}
+{!! $bodyText !!}
 @foreach($devices as $device)
-- {{ $device }}
+- {!! $device !!}
 @endforeach
 
-Track your devices
-{{ route('portal.track', ['ref' => $order->reference_number]) }}
+Track your devices:
+{!! route('portal.track', ['ref' => $order->reference_number]) !!}
+
+@include('emails.partials.text-footer')

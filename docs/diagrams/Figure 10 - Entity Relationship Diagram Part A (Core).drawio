@@ -1,0 +1,596 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" modified="2026-12-08T00:00:00.000Z" agent="RepairLink Capstone Diagram Generator" version="24.7.17" type="device">
+  <diagram id="ERD_Part_A_-_Core" name="ERD Part A - Core">
+    <mxGraphModel dx="1422" dy="762" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1680" pageHeight="1320" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="t_customers" value="customers" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=12;fontColor=#111111;strokeColor=#111111;strokeWidth=1.4;fillColor=#E8E8E8;swimlaneFillColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="40" y="30" width="260" height="179" as="geometry" />
+        </mxCell>
+        <mxCell id="t_customers_r0" value="PK id : integer" style="text;strokeColor=none;fillColor=#F7F7F7;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontStyle=1;fontColor=#111111;html=1;" vertex="1" parent="t_customers">
+          <mxGeometry x="0" y="28" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_customers_r1" value="name : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_customers">
+          <mxGeometry x="0" y="49" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_customers_r2" value="mobile : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_customers">
+          <mxGeometry x="0" y="70" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_customers_r3" value="email : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_customers">
+          <mxGeometry x="0" y="91" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_customers_r4" value="address : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_customers">
+          <mxGeometry x="0" y="112" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_customers_r5" value="FK region_id, province_id" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_customers">
+          <mxGeometry x="0" y="133" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_customers_r6" value="FK city_municipality_id, barangay_id" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_customers">
+          <mxGeometry x="0" y="154" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_devices" value="devices" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=12;fontColor=#111111;strokeColor=#111111;strokeWidth=1.4;fillColor=#E8E8E8;swimlaneFillColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="370" y="30" width="230" height="158" as="geometry" />
+        </mxCell>
+        <mxCell id="t_devices_r0" value="PK id : integer" style="text;strokeColor=none;fillColor=#F7F7F7;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontStyle=1;fontColor=#111111;html=1;" vertex="1" parent="t_devices">
+          <mxGeometry x="0" y="28" width="230" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_devices_r1" value="FK customer_id : integer" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_devices">
+          <mxGeometry x="0" y="49" width="230" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_devices_r2" value="type : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_devices">
+          <mxGeometry x="0" y="70" width="230" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_devices_r3" value="brand_model : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_devices">
+          <mxGeometry x="0" y="91" width="230" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_devices_r4" value="serial_imei : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_devices">
+          <mxGeometry x="0" y="112" width="230" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_devices_r5" value="accessories : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_devices">
+          <mxGeometry x="0" y="133" width="230" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_orders" value="repair_orders" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=12;fontColor=#111111;strokeColor=#111111;strokeWidth=1.4;fillColor=#E8E8E8;swimlaneFillColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="680" y="30" width="250" height="158" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_orders_r0" value="PK id : integer" style="text;strokeColor=none;fillColor=#F7F7F7;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontStyle=1;fontColor=#111111;html=1;" vertex="1" parent="t_repair_orders">
+          <mxGeometry x="0" y="28" width="250" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_orders_r1" value="FK customer_id : integer" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_orders">
+          <mxGeometry x="0" y="49" width="250" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_orders_r2" value="reference_number : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_orders">
+          <mxGeometry x="0" y="70" width="250" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_orders_r3" value="intake_key : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_orders">
+          <mxGeometry x="0" y="91" width="250" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_orders_r4" value="FK received_by_user_id : integer" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_orders">
+          <mxGeometry x="0" y="112" width="250" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_orders_r5" value="intake_receipt : text" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_orders">
+          <mxGeometry x="0" y="133" width="250" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_users" value="users" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=12;fontColor=#111111;strokeColor=#111111;strokeWidth=1.4;fillColor=#E8E8E8;swimlaneFillColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="1030" y="30" width="240" height="179" as="geometry" />
+        </mxCell>
+        <mxCell id="t_users_r0" value="PK id : integer" style="text;strokeColor=none;fillColor=#F7F7F7;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontStyle=1;fontColor=#111111;html=1;" vertex="1" parent="t_users">
+          <mxGeometry x="0" y="28" width="240" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_users_r1" value="name : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_users">
+          <mxGeometry x="0" y="49" width="240" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_users_r2" value="email : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_users">
+          <mxGeometry x="0" y="70" width="240" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_users_r3" value="role : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_users">
+          <mxGeometry x="0" y="91" width="240" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_users_r4" value="contact_number : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_users">
+          <mxGeometry x="0" y="112" width="240" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_users_r5" value="specialty : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_users">
+          <mxGeometry x="0" y="133" width="240" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_users_r6" value="is_active : boolean" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_users">
+          <mxGeometry x="0" y="154" width="240" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_assignments" value="repair_assignments" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=12;fontColor=#111111;strokeColor=#111111;strokeWidth=1.4;fillColor=#E8E8E8;swimlaneFillColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="1350" y="30" width="250" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_assignments_r0" value="PK id : integer" style="text;strokeColor=none;fillColor=#F7F7F7;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontStyle=1;fontColor=#111111;html=1;" vertex="1" parent="t_repair_assignments">
+          <mxGeometry x="0" y="28" width="250" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_assignments_r1" value="FK repair_ticket_id : integer" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_assignments">
+          <mxGeometry x="0" y="49" width="250" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_assignments_r2" value="FK previous_technician_id" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_assignments">
+          <mxGeometry x="0" y="70" width="250" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_assignments_r3" value="FK assigned_technician_id" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_assignments">
+          <mxGeometry x="0" y="91" width="250" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_assignments_r4" value="FK assigned_by_user_id" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_assignments">
+          <mxGeometry x="0" y="112" width="250" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_assignments_r5" value="reason : text" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_assignments">
+          <mxGeometry x="0" y="133" width="250" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_assignments_r6" value="status : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_assignments">
+          <mxGeometry x="0" y="154" width="250" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_assignments_r7" value="assigned_at : datetime" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_assignments">
+          <mxGeometry x="0" y="175" width="250" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_device_repair_histories" value="device_repair_histories" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=12;fontColor=#111111;strokeColor=#111111;strokeWidth=1.4;fillColor=#E8E8E8;swimlaneFillColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="40" y="310" width="260" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="t_device_repair_histories_r0" value="PK id : integer" style="text;strokeColor=none;fillColor=#F7F7F7;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontStyle=1;fontColor=#111111;html=1;" vertex="1" parent="t_device_repair_histories">
+          <mxGeometry x="0" y="28" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_device_repair_histories_r1" value="FK device_id : integer" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_device_repair_histories">
+          <mxGeometry x="0" y="49" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_device_repair_histories_r2" value="FK repair_ticket_id : integer" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_device_repair_histories">
+          <mxGeometry x="0" y="70" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_device_repair_histories_r3" value="FK reported_by_user_id : integer" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_device_repair_histories">
+          <mxGeometry x="0" y="91" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_device_repair_histories_r4" value="has_previous_repair : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_device_repair_histories">
+          <mxGeometry x="0" y="112" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_device_repair_histories_r5" value="previous_problem : text" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_device_repair_histories">
+          <mxGeometry x="0" y="133" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_device_repair_histories_r6" value="previous_repair_performed : text" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_device_repair_histories">
+          <mxGeometry x="0" y="154" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_device_repair_histories_r7" value="is_same_problem : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_device_repair_histories">
+          <mxGeometry x="0" y="175" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_tickets" value="repair_tickets" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=12;fontColor=#111111;strokeColor=#111111;strokeWidth=1.4;fillColor=#E8E8E8;swimlaneFillColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="580" y="275" width="290" height="389" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_tickets_r0" value="PK id : integer" style="text;strokeColor=none;fillColor=#F7F7F7;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontStyle=1;fontColor=#111111;html=1;" vertex="1" parent="t_repair_tickets">
+          <mxGeometry x="0" y="28" width="290" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_tickets_r1" value="ticket_number : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_tickets">
+          <mxGeometry x="0" y="49" width="290" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_tickets_r2" value="FK repair_order_id : integer" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_tickets">
+          <mxGeometry x="0" y="70" width="290" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_tickets_r3" value="FK customer_id : integer" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_tickets">
+          <mxGeometry x="0" y="91" width="290" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_tickets_r4" value="FK device_id : integer" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_tickets">
+          <mxGeometry x="0" y="112" width="290" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_tickets_r5" value="FK technician_id : integer" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_tickets">
+          <mxGeometry x="0" y="133" width="290" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_tickets_r6" value="FK received_by_user_id : integer" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_tickets">
+          <mxGeometry x="0" y="154" width="290" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_tickets_r7" value="FK diagnosed_by_user_id : integer" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_tickets">
+          <mxGeometry x="0" y="175" width="290" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_tickets_r8" value="FK released_by_user_id : integer" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_tickets">
+          <mxGeometry x="0" y="196" width="290" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_tickets_r9" value="problem_description : text" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_tickets">
+          <mxGeometry x="0" y="217" width="290" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_tickets_r10" value="findings / recommended_repair" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_tickets">
+          <mxGeometry x="0" y="238" width="290" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_tickets_r11" value="status : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_tickets">
+          <mxGeometry x="0" y="259" width="290" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_tickets_r12" value="quotation_status : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_tickets">
+          <mxGeometry x="0" y="280" width="290" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_tickets_r13" value="approved_amount : numeric" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_tickets">
+          <mxGeometry x="0" y="301" width="290" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_tickets_r14" value="due_date : date" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_tickets">
+          <mxGeometry x="0" y="322" width="290" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_tickets_r15" value="quality_checked_at : datetime" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_tickets">
+          <mxGeometry x="0" y="343" width="290" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_tickets_r16" value="released_at : datetime" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_tickets">
+          <mxGeometry x="0" y="364" width="290" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_quotations" value="repair_quotations" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=12;fontColor=#111111;strokeColor=#111111;strokeWidth=1.4;fillColor=#E8E8E8;swimlaneFillColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="290" width="260" height="284" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_quotations_r0" value="PK id : integer" style="text;strokeColor=none;fillColor=#F7F7F7;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontStyle=1;fontColor=#111111;html=1;" vertex="1" parent="t_repair_quotations">
+          <mxGeometry x="0" y="28" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_quotations_r1" value="FK repair_ticket_id : integer" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_quotations">
+          <mxGeometry x="0" y="49" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_quotations_r2" value="version : integer" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_quotations">
+          <mxGeometry x="0" y="70" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_quotations_r3" value="FK created_by_user_id : integer" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_quotations">
+          <mxGeometry x="0" y="91" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_quotations_r4" value="identified_problem : text" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_quotations">
+          <mxGeometry x="0" y="112" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_quotations_r5" value="recommended_repair : text" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_quotations">
+          <mxGeometry x="0" y="133" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_quotations_r6" value="estimated_parts : text" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_quotations">
+          <mxGeometry x="0" y="154" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_quotations_r7" value="parts_cost / labor_cost : numeric" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_quotations">
+          <mxGeometry x="0" y="175" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_quotations_r8" value="estimated_total : numeric" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_quotations">
+          <mxGeometry x="0" y="196" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_quotations_r9" value="approval_status : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_quotations">
+          <mxGeometry x="0" y="217" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_quotations_r10" value="FK recorded_by_user_id : integer" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_quotations">
+          <mxGeometry x="0" y="238" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_quotations_r11" value="decided_at : datetime" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_quotations">
+          <mxGeometry x="0" y="259" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_ticket_parts" value="repair_ticket_parts" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=12;fontColor=#111111;strokeColor=#111111;strokeWidth=1.4;fillColor=#E8E8E8;swimlaneFillColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="1350" y="310" width="250" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_ticket_parts_r0" value="PK id : integer" style="text;strokeColor=none;fillColor=#F7F7F7;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontStyle=1;fontColor=#111111;html=1;" vertex="1" parent="t_repair_ticket_parts">
+          <mxGeometry x="0" y="28" width="250" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_ticket_parts_r1" value="FK repair_ticket_id : integer" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_ticket_parts">
+          <mxGeometry x="0" y="49" width="250" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_ticket_parts_r2" value="FK part_id : integer (Part B)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_ticket_parts">
+          <mxGeometry x="0" y="70" width="250" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_ticket_parts_r3" value="part_name : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_ticket_parts">
+          <mxGeometry x="0" y="91" width="250" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_ticket_parts_r4" value="part_code : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_ticket_parts">
+          <mxGeometry x="0" y="112" width="250" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_ticket_parts_r5" value="quantity : integer" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_ticket_parts">
+          <mxGeometry x="0" y="133" width="250" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_ticket_parts_r6" value="unit_cost : numeric" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_ticket_parts">
+          <mxGeometry x="0" y="154" width="250" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_ticket_parts_r7" value="unit_price : numeric" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_ticket_parts">
+          <mxGeometry x="0" y="175" width="250" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_ticket_logs" value="repair_ticket_logs" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=12;fontColor=#111111;strokeColor=#111111;strokeWidth=1.4;fillColor=#E8E8E8;swimlaneFillColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="40" y="620" width="250" height="179" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_ticket_logs_r0" value="PK id : integer" style="text;strokeColor=none;fillColor=#F7F7F7;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontStyle=1;fontColor=#111111;html=1;" vertex="1" parent="t_repair_ticket_logs">
+          <mxGeometry x="0" y="28" width="250" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_ticket_logs_r1" value="FK repair_ticket_id : integer" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_ticket_logs">
+          <mxGeometry x="0" y="49" width="250" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_ticket_logs_r2" value="FK user_id : integer" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_ticket_logs">
+          <mxGeometry x="0" y="70" width="250" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_ticket_logs_r3" value="actor_name : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_ticket_logs">
+          <mxGeometry x="0" y="91" width="250" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_ticket_logs_r4" value="previous_status : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_ticket_logs">
+          <mxGeometry x="0" y="112" width="250" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_ticket_logs_r5" value="new_status : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_ticket_logs">
+          <mxGeometry x="0" y="133" width="250" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_ticket_logs_r6" value="event_text : text" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_ticket_logs">
+          <mxGeometry x="0" y="154" width="250" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_ticket_photos" value="repair_ticket_photos" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=12;fontColor=#111111;strokeColor=#111111;strokeWidth=1.4;fillColor=#E8E8E8;swimlaneFillColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="340" y="740" width="240" height="158" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_ticket_photos_r0" value="PK id : integer" style="text;strokeColor=none;fillColor=#F7F7F7;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontStyle=1;fontColor=#111111;html=1;" vertex="1" parent="t_repair_ticket_photos">
+          <mxGeometry x="0" y="28" width="240" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_ticket_photos_r1" value="FK repair_ticket_id : integer" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_ticket_photos">
+          <mxGeometry x="0" y="49" width="240" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_ticket_photos_r2" value="stage : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_ticket_photos">
+          <mxGeometry x="0" y="70" width="240" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_ticket_photos_r3" value="file_path : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_ticket_photos">
+          <mxGeometry x="0" y="91" width="240" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_ticket_photos_r4" value="caption : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_ticket_photos">
+          <mxGeometry x="0" y="112" width="240" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_repair_ticket_photos_r5" value="FK uploaded_by : integer" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_repair_ticket_photos">
+          <mxGeometry x="0" y="133" width="240" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_customer_messages" value="customer_messages" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=12;fontColor=#111111;strokeColor=#111111;strokeWidth=1.4;fillColor=#E8E8E8;swimlaneFillColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="630" y="740" width="240" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="t_customer_messages_r0" value="PK id : integer" style="text;strokeColor=none;fillColor=#F7F7F7;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontStyle=1;fontColor=#111111;html=1;" vertex="1" parent="t_customer_messages">
+          <mxGeometry x="0" y="28" width="240" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_customer_messages_r1" value="FK repair_ticket_id : integer" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_customer_messages">
+          <mxGeometry x="0" y="49" width="240" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_customer_messages_r2" value="sender_type : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_customer_messages">
+          <mxGeometry x="0" y="70" width="240" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_customer_messages_r3" value="sender_name : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_customer_messages">
+          <mxGeometry x="0" y="91" width="240" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_customer_messages_r4" value="body : text" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_customer_messages">
+          <mxGeometry x="0" y="112" width="240" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_customer_messages_r5" value="attachment_path : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_customer_messages">
+          <mxGeometry x="0" y="133" width="240" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_customer_messages_r6" value="is_read : boolean" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_customer_messages">
+          <mxGeometry x="0" y="154" width="240" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_customer_messages_r7" value="rating : integer" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_customer_messages">
+          <mxGeometry x="0" y="175" width="240" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_invoices" value="invoices" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=12;fontColor=#111111;strokeColor=#111111;strokeWidth=1.4;fillColor=#E8E8E8;swimlaneFillColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="980" y="690" width="260" height="284" as="geometry" />
+        </mxCell>
+        <mxCell id="t_invoices_r0" value="PK id : integer" style="text;strokeColor=none;fillColor=#F7F7F7;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontStyle=1;fontColor=#111111;html=1;" vertex="1" parent="t_invoices">
+          <mxGeometry x="0" y="28" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_invoices_r1" value="invoice_number : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_invoices">
+          <mxGeometry x="0" y="49" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_invoices_r2" value="FK repair_ticket_id : integer" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_invoices">
+          <mxGeometry x="0" y="70" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_invoices_r3" value="FK customer_id : integer" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_invoices">
+          <mxGeometry x="0" y="91" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_invoices_r4" value="FK approved_quotation_id" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_invoices">
+          <mxGeometry x="0" y="112" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_invoices_r5" value="FK processed_by_user_id" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_invoices">
+          <mxGeometry x="0" y="133" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_invoices_r6" value="subtotal / discount : numeric" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_invoices">
+          <mxGeometry x="0" y="154" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_invoices_r7" value="total_due : numeric" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_invoices">
+          <mxGeometry x="0" y="175" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_invoices_r8" value="amount_received : numeric" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_invoices">
+          <mxGeometry x="0" y="196" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_invoices_r9" value="payment_status : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_invoices">
+          <mxGeometry x="0" y="217" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_invoices_r10" value="payment_method : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_invoices">
+          <mxGeometry x="0" y="238" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_invoices_r11" value="paid_at : datetime" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_invoices">
+          <mxGeometry x="0" y="259" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_invoice_items" value="invoice_items" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=12;fontColor=#111111;strokeColor=#111111;strokeWidth=1.4;fillColor=#E8E8E8;swimlaneFillColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="1350" y="620" width="250" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="t_invoice_items_r0" value="PK id : integer" style="text;strokeColor=none;fillColor=#F7F7F7;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontStyle=1;fontColor=#111111;html=1;" vertex="1" parent="t_invoice_items">
+          <mxGeometry x="0" y="28" width="250" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_invoice_items_r1" value="FK invoice_id : integer" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_invoice_items">
+          <mxGeometry x="0" y="49" width="250" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_invoice_items_r2" value="FK repair_ticket_part_id" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_invoice_items">
+          <mxGeometry x="0" y="70" width="250" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_invoice_items_r3" value="item_type : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_invoice_items">
+          <mxGeometry x="0" y="91" width="250" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_invoice_items_r4" value="description : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_invoice_items">
+          <mxGeometry x="0" y="112" width="250" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_invoice_items_r5" value="quantity : integer" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_invoice_items">
+          <mxGeometry x="0" y="133" width="250" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_invoice_items_r6" value="unit_price : numeric" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_invoice_items">
+          <mxGeometry x="0" y="154" width="250" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_invoice_items_r7" value="amount : numeric" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_invoice_items">
+          <mxGeometry x="0" y="175" width="250" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_warranties" value="warranties" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=12;fontColor=#111111;strokeColor=#111111;strokeWidth=1.4;fillColor=#E8E8E8;swimlaneFillColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="340" y="1020" width="260" height="179" as="geometry" />
+        </mxCell>
+        <mxCell id="t_warranties_r0" value="PK id : integer" style="text;strokeColor=none;fillColor=#F7F7F7;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontStyle=1;fontColor=#111111;html=1;" vertex="1" parent="t_warranties">
+          <mxGeometry x="0" y="28" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_warranties_r1" value="FK repair_ticket_id : integer" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_warranties">
+          <mxGeometry x="0" y="49" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_warranties_r2" value="FK customer_id : integer" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_warranties">
+          <mxGeometry x="0" y="70" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_warranties_r3" value="FK device_id : integer" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_warranties">
+          <mxGeometry x="0" y="91" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_warranties_r4" value="parts_covered : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_warranties">
+          <mxGeometry x="0" y="112" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_warranties_r5" value="duration_days : integer" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_warranties">
+          <mxGeometry x="0" y="133" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_warranties_r6" value="starts_at / expires_at : date" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_warranties">
+          <mxGeometry x="0" y="154" width="260" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_warranty_claims" value="warranty_claims" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=12;fontColor=#111111;strokeColor=#111111;strokeWidth=1.4;fillColor=#E8E8E8;swimlaneFillColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="760" y="1020" width="280" height="242" as="geometry" />
+        </mxCell>
+        <mxCell id="t_warranty_claims_r0" value="PK id : integer" style="text;strokeColor=none;fillColor=#F7F7F7;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontStyle=1;fontColor=#111111;html=1;" vertex="1" parent="t_warranty_claims">
+          <mxGeometry x="0" y="28" width="280" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_warranty_claims_r1" value="claim_number : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_warranty_claims">
+          <mxGeometry x="0" y="49" width="280" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_warranty_claims_r2" value="FK warranty_id : integer" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_warranty_claims">
+          <mxGeometry x="0" y="70" width="280" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_warranty_claims_r3" value="FK repair_ticket_id : integer" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_warranty_claims">
+          <mxGeometry x="0" y="91" width="280" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_warranty_claims_r4" value="FK customer_id / device_id" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_warranty_claims">
+          <mxGeometry x="0" y="112" width="280" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_warranty_claims_r5" value="FK assigned_technician_id" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_warranty_claims">
+          <mxGeometry x="0" y="133" width="280" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_warranty_claims_r6" value="issue_description : text" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_warranty_claims">
+          <mxGeometry x="0" y="154" width="280" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_warranty_claims_r7" value="eligibility_decision : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_warranty_claims">
+          <mxGeometry x="0" y="175" width="280" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_warranty_claims_r8" value="status : varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_warranty_claims">
+          <mxGeometry x="0" y="196" width="280" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="t_warranty_claims_r9" value="released_at / closed_at" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Arial;fontSize=11;fontColor=#111111;html=1;" vertex="1" parent="t_warranty_claims">
+          <mxGeometry x="0" y="217" width="280" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="e_2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111111;strokeWidth=1.2;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.4;exitDx=0;exitDy=0;entryX=0;entryY=0.4;entryDx=0;entryDy=0;" edge="1" parent="1" source="t_customers" target="t_devices">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e_3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111111;strokeWidth=1.2;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.2;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="t_customers" target="t_repair_orders">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="170" y="230" />
+              <mxPoint x="730" y="230" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111111;strokeWidth=1.2;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.85;exitDx=0;exitDy=0;entryX=0;entryY=0.12;entryDx=0;entryDy=0;" edge="1" parent="1" source="t_customers" target="t_repair_tickets">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="330" y="185" />
+              <mxPoint x="330" y="322" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111111;strokeWidth=1.2;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=0.3;exitY=1;exitDx=0;exitDy=0;entryX=0.7;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="t_devices" target="t_device_repair_histories">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="439" y="255" />
+              <mxPoint x="222" y="255" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_6" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111111;strokeWidth=1.2;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=0.7;exitY=1;exitDx=0;exitDy=0;entryX=0.15;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="t_devices" target="t_repair_tickets">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="531" y="240" />
+              <mxPoint x="624" y="240" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_7" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111111;strokeWidth=1.2;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="t_repair_orders" target="t_repair_tickets">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e_8" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111111;strokeWidth=1.2;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.7;exitDx=0;exitDy=0;entryX=0.85;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="t_users" target="t_repair_tickets">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="950" y="155" />
+              <mxPoint x="950" y="240" />
+              <mxPoint x="826" y="240" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_9" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111111;strokeWidth=1.2;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="t_users" target="t_repair_assignments">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e_10" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111111;strokeWidth=1.2;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="t_users" target="t_repair_quotations">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e_11" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111111;strokeWidth=1.2;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToOne;endFill=0;fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.4;exitDx=0;exitDy=0;entryX=1;entryY=0.4;entryDx=0;entryDy=0;" edge="1" parent="1" source="t_repair_tickets" target="t_device_repair_histories">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e_12" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111111;strokeWidth=1.2;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.72;exitDx=0;exitDy=0;entryX=1;entryY=0.3;entryDx=0;entryDy=0;" edge="1" parent="1" source="t_repair_tickets" target="t_repair_ticket_logs">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="420" y="560" />
+              <mxPoint x="420" y="675" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_13" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111111;strokeWidth=1.2;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=0.2;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="t_repair_tickets" target="t_repair_ticket_photos">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="638" y="700" />
+              <mxPoint x="460" y="700" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_14" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111111;strokeWidth=1.2;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="t_repair_tickets" target="t_customer_messages">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e_15" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111111;strokeWidth=1.2;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.35;exitDx=0;exitDy=0;entryX=0;entryY=0.35;entryDx=0;entryDy=0;" edge="1" parent="1" source="t_repair_tickets" target="t_repair_quotations">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e_16" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111111;strokeWidth=1.2;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.15;exitDx=0;exitDy=0;entryX=0;entryY=0.85;entryDx=0;entryDy=0;" edge="1" parent="1" source="t_repair_tickets" target="t_repair_assignments">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="930" y="333" />
+              <mxPoint x="930" y="260" />
+              <mxPoint x="1310" y="260" />
+              <mxPoint x="1310" y="195" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_17" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111111;strokeWidth=1.2;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.68;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="t_repair_tickets" target="t_repair_ticket_parts">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="940" y="540" />
+              <mxPoint x="940" y="620" />
+              <mxPoint x="1305" y="620" />
+              <mxPoint x="1305" y="410" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_18" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111111;strokeWidth=1.2;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToOne;endFill=0;fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.88;exitDx=0;exitDy=0;entryX=0;entryY=0.2;entryDx=0;entryDy=0;" edge="1" parent="1" source="t_repair_tickets" target="t_invoices">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="915" y="618" />
+              <mxPoint x="915" y="746" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_19" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111111;strokeWidth=1.2;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToOne;endFill=0;fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="t_repair_quotations" target="t_invoices">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e_20" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111111;strokeWidth=1.2;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.45;exitDx=0;exitDy=0;entryX=0;entryY=0.65;entryDx=0;entryDy=0;" edge="1" parent="1" source="t_invoices" target="t_invoice_items">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e_21" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111111;strokeWidth=1.2;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToOne;endFill=0;fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="t_repair_ticket_parts" target="t_invoice_items">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e_22" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111111;strokeWidth=1.2;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToOne;endFill=0;fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.9;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="t_repair_tickets" target="t_warranties">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="315" y="628" />
+              <mxPoint x="315" y="1110" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_23" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111111;strokeWidth=1.2;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="t_warranties" target="t_warranty_claims">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

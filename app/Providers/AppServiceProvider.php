@@ -12,16 +12,22 @@ use App\Services\EmailService;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        $helpersPath = app_path('Support/helpers.php');
+        if (is_file($helpersPath)) {
+            require_once $helpersPath;
+        }
     }
 
     public function boot(): void
     {
+        Password::defaults(static fn (): Password => Password::min(8)->letters()->mixedCase()->numbers());
+
         try {
             if (! app()->runningUnitTests() && Schema::hasTable('shop_settings')) {
                 app(EmailService::class)->configureMailer();

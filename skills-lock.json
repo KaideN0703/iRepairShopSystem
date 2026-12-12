@@ -7,6 +7,13 @@
       "source": "obra/superpowers",
       "sourceType": "github"
     },
+    "copywriting": {
+      "commit": "64d38bd2457a813a7c8db1f2f7d0a0cd87bdecb1",
+      "computedHash": "2446a866518cae9503a96bb691c7233521bb99d0fc54b33a18d8bd8c4555609b",
+      "skillPath": "skills/copywriting/SKILL.md",
+      "source": "coreyhaines31/marketingskills",
+      "sourceType": "github"
+    },
     "find-skills": {
       "commit": "71e158fd4abf3aa2f1c9d51d06e83d74a1cfa862",
       "computedHash": "7bc223e2aafbdbf6e50ea243ba6ef67fe432bb069ab439fea0390795dac0bf7f",
@@ -75,6 +82,27 @@
       "computedHash": "48cd9a742a59250edec6db89cf081ef5465f365e2133f6d6c5e29c380b754b7d",
       "skillPath": "skills/webapp-testing/SKILL.md",
       "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "wensity-layout": {
+      "commit": "ec90193fb5d7aeb84288a2c552ddd64388dcff58",
+      "computedHash": "08104f7cc1d2c9269a3ed438704b95c315ee979b4ecfe37c42dc550023376380",
+      "skillPath": "skills/wensity-layout/SKILL.md",
+      "source": "wensity/skills",
+      "sourceType": "github"
+    },
+    "wensity-typography": {
+      "commit": "ec90193fb5d7aeb84288a2c552ddd64388dcff58",
+      "computedHash": "4b93a9eafae881dc1cbe4d634da41c95c7dec3c797184bc905288c6de08ec6bc",
+      "skillPath": "skills/wensity-typography/SKILL.md",
+      "source": "wensity/skills",
+      "sourceType": "github"
+    },
+    "wensity-ui-copy": {
+      "commit": "ec90193fb5d7aeb84288a2c552ddd64388dcff58",
+      "computedHash": "885d7806aade7a6a0451209ffa3fd5197a53a47b2298e17e5e7fb58a99d97b12",
+      "skillPath": "skills/wensity-ui-copy/SKILL.md",
+      "source": "wensity/skills",
       "sourceType": "github"
     },
     "writing-plans": {

@@ -58,14 +58,9 @@
     </div>
 @endif
 
-<p style="margin: 0 0 22px;">
+<p style="margin: 0;">
     <a href="{{ $trackUrl }}" style="display: inline-block; background-color: #111827; color: #FFFFFF; text-decoration: none; font-size: 14px; font-weight: 500; padding: 9px 18px; border-radius: 4px;">
         View Repair Status
     </a>
-</p>
-
-<p style="margin: 0; font-size: 14px; color: #374151;">
-    Thank you,<br>
-    <span style="color: #111827; font-weight: 500;">{{ $shopName }}</span>
 </p>
 @endsection

@@ -35,7 +35,6 @@
          draft: '',
          sending: false,
          errorMsg: '',
-         attachPreview: '',
          otherTyping: false,
          otherTypingName: '',
          isTypingSent: false,
@@ -56,13 +55,6 @@
          scrollToBottom() {
              const box = this.$refs.thread;
              if (box) box.scrollTop = box.scrollHeight;
-         },
-         handleFile(e) {
-             const file = e.target.files && e.target.files[0];
-             if (!file) { this.attachPreview = ''; return; }
-             const reader = new FileReader();
-             reader.onload = (ev) => { this.attachPreview = ev.target.result; };
-             reader.readAsDataURL(file);
          },
          sendTypingState(isTyping) {
              fetch('{{ route('inquiry.conversation.typing', ['token' => $token]) }}', {
@@ -129,7 +121,7 @@
          async sendReply(e) {
              if (this.sending) { e.preventDefault(); return; }
              const hasText = this.draft.trim().length > 0;
-             const hasFile = this.$refs.fileInput && this.$refs.fileInput.files.length > 0;
+             const hasFile = e.target.elements.attachment?.files.length > 0;
              if (!hasText && !hasFile) {
                  e.preventDefault();
                  this.errorMsg = 'Write a message or attach a photo before sending.';
@@ -147,7 +139,7 @@
     <main id="portal-main" class="w-full max-w-[920px] mx-auto px-4 sm:px-5 pt-6 pb-12 flex flex-col gap-4 flex-1">
         @if(session('inquiry_submitted'))
             <div role="status" class="px-4 py-3 rounded-lg bg-[var(--status-success-bg)] text-[var(--status-success-fg)] border border-[var(--border-panel)] text-sm font-medium">
-                {{ session('inquiry_submitted') }} Our staff will review your inquiry and reply as soon as possible.
+                {{ session('inquiry_submitted') }}
             </div>
         @endif
 
@@ -296,21 +288,7 @@
                 </div>
 
                 <div class="flex flex-wrap items-center justify-between gap-3">
-                    <div class="flex items-center gap-2.5 flex-wrap">
-                        <input id="cust-att" name="attachment" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only peer" x-ref="fileInput" @change="handleFile($event)">
-                        <label for="cust-att" class="btn btn-q text-xs cursor-pointer peer-focus-visible:outline-[3px] peer-focus-visible:outline-[var(--accent-amber-deep)] peer-focus-visible:outline-offset-2">
-                            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="1.5"/><path d="m21 15-5-5L5 19"/></svg>
-                            <span x-text="attachPreview ? 'Change photo' : 'Attach photo'"></span>
-                        </label>
-                        <div x-show="attachPreview" x-cloak class="flex items-center gap-2">
-                            <img :src="attachPreview" alt="Selected photo preview" class="w-10 h-10 object-cover rounded border border-[var(--border-panel)]">
-                            <button type="button"
-                                    class="text-xs text-[var(--status-danger-fg)] hover:bg-[var(--status-danger-bg)] font-semibold px-2.5 min-h-[36px] rounded bg-transparent border-0 cursor-pointer"
-                                    @click="attachPreview = ''; $refs.fileInput.value = ''">
-                                Remove
-                            </button>
-                        </div>
-                    </div>
+                    <x-attachment-input id="cust-att" />
 
                     <button type="submit" class="btn btn-p px-6 h-11 text-sm" :disabled="sending" x-text="sending ? 'Sending...' : 'Send reply'">
                         Send reply

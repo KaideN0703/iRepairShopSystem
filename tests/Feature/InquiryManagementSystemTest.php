@@ -140,7 +140,7 @@ class InquiryManagementSystemTest extends TestCase
         $this->actingAs($admin)
             ->get(route('repairs.create', ['inquiry_id' => $inquiry->id]))
             ->assertOk()
-            ->assertSee('Converting Inquiry '.$inquiry->reference_number);
+            ->assertSee('Converting inquiry '.$inquiry->reference_number);
 
         $intakeResponse = $this->actingAs($admin)
             ->post(route('repairs.store'), [

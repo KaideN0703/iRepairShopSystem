@@ -8,7 +8,7 @@
 </p>
 
 <p style="margin: 0 0 16px; font-size: 15px; color: #374151;">
-    Thank you for contacting <strong>{{ $shopName }}</strong>. We have received your repair inquiry for your <strong>{{ $inquiry->deviceFullName() }}</strong> ({{ $inquiry->issue_category }}).
+    Thank you for reaching out. We have received your repair inquiry for your <strong>{{ $inquiry->deviceFullName() }}</strong> ({{ $inquiry->issue_category }}).
 </p>
 
 <div style="background-color: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 6px; padding: 14px 16px; margin: 0 0 20px;">
@@ -21,14 +21,9 @@
     Our staff will review your inquiry and respond as soon as possible. You can open your private conversation anytime using the secure link below:
 </p>
 
-<p style="margin: 0 0 22px;">
+<p style="margin: 0;">
     <a href="{{ $conversationUrl }}" style="display: inline-block; background-color: #111827; color: #FFFFFF; text-decoration: none; font-size: 14px; font-weight: 500; padding: 10px 18px; border-radius: 4px;">
         Open Inquiry Conversation
     </a>
-</p>
-
-<p style="margin: 0; font-size: 14px; color: #374151;">
-    Regards,<br>
-    <span style="color: #111827; font-weight: 500;">{{ $shopName }}</span>
 </p>
 @endsection

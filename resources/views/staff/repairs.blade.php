@@ -25,20 +25,11 @@
     }
 @endphp
 <main class="flex-1 min-w-0 px-4 sm:px-7 pt-6 pb-10 flex flex-col gap-5">
-    <header class="flex flex-wrap gap-4 items-start justify-between">
-        <div>
-            @if($user->isManager())
-                <div class="mb-1"><span class="chip ur">Operations Manager</span></div>
-            @endif
-            <h1 class="hd text-[28px] sm:text-[32px] leading-[1.12]">
-                @if($user->isTechnician())
-                    {{ $claimable ? 'Available to claim' : ($scope === 'diagnoses' ? 'Intake & Diagnoses' : ($scope === 'assigned' ? 'Assigned Repairs' : 'My Repairs')) }}
-                @else
-                    All Repair Jobs
-                @endif
-            </h1>
-        </div>
-        <div class="flex gap-2.5 flex-wrap items-center min-w-0 w-full sm:w-auto">
+    <x-page-header :title="$user->isTechnician() ? ($claimable ? 'Available to claim' : ($scope === 'diagnoses' ? 'Intake & Diagnoses' : ($scope === 'assigned' ? 'Assigned Repairs' : 'My Repairs'))) : 'All Repair Jobs'">
+        @if($user->isManager())
+            <x-slot:meta><span class="chip ur">Operations Manager</span></x-slot:meta>
+        @endif
+        <x-slot:actions class="w-full sm:w-auto">
             <search class="w-full sm:w-auto min-w-0">
                 <form action="{{ route('repairs.index') }}" method="GET" class="flex gap-2 flex-wrap items-center search-form--stack">
                     @if($scope !== '')
@@ -58,22 +49,22 @@
                             <option value="{{ $optValue }}" @selected($statusFilter === $optValue)>{{ $optLabel }}</option>
                         @endforeach
                     </select>
-                    <button type="submit" class="btn btn-q">Search</button>
+                    <x-button type="submit">Search</x-button>
                     @if($search !== '' || $statusFilter !== '' || $scope !== '' || $filteredTechnician)
-                        <a href="{{ route('repairs.index') }}" class="btn btn-q">Clear</a>
+                        <x-button :href="route('repairs.index')">Clear</x-button>
                     @endif
                 </form>
             </search>
             @if($user->isTechnician())
-                <a href="{{ route('repairs.index', $claimable ? [] : ['scope' => 'claimable']) }}" class="btn btn-q">{{ $claimable ? 'My repairs' : 'Available to claim' }}</a>
+                <x-button :href="route('repairs.index', $claimable ? [] : ['scope' => 'claimable'])">{{ $claimable ? 'My repairs' : 'Available to claim' }}</x-button>
             @endif
             @if($user->isManager())
-                <a href="{{ route('assignments.index') }}" class="btn btn-p">Technician Assignments</a>
+                <x-button variant="primary" :href="route('assignments.index')">Technician Assignments</x-button>
             @elseif($canCreateRepair)
-                <a href="{{ route('repairs.create') }}" class="btn btn-p">{{ $user->isTechnician() ? 'Device intake' : 'New repair' }}</a>
+                <x-button variant="primary" icon="plus" :href="route('repairs.create')">{{ $user->isTechnician() ? 'Device intake' : 'New repair' }}</x-button>
             @endif
-        </div>
-    </header>
+        </x-slot:actions>
+    </x-page-header>
 
     @if($filteredTechnician)
         <div class="panel px-4 py-2.5 flex items-center justify-between gap-3 flex-wrap text-sm">
@@ -122,7 +113,7 @@
                                 @if($tk->ticketDevices->count() > 1)
                                     <div class="flex flex-wrap gap-1 mt-1">
                                         @foreach($tk->ticketDevices as $td)
-                                            <span class="text-[10px] px-1.5 py-0.5 rounded bg-[#F1EFEA] text-[#4F5D56]">
+                                            <span class="text-[10px] px-1.5 py-0.5 rounded bg-[var(--surface-subtle)] text-[var(--ink-muted)]">
                                                 {{ $td->device?->brand_model }}: <strong>{{ $td->staffStatusLabel() }}</strong>
                                             </span>
                                         @endforeach
@@ -180,10 +171,11 @@
                 </tbody>
             </table>
         </div>
-        <div class="flex justify-between items-center gap-3 px-4 py-3 border-t border-[#E3DFD5] bg-[#FBFAF7]">
-            <span class="hint">Showing {{ $tickets->count() }} of {{ $tickets->total() }}</span>
-        </div>
-        <div class="px-4 py-2">{{ $tickets->links() }}</div>
+        @if($tickets->hasPages())
+            <div class="px-4 py-2">{{ $tickets->links() }}</div>
+        @elseif($tickets->total() > 0)
+            <p class="hint m-0 px-4 py-3 border-t border-[var(--border-row)]">Showing {{ $tickets->total() }} of {{ $tickets->total() }}</p>
+        @endif
     </section>
 </main>
 @endsection

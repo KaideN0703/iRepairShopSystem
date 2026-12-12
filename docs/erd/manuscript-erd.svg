@@ -1,0 +1,169 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="297mm" height="210mm" viewBox="0 0 842 595" font-family="DejaVu Sans, sans-serif">
+<title>RepairLink • Core business relationships</title>
+<rect x="0" y="0" width="842" height="595" fill="white" stroke="none" stroke-width="0.7"/>
+<text x="34" y="28" font-size="9" fill="#175b61" font-weight="700" text-anchor="start">REPAIRLINK   /   DATABASE DESIGN</text>
+<text x="34" y="58" font-size="23" fill="#172e3b" font-weight="700" text-anchor="start">Core business relationships</text>
+<rect x="34" y="77" width="192" height="242" fill="#f4f7f7" stroke="none" stroke-width="0.7"/>
+<text x="43" y="92" font-size="10" fill="#175b61" font-weight="700" text-anchor="start">Customer and Inquiry</text>
+<rect x="34" y="337" width="192" height="78" fill="#f4f7f7" stroke="none" stroke-width="0.7"/>
+<text x="43" y="352" font-size="10" fill="#175b61" font-weight="700" text-anchor="start">User and Access</text>
+<rect x="314" y="77" width="214" height="338" fill="#f4f7f7" stroke="none" stroke-width="0.7"/>
+<text x="323" y="92" font-size="10" fill="#175b61" font-weight="700" text-anchor="start">Repair Management</text>
+<rect x="616" y="77" width="192" height="195" fill="#f4f7f7" stroke="none" stroke-width="0.7"/>
+<text x="625" y="92" font-size="10" fill="#175b61" font-weight="700" text-anchor="start">Billing and Payment</text>
+<rect x="616" y="302" width="192" height="214" fill="#f4f7f7" stroke="none" stroke-width="0.7"/>
+<text x="625" y="317" font-size="10" fill="#175b61" font-weight="700" text-anchor="start">Warranty</text>
+<rect x="34" y="433" width="494" height="83" fill="#f4f7f7" stroke="none" stroke-width="0.7"/>
+<text x="43" y="448" font-size="10" fill="#175b61" font-weight="700" text-anchor="start">Inventory</text>
+<polyline points="216,123 328,123" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="221,119 221,127" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="226,119 226,127" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="328,127 320,123" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="328,119 320,123" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<circle cx="315" cy="123" r="2.9" fill="white" stroke="#385461" stroke-width="1"/>
+<polyline points="514,123 626,123" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="519,119 519,127" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="524,119 524,127" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="626,127 618,123" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="626,119 618,123" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<circle cx="613" cy="123" r="2.9" fill="white" stroke="#385461" stroke-width="1"/>
+<polyline points="216,136 294,136 294,170 359,170 359,233" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="221,132 221,140" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="226,132 226,140" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="355,233 359,225" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="363,233 359,225" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<circle cx="359" cy="220" r="2.9" fill="white" stroke="#385461" stroke-width="1"/>
+<polyline points="140,144 140,182" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="144,149 136,149" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<circle cx="140" cy="157" r="2.9" fill="white" stroke="#385461" stroke-width="1"/>
+<polyline points="136,182 140,174" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="144,182 140,174" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<circle cx="140" cy="169" r="2.9" fill="white" stroke="#385461" stroke-width="1"/>
+<polyline points="63,144 63,162 26,162 26,279 44,279" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="67,149 59,149" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="67,154 59,154" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="44,283 36,279" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="44,275 36,279" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<circle cx="31" cy="279" r="2.9" fill="white" stroke="#385461" stroke-width="1"/>
+<polyline points="328,246 273,246 273,202 216,202" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="323,250 323,242" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<circle cx="315" cy="246" r="2.9" fill="white" stroke="#385461" stroke-width="1"/>
+<polyline points="221,198 221,206" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<circle cx="229" cy="202" r="2.9" fill="white" stroke="#385461" stroke-width="1"/>
+<polyline points="216,275 328,275" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="221,271 221,279" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="226,271 226,279" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="328,279 320,275" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="328,271 320,275" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<circle cx="315" cy="275" r="2.9" fill="white" stroke="#385461" stroke-width="1"/>
+<polyline points="216,382 274,382 274,287 328,287" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="221,378 221,386" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<circle cx="229" cy="382" r="2.9" fill="white" stroke="#385461" stroke-width="1"/>
+<polyline points="328,291 320,287" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="328,283 320,287" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<circle cx="315" cy="287" r="2.9" fill="white" stroke="#385461" stroke-width="1"/>
+<polyline points="421,144 421,233" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="425,149 417,149" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<circle cx="421" cy="157" r="2.9" fill="white" stroke="#385461" stroke-width="1"/>
+<polyline points="417,233 421,225" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="425,233 421,225" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<circle cx="421" cy="220" r="2.9" fill="white" stroke="#385461" stroke-width="1"/>
+<polyline points="725,144 725,219" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="729,149 721,149" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<circle cx="725" cy="157" r="2.9" fill="white" stroke="#385461" stroke-width="1"/>
+<polyline points="721,219 725,211" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="729,219 725,211" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<circle cx="725" cy="206" r="2.9" fill="white" stroke="#385461" stroke-width="1"/>
+<polyline points="514,243 626,243" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="519,239 519,247" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="524,239 524,247" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="621,247 621,239" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<circle cx="613" cy="243" r="2.9" fill="white" stroke="#385461" stroke-width="1"/>
+<polyline points="514,260 590,260 590,355 626,355" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="519,256 519,264" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="524,256 524,264" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="621,359 621,351" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<circle cx="613" cy="355" r="2.9" fill="white" stroke="#385461" stroke-width="1"/>
+<polyline points="712,376 712,457" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="716,381 708,381" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="716,386 708,386" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="708,457 712,449" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="716,457 712,449" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<circle cx="712" cy="444" r="2.9" fill="white" stroke="#385461" stroke-width="1"/>
+<polyline points="397,293 397,360" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="401,298 393,298" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="401,303 393,303" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="393,360 397,352" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="401,360 397,352" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<circle cx="397" cy="347" r="2.9" fill="white" stroke="#385461" stroke-width="1"/>
+<polyline points="514,282 554,282 554,478 514,478" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="519,278 519,286" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="524,278 524,286" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="514,474 522,478" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="514,482 522,478" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<circle cx="527" cy="478" r="2.9" fill="white" stroke="#385461" stroke-width="1"/>
+<polyline points="216,478 328,478" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="221,474 221,482" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<circle cx="229" cy="478" r="2.9" fill="white" stroke="#385461" stroke-width="1"/>
+<polyline points="328,482 320,478" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="328,474 320,478" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<circle cx="315" cy="478" r="2.9" fill="white" stroke="#385461" stroke-width="1"/>
+<text x="231" y="193" font-size="9" fill="#405563" font-weight="400" text-anchor="start">converts to</text>
+<text x="224" y="398" font-size="9" fill="#405563" font-weight="400" text-anchor="start">technician</text>
+<rect x="44" y="103" width="172" height="41" fill="white" stroke="#728891" stroke-width="1"/>
+<text x="53" y="120" font-size="12" fill="#172e3b" font-weight="700" text-anchor="start">customers</text>
+<text x="53" y="135" font-size="10" fill="#405563" font-weight="400" text-anchor="start">name</text>
+<rect x="44" y="182" width="172" height="41" fill="white" stroke="#728891" stroke-width="1"/>
+<text x="53" y="199" font-size="12" fill="#172e3b" font-weight="700" text-anchor="start">inquiries</text>
+<text x="53" y="214" font-size="10" fill="#405563" font-weight="400" text-anchor="start">reference_number</text>
+<rect x="44" y="263" width="172" height="41" fill="white" stroke="#728891" stroke-width="1"/>
+<text x="53" y="280" font-size="12" fill="#172e3b" font-weight="700" text-anchor="start">devices</text>
+<text x="53" y="295" font-size="10" fill="#405563" font-weight="400" text-anchor="start">brand_model</text>
+<rect x="44" y="362" width="172" height="41" fill="white" stroke="#728891" stroke-width="1"/>
+<text x="53" y="379" font-size="12" fill="#172e3b" font-weight="700" text-anchor="start">users</text>
+<text x="53" y="394" font-size="10" fill="#405563" font-weight="400" text-anchor="start">role</text>
+<rect x="328" y="103" width="186" height="41" fill="white" stroke="#728891" stroke-width="1"/>
+<text x="337" y="120" font-size="12" fill="#172e3b" font-weight="700" text-anchor="start">repair_orders</text>
+<text x="337" y="135" font-size="10" fill="#405563" font-weight="400" text-anchor="start">reference_number</text>
+<rect x="328" y="233" width="186" height="60" fill="#175b61" stroke="#175b61" stroke-width="1"/>
+<text x="337" y="258" font-size="14" fill="white" font-weight="700" text-anchor="start">repair_tickets</text>
+<text x="337" y="276" font-size="10" fill="white" font-weight="400" text-anchor="start">ticket_number  ·  status</text>
+<rect x="328" y="360" width="186" height="41" fill="white" stroke="#728891" stroke-width="1"/>
+<text x="337" y="377" font-size="12" fill="#172e3b" font-weight="700" text-anchor="start">repair_quotations</text>
+<text x="337" y="392" font-size="10" fill="#405563" font-weight="400" text-anchor="start">version  ·  estimated_total</text>
+<rect x="626" y="103" width="172" height="41" fill="white" stroke="#728891" stroke-width="1"/>
+<text x="635" y="120" font-size="12" fill="#172e3b" font-weight="700" text-anchor="start">repair_order_payments</text>
+<text x="635" y="135" font-size="10" fill="#405563" font-weight="400" text-anchor="start">amount_received</text>
+<rect x="626" y="219" width="172" height="41" fill="white" stroke="#728891" stroke-width="1"/>
+<text x="635" y="236" font-size="12" fill="#172e3b" font-weight="700" text-anchor="start">invoices</text>
+<text x="635" y="251" font-size="10" fill="#405563" font-weight="400" text-anchor="start">invoice_number  ·  total_due</text>
+<rect x="626" y="335" width="172" height="41" fill="white" stroke="#728891" stroke-width="1"/>
+<text x="635" y="352" font-size="12" fill="#172e3b" font-weight="700" text-anchor="start">warranties</text>
+<text x="635" y="367" font-size="10" fill="#405563" font-weight="400" text-anchor="start">starts_at  ·  expires_at</text>
+<rect x="626" y="457" width="172" height="41" fill="white" stroke="#728891" stroke-width="1"/>
+<text x="635" y="474" font-size="12" fill="#172e3b" font-weight="700" text-anchor="start">warranty_claims</text>
+<text x="635" y="489" font-size="10" fill="#405563" font-weight="400" text-anchor="start">claim_number  ·  status</text>
+<rect x="44" y="457" width="172" height="41" fill="white" stroke="#728891" stroke-width="1"/>
+<text x="53" y="474" font-size="12" fill="#172e3b" font-weight="700" text-anchor="start">parts</text>
+<text x="53" y="489" font-size="10" fill="#405563" font-weight="400" text-anchor="start">code  ·  stock_quantity</text>
+<rect x="328" y="457" width="186" height="41" fill="white" stroke="#728891" stroke-width="1"/>
+<text x="337" y="474" font-size="12" fill="#172e3b" font-weight="700" text-anchor="start">repair_ticket_parts</text>
+<text x="337" y="489" font-size="10" fill="#405563" font-weight="400" text-anchor="start">quantity  ·  unit_price</text>
+<text x="34" y="537" font-size="10" fill="#405563" font-weight="400" text-anchor="start">Each table has primary key id. Lines show selected foreign keys.</text>
+<polyline points="34,550 808,550" fill="none" stroke="#b6c3c7" stroke-width="0.7" stroke-linejoin="round"/>
+<text x="34" y="570" font-size="10" fill="#175b61" font-weight="700" text-anchor="start">At each line end</text>
+<polyline points="152,567 176,567" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="157,563 157,571" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="162,563 162,571" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<text x="182" y="570" font-size="10" fill="#172e3b" font-weight="400" text-anchor="start">exactly one</text>
+<polyline points="294,567 318,567" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="299,563 299,571" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<circle cx="307" cy="567" r="2.9" fill="white" stroke="#385461" stroke-width="1"/>
+<text x="324" y="570" font-size="10" fill="#172e3b" font-weight="400" text-anchor="start">zero or one</text>
+<polyline points="445,567 469,567" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="445,563 453,567" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<polyline points="445,571 453,567" fill="none" stroke="#385461" stroke-width="1" stroke-linejoin="round"/>
+<circle cx="458" cy="567" r="2.9" fill="white" stroke="#385461" stroke-width="1"/>
+<text x="475" y="570" font-size="10" fill="#172e3b" font-weight="400" text-anchor="start">zero or many</text>
+<text x="808" y="570" font-size="9" fill="#405563" font-weight="700" text-anchor="end">Manuscript ERD</text>
+</svg>

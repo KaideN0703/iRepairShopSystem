@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" modified="2026-12-08T00:00:00.000Z" agent="RepairLink Capstone Diagram Generator" version="24.7.17" type="device">
+  <diagram id="DFD_Level_0_-_Context_Diagram" name="DFD Level 0 - Context Diagram">
+    <mxGraphModel dx="1422" dy="762" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1460" pageHeight="880" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p0" value="0.0" style="swimlane;whiteSpace=wrap;html=1;rounded=1;arcSize=12;startSize=26;fontFamily=Arial;fontSize=12;fontStyle=1;fontColor=#111111;strokeColor=#111111;strokeWidth=1.5;fillColor=#E6E6E6;swimlaneFillColor=#FFFFFF;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="570" y="310" width="320" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="p0_body" value="&lt;b&gt;REPAIRLINK&lt;/b&gt;&lt;br&gt;Device Repair Tracking &amp;amp;&lt;br&gt;Parts Management Platform&lt;br&gt;(with Code 128 Barcode)" style="text;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111111;strokeColor=none;fillColor=none;spacing=6;" vertex="1" parent="p0">
+          <mxGeometry x="0" y="26" width="320" height="124" as="geometry" />
+        </mxCell>
+        <mxCell id="eCust" value="Customer" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=12;fontStyle=1;fontColor=#111111;strokeColor=#111111;strokeWidth=1.6;fillColor=#EDEDED;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="30" y="60" width="160" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="eTech" value="Technician" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=12;fontStyle=1;fontColor=#111111;strokeColor=#111111;strokeWidth=1.6;fillColor=#EDEDED;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="30" y="357" width="160" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="eInv" value="Inventory Staff" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=12;fontStyle=1;fontColor=#111111;strokeColor=#111111;strokeWidth=1.6;fillColor=#EDEDED;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="30" y="645" width="160" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="eCash" value="Cashier" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=12;fontStyle=1;fontColor=#111111;strokeColor=#111111;strokeWidth=1.6;fillColor=#EDEDED;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="1270" y="60" width="160" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="eMgr" value="Shop Manager" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=12;fontStyle=1;fontColor=#111111;strokeColor=#111111;strokeWidth=1.6;fillColor=#EDEDED;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="1270" y="357" width="160" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="eAdm" value="Administrator" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=12;fontStyle=1;fontColor=#111111;strokeColor=#111111;strokeWidth=1.6;fillColor=#EDEDED;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="1270" y="645" width="160" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="eSmtp" value="SMTP Email Service" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=12;fontStyle=1;fontColor=#111111;strokeColor=#111111;strokeWidth=1.6;fillColor=#EDEDED;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="635" y="760" width="190" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="e_2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111111;strokeWidth=1.3;endArrow=classic;endFill=1;fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.25;exitDx=0;exitDy=0;entryX=0.2;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="eCust" target="p0">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="634" y="74" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_2_lbl" value="Pre-visit inquiry, tracking ref #,&lt;br&gt;quote decision, messages &amp;amp; review" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;" vertex="1" connectable="0" parent="e_2">
+          <mxGeometry x="-0.25" relative="1" as="geometry"><mxPoint x="0" y="-20" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="e_3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111111;strokeWidth=1.3;endArrow=classic;endFill=1;fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.2;exitDx=0;exitDy=0;entryX=1;entryY=0.78;entryDx=0;entryDy=0;" edge="1" parent="1" source="p0" target="eCust">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="450" y="340" />
+              <mxPoint x="450" y="104" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_3_lbl" value="Intake QR receipt, live status,&lt;br&gt;estimate &amp;amp; inquiry replies" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;" vertex="1" connectable="0" parent="e_3">
+          <mxGeometry x="0.45" relative="1" as="geometry"><mxPoint x="-60" y="22" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="e_4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111111;strokeWidth=1.3;endArrow=classic;endFill=1;fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.3;exitDx=0;exitDy=0;entryX=0;entryY=0.45;entryDx=0;entryDy=0;" edge="1" parent="1" source="eTech" target="p0">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e_4_lbl" value="Intake, diagnosis, estimate,&lt;br&gt;parts used &amp;amp; QA updates" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;" vertex="1" connectable="0" parent="e_4">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="0" y="-20" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="e_5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111111;strokeWidth=1.3;endArrow=classic;endFill=1;fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.68;exitDx=0;exitDy=0;entryX=1;entryY=0.78;entryDx=0;entryDy=0;" edge="1" parent="1" source="p0" target="eTech">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e_5_lbl" value="Assigned / claimable jobs,&lt;br&gt;parts catalog &amp;amp; warranty tasks" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;" vertex="1" connectable="0" parent="e_5">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="0" y="22" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="e_6" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111111;strokeWidth=1.3;endArrow=classic;endFill=1;fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.22;exitDx=0;exitDy=0;entryX=0;entryY=0.85;entryDx=0;entryDy=0;" edge="1" parent="1" source="eInv" target="p0">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="450" y="657" />
+              <mxPoint x="450" y="438" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_6_lbl" value="Code 128 barcode scans, stock adjust,&lt;br&gt;deliveries &amp;amp; physical stock counts" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;" vertex="1" connectable="0" parent="e_6">
+          <mxGeometry x="-0.5" relative="1" as="geometry"><mxPoint x="55" y="-20" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="e_7" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111111;strokeWidth=1.3;endArrow=classic;endFill=1;fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=0.15;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.78;entryDx=0;entryDy=0;" edge="1" parent="1" source="p0" target="eInv">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="618" y="520" />
+              <mxPoint x="500" y="520" />
+              <mxPoint x="500" y="689" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_7_lbl" value="Stock levels, Code 128 labels,&lt;br&gt;low-stock alerts &amp;amp; ledger" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;" vertex="1" connectable="0" parent="e_7">
+          <mxGeometry x="0.58" relative="1" as="geometry"><mxPoint x="15" y="22" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="e_8" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111111;strokeWidth=1.3;endArrow=classic;endFill=1;fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.25;exitDx=0;exitDy=0;entryX=0.8;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="eCash" target="p0">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="826" y="74" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_8_lbl" value="In-person payment (Cash/GCash/Bank),&lt;br&gt;release &amp;amp; warranty claims" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;" vertex="1" connectable="0" parent="e_8">
+          <mxGeometry x="-0.25" relative="1" as="geometry"><mxPoint x="0" y="-20" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="e_9" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111111;strokeWidth=1.3;endArrow=classic;endFill=1;fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.2;exitDx=0;exitDy=0;entryX=0;entryY=0.78;entryDx=0;entryDy=0;" edge="1" parent="1" source="p0" target="eCash">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1010" y="340" />
+              <mxPoint x="1010" y="104" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_9_lbl" value="Locked invoices, official receipts,&lt;br&gt;warranty cards &amp;amp; return queue" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;" vertex="1" connectable="0" parent="e_9">
+          <mxGeometry x="0.45" relative="1" as="geometry"><mxPoint x="60" y="22" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="e_10" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111111;strokeWidth=1.3;endArrow=classic;endFill=1;fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.3;exitDx=0;exitDy=0;entryX=1;entryY=0.45;entryDx=0;entryDy=0;" edge="1" parent="1" source="eMgr" target="p0">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e_10_lbl" value="Tech assignments, warranty decisions,&lt;br&gt;inquiry replies &amp;amp; report filters" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;" vertex="1" connectable="0" parent="e_10">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="0" y="-20" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="e_11" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111111;strokeWidth=1.3;endArrow=classic;endFill=1;fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.68;exitDx=0;exitDy=0;entryX=0;entryY=0.78;entryDx=0;entryDy=0;" edge="1" parent="1" source="p0" target="eMgr">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e_11_lbl" value="Workload, repair queue,&lt;br&gt;CSV reports, audit logs &amp;amp; reviews" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;" vertex="1" connectable="0" parent="e_11">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="0" y="22" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="e_12" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111111;strokeWidth=1.3;endArrow=classic;endFill=1;fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.22;exitDx=0;exitDy=0;entryX=1;entryY=0.85;entryDx=0;entryDy=0;" edge="1" parent="1" source="eAdm" target="p0">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1010" y="657" />
+              <mxPoint x="1010" y="438" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_12_lbl" value="Users, RBAC permissions,&lt;br&gt;shop/SMTP settings &amp;amp; backup/restore" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;" vertex="1" connectable="0" parent="e_12">
+          <mxGeometry x="-0.5" relative="1" as="geometry"><mxPoint x="-55" y="-20" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="e_13" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111111;strokeWidth=1.3;endArrow=classic;endFill=1;fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=0.85;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.78;entryDx=0;entryDy=0;" edge="1" parent="1" source="p0" target="eAdm">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="842" y="520" />
+              <mxPoint x="960" y="520" />
+              <mxPoint x="960" y="689" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_13_lbl" value="Dashboards, audit trail,&lt;br&gt;notifications &amp;amp; backup snapshots" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;" vertex="1" connectable="0" parent="e_13">
+          <mxGeometry x="0.58" relative="1" as="geometry"><mxPoint x="-15" y="22" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="e_14" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111111;strokeWidth=1.3;endArrow=classic;endFill=1;fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=0.4;exitY=1;exitDx=0;exitDy=0;entryX=0.35;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="p0" target="eSmtp">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e_14_lbl" value="Inquiry OTP/replies, status alerts,&lt;br&gt;receipts, low-stock &amp;amp; off-site backups" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;" vertex="1" connectable="0" parent="e_14">
+          <mxGeometry x="0.12" relative="1" as="geometry"><mxPoint x="-110" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="e_15" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111111;strokeWidth=1.3;endArrow=classic;endFill=1;fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;exitX=0.68;exitY=0;exitDx=0;exitDy=0;entryX=0.62;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="eSmtp" target="p0">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e_15_lbl" value="Email delivery /&lt;br&gt;SMTP status" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Arial;fontSize=11;fontColor=#111111;labelBackgroundColor=#FFFFFF;" vertex="1" connectable="0" parent="e_15">
+          <mxGeometry x="-0.12" relative="1" as="geometry"><mxPoint x="58" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

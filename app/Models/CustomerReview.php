@@ -105,6 +105,19 @@ class CustomerReview extends Model
             ->where('publication_consent', true);
     }
 
+    /**
+     * Restrict to reviews that have non-empty, non-whitespace written feedback.
+     *
+     * @param  Builder<CustomerReview>  $query
+     * @return Builder<CustomerReview>
+     */
+    public function scopeWithFeedback(Builder $query): Builder
+    {
+        return $query
+            ->whereNotNull('feedback')
+            ->whereRaw("TRIM(REPLACE(REPLACE(REPLACE(feedback, ?, ''), ?, ''), ?, '')) != ''", ["\t", "\n", "\r"]);
+    }
+
     public function isPubliclyVisible(): bool
     {
         return $this->status === self::STATUS_PUBLISHED && $this->publication_consent;

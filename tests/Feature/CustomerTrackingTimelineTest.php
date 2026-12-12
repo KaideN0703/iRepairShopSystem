@@ -43,6 +43,22 @@ class CustomerTrackingTimelineTest extends TestCase
         $this->get($route)->assertSee('Private fault description');
     }
 
+    public function test_estimated_completion_is_hidden_once_the_device_will_not_be_repaired(): void
+    {
+        $ticket = RepairTicket::factory()->create([
+            'status' => RepairTicket::STATUS_AWAITING_CUSTOMER_APPROVAL,
+            'due_date' => now()->addDays(2),
+        ]);
+        $this->verifyRepairTracking($ticket);
+        $route = route('portal.track', ['ref' => $ticket->trackingReference()]);
+
+        $this->get($route)->assertSee('Estimated completion');
+
+        $ticket->update(['status' => RepairTicket::STATUS_ESTIMATE_DECLINED]);
+
+        $this->get($route)->assertOk()->assertDontSee('Estimated completion');
+    }
+
     public static function legacyReferences(): array
     {
         return ['standalone ticket' => [false], 'migrated order' => [true]];

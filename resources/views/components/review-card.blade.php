@@ -74,10 +74,11 @@
 
         @if($feedbackText !== '')
             <div class="satisfaction-card-feedback-wrap">
-                <p class="satisfaction-card-feedback {{ $isLongFeedback ? 'is-collapsed' : '' }}">“{{ $feedbackText }}”</p>
-                @if($isLongFeedback)
-                    <button type="button" class="satisfaction-expand-btn" aria-expanded="false">Read more</button>
-                @endif
+                <p class="satisfaction-card-feedback is-collapsed" data-review-feedback-text>“{{ $feedbackText }}”</p>
+                <button type="button"
+                        class="satisfaction-expand-btn"
+                        aria-expanded="false"
+                        @unless($isLongFeedback) hidden @endunless>Read more</button>
             </div>
         @endif
 

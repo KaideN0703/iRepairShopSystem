@@ -55,7 +55,7 @@ class CapstoneTasksTest extends TestCase
         $this->get(route('home'))
             ->assertOk()
             ->assertSee('Camera Lens Replacement')
-            ->assertSee('From ₱1,200');
+            ->assertSee('Starts at ₱1,200');
 
         $this->actingAs($admin)
             ->patch(route('services.update', $service), [
@@ -227,7 +227,7 @@ class CapstoneTasksTest extends TestCase
 
         $this->get(route('home'))
             ->assertOk()
-            ->assertSee('What Our Customers Say')
+            ->assertSee('What our customers say')
             ->assertDontSee('id="showcase"', false);
 
         $this->actingAs($admin)

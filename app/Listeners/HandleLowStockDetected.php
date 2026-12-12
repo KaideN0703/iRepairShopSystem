@@ -30,7 +30,7 @@ class HandleLowStockDetected
             try {
                 Mail::to($alertEmail)->send(new LowStockAlertMail(
                     part: $part,
-                    shopName: (string) ShopSetting::getValue('shop_name', 'iRepair Service Center'),
+                    shopName: (string) ShopSetting::getValue('shop_name', 'iRepair Gadget Service Center'),
                 ));
             } catch (\Throwable $e) {
                 Log::warning("Could not email low stock alert for {$part->name}: {$e->getMessage()}");

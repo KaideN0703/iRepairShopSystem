@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Customer;
 use App\Models\Part;
+use App\Models\RepairQuotation;
 use App\Models\RepairTicket;
 use App\Models\StockMovement;
 use App\Models\User;
@@ -642,5 +643,119 @@ class RepairWorkspaceRedesignTest extends TestCase
             ->assertSee('Samsung A54 OLED Assembly ×1 (₱2,450.00)')
             ->assertSee('4,150.00')
             ->assertSee('4,750.00');
+    }
+
+    public function test_parts_replacement_estimate_without_any_part_is_rejected(): void
+    {
+        $tech = User::query()->where('email', 'jun@irepair.com')->firstOrFail();
+        $ticket = RepairTicket::factory()->create([
+            'status' => RepairTicket::STATUS_DIAGNOSING,
+            'technician_id' => null,
+            'findings' => 'Damaged LCD screen',
+            'recommended_repair' => 'Replace LCD assembly',
+        ]);
+
+        $this->actingAs($tech)->post(route('repairs.quotations.store', $ticket), [
+            'identified_problem' => 'Damaged LCD screen',
+            'recommended_repair' => 'Replace LCD assembly',
+            'repair_type' => 'parts',
+            'parts_cost' => '0.00',
+            'labor_cost' => 500.00,
+            'decision' => 'Pending',
+            'estimate_version' => 1,
+        ])->assertSessionHasErrors('estimated_parts');
+
+        $this->assertSame(0, $ticket->quotations()->count());
+        $this->assertSame(RepairTicket::STATUS_DIAGNOSING, $ticket->fresh()->status);
+    }
+
+    public function test_estimate_validates_stock_supports_labor_only_and_carries_parts_forward_to_repair_progress(): void
+    {
+        $tech = User::query()->where('email', 'jun@irepair.com')->firstOrFail();
+        $manager = User::query()->where('email', 'lea@irepair.com')->firstOrFail();
+        $ticket = RepairTicket::factory()->create([
+            'status' => RepairTicket::STATUS_DIAGNOSING,
+            'technician_id' => null,
+            'findings' => 'Damaged LCD screen',
+            'recommended_repair' => 'Replace LCD assembly',
+        ]);
+        $lcd = Part::factory()->create([
+            'code' => 'LCD-CARRY-01',
+            'name' => 'Tecno Camon 20 Pro LCD',
+            'cost_price' => 500.00,
+            'markup_percent' => 10.00,
+            'unit_price' => 550.00,
+            'stock_quantity' => 2,
+        ]);
+
+        // Requesting more than available inventory must fail validation
+        $this->actingAs($tech)->post(route('repairs.quotations.store', $ticket), [
+            'identified_problem' => 'Damaged LCD screen',
+            'recommended_repair' => 'Replace LCD assembly',
+            'repair_type' => 'parts',
+            'labor_cost' => 200.00,
+            'estimated_parts' => [
+                ['part_id' => $lcd->id, 'quantity' => 5],
+            ],
+        ])->assertSessionHasErrors('estimated_parts');
+
+        // Approved estimate with real selling price (₱550 + ₱200 = ₱750) redirects to Repair Progress & does NOT deduct stock yet
+        $this->actingAs($tech)->post(route('repairs.quotations.store', $ticket), [
+            'identified_problem' => 'Damaged LCD screen',
+            'recommended_repair' => 'Replace LCD assembly',
+            'repair_type' => 'parts',
+            'parts_confirmed' => '1',
+            'labor_cost' => 200.00,
+            'estimate_version' => 1,
+            'decision' => 'Approved',
+            'decision_method' => RepairQuotation::STAFF_APPROVAL_METHODS[0],
+            'approved_total' => 750.00,
+            'estimated_parts' => [
+                ['part_id' => $lcd->id, 'quantity' => 1],
+            ],
+        ])->assertRedirect(route('repairs.show', ['repairTicket' => $ticket, 'tab' => 'repair']));
+
+        $quotation = $ticket->fresh()->approvedQuotation;
+        $this->assertNotNull($quotation);
+        $this->assertSame('550.00', (string) $quotation->parts_cost);
+        $this->assertSame('750.00', (string) $quotation->estimated_total);
+        $this->assertCount(1, $quotation->estimated_parts);
+        $this->assertSame($lcd->id, $quotation->estimated_parts[0]['part_id']);
+        $this->assertSame(2, $lcd->fresh()->stock_quantity);
+
+        // Assign technician & start repair -> Repair Progress shows carried-forward part with one-click Install Part button
+        $this->actingAs($manager)->post(route('repairs.assign', $ticket), [
+            'technician_id' => $tech->id,
+        ])->assertRedirect();
+
+        $this->actingAs($tech)->patch(route('repairs.status', $ticket), [
+            'status' => RepairTicket::STATUS_IN_PROGRESS,
+        ])->assertSessionHasNoErrors();
+
+        $this->actingAs($tech)->get(route('repairs.show', ['repairTicket' => $ticket, 'tab' => 'repair']))
+            ->assertOk()
+            ->assertSee('Tecno Camon 20 Pro LCD')
+            ->assertSee('Install Part');
+
+        // Labor-only repair type ignores any parts and sets parts_cost to 0
+        $laborTicket = RepairTicket::factory()->create([
+            'status' => RepairTicket::STATUS_DIAGNOSING,
+            'technician_id' => null,
+        ]);
+        $this->actingAs($tech)->post(route('repairs.quotations.store', $laborTicket), [
+            'identified_problem' => 'Loose ribbon cable',
+            'recommended_repair' => 'Re-seat connector',
+            'repair_type' => 'labor',
+            'parts_cost' => 999.00,
+            'labor_cost' => 300.00,
+            'estimated_parts' => [
+                ['part_id' => $lcd->id, 'quantity' => 1],
+            ],
+        ])->assertSessionHasNoErrors();
+
+        $laborQuote = $laborTicket->fresh()->latestQuotation;
+        $this->assertSame('0.00', (string) $laborQuote->parts_cost);
+        $this->assertNull($laborQuote->estimated_parts);
+        $this->assertSame('300.00', (string) $laborQuote->estimated_total);
     }
 }

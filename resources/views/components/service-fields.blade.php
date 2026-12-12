@@ -14,8 +14,18 @@
         </select>
     </div>
     <div class="fld">
-        <label for="{{ $prefix }}-price">Starting price in ₱ (optional)</label>
-        <input id="{{ $prefix }}-price" name="estimated_price" @if($editing) x-model="editService.estimated_price" @endif type="number" step="0.01" min="0" class="input-box" placeholder="Leave blank for diagnosis">
+        <label for="{{ $prefix }}-turnaround">Turnaround time (optional)</label>
+        <input id="{{ $prefix }}-turnaround" name="turnaround_text" @if($editing) x-model="editService.turnaround_text" @endif type="text" maxlength="50" class="input-box" placeholder="e.g. Same day, 1–2 days">
+    </div>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+    <div class="fld">
+        <label for="{{ $prefix }}-price">Starting price (₱)</label>
+        <input id="{{ $prefix }}-price" name="estimated_price" @if($editing) x-model="editService.estimated_price" @endif type="number" step="0.01" min="0" class="input-box tabular-nums" placeholder="Leave blank for diagnosis">
+    </div>
+    <div class="fld">
+        <label for="{{ $prefix }}-price-max">Maximum price (₱, optional)</label>
+        <input id="{{ $prefix }}-price-max" name="price_max" @if($editing) x-model="editService.price_max" @endif type="number" step="0.01" min="0" class="input-box tabular-nums" placeholder="Optional upper range">
     </div>
 </div>
 <div class="fld">

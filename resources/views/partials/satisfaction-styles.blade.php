@@ -212,14 +212,22 @@
   }
 
   .satisfaction-expand-btn {
-    padding: 0.15rem 0;
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 36px;
+    padding: 0.35rem 0;
     border: 0;
     background: transparent;
     color: var(--action-text);
     font: inherit;
-    font-size: 0.82rem;
+    font-size: 0.85rem;
     font-weight: 600;
     cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .satisfaction-expand-btn[hidden] {
+    display: none;
   }
 
   .satisfaction-expand-btn:hover {

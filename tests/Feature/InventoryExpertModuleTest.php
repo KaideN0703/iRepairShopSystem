@@ -2,13 +2,20 @@
 
 namespace Tests\Feature;
 
+use App\Events\LowStockDetected;
 use App\Models\Part;
 use App\Models\PartPriceHistory;
 use App\Models\RepairTicket;
 use App\Models\StockCount;
 use App\Models\StockMovement;
+use App\Models\Supplier;
 use App\Models\User;
+use App\Services\InventoryService;
+use Illuminate\Database\Eloquent\Factories\Sequence;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use RuntimeException;
 use Tests\TestCase;
 
 class InventoryExpertModuleTest extends TestCase
@@ -28,8 +35,8 @@ class InventoryExpertModuleTest extends TestCase
         // Create new part with opening stock of 5 and 10% markup
         $this->actingAs($admin)
             ->post(route('parts.store'), [
-                'name' => 'Charging Port USB-C iPhone 15',
-                'category' => Part::CATEGORY_CHARGING_PORT,
+                'name' => 'LCD iPhone 15',
+                'category' => Part::CATEGORY_LCD,
                 'compatible_model' => 'iPhone 15',
                 'bin_location' => 'Bin C-01',
                 'barcode' => '8909990001112',
@@ -57,8 +64,8 @@ class InventoryExpertModuleTest extends TestCase
         // Attempt to silently overwrite stock_quantity to 99 during edit + apply manual price override
         $this->actingAs($admin)
             ->patch(route('parts.update', $part), [
-                'name' => 'Charging Port USB-C iPhone 15 OEM',
-                'category' => Part::CATEGORY_CHARGING_PORT,
+                'name' => 'LCD iPhone 15 OEM',
+                'category' => Part::CATEGORY_LCD,
                 'cost_price' => 500,
                 'markup_percent' => 10,
                 'is_price_overridden' => true,
@@ -278,7 +285,7 @@ class InventoryExpertModuleTest extends TestCase
         $this->actingAs($cashier)->get(route('parts.index'))->assertForbidden();
         $this->actingAs($cashier)->postJson(route('parts.scan'), ['code' => 'P-001', 'mode' => 'lookup'])->assertForbidden();
 
-        // Technician can lookup scan, but cannot mutate stock or start stock counts
+        // Technician can lookup scan, but cannot start stock counts
         $part = Part::query()->firstOrFail();
         $this->actingAs($tech)
             ->postJson(route('parts.scan'), ['code' => $part->code, 'mode' => 'lookup'])
@@ -286,11 +293,280 @@ class InventoryExpertModuleTest extends TestCase
             ->assertJsonPath('found', true);
 
         $this->actingAs($tech)
-            ->postJson(route('parts.scan'), ['code' => $part->code, 'mode' => 'manual_in', 'quantity' => 1])
-            ->assertForbidden();
-
-        $this->actingAs($tech)
             ->post(route('parts.stock-counts.store'), ['category_scope' => 'all'])
             ->assertForbidden();
+    }
+
+    public function test_parts_list_next_page_link_keeps_the_category_filter(): void
+    {
+        Part::factory()
+            ->count(16)
+            ->sequence(fn (Sequence $sequence): array => ['code' => 'P-8'.str_pad((string) $sequence->index, 2, '0', STR_PAD_LEFT)])
+            ->create(['category' => Part::CATEGORY_LCD]);
+
+        $response = $this->actingAs($this->inventoryStaff())
+            ->get(route('parts.index', ['category' => Part::CATEGORY_LCD]));
+
+        $response->assertOk();
+        $response->assertSee('rel="next"', false);
+        $response->assertSee(route('parts.index', ['category' => Part::CATEGORY_LCD, 'page' => 2]));
+    }
+
+    public function test_part_movement_history_includes_movements_older_than_recent_shop_activity(): void
+    {
+        $inventory = $this->inventoryStaff();
+        $quietPart = Part::factory()->create(['code' => 'P-901', 'stock_quantity' => 0]);
+        $busyPart = Part::factory()->create(['code' => 'P-902', 'stock_quantity' => 0]);
+        $this->receiveManually($quietPart, $inventory, 'Opening shelf stock', quantity: 3);
+        foreach (range(1, 40) as $i) {
+            $this->receiveManually($busyPart, $inventory, "Bench return {$i}");
+        }
+
+        $response = $this->actingAs($inventory)->getJson(route('parts.movements', $quietPart));
+
+        $response->assertOk()
+            ->assertJsonCount(1, 'movements')
+            ->assertJsonPath('movements.0.reason', 'Opening shelf stock')
+            ->assertJsonPath('movements.0.before', 0)
+            ->assertJsonPath('movements.0.after', 3)
+            ->assertJsonPath('has_more', false);
+    }
+
+    public function test_part_movement_history_returns_the_latest_25_and_flags_older_ones(): void
+    {
+        $inventory = $this->inventoryStaff();
+        $part = Part::factory()->create(['code' => 'P-901', 'stock_quantity' => 0]);
+        foreach (range(1, 26) as $i) {
+            $this->receiveManually($part, $inventory, "Restock {$i}");
+        }
+
+        $response = $this->actingAs($inventory)->getJson(route('parts.movements', $part));
+
+        $response->assertOk()
+            ->assertJsonCount(25, 'movements')
+            ->assertJsonPath('movements.0.reason', 'Restock 26')
+            ->assertJsonPath('has_more', true);
+    }
+
+    public function test_cashier_cannot_view_part_movement_history(): void
+    {
+        $cashier = User::query()->where('email', 'cashier@irepair.com')->firstOrFail();
+        $part = Part::factory()->create(['code' => 'P-901']);
+
+        $this->actingAs($cashier)->getJson(route('parts.movements', $part))->assertForbidden();
+    }
+
+    public function test_stock_count_does_not_restore_stock_used_after_the_shelf_was_counted(): void
+    {
+        $inventory = $this->inventoryStaff();
+        $part = Part::factory()->create(['code' => 'P-901', 'category' => Part::CATEGORY_LCD, 'stock_quantity' => 5, 'reorder_level' => 1]);
+        $count = $this->startLcdStockCount($inventory);
+        $itemId = $count->items()->where('part_id', $part->id)->value('id');
+        $this->actingAs($inventory)->patch(route('parts.stock-counts.update', $count), [
+            'items' => [$itemId => ['counted_quantity' => 5]],
+        ])->assertSessionHasNoErrors();
+        $this->actingAs($inventory)->post(route('parts.stock', $part), [
+            'type' => 'out', 'quantity' => 1, 'reason' => 'Used for bench test',
+        ])->assertSessionHasNoErrors();
+
+        $this->actingAs($inventory)->post(route('parts.stock-counts.finalize', $count))->assertSessionHasNoErrors();
+
+        $this->assertSame(4, $part->fresh()->stock_quantity);
+        $this->assertDatabaseMissing('stock_movements', ['part_id' => $part->id, 'type' => StockMovement::TYPE_STOCK_COUNT]);
+    }
+
+    public function test_stock_count_entered_after_stock_was_used_compares_against_stock_at_that_time(): void
+    {
+        $inventory = $this->inventoryStaff();
+        $part = Part::factory()->create(['code' => 'P-901', 'category' => Part::CATEGORY_LCD, 'stock_quantity' => 5, 'reorder_level' => 1]);
+        $count = $this->startLcdStockCount($inventory);
+        $itemId = $count->items()->where('part_id', $part->id)->value('id');
+        $this->actingAs($inventory)->post(route('parts.stock', $part), [
+            'type' => 'out', 'quantity' => 1, 'reason' => 'Used for bench test',
+        ])->assertSessionHasNoErrors();
+
+        $this->actingAs($inventory)->post(route('parts.stock-counts.finalize', $count), [
+            'items' => [$itemId => ['counted_quantity' => 4]],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame(4, $part->fresh()->stock_quantity);
+        $this->assertDatabaseMissing('stock_movements', ['part_id' => $part->id, 'type' => StockMovement::TYPE_STOCK_COUNT]);
+    }
+
+    public function test_stock_count_finalized_with_parts_left_blank_keeps_their_stock(): void
+    {
+        $inventory = $this->inventoryStaff();
+        $part = Part::factory()->create(['code' => 'P-901', 'category' => Part::CATEGORY_LCD, 'stock_quantity' => 5, 'reorder_level' => 1]);
+        $count = $this->startLcdStockCount($inventory);
+        $itemId = $count->items()->where('part_id', $part->id)->value('id');
+
+        $this->actingAs($inventory)->post(route('parts.stock-counts.finalize', $count), [
+            'items' => [$itemId => ['counted_quantity' => '', 'notes' => '']],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame(5, $part->fresh()->stock_quantity);
+        $this->assertNull($count->items()->whereKey($itemId)->value('counted_quantity'));
+        $this->assertDatabaseMissing('stock_movements', ['part_id' => $part->id, 'type' => StockMovement::TYPE_STOCK_COUNT]);
+    }
+
+    public function test_low_stock_alert_is_raised_once_when_stock_first_reaches_reorder_level(): void
+    {
+        Event::fake([LowStockDetected::class]);
+        $inventory = $this->inventoryStaff();
+        $part = Part::factory()->create(['code' => 'P-901', 'stock_quantity' => 4, 'reorder_level' => 2]);
+
+        foreach (range(1, 3) as $i) {
+            $this->actingAs($inventory)->post(route('parts.stock', $part), [
+                'type' => 'out', 'quantity' => 1, 'reason' => 'Shelf correction',
+            ])->assertSessionHasNoErrors();
+        }
+
+        $this->assertSame(1, $part->fresh()->stock_quantity);
+        Event::assertDispatchedTimes(LowStockDetected::class, 1);
+    }
+
+    public function test_low_stock_alert_is_not_raised_when_the_stock_change_rolls_back(): void
+    {
+        Event::fake([LowStockDetected::class]);
+        $inventory = $this->inventoryStaff();
+        $part = Part::factory()->create(['code' => 'P-901', 'stock_quantity' => 3, 'reorder_level' => 2]);
+
+        try {
+            DB::transaction(function () use ($part, $inventory): void {
+                app(InventoryService::class)->adjustStock($part, StockMovement::TYPE_OUT, 1, $inventory, reason: 'Shelf correction');
+
+                throw new RuntimeException('Later step failed.');
+            });
+        } catch (RuntimeException) {
+        }
+
+        $this->assertSame(3, $part->fresh()->stock_quantity);
+        Event::assertNotDispatched(LowStockDetected::class);
+    }
+
+    public function test_parts_can_only_be_batteries_or_lcds(): void
+    {
+        $inventory = $this->inventoryStaff();
+
+        $this->actingAs($inventory)->post(route('parts.store'), [
+            'name' => 'Rear Camera iPhone 14',
+            'category' => 'Camera',
+            'code' => 'P-901',
+            'cost_price' => 300,
+        ])->assertSessionHasErrors('category');
+
+        $this->assertDatabaseMissing('parts', ['code' => 'P-901']);
+    }
+
+    public function test_part_saved_without_a_supplier_has_no_supplier_on_record(): void
+    {
+        $inventory = $this->inventoryStaff();
+        $supplierCount = Supplier::query()->count();
+
+        $this->actingAs($inventory)->post(route('parts.store'), [
+            'name' => 'Battery iPhone 14',
+            'category' => Part::CATEGORY_BATTERY,
+            'code' => 'P-901',
+            'cost_price' => 300,
+        ])->assertRedirect(route('parts.index'));
+
+        $part = Part::query()->where('code', 'P-901')->firstOrFail();
+        $this->assertNull($part->supplier_id);
+        $this->assertNull($part->supplier_name);
+        $this->assertSame($supplierCount, Supplier::query()->count());
+    }
+
+    public function test_part_supplier_name_reuses_the_existing_supplier_ignoring_case(): void
+    {
+        $inventory = $this->inventoryStaff();
+        $metroTech = Supplier::query()->where('name', 'MetroTech Parts PH')->firstOrFail();
+        $supplierCount = Supplier::query()->count();
+
+        $this->actingAs($inventory)->post(route('parts.store'), [
+            'name' => 'Battery iPhone 14',
+            'category' => Part::CATEGORY_BATTERY,
+            'code' => 'P-901',
+            'supplier_name' => '  metrotech parts ph ',
+            'cost_price' => 300,
+        ])->assertRedirect(route('parts.index'));
+
+        $part = Part::query()->where('code', 'P-901')->firstOrFail();
+        $this->assertSame($metroTech->id, $part->supplier_id);
+        $this->assertSame('MetroTech Parts PH', $part->supplier_name);
+        $this->assertSame($supplierCount, Supplier::query()->count());
+    }
+
+    public function test_adding_a_supplier_whose_name_differs_only_in_case_is_rejected(): void
+    {
+        $inventory = $this->inventoryStaff();
+        $supplierCount = Supplier::query()->count();
+
+        $this->actingAs($inventory)
+            ->post(route('suppliers.store'), ['name' => 'METROTECH PARTS PH'])
+            ->assertSessionHasErrors(['name' => 'A supplier with this name already exists.']);
+
+        $this->assertSame($supplierCount, Supplier::query()->count());
+    }
+
+    public function test_supplier_delivery_stores_the_total_from_unit_cost_and_a_readable_date(): void
+    {
+        $this->travelTo('2026-12-10 09:00:00');
+        $inventory = $this->inventoryStaff();
+        $part = Part::factory()->create(['code' => 'P-901', 'stock_quantity' => 1]);
+
+        $this->actingAs($inventory)->post(route('suppliers.purchases.store'), [
+            'part_id' => $part->id,
+            'supplier_name' => 'MetroTech Parts PH',
+            'receipt_reference' => 'DR-5501',
+            'purchase_date' => '2026-12-01',
+            'quantity' => 4,
+            'unit_cost' => 250.5,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('supplier_purchases', [
+            'part_id' => $part->id,
+            'purchase_date' => 'Dec 1, 2026',
+            'quantity' => 4,
+            'total_cost' => 1002.00,
+        ]);
+        $this->assertSame(5, $part->fresh()->stock_quantity);
+    }
+
+    public function test_supplier_delivery_dated_in_the_future_is_rejected(): void
+    {
+        $this->travelTo('2026-12-10 09:00:00');
+        $inventory = $this->inventoryStaff();
+        $part = Part::factory()->create(['code' => 'P-901', 'stock_quantity' => 1]);
+
+        $this->actingAs($inventory)->post(route('suppliers.purchases.store'), [
+            'part_id' => $part->id,
+            'supplier_name' => 'MetroTech Parts PH',
+            'receipt_reference' => 'DR-5502',
+            'purchase_date' => '2026-12-11',
+            'quantity' => 4,
+            'unit_cost' => 250,
+        ])->assertSessionHasErrors(['purchase_date' => 'The delivery date cannot be in the future.']);
+
+        $this->assertSame(1, $part->fresh()->stock_quantity);
+        $this->assertDatabaseMissing('supplier_purchases', ['receipt_reference' => 'DR-5502']);
+    }
+
+    private function inventoryStaff(): User
+    {
+        return User::query()->where('email', 'inventory@irepair.com')->firstOrFail();
+    }
+
+    private function receiveManually(Part $part, User $actor, string $reason, int $quantity = 1): void
+    {
+        app(InventoryService::class)->adjustStock($part, StockMovement::TYPE_MANUAL_IN, $quantity, $actor, reason: $reason);
+    }
+
+    private function startLcdStockCount(User $actor): StockCount
+    {
+        $this->actingAs($actor)
+            ->post(route('parts.stock-counts.store'), ['category_scope' => Part::CATEGORY_LCD])
+            ->assertSessionHasNoErrors();
+
+        return StockCount::query()->latest('id')->firstOrFail();
     }
 }

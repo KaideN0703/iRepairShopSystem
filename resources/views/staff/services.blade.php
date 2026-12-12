@@ -16,6 +16,8 @@
               category: 'Repair',
               description: '',
               estimated_price: '',
+              price_max: '',
+              turnaround_text: '',
               is_popular: false,
               is_active: true
           },
@@ -26,6 +28,8 @@
                   category: svc.category || 'Repair',
                   description: svc.description || '',
                   estimated_price: svc.estimated_price !== null && svc.estimated_price !== undefined ? svc.estimated_price : '',
+                  price_max: svc.price_max !== null && svc.price_max !== undefined ? svc.price_max : '',
+                  turnaround_text: svc.turnaround_text || '',
                   is_popular: Boolean(svc.is_popular),
                   is_active: Boolean(svc.is_active)
               };
@@ -61,7 +65,7 @@
     </header>
 
     @if($errors->any())
-        <div role="alert" class="px-4 py-3 rounded-lg bg-[#FCE8E6] border border-[#9A2A14] text-[#9A2A14] text-sm font-semibold">
+        <div role="alert" class="px-4 py-3 rounded-lg bg-[var(--status-danger-bg)] border border-[#9A2A14] text-[var(--status-danger-fg)] text-sm font-semibold">
             {{ $errors->first() }}
         </div>
     @endif
@@ -73,12 +77,12 @@
             <span class="hint text-xs">Across {{ count($categories) }} categories</span>
         </div>
         <div class="panel px-5 py-4">
-            <span class="hd text-3xl leading-none block text-[#17502F] tabular-nums">{{ $activeCount }}</span>
+            <span class="hd text-3xl leading-none block text-[var(--status-success-fg)] tabular-nums">{{ $activeCount }}</span>
             <span class="font-semibold block mt-1 text-sm">Active on landing page</span>
             <span class="hint text-xs">Visible to customers</span>
         </div>
         <div class="panel px-5 py-4">
-            <span class="hd text-3xl leading-none block text-[#8A5200] tabular-nums">{{ $popularCount }}</span>
+            <span class="hd text-3xl leading-none block text-[var(--link-amber)] tabular-nums">{{ $popularCount }}</span>
             <span class="font-semibold block mt-1 text-sm">Popular / Featured</span>
             <span class="hint text-xs">Shown in initial view</span>
         </div>
@@ -109,7 +113,8 @@
                         <th scope="col">Service</th>
                         <th scope="col">Category</th>
                         <th scope="col">Description</th>
-                        <th scope="col">Starting Price</th>
+                        <th scope="col">Price Guidance</th>
+                        <th scope="col">Turnaround</th>
                         <th scope="col">Visibility</th>
                         <th scope="col" class="text-right">Actions</th>
                     </tr>
@@ -128,7 +133,10 @@
                             </td>
                             <td class="text-sm text-[var(--ink-muted)] max-w-[340px]">{{ $svc->description ?: '—' }}</td>
                             <td class="tabular-nums whitespace-nowrap">
-                                {{ $svc->estimated_price !== null ? '₱'.number_format((float) $svc->estimated_price, 2) : 'Upon diagnosis' }}
+                                {{ $svc->priceLabel() }}
+                            </td>
+                            <td class="text-sm text-[var(--ink-muted)] whitespace-nowrap">
+                                {{ $svc->turnaround_text ?: '—' }}
                             </td>
                             <td>
                                 <span class="chip {{ $svc->is_active ? 'rd' : 'dc' }}">{{ $svc->is_active ? 'Active' : 'Hidden' }}</span>
@@ -144,7 +152,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="p-6 hint">No services match your filter.</td>
+                            <td colspan="7" class="p-6 hint">No services match your filter.</td>
                         </tr>
                     @endforelse
                 </tbody>
