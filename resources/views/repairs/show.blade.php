@@ -1115,118 +1115,71 @@
 
     {{-- MODAL: TECHNICIAN ASSIGNMENT / REASSIGNMENT --}}
     @if($canAssignTechnician)
-        <dialog x-modal="assignModalOpen"
-                @close="assignModalOpen = false"
-                closedby="any"
-                aria-labelledby="assign-modal-title"
-                class="shop-dialog shop-dialog--narrow">
-            <div class="p-6 flex flex-col gap-4">
-                <div>
-                    <h2 id="assign-modal-title" class="hd text-lg m-0">Technician assignment</h2>
-                    <p class="hint text-xs mt-1 mb-0">
-                        {{ $ticket->deviceSummaryLabel() }} ({{ $ticket->ticket_number }})
-                        @if($ticket->diagnosedBy) · Diagnosed by {{ $ticket->diagnosedBy->name }} @endif
-                    </p>
-                </div>
-
-                @if(! $ticket->hasApprovedQuotation() || $ticket->hasPendingRevision())
-                    <p class="hint text-sm m-0">Customer approval on the active repair estimate is required before assigning a technician.</p>
-                    <div class="flex justify-end">
-                        <button type="button" class="btn btn-q" @click="assignModalOpen = false">Close</button>
-                    </div>
-                @else
-                    <x-repair-assignment-form :ticket="$ticket" :technicians="$technicians" :in-dialog="true">
-                        <button type="button" class="btn btn-q" @click="assignModalOpen = false">Cancel</button>
-                    </x-repair-assignment-form>
-                @endif
-            </div>
-        </dialog>
+        <x-dialog model="assignModalOpen" size="narrow" title="Technician assignment"
+                  :description="$ticket->deviceSummaryLabel().' ('.$ticket->ticket_number.')'.($ticket->diagnosedBy ? ' · Diagnosed by '.$ticket->diagnosedBy->name : '')">
+            @if(! $ticket->hasApprovedQuotation() || $ticket->hasPendingRevision())
+                <p class="hint text-sm m-0">Customer approval on the active repair estimate is required before assigning a technician.</p>
+            @else
+                <x-repair-assignment-form :ticket="$ticket" :technicians="$technicians" :in-dialog="true">
+                    <x-button x-on:click="assignModalOpen = false">Cancel</x-button>
+                </x-repair-assignment-form>
+            @endif
+        </x-dialog>
     @endif
 
     {{-- MODAL: SCHEDULE & DUE DATE --}}
     @if($canEdit)
-        <dialog x-modal="scheduleModalOpen"
-                @close="scheduleModalOpen = false"
-                closedby="any"
-                aria-labelledby="schedule-modal-title"
-                class="shop-dialog shop-dialog--narrow">
-            <div class="p-6 flex flex-col gap-4">
-                <h2 id="schedule-modal-title" class="hd text-lg m-0">Schedule &amp; accountability</h2>
-                <form action="{{ route('repairs.details', $ticket) }}" method="POST" class="flex flex-col gap-3.5">
-                    @csrf
-                    @method('PATCH')
-                    <div class="fld">
-                        <label for="tk-due-date">Estimated completion date</label>
-                        <input id="tk-due-date" name="due_date" type="date" class="input-box" value="{{ old('due_date', $ticket->due_date?->format('Y-m-d')) }}" autofocus>
-                    </div>
-                    <div class="fld">
-                        <label for="tk-due">Display note (optional)</label>
-                        <input id="tk-due" name="due_label" type="text" class="input-box" value="{{ old('due_label', $ticket->due_label) }}" placeholder="e.g., Afternoon pickup">
-                    </div>
-                    <div class="flex justify-end gap-2">
-                        <button type="button" class="btn btn-q" @click="scheduleModalOpen = false">Cancel</button>
-                        <button type="submit" class="btn btn-p">Save schedule</button>
-                    </div>
-                </form>
-            </div>
-        </dialog>
+        <x-dialog model="scheduleModalOpen" size="narrow" title="Schedule & accountability">
+            <form action="{{ route('repairs.details', $ticket) }}" method="POST" class="flex flex-col gap-3.5">
+                @csrf
+                @method('PATCH')
+                <x-field label="Estimated completion date" name="due_date" id="tk-due-date" type="date" :value="old('due_date', $ticket->due_date?->format('Y-m-d'))" />
+                <x-field label="Display note (optional)" name="due_label" id="tk-due" :value="old('due_label', $ticket->due_label)" placeholder="e.g., Afternoon pickup" />
+                <div class="dialog-footer">
+                    <x-button x-on:click="scheduleModalOpen = false">Cancel</x-button>
+                    <x-button variant="primary" type="submit">Save schedule</x-button>
+                </div>
+            </form>
+        </x-dialog>
     @endif
 
     {{-- MODAL: ALTERNATIVE STATUS (ON HOLD, WAITING FOR PARTS, UNREPAIRABLE, REWORK) --}}
     @if($canEdit && ! $ticket->isClosed())
-        <dialog x-modal="altStatusModal !== null"
-                @close="altStatusModal = null"
-                closedby="any"
-                aria-labelledby="alt-status-title"
-                class="shop-dialog shop-dialog--narrow">
-            <div class="p-6 flex flex-col gap-4">
-                <h2 id="alt-status-title" class="hd text-lg m-0" x-text="'Update status: ' + (altStatusModal || '')">Update status</h2>
-                <form action="{{ route('repairs.status', $ticket) }}" method="POST" class="flex flex-col gap-3.5">
-                    @csrf
-                    @method('PATCH')
-                    <input type="hidden" name="status" :value="altStatusModal || ''">
-                    <div class="fld">
-                        <label for="alt-status-note" x-text="altStatusModal === 'Unrepairable' ? 'Reason device cannot be repaired *' : 'Note for log & customer (optional)'">Note</label>
-                        <textarea id="alt-status-note" name="note" rows="3" class="input-box" :required="altStatusModal === 'Unrepairable'" placeholder="Add concise context"></textarea>
-                    </div>
-                    <label class="flex items-center gap-2 text-sm cursor-pointer">
-                        <input type="checkbox" name="notify_customer" value="1" checked class="w-4 h-4 accent-[#C77700]">
-                        <span>Notify customer by email</span>
-                    </label>
-                    <div class="flex justify-end gap-2">
-                        <button type="button" class="btn btn-q" @click="altStatusModal = null">Cancel</button>
-                        <button type="submit" class="btn btn-p">Confirm update</button>
-                    </div>
-                </form>
-            </div>
-        </dialog>
+        <x-dialog model="altStatusModal" open="altStatusModal !== null" close="altStatusModal = null" size="narrow">
+            <x-slot:title x-text="'Update status: ' + (altStatusModal || '')">Update status</x-slot:title>
+            <form action="{{ route('repairs.status', $ticket) }}" method="POST" class="flex flex-col gap-3.5">
+                @csrf
+                @method('PATCH')
+                <input type="hidden" name="status" :value="altStatusModal || ''">
+                <div class="fld">
+                    <label for="alt-status-note" x-text="altStatusModal === 'Unrepairable' ? 'Reason device cannot be repaired *' : 'Note for log & customer (optional)'">Note</label>
+                    <textarea id="alt-status-note" name="note" rows="3" class="input-box" :required="altStatusModal === 'Unrepairable'" placeholder="Add concise context"></textarea>
+                </div>
+                <label class="flex items-center gap-2 text-sm cursor-pointer">
+                    <input type="checkbox" name="notify_customer" value="1" checked class="w-4 h-4">
+                    <span>Notify customer by email</span>
+                </label>
+                <div class="dialog-footer">
+                    <x-button x-on:click="altStatusModal = null">Cancel</x-button>
+                    <x-button variant="primary" type="submit">Confirm update</x-button>
+                </div>
+            </form>
+        </x-dialog>
     @endif
 
     {{-- MODAL: CANCEL REPAIR --}}
     @if($canCancelTicket)
-        <dialog x-modal="cancelOpen"
-                @close="cancelOpen = false"
-                closedby="any"
-                aria-labelledby="cancel-ticket-title"
-                class="shop-dialog shop-dialog--narrow">
-            <div class="p-6 flex flex-col gap-4">
-                <div>
-                    <h2 id="cancel-ticket-title" class="hd text-lg m-0">Cancel device repair?</h2>
-                    <p class="hint text-xs mt-1 mb-0">Cancelling {{ $ticket->ticket_number }} marks this device available for return without repair charge.</p>
+        <x-dialog model="cancelOpen" size="narrow" title="Cancel device repair?"
+                  description="Cancelling {{ $ticket->ticket_number }} marks this device available for return without repair charge.">
+            <form action="{{ route('repairs.cancel', $ticket) }}" method="POST" class="flex flex-col gap-3.5">
+                @csrf
+                <x-field label="Cancellation reason *" name="reason" id="cancel-reason" placeholder="e.g., Customer requested return" required />
+                <div class="dialog-footer">
+                    <x-button x-on:click="cancelOpen = false">Keep active</x-button>
+                    <x-button variant="danger" type="submit">Confirm cancellation</x-button>
                 </div>
-                <form action="{{ route('repairs.cancel', $ticket) }}" method="POST" class="flex flex-col gap-3.5">
-                    @csrf
-                    <div class="fld">
-                        <label for="cancel-reason">Cancellation reason *</label>
-                        <input id="cancel-reason" name="reason" type="text" class="input-box" placeholder="e.g., Customer requested return" required autofocus>
-                    </div>
-                    <div class="flex justify-end gap-2">
-                        <button type="button" class="btn btn-q" @click="cancelOpen = false">Keep active</button>
-                        <button type="submit" class="btn btn-p">Confirm cancellation</button>
-                    </div>
-                </form>
-            </div>
-        </dialog>
+            </form>
+        </x-dialog>
     @endif
 
     {{-- MODAL: PRINTABLE DEVICE BENCH TAG --}}
@@ -1234,7 +1187,7 @@
             @close="labelOpen = false"
             closedby="any"
             aria-labelledby="repair-label-title"
-            class="shop-dialog shop-dialog--narrow border-t-[6px] border-t-[#F5A623] print:shadow-none print:border print:w-full">
+            class="shop-dialog shop-dialog--narrow border-t-[6px] border-t-[var(--accent-amber)] print:shadow-none print:border print:w-full">
         <div class="p-6 flex flex-col gap-3 items-center text-center">
             <div class="flex gap-2.5 items-center">
                 <img src="{{ asset('assets/logo.jpg') }}" alt="" aria-hidden="true" class="w-10 h-10 rounded-full object-cover">
@@ -1256,7 +1209,7 @@
                 @close="slipOpen = false"
                 closedby="any"
                 aria-labelledby="workbench-slip-title"
-                class="shop-dialog border-t-[6px] border-t-[#F5A623] print:shadow-none print:border print:w-full">
+                class="shop-dialog border-t-[6px] border-t-[var(--accent-amber)] print:shadow-none print:border print:w-full">
             <div class="p-6 flex flex-col gap-3">
                 <div class="flex gap-2.5 items-center">
                     <img src="{{ asset('assets/logo.jpg') }}" alt="" class="w-10 h-10 rounded-full object-cover" aria-hidden="true">
@@ -1285,8 +1238,8 @@
                     </ol>
                 </div>
                 <div class="flex justify-center">
-                    <svg viewBox="{{ $portalQr['viewBox'] }}" width="140" height="140" role="img" aria-label="QR code for customer portal" class="bg-white rounded p-1">
-                        <path d="{{ $portalQr['path'] }}" fill="#111"></path>
+                    <svg viewBox="{{ $portalQr['viewBox'] }}" width="140" height="140" role="img" aria-label="QR code for customer portal" class="scan-surface rounded p-1">
+                        <path d="{{ $portalQr['path'] }}" fill="currentColor"></path>
                     </svg>
                 </div>
                 <div class="flex gap-2 justify-end no-print">
@@ -1298,45 +1251,25 @@
     @endunless
 
     {{-- MODAL: PHOTO LIGHTBOX --}}
-    <dialog x-modal="lightboxPhoto !== null"
-            @close="lightboxPhoto = null"
-            closedby="any"
-            aria-labelledby="workbench-photo-lightbox-title"
-            class="shop-dialog shop-dialog--wide">
-        <div class="p-6 flex flex-col gap-3">
-            <div class="flex items-center justify-between gap-3">
-                <div>
-                    <h2 id="workbench-photo-lightbox-title" class="hd text-lg m-0" x-text="lightboxPhoto ? lightboxPhoto.label : 'Repair photo'"></h2>
-                    <div class="hint text-xs" x-text="lightboxPhoto && lightboxPhoto.date ? lightboxPhoto.date : ''"></div>
-                </div>
-                <button type="button" class="btn btn-q" @click="lightboxPhoto = null">Close</button>
-            </div>
-            <template x-if="lightboxPhoto && lightboxPhoto.url">
-                <img :src="lightboxPhoto.url" :alt="lightboxPhoto.label" class="max-h-[70vh] w-auto mx-auto rounded-lg border border-[var(--border-panel)] object-contain">
-            </template>
-        </div>
-    </dialog>
+    <x-dialog model="lightboxPhoto" open="lightboxPhoto !== null" close="lightboxPhoto = null" size="wide">
+        <x-slot:title x-text="lightboxPhoto ? lightboxPhoto.label : 'Repair photo'"></x-slot:title>
+        <x-slot:description x-text="lightboxPhoto && lightboxPhoto.date ? lightboxPhoto.date : ''"></x-slot:description>
+        <template x-if="lightboxPhoto && lightboxPhoto.url">
+            <img :src="lightboxPhoto.url" :alt="lightboxPhoto.label" class="max-h-[70vh] w-auto mx-auto rounded-lg border border-[var(--border-panel)] object-contain">
+        </template>
+    </x-dialog>
 
     {{-- MODAL: CONFIRM DELETE PHOTO --}}
     @if($canEdit)
-        <dialog x-modal="deletePhotoUrl !== null"
-                @close="deletePhotoUrl = null; deletePhotoLabel = ''"
-                closedby="any"
-                aria-labelledby="delete-photo-dialog-title"
-                class="shop-dialog shop-dialog--narrow">
-            <div class="p-6 flex flex-col gap-4">
-                <div>
-                    <h2 id="delete-photo-dialog-title" class="hd text-lg m-0">Delete repair photo?</h2>
-                    <p class="hint text-sm mt-1 mb-0">This permanently removes the <span class="font-semibold" x-text="deletePhotoLabel"></span> photo from the repair record and customer portal.</p>
-                </div>
-                <form :action="deletePhotoUrl || '#'" method="POST" class="flex justify-end gap-2">
-                    @csrf
-                    @method('DELETE')
-                    <button type="button" class="btn btn-q" @click="deletePhotoUrl = null; deletePhotoLabel = ''" autofocus>Cancel</button>
-                    <button type="submit" class="btn btn-p">Delete photo</button>
-                </form>
-            </div>
-        </dialog>
+        <x-dialog model="deletePhotoUrl" open="deletePhotoUrl !== null" close="deletePhotoUrl = null; deletePhotoLabel = ''" size="narrow" title="Delete repair photo?">
+            <x-slot:description>This permanently removes the <span class="font-semibold" x-text="deletePhotoLabel"></span> photo from the repair record and customer portal.</x-slot:description>
+            <form :action="deletePhotoUrl || '#'" method="POST" class="dialog-footer">
+                @csrf
+                @method('DELETE')
+                <x-button x-on:click="deletePhotoUrl = null; deletePhotoLabel = ''" autofocus>Cancel</x-button>
+                <x-button variant="danger" type="submit">Delete photo</x-button>
+            </form>
+        </x-dialog>
     @endif
 </div>
 @endsection
