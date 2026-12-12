@@ -20,6 +20,7 @@
   $facebookPageUrl = trim((string) setting('facebook_page_url', ''));
   $rawMessengerUrl = trim((string) setting('messenger_url', ''));
   $messengerUrl = \App\Models\ShopSetting::isValidMessengerUrl($rawMessengerUrl) ? $rawMessengerUrl : '';
+  $googleReviewsUrl = str_starts_with((string) config('shop.google_reviews_url'), 'https://') ? (string) config('shop.google_reviews_url') : '';
 @endphp
 <!DOCTYPE html>
 <html lang="en">
@@ -592,6 +593,12 @@
       border-block-end: 0;
     }
 
+    .site-menu .nav-cta[aria-current="true"],
+    .site-header.is-wide .site-menu .nav-cta[aria-current="true"] {
+      background: var(--action);
+      color: var(--action-ink);
+    }
+
     @media (forced-colors: active) {
       :root {
         --action: Highlight;
@@ -1021,9 +1028,8 @@
 
     .service-tile-top {
       display: flex;
-      justify-content: space-between;
       align-items: flex-start;
-      gap: 0.5rem;
+      gap: 0.6rem;
     }
 
     .service-tile-name {
@@ -1032,15 +1038,25 @@
       line-height: 1.3;
     }
 
-    .service-tile-top svg {
+    .service-tile-icon {
       flex-shrink: 0;
-      margin-block-start: 0.15rem;
-      color: var(--muted);
-      transition: translate 150ms ease-out, color 150ms ease-out;
+      color: var(--action-text);
     }
 
-    .service-tile:hover .service-tile-top svg {
+    .service-tile-ask {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.8125rem;
+      font-weight: 600;
       color: var(--action-text);
+    }
+
+    .service-tile-ask svg {
+      transition: translate 150ms ease-out;
+    }
+
+    .service-tile:hover .service-tile-ask svg {
       translate: 3px 0;
     }
 
@@ -1638,24 +1654,29 @@
     }
 
     .rail-line {
-      display: none;
+      position: absolute;
+      background: var(--rule);
+      inset-block: 1rem 0;
+      inset-inline-start: calc(1rem - 1px);
+      inline-size: 2px;
+    }
+
+    .rail-progress {
+      block-size: 100%;
+      background: var(--action);
+      transform-origin: 50% 0;
     }
 
     @media (min-width: 860px) {
       .rail-line {
-        display: block;
-        position: absolute;
-        inset-block-start: 1rem;
+        inset-block: 1rem auto;
         inset-inline: 0;
+        inline-size: auto;
         block-size: 2px;
-        background: var(--rule);
       }
 
       .rail-progress {
-        block-size: 100%;
-        background: var(--action);
         transform-origin: 0 50%;
-        transform: scaleX(1);
       }
     }
 
@@ -1664,15 +1685,54 @@
       margin: 0;
       padding: 0;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
-      gap: 1.75rem;
+      gap: 1.5rem;
       position: relative;
     }
 
     .workflow-step {
+      position: relative;
       display: grid;
       gap: 0.4rem;
       align-content: start;
+      padding-inline-start: 3rem;
+    }
+
+    .workflow-step .step-badge {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-start: 0;
+    }
+
+    /* Masks the rail past the last badge so the line ends at step 5. */
+    .workflow-step:last-child::before {
+      content: "";
+      position: absolute;
+      inset-block: 2rem 0;
+      inset-inline-start: 0;
+      inline-size: 2rem;
+      background: var(--bg);
+    }
+
+    @media (min-width: 860px) {
+      .workflow-steps {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 1.75rem;
+      }
+
+      .workflow-step {
+        padding-inline-start: 0;
+      }
+
+      .workflow-step .step-badge {
+        position: static;
+      }
+
+      .workflow-step:last-child::before {
+        inset-block: calc(1rem - 1px) auto;
+        block-size: 4px;
+        inset-inline: 2rem 0;
+        inline-size: auto;
+      }
     }
 
     .step-badge {
@@ -1692,6 +1752,12 @@
 
     .workflow-step h3 {
       margin: 0.35rem 0 0;
+    }
+
+    @media (max-width: 859.98px) {
+      .workflow-step h3 {
+        margin-block-start: 0.25rem;
+      }
     }
 
     .workflow-step p {
@@ -1881,14 +1947,49 @@
       list-style: none;
       margin: 1.5rem 0 0;
       padding: 0;
-      border-block-start: 1px solid var(--rule);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+
+    @media (max-width: 480px) {
+      .commitments {
+        grid-template-columns: 1fr;
+      }
     }
 
     .commitments li {
-      padding-block: 1rem;
-      border-block-end: 1px solid var(--rule);
+      padding: 1rem 1.1rem;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-panel);
       display: grid;
-      gap: 0.25rem;
+      align-content: start;
+      gap: 0.3rem;
+    }
+
+    .commitment-icon {
+      color: var(--action-text);
+      margin-block-end: 0.25rem;
+    }
+
+    .warranty-line {
+      display: flex;
+      gap: 0.5rem;
+      align-items: flex-start;
+      margin: 1rem 0 0;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .warranty-line svg {
+      flex-shrink: 0;
+      color: var(--ok);
+      margin-block-start: 0.1rem;
+    }
+
+    .warranty-line strong {
+      color: var(--ink);
     }
 
     .commitments strong {
@@ -2166,6 +2267,32 @@
           to { translate: 0 0; }
         }
       }
+    }
+
+    #reviews .satisfaction-header {
+      flex-direction: row;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      text-align: start;
+      gap: 1rem 2rem;
+    }
+
+    #reviews .satisfaction-summary {
+      margin: 0;
+      flex-direction: row;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    #reviews .satisfaction-empty {
+      margin-inline: 0;
+    }
+
+    #reviews .satisfaction-footer-cta {
+      justify-content: flex-start;
+      flex-wrap: wrap;
+      gap: 0.75rem;
     }
 
     .review-card {
@@ -2558,6 +2685,23 @@
       color: var(--ink);
       font-weight: 500;
       line-height: 1.35;
+    }
+
+    .map-phones {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 1rem;
+      margin-top: 0.15rem;
+    }
+
+    .map-phones a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 2.75rem;
+      color: var(--ink);
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
     }
 
     .map-floating-actions {
@@ -3242,14 +3386,17 @@
       $categoryMeta = [
           'Remove' => [
               'slug' => 'remove',
+              'icon' => 'key-round',
               'desc' => 'Passcodes, pattern locks, and account locks.',
           ],
           'Replace' => [
               'slug' => 'replace',
+              'icon' => 'smartphone',
               'desc' => 'Screens, batteries, charging ports, and antennas.',
           ],
           'Repair' => [
               'slug' => 'repair',
+              'icon' => 'wrench',
               'desc' => 'Software, openline, board-level, and water damage repair.',
           ],
       ];
@@ -3312,8 +3459,8 @@
                             <li @if($hasPopular && ! $svc->is_popular) data-extra="true" hidden @endif>
                               <button type="button" class="service-tile" data-service="{{ $svc->name }}" aria-pressed="false">
                                 <span class="service-tile-top">
+                                  <x-icon :name="$meta['icon']" class="service-tile-icon" width="18" height="18" />
                                   <span class="service-tile-name">{{ $svc->name }}</span>
-                                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
                                 </span>
                                 @if($svc->description)
                                   <span class="service-tile-hint">{{ $svc->description }}</span>
@@ -3327,6 +3474,7 @@
                                     </span>
                                   @endif
                                 </span>
+                                <span class="service-tile-ask">Ask about this <x-icon name="arrow-right" width="14" height="14" /></span>
                               </button>
                             </li>
                           @endforeach
@@ -3360,28 +3508,32 @@
 
           <ul class="commitments">
             <li>
+              <x-icon name="user-check" class="commitment-icon" width="20" height="20" />
               <strong>Experienced technicians</strong>
               <span>Locks, screens, batteries, and boards on phones, tablets, and laptops.</span>
             </li>
             <li>
+              <x-icon name="receipt" class="commitment-icon" width="20" height="20" />
               <strong>Quote before repair</strong>
               <span>Nothing is fixed until you approve the price.</span>
             </li>
             <li>
+              <x-icon name="wallet" class="commitment-icon" width="20" height="20" />
               <strong>Pay at pickup</strong>
               <span>No deposit or booking fee. {{ $paymentMethods }}</span>
             </li>
             <li>
+              <x-icon name="message-square" class="commitment-icon" width="20" height="20" />
               <strong>Ask before you visit</strong>
               <span>Check if a lock can be removed or a part is in stock.</span>
             </li>
-            @if($warrantyText !== '')
-              <li>
-                <strong>Repair warranty</strong>
-                <span>{{ $warrantyText }}</span>
-              </li>
-            @endif
           </ul>
+          @if($warrantyText !== '')
+            <p class="warranty-line">
+              <x-icon name="shield-check" width="18" height="18" />
+              <span><strong>Repair warranty:</strong> {{ $warrantyText }}</span>
+            </p>
+          @endif
         </div>
 
         <aside class="shop-card" aria-label="Repair bench and shop location">
@@ -3609,16 +3761,20 @@
             </div>
           @endif
 
-          @if(($ratingSummary['count'] ?? 0) > 6)
-            <div class="satisfaction-footer-cta">
-              <a href="{{ route('reviews.public') }}" class="btn btn-secondary">
-                View all reviews
-              </a>
-            </div>
-          @endif
         @else
           <div class="satisfaction-empty">
             No customer reviews yet.
+          </div>
+        @endif
+
+        @if(($ratingSummary['count'] ?? 0) > 6 || $googleReviewsUrl !== '')
+          <div class="satisfaction-footer-cta">
+            @if(($ratingSummary['count'] ?? 0) > 6)
+              <a href="{{ route('reviews.public') }}" class="btn btn-secondary">View all reviews</a>
+            @endif
+            @if($googleReviewsUrl !== '')
+              <a href="{{ $googleReviewsUrl }}" class="btn btn-secondary" target="_blank" rel="noopener noreferrer">See all on Google<span class="visually-hidden"> (opens in new tab)</span></a>
+            @endif
           </div>
         @endif
       </div>
@@ -3632,7 +3788,7 @@
         </div>
 
         <div class="faq-list" style="margin-block-start: 0;">
-          <details>
+          <details open>
             <summary>What happens after I submit an inquiry?</summary>
             <div class="faq-body">
               <p>We reply by email with a link to your conversation. An inquiry does not confirm a price or start a repair.</p>
@@ -3642,6 +3798,12 @@
             <summary>Do I need an appointment?</summary>
             <div class="faq-body">
               <p>No. Walk in to {{ $primaryAddress }}.</p>
+            </div>
+          </details>
+          <details>
+            <summary>Can you check if a part is in stock before I visit?</summary>
+            <div class="faq-body">
+              <p>Yes. <a href="#inquiry">Send an inquiry</a> and we'll tell you if a lock can be removed or a part is in stock.</p>
             </div>
           </details>
           <details>
@@ -3809,6 +3971,12 @@
                 @if($businessHours !== '')
                   <div style="font-size: 0.8rem; color: var(--muted); font-weight: 400; margin-top: 0.15rem;">Hours: {{ $businessHours }}</div>
                 @endif
+                @if($shopPhone1 !== '' || $shopPhone2 !== '')
+                  <div class="map-phones">
+                    <x-phone-link :number="$shopPhone1" />
+                    <x-phone-link :number="$shopPhone2" />
+                  </div>
+                @endif
               </div>
               <div class="map-floating-actions">
                 <a class="btn btn-secondary" href="{{ $mapsDirectionsUrl }}" target="_blank" rel="noopener noreferrer">Directions <span aria-hidden="true">&#8599;</span></a>
@@ -3921,6 +4089,7 @@
       <div class="footer-meta">
         <span>&copy; {{ date('Y') }} iRepairLink, {{ $shopName }}. All rights reserved.</span>
         <span>Pay on pickup: {{ $paymentMethods }}</span>
+        <a href="#home">Back to top <span aria-hidden="true">&uarr;</span></a>
       </div>
     </div>
   </footer>
