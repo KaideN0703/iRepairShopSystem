@@ -2950,9 +2950,13 @@
       transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
     }
 
-    .field :is(input, textarea)::placeholder {
+    /* 0.85 keeps placeholder text at 4.5:1 or better on the field background. */
+    .field :is(input, textarea)::placeholder,
+    .hero-track input::placeholder,
+    .track-input-wrap input::placeholder,
+    .service-search::placeholder {
       color: var(--muted);
-      opacity: 0.68;
+      opacity: 0.85;
     }
 
     .field textarea {
@@ -3313,6 +3317,36 @@
           animation-range: entry 0% cover 45%;
         }
       }
+    }
+
+    /* 44px minimum tap targets */
+    .skip-link,
+    .site-logo,
+    .site-header.is-wide .site-menu a,
+    .facts dd a,
+    .map-view-btn,
+    .map-floating-actions .btn,
+    .footer-brand-name,
+    .footer-col-list a,
+    .footer-meta a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 2.75rem;
+    }
+
+    .menu-button,
+    .service-search,
+    .tablist button[role="tab"] {
+      min-block-size: 2.75rem;
+    }
+
+    .theme-toggle-btn {
+      inline-size: 2.75rem;
+      block-size: 2.75rem;
+    }
+
+    .footer-col-list {
+      gap: 0;
     }
 
     @media (prefers-reduced-motion: reduce) {
