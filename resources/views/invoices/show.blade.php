@@ -22,7 +22,7 @@
 @endphp
 
 <div class="flex-1 min-w-0 flex flex-col" x-data="{ addItemOpen: false }">
-    <main class="flex-1 min-w-0 w-full max-w-[1600px] mx-auto px-4 sm:px-7 pt-6 pb-12 flex flex-col gap-5">
+    <main class="receipt-page flex-1 min-w-0 w-full max-w-[1600px] mx-auto px-4 sm:px-7 pt-6 pb-12 flex flex-col gap-5">
         <x-shop-letterhead class="hidden print:block m-0 text-sm" />
 
         {{-- HEADER --}}

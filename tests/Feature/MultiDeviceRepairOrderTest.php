@@ -167,6 +167,31 @@ class MultiDeviceRepairOrderTest extends TestCase
             ->assertOk()->assertSee('Accessories returned: Charger only')->assertSee('Recipient signature');
     }
 
+    public function test_an_electronic_reference_cannot_pay_twice(): void
+    {
+        [$order, $phone, $tablet] = $this->registerOrder(approved: true);
+        foreach ([$phone, $tablet] as $job) {
+            $this->actingAs($this->staff('lea'))->post(route('repairs.assign', $job), ['technician_id' => $this->staff('jun')->id]);
+            $this->completeDevice($job, $this->staff('jun'));
+        }
+        $gcash = ['payment_method' => 'GCash', 'amount_received' => '500.00', 'payment_verified' => '1'];
+        $this->actingAs($this->staff('cashier'))->post(route('repair-orders.pay', $order), [
+            ...$gcash, 'devices' => [$phone->id], 'payment_reference' => 'GC 100-200',
+        ])->assertSessionHasNoErrors();
+
+        $this->post(route('repair-orders.pay', $order), [...$gcash, 'devices' => [$tablet->id], 'payment_reference' => 'gc100200'])
+            ->assertSessionHasErrors('payment_reference');
+        $this->post(route('invoices.pay', $tablet->fresh()->invoice), [...$gcash, 'payment_method' => 'Bank transfer', 'payment_reference' => 'GC100200'])
+            ->assertSessionHasErrors('payment_reference');
+
+        $this->assertSame(1, $order->payments()->count());
+        $this->assertFalse($tablet->fresh()->invoice->isPaid());
+
+        $this->post(route('invoices.pay', $tablet->fresh()->invoice), [...$gcash, 'payment_reference' => 'GC100201'])
+            ->assertSessionHasNoErrors();
+        $this->assertTrue($tablet->fresh()->invoice->isPaid());
+    }
+
     public function test_payment_allocations_and_partial_handover_are_atomic_and_keep_siblings_independent(): void
     {
         [$order, $phone, $tablet, $laptop] = $this->registerOrder(approved: true);

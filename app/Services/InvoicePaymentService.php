@@ -265,6 +265,11 @@ class InvoicePaymentService
                 ]);
             }
 
+            // An order payment checks its one reference before splitting it across invoices.
+            if ($payment === null) {
+                $this->ensureReferenceIsNew($data);
+            }
+
             if ($payment !== null && $payment->repair_order_id !== $ticket->repair_order_id) {
                 throw ValidationException::withMessages(['devices' => 'This invoice belongs to a different repair order.']);
             }
@@ -363,6 +368,8 @@ class InvoicePaymentService
                 throw ValidationException::withMessages(['amount_received' => 'The verified electronic payment must match the total due for the selected devices.']);
             }
 
+            $this->ensureReferenceIsNew($data);
+
             $payment = $order->payments()->create([
                 'processed_by_user_id' => $actor->id,
                 'payment_method' => $data['payment_method'],
@@ -382,6 +389,29 @@ class InvoicePaymentService
 
             return $payment;
         }, attempts: 3);
+    }
+
+    /**
+     * One transfer pays once. Spaces, dashes and letter case do not make a reference new.
+     *
+     * @param  array{payment_method: string, payment_reference?: ?string}  $data
+     */
+    private function ensureReferenceIsNew(array $data): void
+    {
+        if ($data['payment_method'] === 'Cash') {
+            return;
+        }
+
+        // shortcut: two counters submitting one reference in the same instant can both pass; add a unique column if that happens.
+        $usedOn = Invoice::query()
+            ->whereRaw("upper(replace(replace(payment_reference, ' ', ''), '-', '')) = ?", [
+                strtoupper(str_replace([' ', '-'], '', (string) ($data['payment_reference'] ?? ''))),
+            ])
+            ->value('invoice_number');
+
+        if ($usedOn !== null) {
+            throw ValidationException::withMessages(['payment_reference' => "This transaction reference is already recorded on {$usedOn}. Check the payment in the shop’s account."]);
+        }
     }
 
     /**

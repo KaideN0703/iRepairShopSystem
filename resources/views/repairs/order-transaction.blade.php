@@ -10,6 +10,7 @@
         li, p { overflow-wrap: anywhere; }
         @media print { .no-print { display: none; } body { margin: 0; padding: 0; } thead { display: table-header-group; } tr { break-inside: avoid; } }
     </style>
+    @include('partials.thermal-print')
 </head>
 <body>
     <h1>iRepairLink</h1>
@@ -48,7 +49,7 @@
             @endif
         @endforeach
         @if($release->notes)<p>{{ $release->notes }}</p>@endif
-        <div style="display:flex;gap:2rem;margin:3rem 0 1.5rem;">
+        <div class="signatures" style="display:flex;gap:2rem;margin:3rem 0 1.5rem;">
             <p style="flex:1;border-top:1px solid #111;">Recipient signature</p>
             <p style="flex:1;border-top:1px solid #111;">Staff signature</p>
         </div>

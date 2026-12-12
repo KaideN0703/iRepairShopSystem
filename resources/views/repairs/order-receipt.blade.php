@@ -9,11 +9,12 @@
         h1, h2, p { margin: 0 0 .6rem; }
         table { width: 100%; border-collapse: collapse; margin: 1.25rem 0; table-layout: fixed; }
         th, td { padding: .5rem; text-align: left; vertical-align: top; border-bottom: 1px solid #bbb; overflow-wrap: anywhere; }
-        @media print { .no-print { display: none; } body { margin: 0; padding: 0; } thead { display: table-header-group; } tr { break-inside: avoid; } }
+        @media print { .no-print { display: none !important; } body { margin: 0; padding: 0; } thead { display: table-header-group; } tr { break-inside: avoid; } }
     </style>
+    @include('partials.thermal-print')
 </head>
 <body>
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1.25rem;flex-wrap:wrap;margin-bottom:1rem;">
+    <div class="receipt-head" style="display:flex;justify-content:space-between;align-items:flex-start;gap:1.25rem;flex-wrap:wrap;margin-bottom:1rem;">
         <div>
             <h1>iRepairLink</h1>
             <x-shop-letterhead />
