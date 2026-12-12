@@ -528,6 +528,14 @@
       color: var(--action-ink);
     }
 
+    .site-menu .nav-track {
+      margin-block-start: 0.375rem;
+      text-align: center;
+      font-weight: 600;
+      color: var(--ink);
+      border: 1px solid var(--action);
+    }
+
     .site-header.is-wide .menu-button {
       display: none;
     }
@@ -570,8 +578,15 @@
       border-block-end-color: var(--action);
     }
 
-    .site-header.is-wide .site-menu .nav-cta {
+    .site-header.is-wide .site-menu .nav-track {
       margin: 0 0 0 0.75rem;
+      padding: 0.5rem 1rem;
+      border-radius: var(--r-slip);
+      border: 1px solid var(--action);
+    }
+
+    .site-header.is-wide .site-menu .nav-cta {
+      margin: 0 0 0 0.25rem;
       padding: 0.5rem 1rem;
       border-radius: var(--r-slip);
       border-block-end: 0;
@@ -662,6 +677,61 @@
       .hero-photo img {
         animation: img-settle 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.12s backwards;
       }
+    }
+
+    .hero-trust {
+      list-style: none;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem 1.25rem;
+      margin: 1.25rem 0 0;
+      padding: 0;
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+
+    .hero-trust li {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .hero-trust li::before {
+      content: "";
+      inline-size: 0.9rem;
+      block-size: 0.9rem;
+      background-color: var(--ok);
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.5l3.2 3L13 4.5'/%3E%3C/svg%3E") no-repeat center / contain;
+    }
+
+    .hero-track {
+      margin-block-start: 1.5rem;
+      max-inline-size: 30rem;
+    }
+
+    .hero-track label {
+      display: block;
+      font-size: 0.875rem;
+      color: var(--muted);
+      margin-block-end: 0.4rem;
+    }
+
+    .hero-track-row {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .hero-track input {
+      flex: 1 1 auto;
+      min-inline-size: 0;
+      min-block-size: 2.75rem;
+      padding: 0.5rem 0.75rem;
+      font: inherit;
+      font-size: max(1rem, 0.9375rem);
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-slip);
     }
 
     .hero-location {
@@ -2758,6 +2828,22 @@
       max-inline-size: 46ch;
     }
 
+    .footer-statement-actions {
+      justify-content: center;
+      margin-block-start: 1.75rem;
+    }
+
+    .footer-statement-actions .btn-secondary {
+      background: transparent;
+      border-color: rgba(255, 255, 255, 0.35);
+      color: #ffffff;
+    }
+
+    .footer-statement-actions .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: var(--action);
+    }
+
     .footer-grid {
       display: grid;
       grid-template-columns: minmax(240px, 1.45fr) repeat(3, minmax(140px, 1fr));
@@ -3046,11 +3132,10 @@
 
           <ul id="site-menu" class="site-menu" popover="auto">
             <li><a href="#services">Services</a></li>
-            <li><a href="#visit">Why choose us</a></li>
             <li><a href="#workflow">How it works</a></li>
-            <li><a href="#track-repair">Track repair</a></li>
             <li><a href="#reviews">Reviews</a></li>
             <li><a href="#faq">Questions</a></li>
+            <li><a class="nav-track" href="#track-repair">Track repair</a></li>
             <li><a class="nav-cta" href="#inquiry">Send inquiry</a></li>
           </ul>
         </nav>
@@ -3090,8 +3175,26 @@
                 <span class="visually-hidden"> (opens in new tab)</span>
               </a>
             @endif
-            <a class="btn btn-secondary" href="#track-repair">Track your repair</a>
+            @if($shopPhone1 !== '')
+              <x-phone-link :number="$shopPhone1" class="btn btn-secondary">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                <span>Call {{ $shopPhone1 }}</span>
+              </x-phone-link>
+            @endif
           </div>
+          <ul class="hero-trust" aria-label="How we work">
+            <li>Quote before repair</li>
+            <li>Pay on pickup</li>
+            <li>Walk-ins welcome</li>
+          </ul>
+          <form class="hero-track" action="{{ route('portal.track', [], false) }}" method="GET">
+            <input type="hidden" name="from" value="home">
+            <label for="hero-ref">Already dropped off a device? Track it with your reference number.</label>
+            <div class="hero-track-row">
+              <input id="hero-ref" name="ref" type="search" required minlength="3" maxlength="40" placeholder="e.g. INQ-2026-0001" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" autocomplete="off">
+              <button class="btn btn-secondary" type="submit">Track</button>
+            </div>
+          </form>
           <div class="hero-location">
             <p class="hero-location-text"><strong class="hero-shop-name">{{ $shopName }}</strong> {{ $primaryAddress }}@if($shopLandmark !== '')<span class="hero-landmark">{{ $shopLandmark }}</span>@endif</p>
             @if($shopHoursStatus !== null)
@@ -3731,6 +3834,15 @@
           <span class="footer-statement-accent">one clear view.</span>
         </p>
         <p class="footer-statement-sub">Built inside a working repair shop in Cotabato City.</p>
+        <div class="actions footer-statement-actions">
+          <a class="btn btn-primary" href="#inquiry">Send inquiry</a>
+          @if($shopPhone1 !== '')
+            <x-phone-link :number="$shopPhone1" class="btn btn-secondary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+              <span>Call {{ $shopPhone1 }}</span>
+            </x-phone-link>
+          @endif
+        </div>
       </div>
 
       <div class="footer-grid">
@@ -3826,15 +3938,10 @@
         <span>Message</span>
         <span class="visually-hidden"> (opens in new tab)</span>
       </a>
-    @else
-      <a class="mobile-action-item" href="#inquiry">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-        <span>Message</span>
-      </a>
     @endif
     <a class="mobile-action-item is-primary" href="#inquiry">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4 20-7z"/></svg>
-      <span>Inquire</span>
+      <span>Send inquiry</span>
     </a>
   </nav>
 
