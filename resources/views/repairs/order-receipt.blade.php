@@ -13,15 +13,10 @@
     </style>
 </head>
 <body>
-    @php
-        $shopName = $shopSettings['shop_name'] ?? 'iRepair Gadget Service Center';
-        $shopAddress = $shopSettings['shop_address'] ?? 'RH7 Sinsuat Ave, Cotabato City';
-        $shopPhone = $shopSettings['shop_phone'] ?? '';
-    @endphp
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1.25rem;flex-wrap:wrap;margin-bottom:1rem;">
         <div>
             <h1>iRepairLink</h1>
-            <p>{{ $shopName }} · {{ $shopAddress }}@if($shopPhone) · {{ $shopPhone }}@endif</p>
+            <x-shop-letterhead />
             <h2>Device intake receipt</h2>
             <p><strong>Tracking reference {{ $order->reference_number }}</strong></p>
             <p>{{ ($order->intake_receipt['customer'] ?? $order->customer->name) }} · {{ $order->created_at->format('M j, Y g:i a') }}</p>
@@ -40,14 +35,14 @@
         <tbody>
             @if($order->intake_receipt)
                 @foreach($order->intake_receipt['devices'] as $device)
-                    <tr><th scope="row">{{ $device['device'] }} <small>{{ $device['job'] }}</small></th><td>{{ $device['issue'] }}</td></tr>
+                    <tr><th scope="row">{{ $device['device'] }} <small>{{ $device['job'] }}</small><small style="display:block;font-weight:400;">Accessories left: {{ ($device['accessories'] ?? null) ?: 'none' }}</small></th><td>{{ $device['issue'] }}</td></tr>
                 @endforeach
             @else
             @foreach($order->jobs as $job)
                 @forelse($job->ticketDevices as $entry)
-                    <tr><td>{{ $entry->device?->brand_model }}</td><td>{{ $entry->problem_description }}</td></tr>
+                    <tr><td>{{ $entry->device?->brand_model }}<small style="display:block;">Accessories left: {{ $job->intake_accessories ?: 'none' }}</small></td><td>{{ $entry->problem_description }}</td></tr>
                 @empty
-                    <tr><td>{{ $job->device?->brand_model }}</td><td>{{ $job->problem_description }}</td></tr>
+                    <tr><td>{{ $job->device?->brand_model }}<small style="display:block;">Accessories left: {{ $job->intake_accessories ?: 'none' }}</small></td><td>{{ $job->problem_description }}</td></tr>
                 @endforelse
             @endforeach
             @endif

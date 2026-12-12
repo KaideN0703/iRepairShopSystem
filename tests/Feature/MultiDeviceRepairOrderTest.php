@@ -127,6 +127,46 @@ class MultiDeviceRepairOrderTest extends TestCase
         ])->assertSessionHasErrors('rating');
     }
 
+    public function test_receipts_carry_accessories_counter_cash_and_shop_details(): void
+    {
+        [$order, $phone, $tablet] = $this->registerOrder(approved: true);
+        foreach ([$phone, $tablet] as $job) {
+            $this->actingAs($this->staff('lea'))->post(route('repairs.assign', $job), ['technician_id' => $this->staff('jun')->id]);
+            $this->completeDevice($job, $this->staff('jun'));
+        }
+        $cashier = $this->staff('cashier');
+
+        $this->actingAs($this->staff('admin'))->get(route('repair-orders.receipt', $order))
+            ->assertOk()->assertSee('Accessories left: Charger, black case')->assertSee('0976 066 6634');
+
+        $this->actingAs($cashier)->post(route('repair-orders.pay', $order), [
+            'devices' => [$phone->id, $tablet->id], 'payment_method' => 'Cash', 'amount_received' => '1500.00',
+        ])->assertSessionHasNoErrors();
+        $payment = $order->payments()->sole();
+        Mail::assertSent(RepairOrderUpdateMail::class, function (RepairOrderUpdateMail $mail) use ($payment): bool {
+            if ($mail->heading !== 'Payment received') {
+                return false;
+            }
+            foreach (['Multi Device Owner', $payment->created_at->format('M j, Y g:i a'), 'Cash', '₱1,500.00', '₱500.00'] as $value) {
+                $mail->assertSeeInHtml($value)->assertSeeInText($value);
+            }
+
+            return true;
+        });
+        $this->get(route('repair-orders.payment-receipt', [$order, $payment]))
+            ->assertOk()->assertSee('Customer Multi Device Owner')->assertSee('Cashier '.$cashier->name)->assertSee('0976 066 6634');
+        $this->get(route('invoices.show', $phone->fresh()->invoice))
+            ->assertOk()->assertSee('for all devices on '.$payment->receiptNumber())->assertSee('1,500.00')->assertSee('500.00')
+            ->assertSee('value="Charger, black case"', false);
+
+        $this->post(route('repair-orders.release', $order), [
+            'devices' => [$phone->id], 'recipient' => 'Verified owner', 'identity_confirmed' => '1',
+            'returned_accessories' => [$phone->id => 'Charger only'],
+        ])->assertSessionHasNoErrors();
+        $this->get(route('repair-orders.release-receipt', [$order, $order->releases()->sole()]))
+            ->assertOk()->assertSee('Accessories returned: Charger only')->assertSee('Recipient signature');
+    }
+
     public function test_payment_allocations_and_partial_handover_are_atomic_and_keep_siblings_independent(): void
     {
         [$order, $phone, $tablet, $laptop] = $this->registerOrder(approved: true);
@@ -301,7 +341,7 @@ class MultiDeviceRepairOrderTest extends TestCase
             'mobile' => $email === 'other-order@example.com' ? '09170004567' : '09170006789',
             'address' => 'Cotabato City',
             'devices' => [
-                ['type' => 'Phone', 'brand_model' => 'Pixel 8', 'problem_description' => 'Cracked screen', 'serial_imei' => 'SECRET-IMEI'],
+                ['type' => 'Phone', 'brand_model' => 'Pixel 8', 'problem_description' => 'Cracked screen', 'serial_imei' => 'SECRET-IMEI', 'accessories' => 'Charger, black case'],
                 ['type' => 'Tablet', 'brand_model' => 'Paperwhite', 'problem_description' => 'Battery drains'],
                 ['type' => 'Laptop', 'brand_model' => 'ThinkPad', 'problem_description' => 'Loose port'],
             ],

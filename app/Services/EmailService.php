@@ -219,8 +219,11 @@ class EmailService
         }
     }
 
-    /** @param list<string> $devices */
-    public function sendRepairOrderUpdate(RepairOrder $order, string $heading, string $message, array $devices): void
+    /**
+     * @param  list<string>  $devices
+     * @param  array<string, string>  $details
+     */
+    public function sendRepairOrderUpdate(RepairOrder $order, string $heading, string $message, array $devices, array $details = []): void
     {
         $recipient = $order->customer?->email;
         if (! filter_var($recipient, FILTER_VALIDATE_EMAIL) || ShopSetting::getValue('notification_channel', 'Email') !== 'Email') {
@@ -229,7 +232,7 @@ class EmailService
 
         try {
             $this->configureMailer();
-            Mail::to($recipient)->send(new RepairOrderUpdateMail($order, $heading, $message, $devices));
+            Mail::to($recipient)->send(new RepairOrderUpdateMail($order, $heading, $message, $devices, $details));
         } catch (Throwable $exception) {
             Log::error("Could not send the repair order update for {$order->reference_number}: {$exception->getMessage()}");
         }

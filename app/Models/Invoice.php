@@ -100,6 +100,28 @@ class Invoice extends Model
             .($this->isPaid() ? '#order-release-heading' : '#order-payment-heading');
     }
 
+    /** @return BelongsTo<RepairOrderPayment, $this> */
+    public function orderPayment(): BelongsTo
+    {
+        return $this->belongsTo(RepairOrderPayment::class, 'repair_order_payment_id');
+    }
+
+    /**
+     * Money handed over at the counter. An order payment holds it once for all the invoices it covers.
+     *
+     * @return array{received: float, change: float, shared_receipt: ?string}
+     */
+    public function tender(): array
+    {
+        $payment = $this->orderPayment;
+
+        return [
+            'received' => (float) ($payment->amount_received ?? $this->amount_received),
+            'change' => (float) ($payment->change_given ?? $this->change_given),
+            'shared_receipt' => $payment !== null && $payment->invoices()->count() > 1 ? $payment->receiptNumber() : null,
+        ];
+    }
+
     public function isPaid(): bool
     {
         return $this->payment_status === 'Paid';

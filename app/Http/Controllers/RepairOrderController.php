@@ -6,7 +6,6 @@ use App\Models\Invoice;
 use App\Models\RepairOrder;
 use App\Models\RepairTicket;
 use App\Models\RepairTicketLog;
-use App\Models\ShopSetting;
 use App\Models\User;
 use App\Services\InvoicePaymentService;
 use App\Services\QrCodeService;
@@ -66,7 +65,6 @@ class RepairOrderController extends Controller
             'order' => $repairOrder,
             'trackUrl' => $trackUrl,
             'qrCode' => $this->qrCodeService->generateSvg($trackUrl),
-            'shopSettings' => ShopSetting::allKeyed(),
         ]);
     }
 
@@ -129,7 +127,7 @@ class RepairOrderController extends Controller
     public function paymentReceipt(RepairOrder $repairOrder, int $payment): View
     {
         Gate::authorize('viewAny', Invoice::class);
-        $transaction = $repairOrder->payments()->with('invoices.repairTicket.device', 'invoices.repairTicket.ticketDevices.device')->findOrFail($payment);
+        $transaction = $repairOrder->payments()->with('processedBy', 'invoices.repairTicket.device', 'invoices.repairTicket.ticketDevices.device')->findOrFail($payment);
 
         return view('repairs.order-transaction', ['order' => $repairOrder, 'payment' => $transaction, 'release' => null]);
     }

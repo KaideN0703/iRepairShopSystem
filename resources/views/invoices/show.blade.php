@@ -18,10 +18,13 @@
     $canViewRepairTicket = $ticket !== null && $user->can('view', $ticket);
     $isEligibleForPayment = (bool) ($ticket?->isEligibleForPayment());
     $isEligibleForRelease = (bool) ($ticket?->isEligibleForRelease());
+    $tender = $invoice->tender();
 @endphp
 
 <div class="flex-1 min-w-0 flex flex-col" x-data="{ addItemOpen: false }">
     <main class="flex-1 min-w-0 w-full max-w-[1600px] mx-auto px-4 sm:px-7 pt-6 pb-12 flex flex-col gap-5">
+        <x-shop-letterhead class="hidden print:block m-0 text-sm" />
+
         {{-- HEADER --}}
         <header class="flex flex-wrap gap-4 items-end justify-between">
             <div>
@@ -155,12 +158,12 @@
                             </div>
                             @if($invoice->isPaid())
                                 <div class="flex justify-between gap-4 pt-2 text-[var(--status-success-fg)] font-semibold">
-                                    <span>Amount tendered ({{ $invoice->payment_method }})</span>
-                                    <span class="tabular-nums">₱{{ number_format((float) $invoice->amount_received, 2) }}</span>
+                                    <span>Amount tendered ({{ $invoice->payment_method }})@if($tender['shared_receipt']) for all devices on {{ $tender['shared_receipt'] }}@endif</span>
+                                    <span class="tabular-nums">₱{{ number_format($tender['received'], 2) }}</span>
                                 </div>
                                 <div class="flex justify-between gap-4 pt-1 hint">
                                     <span>Change given</span>
-                                    <span class="tabular-nums">₱{{ number_format((float) $invoice->change_given, 2) }}</span>
+                                    <span class="tabular-nums">₱{{ number_format($tender['change'], 2) }}</span>
                                 </div>
                                 @if($invoice->payment_reference)
                                     <div class="flex justify-between gap-4 pt-1 hint text-xs">
@@ -292,6 +295,12 @@
                                         <label for="rel-name">Received by (optional — defaults to customer name)</label>
                                         <input id="rel-name" name="received_by_name" type="text" class="input-box" value="{{ old('received_by_name', $invoice->customer?->name) }}" placeholder="{{ $invoice->customer?->name }}">
                                     </div>
+                                    @if($ticket->repair_order_id && $ticket->intake_accessories)
+                                        <div class="fld">
+                                            <label for="rel-accessories">Accessories returned</label>
+                                            <input id="rel-accessories" name="returned_accessories" type="text" class="input-box" value="{{ old('returned_accessories', $ticket->intake_accessories) }}" maxlength="255">
+                                        </div>
+                                    @endif
                                     <input type="hidden" name="signature_svg_path" :value="sigPath">
                                     <div class="fld">
                                         <span class="hint text-xs">Optional handover signature (not required):</span>

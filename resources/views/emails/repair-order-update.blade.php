@@ -19,6 +19,14 @@
     </ul>
 @endif
 
+@if($details !== [])
+    <p style="margin: 0 0 22px; font-size: 14px; color: #111827; line-height: 1.7;">
+        @foreach($details as $label => $value)
+            <span style="color: #6B7280;">{{ $label }}:</span> {{ $value }}<br>
+        @endforeach
+    </p>
+@endif
+
 <p style="margin: 0;">
     <a href="{{ route('portal.track', ['ref' => $order->reference_number]) }}" style="display: inline-block; background-color: #111827; color: #FFFFFF; text-decoration: none; font-size: 14px; font-weight: 500; padding: 9px 18px; border-radius: 4px;">
         Track your devices

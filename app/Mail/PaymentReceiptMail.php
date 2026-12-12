@@ -35,6 +35,7 @@ class PaymentReceiptMail extends Mailable
             view: 'emails.payment-receipt',
             text: 'emails.payment-receipt-text',
             with: [
+                'tender' => $this->invoice->tender(),
                 'shopName' => $settings['shop_name'] ?? 'iRepair Gadget Service Center',
                 'branchName' => $settings['branch_name'] ?? '',
                 'contactNumber' => $settings['contact_number'] ?? '',

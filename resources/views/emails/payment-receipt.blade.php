@@ -100,14 +100,14 @@
         <td align="right" style="padding: 8px 0; font-size: 15px; font-weight: 600; color: #111827; border-top: 1px solid #E5E7EB;">Total Amount</td>
         <td align="right" style="padding: 8px 0 8px 16px; font-size: 15px; font-weight: 600; color: #111827; border-top: 1px solid #E5E7EB; width: 120px;">₱{{ number_format((float) $invoice->total_due, 2) }}</td>
     </tr>
-    @if((float) $invoice->amount_received > 0)
+    @if($tender['received'] > 0)
         <tr>
-            <td align="right" style="padding: 3px 0; font-size: 13px; color: #6B7280;">Amount Tendered</td>
-            <td align="right" style="padding: 3px 0 3px 16px; font-size: 13px; color: #4B5563; width: 120px;">₱{{ number_format((float) $invoice->amount_received, 2) }}</td>
+            <td align="right" style="padding: 3px 0; font-size: 13px; color: #6B7280;">Amount Tendered @if($tender['shared_receipt'])(all devices on {{ $tender['shared_receipt'] }})@endif</td>
+            <td align="right" style="padding: 3px 0 3px 16px; font-size: 13px; color: #4B5563; width: 120px;">₱{{ number_format($tender['received'], 2) }}</td>
         </tr>
         <tr>
             <td align="right" style="padding: 3px 0; font-size: 13px; color: #6B7280;">Change Given</td>
-            <td align="right" style="padding: 3px 0 3px 16px; font-size: 13px; color: #4B5563; width: 120px;">₱{{ number_format((float) $invoice->change_given, 2) }}</td>
+            <td align="right" style="padding: 3px 0 3px 16px; font-size: 13px; color: #4B5563; width: 120px;">₱{{ number_format($tender['change'], 2) }}</td>
         </tr>
     @endif
 </table>

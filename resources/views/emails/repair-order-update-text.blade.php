@@ -5,6 +5,9 @@ Repair order {!! $order->reference_number !!}
 @foreach($devices as $device)
 - {!! $device !!}
 @endforeach
+@foreach($details as $label => $value)
+{!! $label !!}: {!! $value !!}
+@endforeach
 
 Track your devices:
 {!! route('portal.track', ['ref' => $order->reference_number]) !!}

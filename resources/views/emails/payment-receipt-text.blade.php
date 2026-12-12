@@ -40,9 +40,9 @@ Subtotal: ₱{!! number_format((float) $invoice->subtotal, 2) !!}
 Discount: -₱{!! number_format((float) $invoice->discount, 2) !!}
 @endif
 Total Amount: ₱{!! number_format((float) $invoice->total_due, 2) !!}
-@if((float) $invoice->amount_received > 0)
-Amount Tendered: ₱{!! number_format((float) $invoice->amount_received, 2) !!}
-Change Given: ₱{!! number_format((float) $invoice->change_given, 2) !!}
+@if($tender['received'] > 0)
+Amount Tendered{!! $tender['shared_receipt'] ? ' (all devices on '.$tender['shared_receipt'].')' : '' !!}: ₱{!! number_format($tender['received'], 2) !!}
+Change Given: ₱{!! number_format($tender['change'], 2) !!}
 @endif
 
 Warranty Terms:

@@ -266,6 +266,12 @@
                                         {{ $job->deviceSummaryLabel() }} <span class="hint text-xs">{{ $job->ticket_number }}</span>
                                         <span class="hint block text-xs">{{ $job->released_at ? 'Already handed over' : ($eligible ? ($job->isReturnOutcome() ? 'Available for return' : 'Paid and ready') : ($job->status === \App\Models\RepairTicket::STATUS_READY_FOR_PICKUP && ! $job->invoice?->isPaid() ? 'Collect payment before release' : 'Release unavailable · '.$job->status)) }}</span>
                                     </label>
+                                    @if($eligible && $job->intake_accessories)
+                                        <div class="fld w-full pl-6">
+                                            <label for="accessories-{{ $job->id }}">Accessories returned<span class="visually-hidden"> with {{ $job->deviceSummaryLabel() }}</span></label>
+                                            <input class="input-box" id="accessories-{{ $job->id }}" name="returned_accessories[{{ $job->id }}]" value="{{ old('returned_accessories.'.$job->id, $job->intake_accessories) }}" maxlength="255">
+                                        </div>
+                                    @endif
                                 </div>
                             @endforeach
                         </fieldset>

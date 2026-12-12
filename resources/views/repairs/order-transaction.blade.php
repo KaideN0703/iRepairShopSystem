@@ -13,9 +13,11 @@
 </head>
 <body>
     <h1>iRepairLink</h1>
+    <x-shop-letterhead />
     <h2>{{ $payment ? 'Payment receipt '.$payment->receiptNumber() : 'Device release acknowledgment '.$release->acknowledgmentNumber() }}</h2>
     <p>Repair order <strong>{{ $order->reference_number }}</strong> · {{ ($payment ?? $release)->created_at->format('M j, Y g:i a') }}</p>
     @if($payment)
+        <p>Customer {{ $order->intake_receipt['customer'] ?? $order->customer->name }}@if($payment->processedBy) · Cashier {{ $payment->processedBy->name }}@endif</p>
         <table>
             <thead><tr><th scope="col">Device</th><th scope="col">Invoice</th><th scope="col">Amount paid</th></tr></thead>
             <tbody>
@@ -32,7 +34,7 @@
         <ul>
             @if($release->device_receipt)
                 @foreach($release->device_receipt as $device)
-                    <li>{{ $device['device'] }} <small>{{ $device['job'] }}</small></li>
+                    <li>{{ $device['device'] }} <small>{{ $device['job'] }}</small><br>Accessories returned: {{ ($device['accessories'] ?? null) ?: 'none recorded' }}</li>
                 @endforeach
             @else
             @foreach($release->jobs as $job)
@@ -46,6 +48,10 @@
             @endif
         @endforeach
         @if($release->notes)<p>{{ $release->notes }}</p>@endif
+        <div style="display:flex;gap:2rem;margin:3rem 0 1.5rem;">
+            <p style="flex:1;border-top:1px solid #111;">Recipient signature</p>
+            <p style="flex:1;border-top:1px solid #111;">Staff signature</p>
+        </div>
     @endif
     <div class="no-print"><a href="{{ route('repair-orders.show', $order) }}">Back to repair order</a> <button type="button" onclick="window.print()">Print or save as PDF</button></div>
 </body>

@@ -38,6 +38,14 @@ class HandlePaymentRecorded
                 'Payment received',
                 "Receipt {$payment->receiptNumber()} confirms payment of ₱".number_format($amount, 2).'.',
                 $payment->invoices->map(fn ($invoice): string => $invoice->paid_device_label.' · ₱'.number_format((float) $invoice->total_due, 2))->all(),
+                array_filter([
+                    'Customer' => $payment->order->intake_receipt['customer'] ?? $payment->order->customer->name,
+                    'Date' => $payment->created_at->format('M j, Y g:i a'),
+                    'Payment method' => $payment->payment_method,
+                    'Transaction reference' => $payment->payment_reference,
+                    'Amount received' => '₱'.number_format((float) $payment->amount_received, 2),
+                    'Change' => '₱'.number_format((float) $payment->change_given, 2),
+                ]),
             );
 
             return;

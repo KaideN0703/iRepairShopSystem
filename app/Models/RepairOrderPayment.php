@@ -16,6 +16,12 @@ class RepairOrderPayment extends Model
         return $this->belongsTo(RepairOrder::class, 'repair_order_id');
     }
 
+    /** @return BelongsTo<User, $this> */
+    public function processedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'processed_by_user_id');
+    }
+
     /** @return HasMany<Invoice, $this> */
     public function invoices(): HasMany
     {

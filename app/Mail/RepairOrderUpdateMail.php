@@ -9,12 +9,16 @@ use Illuminate\Mail\Mailables\Envelope;
 
 class RepairOrderUpdateMail extends Mailable
 {
-    /** @param list<string> $devices */
+    /**
+     * @param  list<string>  $devices
+     * @param  array<string, string>  $details
+     */
     public function __construct(
         public RepairOrder $order,
         public string $heading,
         public string $bodyText,
         public array $devices,
+        public array $details = [],
     ) {}
 
     public function envelope(): Envelope
