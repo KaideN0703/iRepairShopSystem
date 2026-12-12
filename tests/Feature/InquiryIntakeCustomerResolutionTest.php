@@ -147,7 +147,8 @@ class InquiryIntakeCustomerResolutionTest extends TestCase
         Mail::assertSent(RepairOrderUpdateMail::class, fn (RepairOrderUpdateMail $mail): bool => $mail->hasTo('previous@example.test'));
         $this->get(route('inquiry.conversation', ['token' => $conversationToken]))
             ->assertOk()->assertDontSee($inquiry->convertedRepair->trackingReference())
-            ->assertSee('Repair created')->assertDontSee('>CONVERTED TO REPAIR<', false);
+            ->assertSee('Repair created')->assertDontSee('>CONVERTED TO REPAIR<', false)
+            ->assertSee('<input id="cust-att" name="attachment" type="file"', false);
     }
 
     #[TestWith(['Administrator', 'Technician'])]

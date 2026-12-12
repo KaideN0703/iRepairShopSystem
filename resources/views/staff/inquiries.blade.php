@@ -25,7 +25,6 @@
           draft: '',
           sending: false,
           errorMsg: '',
-          attachPreview: '',
           otherTyping: false,
           otherTypingName: '',
           isTypingSent: false,
@@ -47,13 +46,6 @@
           scrollToBottom() {
               const el = this.$refs.thread;
               if (el) el.scrollTop = el.scrollHeight;
-          },
-          handleFile(e) {
-              const file = e.target.files && e.target.files[0];
-              if (!file) { this.attachPreview = ''; return; }
-              const reader = new FileReader();
-              reader.onload = (ev) => { this.attachPreview = ev.target.result; };
-              reader.readAsDataURL(file);
           },
           sendTypingState(isTyping) {
               @if($activeInquiry)
@@ -124,7 +116,7 @@
           submitReply(e) {
               if (this.sending) { e.preventDefault(); return; }
               const hasText = this.draft.trim().length > 0;
-              const hasFile = this.$refs.staffFile && this.$refs.staffFile.files.length > 0;
+              const hasFile = e.target.elements.attachment?.files.length > 0;
               if (!hasText && !hasFile) {
                   e.preventDefault();
                   this.errorMsg = 'Enter a reply or attach a photo.';
@@ -137,9 +129,7 @@
       }">
 
     @if($errors->any())
-        <div role="alert" class="mx-4 mt-3 px-4 py-2 rounded-lg bg-[#F7D9D3] text-[#6E1D12] text-sm font-semibold shrink-0">
-            {{ $errors->first() }}
-        </div>
+        <x-alert variant="danger" class="mx-4 mt-3 shrink-0">{{ $errors->first() }}</x-alert>
     @endif
 
     <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[336px_1fr]">
@@ -358,7 +348,7 @@
                       @submit="submitReply($event)"
                       class="px-4 sm:px-6 py-3.5 border-t border-[var(--border-panel)] bg-[var(--surface-panel)] flex flex-col gap-2 shrink-0">
                     @csrf
-                    <div x-show="errorMsg" x-cloak role="alert" class="px-3 py-1.5 rounded bg-[#F7D9D3] text-[#6E1D12] text-xs font-semibold" x-text="errorMsg"></div>
+                    <x-alert variant="danger" x-show="errorMsg" x-cloak><span x-text="errorMsg"></span></x-alert>
 
                     <div class="flex items-end gap-2.5">
                         <div class="flex-1 min-w-0">
@@ -374,20 +364,12 @@
                                       class="input-box min-h-[48px] max-h-[140px]"
                                       placeholder="Reply to {{ $activeInquiry->customer_name }}..."></textarea>
                         </div>
-                        <input id="staff-att-input" name="attachment" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" x-ref="staffFile" @change="handleFile($event)">
-                        <label for="staff-att-input" class="btn btn-q h-11 px-3.5 text-xs cursor-pointer shrink-0">
-                            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="1.5"/><path d="m21 15-5-5L5 19"/></svg>
-                            <span>Photo</span>
-                        </label>
                         <button type="submit" class="btn btn-p h-11 px-5 text-xs sm:text-sm shrink-0" :disabled="sending" x-text="sending ? 'Sending...' : 'Send'">
                             Send
                         </button>
                     </div>
 
-                    <div x-show="attachPreview" x-cloak class="flex items-center gap-2.5 pt-1">
-                        <img :src="attachPreview" alt="Attachment preview" class="w-10 h-10 object-cover rounded border border-[var(--border-panel)]">
-                        <button type="button" class="text-xs text-[#9A2A14] font-semibold bg-transparent border-0 cursor-pointer" @click="attachPreview = ''; $refs.staffFile.value = ''">Remove photo</button>
-                    </div>
+                    <x-attachment-input id="staff-att-input" />
                 </form>
             @else
                 <div class="flex-1 flex flex-col items-center justify-center p-8 text-center">
