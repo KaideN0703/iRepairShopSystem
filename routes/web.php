@@ -115,6 +115,7 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function (): void 
     Route::post('/inquiries/{inquiry}/typing', [InquiryController::class, 'staffTyping'])->middleware('throttle:60,1')->name('inquiries.typing');
     Route::post('/inquiries/{inquiry}/messages', [InquiryController::class, 'staffReply'])->name('inquiries.messages.store');
     Route::patch('/inquiries/{inquiry}/status', [InquiryController::class, 'updateStatus'])->name('inquiries.status');
+    Route::delete('/inquiries/{inquiry}', [InquiryController::class, 'destroy'])->name('inquiries.destroy');
     Route::get('/inquiries/{inquiry}/convert', [InquiryController::class, 'convertToRepair'])->name('inquiries.convert');
     Route::post('/inquiries/{inquiry}/convert', [RepairTicketController::class, 'storeInquiryIntake'])->name('inquiries.convert.store');
     Route::get('/inquiries/{inquiry}/attachments/{attachment}', [InquiryController::class, 'staffAttachment'])->name('inquiries.attachments.show');

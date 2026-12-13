@@ -28,6 +28,7 @@
           otherTyping: false,
           otherTypingName: '',
           isTypingSent: false,
+          deleteInquiryModal: false,
           lastTypingPingAt: 0,
           stopTypingTimer: null,
           csrfToken: @js(csrf_token()),
@@ -215,7 +216,7 @@
         <section class="{{ $hasSelectedQuery || $activeInquiry ? 'flex' : 'hidden lg:flex' }} flex-col min-h-0 bg-[var(--surface-app)]" aria-label="Active conversation">
             @if($activeInquiry)
                 <header class="px-4 sm:px-6 py-3 border-b border-[var(--border-panel)] bg-[var(--surface-panel)] flex flex-wrap items-center justify-between gap-3 shrink-0">
-                    <div class="flex items-center gap-3 min-w-0 flex-1">
+                    <div class="flex items-center gap-3 min-w-0 flex-1 basis-64">
                         <a href="{{ route('inquiries.index', array_filter(['q' => $search ?: null, 'status' => $statusFilter ?: null])) }}"
                            class="btn btn-q h-9 px-2.5 text-xs lg:hidden shrink-0">
                             &larr; Inbox
@@ -271,6 +272,9 @@
                                     <input type="hidden" name="status" value="{{ \App\Models\Inquiry::STATUS_CLOSED }}">
                                     <button type="submit" class="btn btn-q h-9 px-3 text-xs text-[var(--status-danger-fg)]">Close Inquiry</button>
                                 </form>
+                            @endif
+                            @if($activeInquiry->canBeDeletedBy($authUser))
+                                <button type="button" class="btn btn-q h-9 px-3 text-xs text-[var(--status-danger-fg)]" x-on:click="deleteInquiryModal = true">Delete</button>
                             @endif
                         @endif
                     </div>
@@ -371,6 +375,22 @@
 
                     <x-attachment-input id="staff-att-input" />
                 </form>
+
+                @if($activeInquiry->canBeDeletedBy($authUser))
+                    <x-dialog model="deleteInquiryModal" size="narrow" title="Delete inquiry?">
+                        <p class="m-0 text-sm text-[var(--ink-primary)] leading-relaxed">
+                            <strong>{{ $activeInquiry->reference_number }}</strong> from {{ $activeInquiry->customer_name }} will be removed with all its messages and photos. The customer's chat link will stop working. This cannot be undone.
+                        </p>
+                        <div class="dialog-footer pt-4">
+                            <x-button x-on:click="deleteInquiryModal = false">Cancel</x-button>
+                            <form action="{{ route('inquiries.destroy', $activeInquiry) }}" method="POST" class="m-0">
+                                @csrf
+                                @method('DELETE')
+                                <x-button variant="danger" type="submit">Delete inquiry</x-button>
+                            </form>
+                        </div>
+                    </x-dialog>
+                @endif
             @else
                 <div class="flex-1 flex flex-col items-center justify-center p-8 text-center">
                     <div class="w-12 h-12 rounded-full bg-[var(--surface-panel)] border border-[var(--border-panel)] flex items-center justify-center mb-3 text-[var(--ink-muted)]" aria-hidden="true">

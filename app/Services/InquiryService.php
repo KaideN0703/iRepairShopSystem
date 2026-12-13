@@ -489,6 +489,29 @@ class InquiryService
         ]);
     }
 
+    /**
+     * Delete the inquiry with its messages, history and photo files.
+     */
+    public function deleteInquiry(Inquiry $inquiry, User $staff): void
+    {
+        $attachmentPaths = InquiryMessageAttachment::query()
+            ->whereIn('inquiry_message_id', $inquiry->allMessages()->select('id'))
+            ->pluck('storage_path')
+            ->all();
+
+        DB::transaction(function () use ($inquiry, $staff): void {
+            $inquiry->delete();
+
+            $this->auditService->log(
+                category: 'user',
+                actionText: "{$staff->name} deleted inquiry {$inquiry->reference_number}.",
+                user: $staff,
+            );
+        });
+
+        Storage::disk('local')->delete($attachmentPaths);
+    }
+
     public function attachmentExists(string $storagePath): bool
     {
         return Storage::disk('local')->exists($storagePath);

@@ -306,6 +306,52 @@ class InquiryManagementSystemTest extends TestCase
         $this->assertSame(Inquiry::STATUS_WAITING_FOR_STAFF, $inquiry->fresh()->status);
     }
 
+    public function test_manager_deletes_inquiry_with_photos_while_cashier_and_converted_inquiries_are_blocked(): void
+    {
+        Mail::fake();
+        Storage::fake('local');
+        $manager = User::query()->where('email', 'lea@irepair.com')->firstOrFail();
+        $cashier = User::query()->where('email', 'cashier@irepair.com')->firstOrFail();
+
+        $this->postJson(route('portal.inquiries.store'), [
+            'name' => 'Delete Tester',
+            'email' => 'delete@example.com',
+            'phone' => '09171112222',
+            'device_brand' => 'Vivo',
+            'device_model' => 'Y20',
+            'issue_category' => 'Repair',
+            'problem_description' => 'Spam test inquiry.',
+            'attachment' => UploadedFile::fake()->image('spam.jpg'),
+        ])->assertCreated();
+        $inquiry = Inquiry::query()->where('customer_email', 'delete@example.com')->firstOrFail();
+        $photoPath = InquiryMessageAttachment::query()->latest('id')->value('storage_path');
+        Storage::disk('local')->assertExists($photoPath);
+
+        $this->actingAs($cashier)->delete(route('inquiries.destroy', $inquiry))->assertForbidden();
+        $this->assertModelExists($inquiry);
+
+        $this->actingAs($manager)->delete(route('inquiries.destroy', $inquiry))
+            ->assertRedirect(route('inquiries.index'));
+        $this->assertModelMissing($inquiry);
+        $this->assertDatabaseMissing('inquiry_messages', ['inquiry_id' => $inquiry->id]);
+        Storage::disk('local')->assertMissing($photoPath);
+        $this->assertDatabaseHas('audit_logs', ['action_text' => "{$manager->name} deleted inquiry {$inquiry->reference_number}."]);
+
+        $this->postJson(route('portal.inquiries.store'), [
+            'name' => 'Converted Tester',
+            'email' => 'converted@example.com',
+            'phone' => '09173334444',
+            'device_brand' => 'Vivo',
+            'device_model' => 'Y20',
+            'issue_category' => 'Repair',
+            'problem_description' => 'Already turned into a repair.',
+        ])->assertCreated();
+        $converted = Inquiry::query()->where('customer_email', 'converted@example.com')->firstOrFail();
+        $converted->forceFill(['status' => Inquiry::STATUS_CONVERTED_TO_REPAIR])->save();
+        $this->actingAs($manager)->delete(route('inquiries.destroy', $converted))->assertForbidden();
+        $this->assertModelExists($converted);
+    }
+
     public function test_inquiry_typing_indicator_syncs_between_customer_and_staff(): void
     {
         Mail::fake();

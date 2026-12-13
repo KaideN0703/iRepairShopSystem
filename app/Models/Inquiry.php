@@ -230,6 +230,16 @@ class Inquiry extends Model
         return in_array($targetStatus, self::ALLOWED_TRANSITIONS[$this->status] ?? [], true);
     }
 
+    /**
+     * Converted inquiries stay because the repair ticket points back to them.
+     */
+    public function canBeDeletedBy(User $user): bool
+    {
+        return ! $this->isConverted()
+            && ($user->isAdministrator() || $user->isManager())
+            && $user->hasModuleAccess('Inquiries');
+    }
+
     public function canConvertToRepair(): bool
     {
         return ! $this->isConverted() && $this->status !== self::STATUS_CLOSED;

@@ -515,6 +515,17 @@ class InquiryController extends Controller
             ->with('status_message', "Inquiry {$inquiry->reference_number} status updated to {$validated['status']}.");
     }
 
+    public function destroy(Request $request, Inquiry $inquiry): RedirectResponse
+    {
+        abort_unless($inquiry->canBeDeletedBy($request->user()), 403);
+
+        $this->inquiryService->deleteInquiry($inquiry, $request->user());
+
+        return redirect()
+            ->route('inquiries.index')
+            ->with('status_message', "Inquiry {$inquiry->reference_number} deleted.");
+    }
+
     /**
      * Staff: Launch existing repair intake workflow prefilled from this inquiry.
      */
