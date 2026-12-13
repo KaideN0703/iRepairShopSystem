@@ -725,7 +725,6 @@ class RepairShopWorkflowTest extends TestCase
             ->post(route('backups.settings'), [
                 'backup_auto_enabled' => '1',
                 'backup_auto_time' => '03:15',
-                'backup_auto_channel' => 'both',
                 'backup_auto_email' => 'offsite-archive@irepair.com',
                 'backup_retention_days' => 45,
             ]);
@@ -735,9 +734,20 @@ class RepairShopWorkflowTest extends TestCase
 
         $this->assertSame('1', ShopSetting::getValue('backup_auto_enabled'));
         $this->assertSame('03:15', ShopSetting::getValue('backup_auto_time'));
-        $this->assertSame('both', ShopSetting::getValue('backup_auto_channel'));
         $this->assertSame('offsite-archive@irepair.com', ShopSetting::getValue('backup_auto_email'));
         $this->assertSame('45', ShopSetting::getValue('backup_retention_days'));
+    }
+
+    public function test_manual_backup_rejects_the_removed_s3_destination(): void
+    {
+        $admin = User::query()->where('email', 'admin@irepair.com')->firstOrFail();
+        $backupCount = DatabaseBackup::query()->count();
+
+        $this->actingAs($admin)
+            ->post(route('backups.store'), ['destination' => 'S3'])
+            ->assertSessionHasErrors('destination');
+
+        $this->assertDatabaseCount('database_backups', $backupCount);
     }
 
     public function test_admin_can_trigger_adhoc_offsite_backup_with_email_attachment(): void

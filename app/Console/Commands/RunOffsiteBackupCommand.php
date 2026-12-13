@@ -14,7 +14,7 @@ class RunOffsiteBackupCommand extends Command
      * @var string
      */
     protected $signature = 'backup:offsite
-                            {--channel= : Delivery channel (email, s3, both)}
+                            {--channel= : Delivery channel (email)}
                             {--email= : Recipient email address for off-site backup attachment}
                             {--force : Force backup execution even if automated backups are disabled in settings}';
 
@@ -23,7 +23,7 @@ class RunOffsiteBackupCommand extends Command
      *
      * @var string
      */
-    protected $description = 'Run automated off-site database backup uploaded to cloud storage or dispatched via email attachment';
+    protected $description = 'Run automated off-site database backup sent as an email attachment';
 
     public function handle(BackupService $backupService): int
     {

@@ -6,8 +6,7 @@
 <main class="flex-1 min-w-0 px-4 sm:px-8 pt-6 sm:pt-7 pb-10 flex flex-col gap-6"
       x-data="{
           destination: 'Local',
-          showSettings: false,
-          autoChannel: @js($autoChannel)
+          showSettings: false
       }">
     <header class="flex flex-wrap gap-4 items-start justify-between">
         <div>
@@ -66,13 +65,6 @@
                             @click="destination = 'Email'">
                         Email attachment (Off-site)
                     </button>
-                    <button type="button"
-                            class="tab-pill"
-                            :aria-pressed="(destination === 'S3').toString()"
-                            :class="destination === 'S3' ? 'active' : ''"
-                            @click="destination = 'S3'">
-                        Amazon S3 Cloud
-                    </button>
                 </div>
                 <div class="text-xs text-[var(--ink-muted)] mt-1">
                     <span x-show="destination === 'Local'">
@@ -80,14 +72,6 @@
                     </span>
                     <span x-show="destination === 'Email'" x-cloak>
                         Packages snapshot and dispatches it directly to your off-site inbox (<strong>{{ $autoEmail }}</strong>).
-                    </span>
-                    <span x-show="destination === 'S3'" x-cloak>
-                        Uploads snapshot to your Amazon S3 bucket.
-                        @if($s3Configured)
-                            <span class="text-[var(--status-success-fg)] font-semibold">(S3 disk active)</span>
-                        @else
-                            <span class="text-[var(--link-amber)] font-medium">(No AWS keys in .env; will safely fallback to email attachment)</span>
-                        @endif
                     </span>
                 </div>
             </div>
@@ -148,7 +132,7 @@
             <div class="bg-[var(--surface-subtle)] border border-[var(--border-panel)] rounded-lg p-3.5">
                 <div class="text-xs text-[var(--ink-muted)] font-semibold">Off-site destination</div>
                 <div class="text-sm font-bold text-[var(--ink-primary)] mt-1">
-                    {{ match($autoChannel) { 'email' => 'Email attachment', 's3' => 'Amazon S3 Cloud', 'both' => 'S3 + Email', default => 'Email' } }}
+                    Email attachment
                 </div>
                 <div class="text-xs text-[var(--ink-muted)] mt-1 break-all">{{ $autoEmail }}</div>
             </div>
@@ -182,7 +166,6 @@
         <div x-show="showSettings" x-cloak class="pt-4 border-t border-[var(--border-row)]">
             <form action="{{ route('backups.settings') }}" method="POST" class="flex flex-col gap-4">
                 @csrf
-                <input type="hidden" name="backup_auto_channel" :value="autoChannel">
 
                 <label class="flex items-center gap-2 min-h-[44px] cursor-pointer font-semibold text-sm text-[var(--ink-primary)]">
                     <input type="checkbox"
@@ -204,33 +187,6 @@
                         <label for="b-retention" class="text-xs font-semibold text-[var(--ink-primary)]">Retention period (days)</label>
                         <input class="input-box" id="b-retention" name="backup_retention_days" type="number" min="1" max="365" value="{{ $retentionDays }}" required>
                         <span class="hint text-xs mt-1">Local snapshots older than this period are automatically pruned.</span>
-                    </div>
-                </div>
-
-                <div class="fld">
-                    <span class="text-xs font-semibold text-[var(--ink-primary)] mb-1.5 block">Primary off-site storage channel</span>
-                    <div class="flex flex-wrap gap-2" role="group" aria-label="Off-site storage channel">
-                        <button type="button"
-                                class="tab-pill"
-                                :aria-pressed="(autoChannel === 'email').toString()"
-                                :class="autoChannel === 'email' ? 'active' : ''"
-                                @click="autoChannel = 'email'">
-                            Email Attachment (Gmail SMTP)
-                        </button>
-                        <button type="button"
-                                class="tab-pill"
-                                :aria-pressed="(autoChannel === 's3').toString()"
-                                :class="autoChannel === 's3' ? 'active' : ''"
-                                @click="autoChannel = 's3'">
-                            Amazon S3 Cloud
-                        </button>
-                        <button type="button"
-                                class="tab-pill"
-                                :aria-pressed="(autoChannel === 'both').toString()"
-                                :class="autoChannel === 'both' ? 'active' : ''"
-                                @click="autoChannel = 'both'">
-                            Both (Amazon S3 + Email)
-                        </button>
                     </div>
                 </div>
 

@@ -527,14 +527,12 @@ class AdminController extends Controller
             'confirmBackup' => $confirmBackup,
             'autoEnabled' => (bool) ($settings['backup_auto_enabled'] ?? true),
             'autoTime' => (string) ($settings['backup_auto_time'] ?? '02:00'),
-            'autoChannel' => (string) ($settings['backup_auto_channel'] ?? 'email'),
             'autoEmail' => (string) ($settings['backup_auto_email'] ?? ''),
             'retentionDays' => (int) ($settings['backup_retention_days'] ?? 30),
             'lastRunAt' => (string) ($settings['backup_last_run_at'] ?? ''),
             'lastStatus' => (string) ($settings['backup_last_status'] ?? 'Never run'),
             'lastChannel' => (string) ($settings['backup_last_channel'] ?? ''),
             'lastError' => (string) ($settings['backup_last_error'] ?? ''),
-            's3Configured' => $this->backupService->isS3Configured(),
         ]);
     }
 
@@ -543,20 +541,12 @@ class AdminController extends Controller
         Gate::authorize('manageBackups', User::class);
 
         $validated = $request->validate([
-            'destination' => ['required', 'string', 'in:Local,Email,S3,Both,Cloud,Local and cloud'],
+            'destination' => ['required', 'string', 'in:Local,Email'],
         ]);
 
-        $dest = $validated['destination'];
-
-        if (in_array($dest, ['Email', 'S3', 'Both', 'Cloud', 'Local and cloud'], true)) {
-            $channel = match ($dest) {
-                'S3' => 's3',
-                'Both', 'Local and cloud' => 'both',
-                default => 'email',
-            };
-
+        if ($validated['destination'] === 'Email') {
             $result = $this->backupService->runOffsiteBackup(
-                channel: $channel,
+                channel: 'email',
                 recipientEmail: null,
                 actor: $request->user(),
                 triggerSource: 'Manual Snapshot',
@@ -593,7 +583,7 @@ class AdminController extends Controller
         Gate::authorize('manageBackups', User::class);
 
         $validated = $request->validate([
-            'channel' => ['nullable', 'in:email,s3,both'],
+            'channel' => ['nullable', 'in:email'],
             'recipient_email' => ['nullable', 'email'],
         ]);
 
@@ -622,14 +612,12 @@ class AdminController extends Controller
         $validated = $request->validate([
             'backup_auto_enabled' => ['nullable', 'boolean'],
             'backup_auto_time' => ['required', 'string', 'regex:/^(?:[01]\d|2[0-3]):[0-5]\d$/'],
-            'backup_auto_channel' => ['required', 'in:email,s3,both'],
             'backup_auto_email' => ['required', 'email', 'max:255'],
             'backup_retention_days' => ['required', 'integer', 'min:1', 'max:365'],
         ]);
 
         ShopSetting::setValue('backup_auto_enabled', $request->boolean('backup_auto_enabled') ? '1' : '0');
         ShopSetting::setValue('backup_auto_time', $validated['backup_auto_time']);
-        ShopSetting::setValue('backup_auto_channel', $validated['backup_auto_channel']);
         ShopSetting::setValue('backup_auto_email', trim($validated['backup_auto_email']));
         ShopSetting::setValue('backup_retention_days', (string) $validated['backup_retention_days']);
 

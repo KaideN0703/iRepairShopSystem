@@ -12,9 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
-use League\Flysystem\AwsS3V3\AwsS3V3Adapter;
 use PDO;
 use PDOException;
 use RuntimeException;
@@ -236,41 +234,8 @@ class BackupService
         return $path !== '' && $path !== ':memory:' && File::exists($path) ? $path : null;
     }
 
-    public function isS3Configured(): bool
-    {
-        return class_exists(AwsS3V3Adapter::class)
-            && ! empty(config('filesystems.disks.s3.key'))
-            && ! empty(config('filesystems.disks.s3.bucket'));
-    }
-
-    public function uploadToS3(DatabaseBackup $backup, string $filePath): bool
-    {
-        if (! $this->isS3Configured()) {
-            return false;
-        }
-
-        try {
-            $stream = fopen($filePath, 'r');
-            if ($stream === false) {
-                return false;
-            }
-
-            $disk = Storage::disk('s3');
-            $result = $disk->put('backups/'.$backup->filename, $stream);
-            if (is_resource($stream)) {
-                fclose($stream);
-            }
-
-            return (bool) $result;
-        } catch (Throwable $e) {
-            Log::warning('S3 backup upload failed: '.$e->getMessage());
-
-            return false;
-        }
-    }
-
     /**
-     * @return array{success: bool, backup?: DatabaseBackup, message: string, s3_uploaded?: bool, email_sent?: bool, error?: string}
+     * @return array{success: bool, backup?: DatabaseBackup, message: string, email_sent?: bool, error?: string}
      */
     public function runOffsiteBackup(
         ?string $channel = null,
@@ -280,52 +245,32 @@ class BackupService
     ): array {
         $settings = ShopSetting::allKeyed();
         $channel = strtolower($channel ?: ($settings['backup_auto_channel'] ?? 'email'));
-        if (! in_array($channel, ['email', 's3', 'both'], true)) {
+        if ($channel !== 'email') {
             $channel = 'email';
         }
 
         $recipientEmail = trim($recipientEmail ?: (string) ($settings['backup_auto_email'] ?? ''));
 
-        $destinationLabel = match ($channel) {
-            's3' => 'Cloud (S3)',
-            'both' => 'Off-site (Email + S3)',
-            default => 'Off-site (Email)',
-        };
+        $destinationLabel = 'Off-site (Email)';
 
         try {
-            $needsEmail = $channel !== 's3' || ! $this->isS3Configured();
-            if ($needsEmail && $recipientEmail === '') {
+            if ($recipientEmail === '') {
                 throw new RuntimeException('No backup email is set. Add one in the backup settings.');
             }
 
             $backup = $this->createBackup($destinationLabel, $actor);
             $filePath = storage_path('app/backups/'.$backup->filename);
 
-            $s3Uploaded = false;
-            $emailSent = false;
-            $deliveryNotes = [];
-
-            if (in_array($channel, ['s3', 'both'], true)) {
-                if ($this->isS3Configured()) {
-                    $s3Uploaded = $this->uploadToS3($backup, $filePath);
-                    $deliveryNotes[] = $s3Uploaded ? 'Uploaded to Amazon S3' : 'S3 upload failed';
-                } else {
-                    $deliveryNotes[] = 'S3 credentials not configured; local copy preserved';
-                }
-            }
-
-            if ($needsEmail) {
-                app(EmailService::class)->configureMailer();
-                Mail::to($recipientEmail)->send(new DatabaseBackupMail(
-                    backup: $backup,
-                    filePath: $filePath,
-                    triggerSource: $triggerSource,
-                    channel: $channel,
-                    actorName: $actor?->name ?? 'Scheduled Automator',
-                ));
-                $emailSent = true;
-                $deliveryNotes[] = "Dispatched snapshot attachment to {$recipientEmail}";
-            }
+            app(EmailService::class)->configureMailer();
+            Mail::to($recipientEmail)->send(new DatabaseBackupMail(
+                backup: $backup,
+                filePath: $filePath,
+                triggerSource: $triggerSource,
+                channel: $channel,
+                actorName: $actor?->name ?? 'Scheduled Automator',
+            ));
+            $emailSent = true;
+            $deliveryNotes = ["Dispatched snapshot attachment to {$recipientEmail}"];
 
             $retentionDays = (int) ($settings['backup_retention_days'] ?? 30);
             $prunedCount = $this->pruneOldBackups($retentionDays);
@@ -356,7 +301,6 @@ class BackupService
             return [
                 'success' => true,
                 'backup' => $backup,
-                's3_uploaded' => $s3Uploaded,
                 'email_sent' => $emailSent,
                 'message' => "Off-site backup '{$backup->name}' completed ({$destinationLabel}). {$summaryNote}",
             ];
